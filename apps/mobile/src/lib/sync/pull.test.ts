@@ -35,7 +35,7 @@ describe('pull', () => {
       db,
       selectFrom({ workouts: [serverRow(workout)], user_settings: [settings] }),
     );
-    expect(result).toEqual({ ok: true, rows: 2, lastPullAt: testIsoAt(40) });
+    expect(result).toEqual({ ok: true, rows: 2, lastPullAt: testIsoAt(40), issues: [] });
     const model = createSqliteReadModel(db, TEST_ID.User);
     expect(model.getWorkout(TEST_ID.Workout)).toEqual(workout);
     expect(model.getSettings(TEST_ID.User)?.soundEnabled).toBe(false);

@@ -131,7 +131,7 @@ describe('repairRefused', () => {
       db,
       selectByIds: () => Promise.resolve({ ok: true, rows: [] }),
       onRepaired: (entry) => repaired.push(entry.commandId),
-      onUnreadable: () => undefined,
+      report: () => undefined,
     });
     expect(result).toEqual({ ok: true, repaired: 1 });
     expect(repaired).toEqual([testUuid(1)]);

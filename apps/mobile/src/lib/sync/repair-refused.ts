@@ -2,15 +2,10 @@ import { ROW_CHANGE_OP, type RowChange } from '@tally/shared/commands';
 import type { TableName } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
-import {
-  readPendingTouched,
-  readRefusedEntries,
-  type RefusedEntry,
-  removeFromOutbox,
-} from '../db/outbox';
+import { readRefusedEntries, type RefusedEntry, removeFromOutbox } from '../db/outbox';
 import { primaryKeyOf } from '../db/table-schemas';
-import { touchedKey } from '../db/touched-rows';
-import { writeRowChanges } from '../db/write-row-changes';
+import { writeServerRows } from '../db/write-server-rows';
+import { reportRowIssues, type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 import { serverRowChange } from './server-row';
 import type { SelectByIds } from './supabase-gateway';
 
@@ -24,8 +19,8 @@ export type RepairDeps = {
   readonly selectByIds: SelectByIds;
   /** Once per refused command, after its rows were repaired. */
   readonly onRepaired: (entry: RefusedEntry) => void;
-  /** A server row the phone cannot read: left as it is locally, reported. */
-  readonly onUnreadable: (detail: string) => void;
+  /** An unreadable server row or a row SQLite refused: left as it is locally, reported. */
+  readonly report: ReportSyncError;
 };
 
 export type RepairResult =
@@ -59,7 +54,7 @@ const serverCopies = async (
   const answered = new Set(result.rows.map((raw) => String(raw[primaryKeyOf(table)])));
   for (const raw of result.rows) {
     const row = serverRowChange(table, raw);
-    if (!row.ok) deps.onUnreadable(row.detail);
+    if (!row.ok) deps.report(SYNC_ERROR_KIND.UnreadableRow, row.detail);
     else {
       const { id, clientTs } = row.change;
       changes.push({ table, op: ROW_CHANGE_OP.Delete, id, clientTs }, row.change);
@@ -82,18 +77,16 @@ export const repairRefused = async (deps: RepairDeps): Promise<RepairResult> => 
       if (typeof copies === 'string') return { ok: false, detail: copies };
       changes.push(...copies);
     }
-    deps.db.transaction(() => {
-      // Read inside the transaction: a dispatch during the selects may have touched a row.
-      const pending = readPendingTouched(deps.db);
-      writeRowChanges(
-        deps.db,
-        changes.filter((c) => !pending.has(touchedKey(c))),
-      );
+    const issues = deps.db.transaction(() => {
+      // Rows a pending command wrote (maybe during the selects) are skipped by the writer.
+      const refused = writeServerRows(deps.db, changes);
       removeFromOutbox(
         deps.db,
         entries.map((e) => e.commandId),
       );
+      return refused;
     });
+    reportRowIssues(deps.report, issues);
     entries.forEach(deps.onRepaired);
     return { ok: true, repaired: entries.length };
   } catch (error) {

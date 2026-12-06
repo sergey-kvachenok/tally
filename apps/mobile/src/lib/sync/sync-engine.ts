@@ -20,8 +20,8 @@ import { pullChanges, type PullResult } from './pull';
 import { repairRefused, type RepairResult } from './repair-refused';
 import {
   consoleSyncErrorReporter,
+  reportRowIssues,
   type ReportSyncError,
-  SYNC_ERROR_KIND,
 } from './report-sync-error';
 import type { SyncGateway } from './supabase-gateway';
 import { createSyncScheduler, type Timers } from './sync-scheduler';
@@ -78,9 +78,7 @@ const repairerOf = (deps: SyncEngineDeps, report: ReportSyncError) => {
         const message = { key: MESSAGE_KEY.ToastCommandRefused };
         showToast(deps.toasts, { id: commandId, kind: TOAST_KIND.Refusal, message });
       },
-      onUnreadable: (detail) => {
-        report(SYNC_ERROR_KIND.UnreadableRow, detail);
-      },
+      report,
     });
   return (): Promise<RepairResult> => {
     running ??= repair().finally(() => {
@@ -105,10 +103,12 @@ const withRepair =
   };
 
 const pullerOf =
-  (deps: SyncEngineDeps, isOnline: () => boolean) => async (): Promise<PullResult | null> => {
+  (deps: SyncEngineDeps, isOnline: () => boolean, report: ReportSyncError) =>
+  async (): Promise<PullResult | null> => {
     if (!isOnline() || countPending(deps.db).normal > 0) return null;
     const result = await pullChanges(deps.db, deps.gateway.selectSince);
     if (result.ok) {
+      reportRowIssues(report, result.issues);
       projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
       patchSync(deps.store, { lastPullAt: result.lastPullAt });
     }
@@ -123,7 +123,7 @@ export const startSyncEngine = (deps: SyncEngineDeps): SyncEngine => {
   const send = flushAsRegistered(registrar, senderOf(deps, registrar).flush);
   const flush = withRepair(deps, send, repairerOf(deps, report));
   const scheduler = createSyncScheduler({ flush, isOnline, timers: deps.timers });
-  const pull = pullerOf(deps, isOnline);
+  const pull = pullerOf(deps, isOnline, report);
   const refresh = async (): Promise<FlushResult | null> => {
     if (!isOnline()) return null;
     const flushed = await flush();

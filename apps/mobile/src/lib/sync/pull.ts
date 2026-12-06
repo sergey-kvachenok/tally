@@ -4,7 +4,7 @@ import type { TableName } from '@tally/shared/model';
 import type { LocalDb } from '../db/local-db';
 import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { MIRRORED_TABLES } from '../db/table-schemas';
-import { writeRowChanges } from '../db/write-row-changes';
+import { type RowWriteIssue, writeServerRows } from '../db/write-server-rows';
 import { serverRowChange } from './server-row';
 
 // Pull on open / foreground: rows changed on the server since the bookmark, written through
@@ -18,7 +18,13 @@ export type SelectResult =
 export type SelectSince = (table: TableName, since: string | null) => Promise<SelectResult>;
 
 export type PullResult =
-  | { readonly ok: true; readonly rows: number; readonly lastPullAt: string | null }
+  | {
+      readonly ok: true;
+      readonly rows: number;
+      readonly lastPullAt: string | null;
+      /** Rows SQLite refused; skipped, the rest of the pull stands. */
+      readonly issues: readonly RowWriteIssue[];
+    }
   | { readonly ok: false; readonly detail: string };
 
 const laterOf = (a: string | null, b: string | null): string | null => {
@@ -51,11 +57,12 @@ export const pullChanges = async (db: LocalDb, select: SelectSince): Promise<Pul
     const collected = await collect(select, since);
     if (typeof collected === 'string') return { ok: false, detail: collected };
     const { changes, newest } = collected;
-    db.transaction(() => {
-      writeRowChanges(db, changes);
+    const issues = db.transaction(() => {
+      const refused = writeServerRows(db, changes);
       if (newest !== null) writeSyncMeta(db, SYNC_META_KEY.LastPullAt, newest);
+      return refused;
     });
-    return { ok: true, rows: changes.length, lastPullAt: newest };
+    return { ok: true, rows: changes.length, lastPullAt: newest, issues };
   } catch (error) {
     return { ok: false, detail: error instanceof Error ? error.message : String(error) };
   }

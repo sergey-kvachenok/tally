@@ -1,3 +1,5 @@
+import type { RowWriteIssue } from '../db/write-server-rows';
+
 // The one sink of sync failures that nothing else surfaces (degradation is loud): a refused
 // repair, an unreadable server row, a failed send or pull, a device that cannot register,
 // a runtime that did not start. Tests inject their own; the app logs with a stable prefix.
@@ -9,6 +11,7 @@ export const SYNC_ERROR_KIND = {
   Repair: 'repair',
   Pull: 'pull',
   UnreadableRow: 'unreadable_row',
+  RowWrite: 'row_write',
   ForeignCommand: 'foreign_command',
   DeviceRegistration: 'device_registration',
   Runtime: 'runtime',
@@ -21,4 +24,13 @@ export type ReportSyncError = (kind: SyncErrorKind, detail: string) => void;
 /** The app's sink: console.error, which the dev client and crash logs keep. */
 export const consoleSyncErrorReporter: ReportSyncError = (kind, detail) => {
   console.error(`${SYNC_ERROR_PREFIX} ${kind}: ${detail}`);
+};
+
+/** Each row SQLite refused, reported once. */
+export const reportRowIssues = (
+  report: ReportSyncError,
+  issues: readonly RowWriteIssue[],
+): void => {
+  for (const { table, id, error } of issues)
+    report(SYNC_ERROR_KIND.RowWrite, `${table} ${id}: ${error}`);
 };
