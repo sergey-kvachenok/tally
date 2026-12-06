@@ -65,3 +65,9 @@ key)`, never by offset; table rows win. A row a pending command wrote is never
 - **Local deletes take the draft along.** LogSet, DeleteSet, RemoveExercise and
   DiscardWorkout delete the active-row draft that points at their row; DiscardWorkout lists
   the workout's notes explicitly, because the phone's SQLite has no cascades.
+- **Server deletes take the draft along on the phone.** A set, card or workout row a pull,
+  repair or deferred retry deletes locally takes the active-row draft pointing at it.
+- **A fetched copy never undoes a confirm.** Pull, repair and the deferred retry read the rows
+  pending commands hold before they fetch; those rows stay held at write time even if a flush
+  confirmed the command meanwhile, and are fetched again by the next retry.
+- **Local migration 7 was edited in place**: it never shipped (no EAS build carried it).

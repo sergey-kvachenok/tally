@@ -41,13 +41,25 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   rows, card note), so the inverse of `RemoveExercise` restores it exactly; `AddNote` carries
   the whole note for `DeleteNote`. A create that is not destructive (`UpsertExercise` of a new
   row) has no inverse.
-- **Replace keeps the first exercise.** `replacedFromExerciseId` holds the exercise the card
-  first had and clears when the card returns to it. Running workout: the payload's sets
-  replace the card's, and a card with done sets is refused (`workout_exercise_has_done_sets`):
-  the screen instead adds a card right after it (AddExercise) and marks its pending sets not
-  done (MarkSetsNotDone), under one toast. Finished workout (fixing history): the card keeps
-  every set and only changes its exercise (`sets` must be empty); the exercise itself is
-  never renamed.
+- **Replace puts a new card in place.** ReplaceExercise carries the old card's id and the new
+  card (its own id, exercise, fields, sets, note); the new card takes the old position and
+  `replacedFromExerciseId` (the exercise the place first had; null when it returns to it).
+  Running workout: the old card goes with its sets and note, and a card with done sets is
+  refused (`workout_exercise_has_done_sets`; the screen adds a card after it and marks its
+  pending sets not done under one toast). Finished workout (fixing history): the old card's
+  sets and note move to the new card, which brings none; no exercise is ever renamed. The
+  inverse puts the old card back the same way.
+- **A set done on one phone survives the other's deletes.** LogSet and EditSet carry `restore`
+  (workout, exercise, position, the set as the phone had it; built by `lostSetOf`). Chosen over
+  a server snapshot store: the phone has the data, both sides apply it the same pure way, and
+  no new table or pull scope is needed. Delivered after the delete: the card comes back with
+  its own id and exercise at its old place (clamped, the cards after it move down; after a
+  replace the new card stays below), or the set returns into its card (after the last set if
+  its number was taken); LogSet needs the running workout, EditSet may restore into history.
+  Delivered before the delete: a delete never removes a row a later command wrote (clientTs)
+  and is refused (`written_later`: RemoveExercise, DeleteSet, running ReplaceExercise,
+  DiscardWorkout); the deleting phone repairs from the server. A discarded workout is not
+  brought back: the LogSet is refused (`workout_not_found`) and that phone shows the refusal.
 - **Offline work of a second device merges, never refused** (ClaimWorkout: the previous
   device's unsent commands still apply). AddExercise clamps its position to the end
   (`min(position, n)`), the other cards shift. ReorderExercise orders the cards it names that
@@ -58,7 +70,17 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   ReplaceExercise, replacedFrom) lands on the live row, and an edit of the merged row edits
   the live one. The phone that made the merged row gets the server's rows by the table pull
   once its outbox drained (the card rows carry the live exercise, the merged row its
-  `merged_into`); nothing is refused, so nothing needs repair. Merges follow one hop.
+  `merged_into`); nothing is refused, so nothing needs repair. A merged row's fields (step,
+  unit, …) reach the live row when its command is the later write (LWW by clientTs). Merges
+  follow one hop, and only to the user's live row (`cmd_live_exercise` / `liveExerciseId`);
+  clients never write `merged_into` directly (trigger), only the command layer does. These
+  merges are not user merges: they never enter `exercise_merges`, so UnmergeExercises (S9)
+  cannot split them.
+- **Order ties break by id.** Cards on one position are ordered by id in binary order in the
+  memory model, SQLite and Postgres alike.
+- **One user's batches never interleave.** `apply_commands` takes a transaction advisory lock
+  per user before applying, so counts, shifts and live-row lookups of two batches (two phones,
+  a resend racing a send) cannot cross.
 - **EditWorkout** carries `startedAt`, `finishedAt`, `displayUnit`; no `note` (the workout
   note is a notes row: AddNote / EditNote / DeleteNote with no card); `templateId` arrives
   with S6.

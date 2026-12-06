@@ -83,6 +83,9 @@ date. Verified on a dev build on the phone unless marked "CI".
 | Two phones offline on one workout: every command applies in either delivery order, no set is lost, no phone keeps a row the server lacks                                                                                                                                      | `pnpm test` | 2026-12-07 (PGlite)              |
 | A delete made on another phone reaches this one even when its own applier refuses the command (refetch by id)                                                                                                                                                                 | `pnpm test` | 2026-12-07 (node:sqlite)         |
 | EditWorkout has no note: the workout note is AddNote / EditNote / DeleteNote without a card; templateId arrives in S6                                                                                                                                                         | `pnpm test` | 2026-12-07                       |
+| A set logged or fixed on one phone survives the other phone's remove, replace or delete in either delivery order                                                                                                                                                              | `pnpm test` | 2026-12-07 (PGlite)              |
+| The search sheet offers live rows only (`merged_into` null, not archived, not hidden): `selectLiveExercises`                                                                                                                                                                  | `pnpm test` | 2026-12-07 (node:sqlite)         |
+| Two batches of one user never interleave (advisory lock); cards stay at 0..n-1                                                                                                                                                                                                | `pnpm test` | 2026-12-07 (PGlite)              |
 
 ## S4 — supersets (open items from S3)
 
@@ -95,10 +98,12 @@ date. Verified on a dev build on the phone unless marked "CI".
 | Criterion                                                                             | Where       | Verified     |
 | ------------------------------------------------------------------------------------- | ----------- | ------------ |
 | EditWorkout accepts `templateId` (the template is the caller's), shared and SQL alike | `pnpm test` | pending (S6) |
+| Template exercises naming a merged library row point at its live row                  | `pnpm test` | pending (S6) |
 
 ## S9 — library (open items from S3)
 
 | Criterion                                                                                 | Where       | Verified     |
 | ----------------------------------------------------------------------------------------- | ----------- | ------------ |
 | Own exercises created by mistake ("Create „…“" has no undo) are cleaned up by the archive | phone       | pending (S9) |
-| Library lists hide merged rows (`merged_into` set)                                        | `pnpm test` | pending (S9) |
+| MergeExercises from or into a row others were merged into redirects those rows (one hop)  | `pnpm test` | pending (S9) |
+| UnmergeExercises acts only on `exercise_merges`: the automatic merges of S3 stay merged   | `pnpm test` | pending (S9) |

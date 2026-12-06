@@ -49,3 +49,6 @@ exercise_id, workout_id)` + `sets(workout_exercise_id, set_no)`.
   references must be the caller's own row (`cmd_is_owned`). Numeric payload values with more
   decimals than the column stores, or beyond its range, are refused, never rounded; the Zod
   bounds come from the shared `DecimalColumn` constants of each numeric(p, s) column.
+- **plpgsql `apply_<kind>` functions** follow the shared applier's check order in one body;
+  the ~40-line function cap of CLAUDE.md applies to TypeScript. Repeated checks and writes are
+  extracted into `cmd_` helpers (card content, insert card, written later, restore).
