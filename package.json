@@ -16,6 +16,7 @@
     "map:check": "node scripts/check-knowledge-map.mjs",
     "deps:check": "node scripts/check-dependencies.mjs",
     "icons": "node scripts/make-app-icons.mjs",
+    "seed:catalog": "node scripts/seed-catalog.mjs",
     "mobile:start": "pnpm --filter @tally/mobile start",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm dup && pnpm map:check"
   },

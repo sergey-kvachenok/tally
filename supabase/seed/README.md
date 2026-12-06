@@ -1,6 +1,11 @@
 # Seed
 
-`catalog.json` (S1) is the source of the exercise catalog: 100–150 exercises with type,
-muscle groups, equipment and ru/en/pl names and synonyms. A script lays it out into the
-normalized tables; `catalog_version` lets the app pull deltas. SQL seeds for local
-development go in `*.sql` here (see `config.toml`, `[db.seed]`).
+`catalog.json` is the human-edited source of the exercise catalog: 148 exercises with type,
+equipment, one primary and several secondary muscles, and ru/en/pl names and synonyms
+(`catalogSeedSchema` in `packages/shared` validates it). `pnpm seed:catalog` regenerates
+`catalog.sql`: idempotent upserts keyed by UUID v5 of the slug; entries removed from the JSON
+are retired, never deleted. Bump `catalogVersion` in the JSON when the content changes; a
+phone pulls rows with a higher `catalog_version`.
+
+`supabase db reset` loads `*.sql` here (`config.toml`, `[db.seed]`); on dev / prod apply
+`catalog.sql` once per version with `psql` (or the SQL editor).

@@ -1,0 +1,2521 @@
+{
+  "catalogVersion": 1,
+  "exercises": [
+    {
+      "slug": "barbell-bench-press",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "chest",
+      "secondary": ["triceps", "shoulders"],
+      "names": {
+        "ru": "Жим штанги лёжа",
+        "en": "Barbell bench press",
+        "pl": "Wyciskanie sztangi leżąc"
+      },
+      "synonyms": {
+        "ru": ["жим лёжа", "жим штанги"],
+        "en": ["bench press", "bench"],
+        "pl": ["wyciskanie leżąc", "ławka"]
+      }
+    },
+    {
+      "slug": "incline-barbell-bench-press",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "chest",
+      "secondary": ["shoulders", "triceps"],
+      "names": {
+        "ru": "Жим штанги на наклонной скамье",
+        "en": "Incline barbell bench press",
+        "pl": "Wyciskanie sztangi na ławce skośnej"
+      },
+      "synonyms": {
+        "ru": ["наклонный жим", "жим под углом"],
+        "en": ["incline bench", "incline press"],
+        "pl": ["wyciskanie skos", "skos dodatni"]
+      }
+    },
+    {
+      "slug": "decline-barbell-bench-press",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "chest",
+      "secondary": ["triceps"],
+      "names": {
+        "ru": "Жим штанги головой вниз",
+        "en": "Decline barbell bench press",
+        "pl": "Wyciskanie sztangi głową w dół"
+      },
+      "synonyms": {
+        "ru": ["жим вниз головой"],
+        "en": ["decline bench"],
+        "pl": ["skos ujemny"]
+      }
+    },
+    {
+      "slug": "close-grip-bench-press",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "triceps",
+      "secondary": ["chest", "shoulders"],
+      "names": {
+        "ru": "Жим узким хватом",
+        "en": "Close-grip bench press",
+        "pl": "Wyciskanie wąskim chwytem"
+      },
+      "synonyms": {
+        "ru": ["узкий жим"],
+        "en": ["close grip bench"],
+        "pl": ["wąski chwyt"]
+      }
+    },
+    {
+      "slug": "dumbbell-bench-press",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "chest",
+      "secondary": ["triceps", "shoulders"],
+      "names": {
+        "ru": "Жим гантелей лёжа",
+        "en": "Dumbbell bench press",
+        "pl": "Wyciskanie hantli leżąc"
+      },
+      "synonyms": {
+        "ru": ["жим гантелей"],
+        "en": ["dumbbell press", "db bench"],
+        "pl": ["wyciskanie hantli"]
+      }
+    },
+    {
+      "slug": "incline-dumbbell-bench-press",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "chest",
+      "secondary": ["shoulders", "triceps"],
+      "names": {
+        "ru": "Жим гантелей на наклонной скамье",
+        "en": "Incline dumbbell bench press",
+        "pl": "Wyciskanie hantli na ławce skośnej"
+      },
+      "synonyms": {
+        "ru": ["наклонный жим гантелей"],
+        "en": ["incline dumbbell press"],
+        "pl": ["hantle skos"]
+      }
+    },
+    {
+      "slug": "dumbbell-fly",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "chest",
+      "secondary": ["shoulders"],
+      "names": {
+        "ru": "Разводка гантелей лёжа",
+        "en": "Dumbbell fly",
+        "pl": "Rozpiętki z hantlami"
+      },
+      "synonyms": {
+        "ru": ["разведение гантелей", "разводка"],
+        "en": ["flyes", "chest fly"],
+        "pl": ["rozpiętki"]
+      }
+    },
+    {
+      "slug": "incline-dumbbell-fly",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "chest",
+      "secondary": ["shoulders"],
+      "names": {
+        "ru": "Разводка гантелей на наклонной",
+        "en": "Incline dumbbell fly",
+        "pl": "Rozpiętki na ławce skośnej"
+      },
+      "synonyms": {
+        "ru": ["наклонная разводка"],
+        "en": ["incline fly"],
+        "pl": ["rozpiętki skos"]
+      }
+    },
+    {
+      "slug": "cable-crossover",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "chest",
+      "secondary": ["shoulders"],
+      "names": {
+        "ru": "Сведение рук в кроссовере",
+        "en": "Cable crossover",
+        "pl": "Krzyżowanie linek wyciągu"
+      },
+      "synonyms": {
+        "ru": ["кроссовер", "сведения в кроссовере"],
+        "en": ["cable fly", "crossover"],
+        "pl": ["brama", "rozpiętki na wyciągu"]
+      }
+    },
+    {
+      "slug": "pec-deck",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "chest",
+      "secondary": ["shoulders"],
+      "names": {
+        "ru": "Бабочка",
+        "en": "Pec deck",
+        "pl": "Butterfly"
+      },
+      "synonyms": {
+        "ru": ["сведение в тренажёре", "пек-дек"],
+        "en": ["chest fly machine", "butterfly"],
+        "pl": ["motylek", "pec deck"]
+      }
+    },
+    {
+      "slug": "machine-chest-press",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "chest",
+      "secondary": ["triceps", "shoulders"],
+      "names": {
+        "ru": "Жим в тренажёре сидя",
+        "en": "Machine chest press",
+        "pl": "Wyciskanie na maszynie"
+      },
+      "synonyms": {
+        "ru": ["жим в хаммере", "хаммер"],
+        "en": ["chest press", "hammer press"],
+        "pl": ["wyciskanie na maszynie", "hammer"]
+      }
+    },
+    {
+      "slug": "push-up",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "chest",
+      "secondary": ["triceps", "shoulders", "core"],
+      "names": {
+        "ru": "Отжимания",
+        "en": "Push-up",
+        "pl": "Pompki"
+      },
+      "synonyms": {
+        "ru": ["отжимания от пола"],
+        "en": ["pushup", "press-up"],
+        "pl": ["pompki klasyczne"]
+      }
+    },
+    {
+      "slug": "dip",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "chest",
+      "secondary": ["triceps", "shoulders"],
+      "names": {
+        "ru": "Отжимания на брусьях",
+        "en": "Dip",
+        "pl": "Dipy na poręczach"
+      },
+      "synonyms": {
+        "ru": ["брусья"],
+        "en": ["dips", "parallel bar dips"],
+        "pl": ["poręcze", "dipy"]
+      }
+    },
+    {
+      "slug": "assisted-dip",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "chest",
+      "secondary": ["triceps"],
+      "names": {
+        "ru": "Брусья в гравитроне",
+        "en": "Assisted dip",
+        "pl": "Dipy ze wspomaganiem"
+      },
+      "synonyms": {
+        "ru": ["гравитрон брусья"],
+        "en": ["assisted dips", "dip machine"],
+        "pl": ["dipy na maszynie"]
+      }
+    },
+    {
+      "slug": "deadlift",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "hamstrings",
+      "secondary": ["glutes", "upper_back", "core", "forearms"],
+      "names": {
+        "ru": "Становая тяга",
+        "en": "Deadlift",
+        "pl": "Martwy ciąg"
+      },
+      "synonyms": {
+        "ru": ["становая", "классическая становая"],
+        "en": ["dead lift", "conventional deadlift"],
+        "pl": ["martwy", "mc"]
+      }
+    },
+    {
+      "slug": "sumo-deadlift",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "glutes",
+      "secondary": ["hamstrings", "quads", "upper_back"],
+      "names": {
+        "ru": "Становая тяга сумо",
+        "en": "Sumo deadlift",
+        "pl": "Martwy ciąg sumo"
+      },
+      "synonyms": {
+        "ru": ["сумо"],
+        "en": ["sumo"],
+        "pl": ["sumo"]
+      }
+    },
+    {
+      "slug": "romanian-deadlift",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "hamstrings",
+      "secondary": ["glutes", "upper_back"],
+      "names": {
+        "ru": "Румынская тяга",
+        "en": "Romanian deadlift",
+        "pl": "Rumuński martwy ciąg"
+      },
+      "synonyms": {
+        "ru": ["румынская", "тяга на прямых ногах"],
+        "en": ["rdl", "stiff leg deadlift"],
+        "pl": ["rdl", "rumuński"]
+      }
+    },
+    {
+      "slug": "dumbbell-romanian-deadlift",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "hamstrings",
+      "secondary": ["glutes"],
+      "names": {
+        "ru": "Румынская тяга с гантелями",
+        "en": "Dumbbell Romanian deadlift",
+        "pl": "Rumuński martwy ciąg z hantlami"
+      },
+      "synonyms": {
+        "ru": ["румынская с гантелями"],
+        "en": ["dumbbell rdl"],
+        "pl": ["rdl z hantlami"]
+      }
+    },
+    {
+      "slug": "barbell-row",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "upper_back",
+      "secondary": ["lats", "biceps", "forearms"],
+      "names": {
+        "ru": "Тяга штанги в наклоне",
+        "en": "Barbell row",
+        "pl": "Wiosłowanie sztangą"
+      },
+      "synonyms": {
+        "ru": ["тяга в наклоне", "тяга штанги"],
+        "en": ["bent over row", "pendlay row"],
+        "pl": ["wiosłowanie", "wiosłowanie w opadzie"]
+      }
+    },
+    {
+      "slug": "dumbbell-row",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "lats",
+      "secondary": ["upper_back", "biceps"],
+      "names": {
+        "ru": "Тяга гантели в наклоне",
+        "en": "One-arm dumbbell row",
+        "pl": "Wiosłowanie hantlem"
+      },
+      "synonyms": {
+        "ru": ["тяга гантели", "тяга одной рукой"],
+        "en": ["dumbbell row", "single arm row"],
+        "pl": ["wiosłowanie jednorącz"]
+      }
+    },
+    {
+      "slug": "t-bar-row",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "upper_back",
+      "secondary": ["lats", "biceps"],
+      "names": {
+        "ru": "Тяга Т-грифа",
+        "en": "T-bar row",
+        "pl": "Wiosłowanie T-bar"
+      },
+      "synonyms": {
+        "ru": ["т-тяга", "тяга т-штанги"],
+        "en": ["t bar row"],
+        "pl": ["t-bar"]
+      }
+    },
+    {
+      "slug": "seated-cable-row",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "upper_back",
+      "secondary": ["lats", "biceps"],
+      "names": {
+        "ru": "Горизонтальная тяга",
+        "en": "Seated cable row",
+        "pl": "Wiosłowanie siedząc na wyciągu"
+      },
+      "synonyms": {
+        "ru": ["тяга к поясу", "тяга горизонтального блока"],
+        "en": ["cable row", "low row"],
+        "pl": ["wiosłowanie siedząc", "wyciąg dolny"]
+      }
+    },
+    {
+      "slug": "lat-pulldown",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "lats",
+      "secondary": ["biceps", "upper_back"],
+      "names": {
+        "ru": "Тяга верхнего блока",
+        "en": "Lat pulldown",
+        "pl": "Ściąganie drążka wyciągu górnego"
+      },
+      "synonyms": {
+        "ru": ["верхняя тяга", "тяга к груди"],
+        "en": ["pulldown", "lat pull down"],
+        "pl": ["ściąganie drążka", "wyciąg górny"]
+      }
+    },
+    {
+      "slug": "close-grip-lat-pulldown",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "lats",
+      "secondary": ["biceps"],
+      "names": {
+        "ru": "Тяга верхнего блока узким хватом",
+        "en": "Close-grip lat pulldown",
+        "pl": "Ściąganie drążka wąskim chwytem"
+      },
+      "synonyms": {
+        "ru": ["верхняя тяга узким"],
+        "en": ["v-bar pulldown"],
+        "pl": ["ściąganie wąsko"]
+      }
+    },
+    {
+      "slug": "straight-arm-pulldown",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "lats",
+      "secondary": ["triceps", "core"],
+      "names": {
+        "ru": "Пуловер на блоке",
+        "en": "Straight-arm pulldown",
+        "pl": "Ściąganie na prostych ramionach"
+      },
+      "synonyms": {
+        "ru": ["тяга прямыми руками"],
+        "en": ["straight arm pushdown", "cable pullover"],
+        "pl": ["pullover na wyciągu"]
+      }
+    },
+    {
+      "slug": "pull-up",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "lats",
+      "secondary": ["biceps", "upper_back", "forearms"],
+      "names": {
+        "ru": "Подтягивания",
+        "en": "Pull-up",
+        "pl": "Podciąganie"
+      },
+      "synonyms": {
+        "ru": ["подтягивания широким хватом"],
+        "en": ["pullup", "pull ups"],
+        "pl": ["podciąganie nachwytem"]
+      }
+    },
+    {
+      "slug": "chin-up",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "lats",
+      "secondary": ["biceps", "upper_back"],
+      "names": {
+        "ru": "Подтягивания обратным хватом",
+        "en": "Chin-up",
+        "pl": "Podciąganie podchwytem"
+      },
+      "synonyms": {
+        "ru": ["подтягивания узким обратным"],
+        "en": ["chinup", "chin ups"],
+        "pl": ["podciąganie podchwytem"]
+      }
+    },
+    {
+      "slug": "assisted-pull-up",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "lats",
+      "secondary": ["biceps", "upper_back"],
+      "names": {
+        "ru": "Подтягивания в гравитроне",
+        "en": "Assisted pull-up",
+        "pl": "Podciąganie ze wspomaganiem"
+      },
+      "synonyms": {
+        "ru": ["гравитрон"],
+        "en": ["assisted pullup", "pull-up machine"],
+        "pl": ["gravitron"]
+      }
+    },
+    {
+      "slug": "machine-row",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "upper_back",
+      "secondary": ["lats", "biceps"],
+      "names": {
+        "ru": "Тяга в тренажёре",
+        "en": "Machine row",
+        "pl": "Wiosłowanie na maszynie"
+      },
+      "synonyms": {
+        "ru": ["рычажная тяга", "хаммер тяга"],
+        "en": ["hammer row", "seated row machine"],
+        "pl": ["wiosłowanie hammer"]
+      }
+    },
+    {
+      "slug": "face-pull",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "shoulders",
+      "secondary": ["upper_back"],
+      "names": {
+        "ru": "Тяга к лицу",
+        "en": "Face pull",
+        "pl": "Face pull"
+      },
+      "synonyms": {
+        "ru": ["фейспул", "тяга каната к лицу"],
+        "en": ["facepull", "rear delt pull"],
+        "pl": ["przyciąganie do twarzy"]
+      }
+    },
+    {
+      "slug": "dumbbell-pullover",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "chest",
+      "secondary": ["lats", "triceps"],
+      "names": {
+        "ru": "Пуловер с гантелью",
+        "en": "Dumbbell pullover",
+        "pl": "Pullover z hantlem"
+      },
+      "synonyms": {
+        "ru": ["пуловер"],
+        "en": ["pullover"],
+        "pl": ["pullover"]
+      }
+    },
+    {
+      "slug": "back-extension",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "hamstrings",
+      "secondary": ["glutes", "core"],
+      "names": {
+        "ru": "Гиперэкстензия",
+        "en": "Back extension",
+        "pl": "Unoszenie tułowia (hyperextension)"
+      },
+      "synonyms": {
+        "ru": ["гиперэкстензии", "разгибание спины"],
+        "en": ["hyperextension", "45 degree back extension"],
+        "pl": ["hyperextension", "wyprosty tułowia"]
+      }
+    },
+    {
+      "slug": "good-morning",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "hamstrings",
+      "secondary": ["glutes", "core"],
+      "names": {
+        "ru": "Наклоны со штангой",
+        "en": "Good morning",
+        "pl": "Skłony ze sztangą (good morning)"
+      },
+      "synonyms": {
+        "ru": ["гуд морнинг"],
+        "en": ["good mornings"],
+        "pl": ["good morning"]
+      }
+    },
+    {
+      "slug": "rack-pull",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "upper_back",
+      "secondary": ["hamstrings", "glutes", "forearms"],
+      "names": {
+        "ru": "Тяга с плинтов",
+        "en": "Rack pull",
+        "pl": "Martwy ciąg ze stojaków"
+      },
+      "synonyms": {
+        "ru": ["частичная становая"],
+        "en": ["rack pulls", "block pull"],
+        "pl": ["rack pull"]
+      }
+    },
+    {
+      "slug": "shrug",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "upper_back",
+      "secondary": ["forearms"],
+      "names": {
+        "ru": "Шраги со штангой",
+        "en": "Barbell shrug",
+        "pl": "Szrugsy ze sztangą"
+      },
+      "synonyms": {
+        "ru": ["шраги"],
+        "en": ["shrugs"],
+        "pl": ["szrugsy", "unoszenie barków"]
+      }
+    },
+    {
+      "slug": "dumbbell-shrug",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "upper_back",
+      "secondary": ["forearms"],
+      "names": {
+        "ru": "Шраги с гантелями",
+        "en": "Dumbbell shrug",
+        "pl": "Szrugsy z hantlami"
+      },
+      "synonyms": {
+        "ru": ["шраги гантели"],
+        "en": ["db shrugs"],
+        "pl": ["szrugsy hantle"]
+      }
+    },
+    {
+      "slug": "overhead-press",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "shoulders",
+      "secondary": ["triceps", "core"],
+      "names": {
+        "ru": "Жим штанги стоя",
+        "en": "Overhead press",
+        "pl": "Wyciskanie sztangi nad głowę"
+      },
+      "synonyms": {
+        "ru": ["армейский жим", "жим стоя"],
+        "en": ["ohp", "military press", "shoulder press"],
+        "pl": ["ohp", "wyciskanie żołnierskie"]
+      }
+    },
+    {
+      "slug": "seated-dumbbell-press",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "shoulders",
+      "secondary": ["triceps"],
+      "names": {
+        "ru": "Жим гантелей сидя",
+        "en": "Seated dumbbell shoulder press",
+        "pl": "Wyciskanie hantli siedząc"
+      },
+      "synonyms": {
+        "ru": ["жим гантелей сидя", "жим гантелей вверх"],
+        "en": ["dumbbell shoulder press", "db ohp"],
+        "pl": ["wyciskanie hantli nad głowę"]
+      }
+    },
+    {
+      "slug": "machine-shoulder-press",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "shoulders",
+      "secondary": ["triceps"],
+      "names": {
+        "ru": "Жим в тренажёре на плечи",
+        "en": "Machine shoulder press",
+        "pl": "Wyciskanie na barki na maszynie"
+      },
+      "synonyms": {
+        "ru": ["жим плечи тренажёр"],
+        "en": ["shoulder press machine"],
+        "pl": ["maszyna barki"]
+      }
+    },
+    {
+      "slug": "arnold-press",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "shoulders",
+      "secondary": ["triceps"],
+      "names": {
+        "ru": "Жим Арнольда",
+        "en": "Arnold press",
+        "pl": "Wyciskanie Arnolda"
+      },
+      "synonyms": {
+        "ru": ["арнольд"],
+        "en": ["arnold"],
+        "pl": ["arnoldki"]
+      }
+    },
+    {
+      "slug": "lateral-raise",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "shoulders",
+      "secondary": [],
+      "names": {
+        "ru": "Махи гантелями в стороны",
+        "en": "Dumbbell lateral raise",
+        "pl": "Wznosy hantli bokiem"
+      },
+      "synonyms": {
+        "ru": ["разведение в стороны", "махи в стороны"],
+        "en": ["side raise", "lateral raises"],
+        "pl": ["wznosy bokiem", "unoszenie bokiem"]
+      }
+    },
+    {
+      "slug": "cable-lateral-raise",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "shoulders",
+      "secondary": [],
+      "names": {
+        "ru": "Махи в стороны на блоке",
+        "en": "Cable lateral raise",
+        "pl": "Wznosy bokiem na wyciągu"
+      },
+      "synonyms": {
+        "ru": ["махи на блоке"],
+        "en": ["cable side raise"],
+        "pl": ["wznosy na wyciągu"]
+      }
+    },
+    {
+      "slug": "front-raise",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "shoulders",
+      "secondary": [],
+      "names": {
+        "ru": "Подъём гантелей перед собой",
+        "en": "Front raise",
+        "pl": "Wznosy hantli przodem"
+      },
+      "synonyms": {
+        "ru": ["махи перед собой"],
+        "en": ["front raises"],
+        "pl": ["wznosy przodem"]
+      }
+    },
+    {
+      "slug": "rear-delt-fly",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "shoulders",
+      "secondary": ["upper_back"],
+      "names": {
+        "ru": "Разведение гантелей в наклоне",
+        "en": "Rear delt fly",
+        "pl": "Rozpiętki w opadzie"
+      },
+      "synonyms": {
+        "ru": ["махи в наклоне", "задняя дельта"],
+        "en": ["bent over raise", "reverse fly"],
+        "pl": ["rozpiętki w opadzie", "tylny akton"]
+      }
+    },
+    {
+      "slug": "reverse-pec-deck",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "shoulders",
+      "secondary": ["upper_back"],
+      "names": {
+        "ru": "Обратная бабочка",
+        "en": "Reverse pec deck",
+        "pl": "Odwrotny butterfly"
+      },
+      "synonyms": {
+        "ru": ["обратные сведения", "задняя дельта тренажёр"],
+        "en": ["reverse fly machine", "rear delt machine"],
+        "pl": ["odwrotny motylek"]
+      }
+    },
+    {
+      "slug": "upright-row",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "shoulders",
+      "secondary": ["upper_back", "biceps"],
+      "names": {
+        "ru": "Тяга штанги к подбородку",
+        "en": "Upright row",
+        "pl": "Podciąganie sztangi wzdłuż tułowia"
+      },
+      "synonyms": {
+        "ru": ["протяжка"],
+        "en": ["upright rows"],
+        "pl": ["podciąganie wzdłuż tułowia"]
+      }
+    },
+    {
+      "slug": "pike-push-up",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "shoulders",
+      "secondary": ["triceps", "core"],
+      "names": {
+        "ru": "Отжимания уголком",
+        "en": "Pike push-up",
+        "pl": "Pompki w pozycji pike"
+      },
+      "synonyms": {
+        "ru": ["отжимания пайк"],
+        "en": ["pike pushup"],
+        "pl": ["pompki pike"]
+      }
+    },
+    {
+      "slug": "landmine-press",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "shoulders",
+      "secondary": ["chest", "triceps", "core"],
+      "names": {
+        "ru": "Жим с одного конца штанги",
+        "en": "Landmine press",
+        "pl": "Wyciskanie landmine"
+      },
+      "synonyms": {
+        "ru": ["лендмайн жим"],
+        "en": ["landmine shoulder press"],
+        "pl": ["landmine"]
+      }
+    },
+    {
+      "slug": "push-press",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "shoulders",
+      "secondary": ["triceps", "quads", "core"],
+      "names": {
+        "ru": "Швунг жимовой",
+        "en": "Push press",
+        "pl": "Push press"
+      },
+      "synonyms": {
+        "ru": ["швунг"],
+        "en": ["push presses"],
+        "pl": ["push press"]
+      }
+    },
+    {
+      "slug": "barbell-curl",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "biceps",
+      "secondary": ["forearms"],
+      "names": {
+        "ru": "Подъём штанги на бицепс",
+        "en": "Barbell curl",
+        "pl": "Uginanie ramion ze sztangą"
+      },
+      "synonyms": {
+        "ru": ["сгибания со штангой", "штанга на бицепс"],
+        "en": ["bicep curl", "bb curl"],
+        "pl": ["uginanie ze sztangą", "sztanga na biceps"]
+      }
+    },
+    {
+      "slug": "ez-bar-curl",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "biceps",
+      "secondary": ["forearms"],
+      "names": {
+        "ru": "Подъём EZ-штанги на бицепс",
+        "en": "EZ-bar curl",
+        "pl": "Uginanie ramion ze sztangą łamaną"
+      },
+      "synonyms": {
+        "ru": ["изогнутый гриф на бицепс"],
+        "en": ["ez curl"],
+        "pl": ["sztanga łamana"]
+      }
+    },
+    {
+      "slug": "dumbbell-curl",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "biceps",
+      "secondary": ["forearms"],
+      "names": {
+        "ru": "Подъём гантелей на бицепс",
+        "en": "Dumbbell curl",
+        "pl": "Uginanie ramion z hantlami"
+      },
+      "synonyms": {
+        "ru": ["гантели на бицепс", "сгибания с гантелями"],
+        "en": ["db curl", "alternating curl"],
+        "pl": ["hantle na biceps"]
+      }
+    },
+    {
+      "slug": "hammer-curl",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "biceps",
+      "secondary": ["forearms"],
+      "names": {
+        "ru": "Молотки",
+        "en": "Hammer curl",
+        "pl": "Uginanie młotkowe"
+      },
+      "synonyms": {
+        "ru": ["молот", "сгибания молотком"],
+        "en": ["hammer curls"],
+        "pl": ["młotki"]
+      }
+    },
+    {
+      "slug": "incline-dumbbell-curl",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "biceps",
+      "secondary": [],
+      "names": {
+        "ru": "Сгибания на наклонной скамье",
+        "en": "Incline dumbbell curl",
+        "pl": "Uginanie na ławce skośnej"
+      },
+      "synonyms": {
+        "ru": ["бицепс на наклонной"],
+        "en": ["incline curl"],
+        "pl": ["uginanie skos"]
+      }
+    },
+    {
+      "slug": "preacher-curl",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "biceps",
+      "secondary": ["forearms"],
+      "names": {
+        "ru": "Сгибания на скамье Скотта",
+        "en": "Preacher curl",
+        "pl": "Uginanie na modlitewniku"
+      },
+      "synonyms": {
+        "ru": ["скамья скотта", "скотт"],
+        "en": ["scott curl"],
+        "pl": ["modlitewnik"]
+      }
+    },
+    {
+      "slug": "cable-curl",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "biceps",
+      "secondary": ["forearms"],
+      "names": {
+        "ru": "Сгибания на блоке",
+        "en": "Cable curl",
+        "pl": "Uginanie na wyciągu"
+      },
+      "synonyms": {
+        "ru": ["бицепс на блоке"],
+        "en": ["cable bicep curl"],
+        "pl": ["biceps na wyciągu"]
+      }
+    },
+    {
+      "slug": "concentration-curl",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "biceps",
+      "secondary": [],
+      "names": {
+        "ru": "Концентрированные сгибания",
+        "en": "Concentration curl",
+        "pl": "Uginanie koncentryczne"
+      },
+      "synonyms": {
+        "ru": ["концентрированный подъём"],
+        "en": ["concentration curls"],
+        "pl": ["uginanie koncentryczne"]
+      }
+    },
+    {
+      "slug": "machine-curl",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "biceps",
+      "secondary": [],
+      "names": {
+        "ru": "Сгибания в тренажёре",
+        "en": "Machine bicep curl",
+        "pl": "Uginanie na maszynie"
+      },
+      "synonyms": {
+        "ru": ["бицепс тренажёр"],
+        "en": ["bicep machine"],
+        "pl": ["biceps maszyna"]
+      }
+    },
+    {
+      "slug": "spider-curl",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "biceps",
+      "secondary": [],
+      "names": {
+        "ru": "Паучьи сгибания",
+        "en": "Spider curl",
+        "pl": "Uginanie pająk"
+      },
+      "synonyms": {
+        "ru": ["спайдер"],
+        "en": ["spider curls"],
+        "pl": ["spider curl"]
+      }
+    },
+    {
+      "slug": "zottman-curl",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "biceps",
+      "secondary": ["forearms"],
+      "names": {
+        "ru": "Сгибания Зоттмана",
+        "en": "Zottman curl",
+        "pl": "Uginanie Zottmana"
+      },
+      "synonyms": {
+        "ru": ["зоттман"],
+        "en": ["zottman"],
+        "pl": ["zottman"]
+      }
+    },
+    {
+      "slug": "triceps-pushdown",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "triceps",
+      "secondary": [],
+      "names": {
+        "ru": "Разгибания на блоке",
+        "en": "Triceps pushdown",
+        "pl": "Prostowanie ramion na wyciągu"
+      },
+      "synonyms": {
+        "ru": ["трицепс на блоке", "разгибание рук на блоке"],
+        "en": ["pushdown", "cable pushdown", "rope pushdown"],
+        "pl": ["prostowanie na wyciągu", "triceps wyciąg"]
+      }
+    },
+    {
+      "slug": "overhead-triceps-extension",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "triceps",
+      "secondary": [],
+      "names": {
+        "ru": "Французский жим с гантелью",
+        "en": "Overhead dumbbell triceps extension",
+        "pl": "Wyciskanie francuskie z hantlem"
+      },
+      "synonyms": {
+        "ru": ["разгибание из-за головы", "французский гантель"],
+        "en": ["overhead extension"],
+        "pl": ["francuskie z hantlem"]
+      }
+    },
+    {
+      "slug": "skull-crusher",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "triceps",
+      "secondary": [],
+      "names": {
+        "ru": "Французский жим лёжа",
+        "en": "Skull crusher",
+        "pl": "Wyciskanie francuskie leżąc"
+      },
+      "synonyms": {
+        "ru": ["французский жим"],
+        "en": ["lying triceps extension", "french press"],
+        "pl": ["francuskie leżąc"]
+      }
+    },
+    {
+      "slug": "cable-overhead-extension",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "triceps",
+      "secondary": [],
+      "names": {
+        "ru": "Разгибания из-за головы на блоке",
+        "en": "Cable overhead triceps extension",
+        "pl": "Prostowanie nad głową na wyciągu"
+      },
+      "synonyms": {
+        "ru": ["трицепс из-за головы блок"],
+        "en": ["overhead cable extension"],
+        "pl": ["francuskie na wyciągu"]
+      }
+    },
+    {
+      "slug": "triceps-kickback",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "triceps",
+      "secondary": [],
+      "names": {
+        "ru": "Разгибание руки в наклоне",
+        "en": "Triceps kickback",
+        "pl": "Kickback"
+      },
+      "synonyms": {
+        "ru": ["кикбэк"],
+        "en": ["kickbacks"],
+        "pl": ["prostowanie w opadzie"]
+      }
+    },
+    {
+      "slug": "bench-dip",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "triceps",
+      "secondary": ["chest", "shoulders"],
+      "names": {
+        "ru": "Обратные отжимания от скамьи",
+        "en": "Bench dip",
+        "pl": "Pompki na ławce (dipy)"
+      },
+      "synonyms": {
+        "ru": ["отжимания от скамьи"],
+        "en": ["bench dips", "tricep dips"],
+        "pl": ["dipy na ławce"]
+      }
+    },
+    {
+      "slug": "diamond-push-up",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "triceps",
+      "secondary": ["chest", "shoulders"],
+      "names": {
+        "ru": "Отжимания узким хватом",
+        "en": "Diamond push-up",
+        "pl": "Pompki diamentowe"
+      },
+      "synonyms": {
+        "ru": ["алмазные отжимания"],
+        "en": ["close grip pushup"],
+        "pl": ["pompki wąsko"]
+      }
+    },
+    {
+      "slug": "triceps-machine",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "triceps",
+      "secondary": [],
+      "names": {
+        "ru": "Разгибания в тренажёре",
+        "en": "Triceps extension machine",
+        "pl": "Prostowanie na maszynie"
+      },
+      "synonyms": {
+        "ru": ["трицепс тренажёр"],
+        "en": ["tricep machine"],
+        "pl": ["triceps maszyna"]
+      }
+    },
+    {
+      "slug": "wrist-curl",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "forearms",
+      "secondary": [],
+      "names": {
+        "ru": "Сгибания запястий",
+        "en": "Wrist curl",
+        "pl": "Uginanie nadgarstków"
+      },
+      "synonyms": {
+        "ru": ["предплечья со штангой"],
+        "en": ["forearm curl"],
+        "pl": ["nadgarstki"]
+      }
+    },
+    {
+      "slug": "reverse-curl",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "forearms",
+      "secondary": ["biceps"],
+      "names": {
+        "ru": "Обратные сгибания",
+        "en": "Reverse curl",
+        "pl": "Uginanie nachwytem"
+      },
+      "synonyms": {
+        "ru": ["подъём обратным хватом"],
+        "en": ["reverse barbell curl"],
+        "pl": ["uginanie nachwytem"]
+      }
+    },
+    {
+      "slug": "farmers-walk",
+      "type": "time",
+      "equipment": "dumbbell",
+      "primary": "forearms",
+      "secondary": ["core", "upper_back"],
+      "names": {
+        "ru": "Прогулка фермера",
+        "en": "Farmer's walk",
+        "pl": "Spacer farmera"
+      },
+      "synonyms": {
+        "ru": ["фермерская прогулка"],
+        "en": ["farmer carry"],
+        "pl": ["spacer farmera"]
+      }
+    },
+    {
+      "slug": "dead-hang",
+      "type": "time",
+      "equipment": "bodyweight",
+      "primary": "forearms",
+      "secondary": ["lats", "shoulders"],
+      "names": {
+        "ru": "Вис на перекладине",
+        "en": "Dead hang",
+        "pl": "Zwis na drążku"
+      },
+      "synonyms": {
+        "ru": ["вис"],
+        "en": ["bar hang"],
+        "pl": ["zwis"]
+      }
+    },
+    {
+      "slug": "back-squat",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "quads",
+      "secondary": ["glutes", "hamstrings", "core"],
+      "names": {
+        "ru": "Приседания со штангой",
+        "en": "Barbell back squat",
+        "pl": "Przysiad ze sztangą"
+      },
+      "synonyms": {
+        "ru": ["присед", "приседания"],
+        "en": ["squat", "squats"],
+        "pl": ["przysiad", "przysiady"]
+      }
+    },
+    {
+      "slug": "front-squat",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "quads",
+      "secondary": ["glutes", "core"],
+      "names": {
+        "ru": "Фронтальные приседания",
+        "en": "Front squat",
+        "pl": "Przysiad przedni"
+      },
+      "synonyms": {
+        "ru": ["фронт присед", "присед со штангой на груди"],
+        "en": ["front squats"],
+        "pl": ["przysiad przedni"]
+      }
+    },
+    {
+      "slug": "goblet-squat",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "quads",
+      "secondary": ["glutes", "core"],
+      "names": {
+        "ru": "Гоблет-присед",
+        "en": "Goblet squat",
+        "pl": "Przysiad goblet"
+      },
+      "synonyms": {
+        "ru": ["присед с гантелью"],
+        "en": ["goblet squats"],
+        "pl": ["goblet"]
+      }
+    },
+    {
+      "slug": "kettlebell-goblet-squat",
+      "type": "weight_reps",
+      "equipment": "kettlebell",
+      "primary": "quads",
+      "secondary": ["glutes", "core"],
+      "names": {
+        "ru": "Присед с гирей",
+        "en": "Kettlebell goblet squat",
+        "pl": "Przysiad z kettlebell"
+      },
+      "synonyms": {
+        "ru": ["гоблет с гирей"],
+        "en": ["kb goblet squat"],
+        "pl": ["przysiad z odważnikiem"]
+      }
+    },
+    {
+      "slug": "leg-press",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "quads",
+      "secondary": ["glutes", "hamstrings"],
+      "names": {
+        "ru": "Жим ногами",
+        "en": "Leg press",
+        "pl": "Wypychanie na suwnicy"
+      },
+      "synonyms": {
+        "ru": ["жим платформы", "жим ногами в тренажёре"],
+        "en": ["leg press machine"],
+        "pl": ["suwnica", "leg press"]
+      }
+    },
+    {
+      "slug": "hack-squat",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "quads",
+      "secondary": ["glutes"],
+      "names": {
+        "ru": "Гакк-присед",
+        "en": "Hack squat",
+        "pl": "Hack przysiad"
+      },
+      "synonyms": {
+        "ru": ["гакк", "гакк машина"],
+        "en": ["hack squats"],
+        "pl": ["hack"]
+      }
+    },
+    {
+      "slug": "smith-machine-squat",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "quads",
+      "secondary": ["glutes"],
+      "names": {
+        "ru": "Присед в Смите",
+        "en": "Smith machine squat",
+        "pl": "Przysiad na Smithie"
+      },
+      "synonyms": {
+        "ru": ["смит присед"],
+        "en": ["smith squat"],
+        "pl": ["smith"]
+      }
+    },
+    {
+      "slug": "box-squat",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "quads",
+      "secondary": ["glutes", "hamstrings"],
+      "names": {
+        "ru": "Присед на ящик",
+        "en": "Box squat",
+        "pl": "Przysiad na skrzynię"
+      },
+      "synonyms": {
+        "ru": ["бокс сквот"],
+        "en": ["box squats"],
+        "pl": ["box squat"]
+      }
+    },
+    {
+      "slug": "pause-squat",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "quads",
+      "secondary": ["glutes", "core"],
+      "names": {
+        "ru": "Присед с паузой",
+        "en": "Pause squat",
+        "pl": "Przysiad z pauzą"
+      },
+      "synonyms": {
+        "ru": ["присед с остановкой"],
+        "en": ["paused squat"],
+        "pl": ["przysiad z zatrzymaniem"]
+      }
+    },
+    {
+      "slug": "bulgarian-split-squat",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "quads",
+      "secondary": ["glutes", "hamstrings"],
+      "names": {
+        "ru": "Болгарские выпады",
+        "en": "Bulgarian split squat",
+        "pl": "Przysiad bułgarski"
+      },
+      "synonyms": {
+        "ru": ["болгарский присед", "выпады болгарские"],
+        "en": ["split squat", "rear foot elevated split squat"],
+        "pl": ["bułgary", "bułgarski"]
+      }
+    },
+    {
+      "slug": "lunge",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "quads",
+      "secondary": ["glutes", "hamstrings"],
+      "names": {
+        "ru": "Выпады",
+        "en": "Lunge",
+        "pl": "Wykroki"
+      },
+      "synonyms": {
+        "ru": ["выпады с гантелями", "выпады шагом"],
+        "en": ["lunges", "walking lunge"],
+        "pl": ["wykroki z hantlami"]
+      }
+    },
+    {
+      "slug": "reverse-lunge",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "quads",
+      "secondary": ["glutes", "hamstrings"],
+      "names": {
+        "ru": "Обратные выпады",
+        "en": "Reverse lunge",
+        "pl": "Wykroki w tył"
+      },
+      "synonyms": {
+        "ru": ["выпады назад"],
+        "en": ["reverse lunges"],
+        "pl": ["zakroki"]
+      }
+    },
+    {
+      "slug": "barbell-lunge",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "quads",
+      "secondary": ["glutes", "hamstrings"],
+      "names": {
+        "ru": "Выпады со штангой",
+        "en": "Barbell lunge",
+        "pl": "Wykroki ze sztangą"
+      },
+      "synonyms": {
+        "ru": ["выпады штанга"],
+        "en": ["bb lunge"],
+        "pl": ["wykroki sztanga"]
+      }
+    },
+    {
+      "slug": "step-up",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "quads",
+      "secondary": ["glutes"],
+      "names": {
+        "ru": "Зашагивания на платформу",
+        "en": "Step-up",
+        "pl": "Wejścia na podest"
+      },
+      "synonyms": {
+        "ru": ["зашагивания"],
+        "en": ["step ups"],
+        "pl": ["wejścia na skrzynię"]
+      }
+    },
+    {
+      "slug": "leg-extension",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "quads",
+      "secondary": [],
+      "names": {
+        "ru": "Разгибание ног",
+        "en": "Leg extension",
+        "pl": "Prostowanie nóg"
+      },
+      "synonyms": {
+        "ru": ["разгибания ног сидя", "квадрицепс тренажёр"],
+        "en": ["leg extensions", "quad extension"],
+        "pl": ["prostowanie nóg siedząc"]
+      }
+    },
+    {
+      "slug": "pistol-squat",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "quads",
+      "secondary": ["glutes", "core"],
+      "names": {
+        "ru": "Пистолетик",
+        "en": "Pistol squat",
+        "pl": "Przysiad na jednej nodze"
+      },
+      "synonyms": {
+        "ru": ["присед на одной ноге"],
+        "en": ["single leg squat", "pistol"],
+        "pl": ["pistolet"]
+      }
+    },
+    {
+      "slug": "bodyweight-squat",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "quads",
+      "secondary": ["glutes"],
+      "names": {
+        "ru": "Приседания без веса",
+        "en": "Bodyweight squat",
+        "pl": "Przysiad bez obciążenia"
+      },
+      "synonyms": {
+        "ru": ["воздушный присед"],
+        "en": ["air squat"],
+        "pl": ["przysiad bez ciężaru"]
+      }
+    },
+    {
+      "slug": "wall-sit",
+      "type": "time",
+      "equipment": "bodyweight",
+      "primary": "quads",
+      "secondary": ["glutes"],
+      "names": {
+        "ru": "Стульчик у стены",
+        "en": "Wall sit",
+        "pl": "Krzesełko"
+      },
+      "synonyms": {
+        "ru": ["стенка", "стульчик"],
+        "en": ["wall squat hold"],
+        "pl": ["krzesełko przy ścianie"]
+      }
+    },
+    {
+      "slug": "box-jump",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "quads",
+      "secondary": ["glutes", "calves"],
+      "names": {
+        "ru": "Запрыгивания на тумбу",
+        "en": "Box jump",
+        "pl": "Wskoki na skrzynię"
+      },
+      "synonyms": {
+        "ru": ["прыжки на тумбу"],
+        "en": ["box jumps"],
+        "pl": ["wskoki"]
+      }
+    },
+    {
+      "slug": "trap-bar-deadlift",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "quads",
+      "secondary": ["glutes", "hamstrings", "upper_back", "forearms"],
+      "names": {
+        "ru": "Становая с трэп-грифом",
+        "en": "Trap bar deadlift",
+        "pl": "Martwy ciąg z trap barem"
+      },
+      "synonyms": {
+        "ru": ["трэп-гриф", "тяга с ромбом"],
+        "en": ["hex bar deadlift"],
+        "pl": ["trap bar", "hex bar"]
+      }
+    },
+    {
+      "slug": "thruster",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "quads",
+      "secondary": ["shoulders", "glutes", "triceps"],
+      "names": {
+        "ru": "Трастер",
+        "en": "Thruster",
+        "pl": "Thruster"
+      },
+      "synonyms": {
+        "ru": ["трастеры"],
+        "en": ["thrusters"],
+        "pl": ["thruster"]
+      }
+    },
+    {
+      "slug": "lying-leg-curl",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "hamstrings",
+      "secondary": [],
+      "names": {
+        "ru": "Сгибание ног лёжа",
+        "en": "Lying leg curl",
+        "pl": "Uginanie nóg leżąc"
+      },
+      "synonyms": {
+        "ru": ["сгибания ног", "бицепс бедра лёжа"],
+        "en": ["leg curl", "hamstring curl"],
+        "pl": ["uginanie nóg"]
+      }
+    },
+    {
+      "slug": "seated-leg-curl",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "hamstrings",
+      "secondary": [],
+      "names": {
+        "ru": "Сгибание ног сидя",
+        "en": "Seated leg curl",
+        "pl": "Uginanie nóg siedząc"
+      },
+      "synonyms": {
+        "ru": ["сгибания сидя"],
+        "en": ["seated hamstring curl"],
+        "pl": ["uginanie siedząc"]
+      }
+    },
+    {
+      "slug": "nordic-curl",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "hamstrings",
+      "secondary": ["glutes"],
+      "names": {
+        "ru": "Нордические сгибания",
+        "en": "Nordic hamstring curl",
+        "pl": "Nordic curl"
+      },
+      "synonyms": {
+        "ru": ["нордик"],
+        "en": ["nordic curls"],
+        "pl": ["nordic"]
+      }
+    },
+    {
+      "slug": "single-leg-rdl",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "hamstrings",
+      "secondary": ["glutes", "core"],
+      "names": {
+        "ru": "Румынская тяга на одной ноге",
+        "en": "Single-leg Romanian deadlift",
+        "pl": "Rumuński martwy ciąg na jednej nodze"
+      },
+      "synonyms": {
+        "ru": ["румынская на одной"],
+        "en": ["single leg rdl"],
+        "pl": ["rdl jednonóż"]
+      }
+    },
+    {
+      "slug": "glute-ham-raise",
+      "type": "bodyweight",
+      "equipment": "machine",
+      "primary": "hamstrings",
+      "secondary": ["glutes", "core"],
+      "names": {
+        "ru": "Подъёмы в тренажёре ГГР",
+        "en": "Glute-ham raise",
+        "pl": "Glute-ham raise"
+      },
+      "synonyms": {
+        "ru": ["ггр"],
+        "en": ["ghr"],
+        "pl": ["ghr"]
+      }
+    },
+    {
+      "slug": "hip-thrust",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "glutes",
+      "secondary": ["hamstrings"],
+      "names": {
+        "ru": "Ягодичный мост со штангой",
+        "en": "Hip thrust",
+        "pl": "Hip thrust"
+      },
+      "synonyms": {
+        "ru": ["хип траст", "мост"],
+        "en": ["hip thrusts", "barbell glute bridge"],
+        "pl": ["unoszenie bioder ze sztangą"]
+      }
+    },
+    {
+      "slug": "glute-bridge",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "glutes",
+      "secondary": ["hamstrings", "core"],
+      "names": {
+        "ru": "Ягодичный мост",
+        "en": "Glute bridge",
+        "pl": "Mostek biodrowy"
+      },
+      "synonyms": {
+        "ru": ["мостик"],
+        "en": ["bridge"],
+        "pl": ["mostek"]
+      }
+    },
+    {
+      "slug": "cable-kickback",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "glutes",
+      "secondary": ["hamstrings"],
+      "names": {
+        "ru": "Отведение ноги назад на блоке",
+        "en": "Cable glute kickback",
+        "pl": "Odwodzenie nogi w tył na wyciągu"
+      },
+      "synonyms": {
+        "ru": ["махи ногой назад"],
+        "en": ["glute kickback"],
+        "pl": ["kickback pośladki"]
+      }
+    },
+    {
+      "slug": "cable-pull-through",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "glutes",
+      "secondary": ["hamstrings"],
+      "names": {
+        "ru": "Протяжка блока между ног",
+        "en": "Cable pull-through",
+        "pl": "Przeciąganie linki między nogami"
+      },
+      "synonyms": {
+        "ru": ["пулл-тру"],
+        "en": ["pull through"],
+        "pl": ["pull through"]
+      }
+    },
+    {
+      "slug": "hip-abduction-machine",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "glutes",
+      "secondary": [],
+      "names": {
+        "ru": "Разведение ног в тренажёре",
+        "en": "Hip abduction machine",
+        "pl": "Odwodzenie nóg na maszynie"
+      },
+      "synonyms": {
+        "ru": ["разведение ног"],
+        "en": ["abductor machine"],
+        "pl": ["odwodzenie nóg"]
+      }
+    },
+    {
+      "slug": "hip-adduction-machine",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "quads",
+      "secondary": ["glutes"],
+      "names": {
+        "ru": "Сведение ног в тренажёре",
+        "en": "Hip adduction machine",
+        "pl": "Przywodzenie nóg na maszynie"
+      },
+      "synonyms": {
+        "ru": ["сведение ног"],
+        "en": ["adductor machine"],
+        "pl": ["przywodzenie nóg"]
+      }
+    },
+    {
+      "slug": "reverse-hyperextension",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "glutes",
+      "secondary": ["hamstrings", "core"],
+      "names": {
+        "ru": "Обратная гиперэкстензия",
+        "en": "Reverse hyperextension",
+        "pl": "Odwrotne hyperextension"
+      },
+      "synonyms": {
+        "ru": ["обратные гиперэкстензии"],
+        "en": ["reverse hyper"],
+        "pl": ["reverse hyper"]
+      }
+    },
+    {
+      "slug": "kettlebell-swing",
+      "type": "weight_reps",
+      "equipment": "kettlebell",
+      "primary": "glutes",
+      "secondary": ["hamstrings", "core", "shoulders"],
+      "names": {
+        "ru": "Махи гирей",
+        "en": "Kettlebell swing",
+        "pl": "Wymachy kettlebell"
+      },
+      "synonyms": {
+        "ru": ["свинг", "махи гирей двумя руками"],
+        "en": ["kb swing", "swings"],
+        "pl": ["swing", "wymachy odważnikiem"]
+      }
+    },
+    {
+      "slug": "power-clean",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "glutes",
+      "secondary": ["hamstrings", "quads", "upper_back", "shoulders"],
+      "names": {
+        "ru": "Взятие штанги на грудь",
+        "en": "Power clean",
+        "pl": "Zarzut sztangi"
+      },
+      "synonyms": {
+        "ru": ["взятие на грудь", "клин"],
+        "en": ["clean", "hang clean"],
+        "pl": ["zarzut"]
+      }
+    },
+    {
+      "slug": "snatch",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "glutes",
+      "secondary": ["hamstrings", "shoulders", "upper_back", "core"],
+      "names": {
+        "ru": "Рывок штанги",
+        "en": "Snatch",
+        "pl": "Rwanie"
+      },
+      "synonyms": {
+        "ru": ["рывок"],
+        "en": ["power snatch"],
+        "pl": ["rwanie sztangi"]
+      }
+    },
+    {
+      "slug": "standing-calf-raise",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "calves",
+      "secondary": [],
+      "names": {
+        "ru": "Подъём на носки стоя",
+        "en": "Standing calf raise",
+        "pl": "Wspięcia na palce stojąc"
+      },
+      "synonyms": {
+        "ru": ["икры стоя"],
+        "en": ["calf raise", "calf raises"],
+        "pl": ["łydki stojąc"]
+      }
+    },
+    {
+      "slug": "seated-calf-raise",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "calves",
+      "secondary": [],
+      "names": {
+        "ru": "Подъём на носки сидя",
+        "en": "Seated calf raise",
+        "pl": "Wspięcia na palce siedząc"
+      },
+      "synonyms": {
+        "ru": ["икры сидя"],
+        "en": ["seated calves"],
+        "pl": ["łydki siedząc"]
+      }
+    },
+    {
+      "slug": "leg-press-calf-raise",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "calves",
+      "secondary": [],
+      "names": {
+        "ru": "Икры в жиме ногами",
+        "en": "Leg press calf raise",
+        "pl": "Wspięcia na suwnicy"
+      },
+      "synonyms": {
+        "ru": ["икры в платформе"],
+        "en": ["calf press"],
+        "pl": ["łydki na suwnicy"]
+      }
+    },
+    {
+      "slug": "donkey-calf-raise",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "calves",
+      "secondary": [],
+      "names": {
+        "ru": "Ослик",
+        "en": "Donkey calf raise",
+        "pl": "Wspięcia osiołek"
+      },
+      "synonyms": {
+        "ru": ["икры ослик"],
+        "en": ["donkey calves"],
+        "pl": ["osiołek"]
+      }
+    },
+    {
+      "slug": "jump-rope",
+      "type": "time",
+      "equipment": "other",
+      "primary": "calves",
+      "secondary": ["shoulders", "core"],
+      "names": {
+        "ru": "Скакалка",
+        "en": "Jump rope",
+        "pl": "Skakanka"
+      },
+      "synonyms": {
+        "ru": ["прыжки на скакалке"],
+        "en": ["skipping rope"],
+        "pl": ["skakanka"]
+      }
+    },
+    {
+      "slug": "plank",
+      "type": "time",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": ["shoulders"],
+      "names": {
+        "ru": "Планка",
+        "en": "Plank",
+        "pl": "Deska"
+      },
+      "synonyms": {
+        "ru": ["планка на локтях"],
+        "en": ["front plank", "elbow plank"],
+        "pl": ["plank", "deska na przedramionach"]
+      }
+    },
+    {
+      "slug": "side-plank",
+      "type": "time",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": ["shoulders"],
+      "names": {
+        "ru": "Боковая планка",
+        "en": "Side plank",
+        "pl": "Deska boczna"
+      },
+      "synonyms": {
+        "ru": ["планка на боку"],
+        "en": ["side planks"],
+        "pl": ["plank boczny"]
+      }
+    },
+    {
+      "slug": "crunch",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": [],
+      "names": {
+        "ru": "Скручивания",
+        "en": "Crunch",
+        "pl": "Brzuszki (spięcia)"
+      },
+      "synonyms": {
+        "ru": ["кранч", "скручивания лёжа"],
+        "en": ["crunches", "sit-up"],
+        "pl": ["brzuszki", "spięcia brzucha"]
+      }
+    },
+    {
+      "slug": "cable-crunch",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "core",
+      "secondary": [],
+      "names": {
+        "ru": "Скручивания на блоке",
+        "en": "Cable crunch",
+        "pl": "Spięcia brzucha na wyciągu"
+      },
+      "synonyms": {
+        "ru": ["молитва", "скручивания на верхнем блоке"],
+        "en": ["rope crunch", "kneeling crunch"],
+        "pl": ["brzuszki na wyciągu"]
+      }
+    },
+    {
+      "slug": "hanging-leg-raise",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": ["forearms"],
+      "names": {
+        "ru": "Подъём ног в висе",
+        "en": "Hanging leg raise",
+        "pl": "Unoszenie nóg w zwisie"
+      },
+      "synonyms": {
+        "ru": ["подъём ног в висе", "ноги в висе"],
+        "en": ["leg raise", "hanging knee raise"],
+        "pl": ["unoszenie nóg na drążku"]
+      }
+    },
+    {
+      "slug": "captains-chair-leg-raise",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": [],
+      "names": {
+        "ru": "Подъём ног в упоре",
+        "en": "Captain's chair leg raise",
+        "pl": "Unoszenie nóg w podporze"
+      },
+      "synonyms": {
+        "ru": ["подъём ног на брусьях"],
+        "en": ["knee raise"],
+        "pl": ["unoszenie nóg w podporze"]
+      }
+    },
+    {
+      "slug": "lying-leg-raise",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": [],
+      "names": {
+        "ru": "Подъём ног лёжа",
+        "en": "Lying leg raise",
+        "pl": "Unoszenie nóg leżąc"
+      },
+      "synonyms": {
+        "ru": ["подъём ног лёжа"],
+        "en": ["leg raises lying"],
+        "pl": ["unoszenie nóg leżąc"]
+      }
+    },
+    {
+      "slug": "russian-twist",
+      "type": "weight_reps",
+      "equipment": "other",
+      "primary": "core",
+      "secondary": [],
+      "names": {
+        "ru": "Русские скручивания",
+        "en": "Russian twist",
+        "pl": "Skręty rosyjskie"
+      },
+      "synonyms": {
+        "ru": ["повороты корпуса сидя"],
+        "en": ["russian twists"],
+        "pl": ["russian twist"]
+      }
+    },
+    {
+      "slug": "ab-wheel-rollout",
+      "type": "bodyweight",
+      "equipment": "other",
+      "primary": "core",
+      "secondary": ["lats", "shoulders"],
+      "names": {
+        "ru": "Ролик для пресса",
+        "en": "Ab wheel rollout",
+        "pl": "Kółko do brzucha"
+      },
+      "synonyms": {
+        "ru": ["колесо", "ролик"],
+        "en": ["ab roller", "rollout"],
+        "pl": ["rolowanie kółkiem"]
+      }
+    },
+    {
+      "slug": "dead-bug",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": [],
+      "names": {
+        "ru": "Мёртвый жук",
+        "en": "Dead bug",
+        "pl": "Dead bug"
+      },
+      "synonyms": {
+        "ru": ["дед баг"],
+        "en": ["deadbug"],
+        "pl": ["martwy robak"]
+      }
+    },
+    {
+      "slug": "bird-dog",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": ["glutes"],
+      "names": {
+        "ru": "Птица-собака",
+        "en": "Bird dog",
+        "pl": "Bird dog"
+      },
+      "synonyms": {
+        "ru": ["бёрд дог"],
+        "en": ["birddog"],
+        "pl": ["bird dog"]
+      }
+    },
+    {
+      "slug": "mountain-climber",
+      "type": "time",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": ["shoulders", "quads"],
+      "names": {
+        "ru": "Скалолаз",
+        "en": "Mountain climber",
+        "pl": "Mountain climber"
+      },
+      "synonyms": {
+        "ru": ["альпинист"],
+        "en": ["mountain climbers"],
+        "pl": ["wspinaczka"]
+      }
+    },
+    {
+      "slug": "pallof-press",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "core",
+      "secondary": ["shoulders"],
+      "names": {
+        "ru": "Жим Паллофа",
+        "en": "Pallof press",
+        "pl": "Pallof press"
+      },
+      "synonyms": {
+        "ru": ["паллоф"],
+        "en": ["pallof"],
+        "pl": ["pallof"]
+      }
+    },
+    {
+      "slug": "cable-woodchop",
+      "type": "weight_reps",
+      "equipment": "cable",
+      "primary": "core",
+      "secondary": ["shoulders"],
+      "names": {
+        "ru": "Дровосек на блоке",
+        "en": "Cable woodchop",
+        "pl": "Drwal na wyciągu"
+      },
+      "synonyms": {
+        "ru": ["дровосек"],
+        "en": ["woodchopper"],
+        "pl": ["drwal"]
+      }
+    },
+    {
+      "slug": "ab-machine-crunch",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "core",
+      "secondary": [],
+      "names": {
+        "ru": "Скручивания в тренажёре",
+        "en": "Ab crunch machine",
+        "pl": "Spięcia brzucha na maszynie"
+      },
+      "synonyms": {
+        "ru": ["пресс тренажёр"],
+        "en": ["ab machine"],
+        "pl": ["brzuch maszyna"]
+      }
+    },
+    {
+      "slug": "hollow-hold",
+      "type": "time",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": [],
+      "names": {
+        "ru": "Лодочка",
+        "en": "Hollow hold",
+        "pl": "Hollow hold"
+      },
+      "synonyms": {
+        "ru": ["холлоу"],
+        "en": ["hollow body hold"],
+        "pl": ["hollow"]
+      }
+    },
+    {
+      "slug": "l-sit",
+      "type": "time",
+      "equipment": "bodyweight",
+      "primary": "core",
+      "secondary": ["triceps", "shoulders"],
+      "names": {
+        "ru": "Уголок",
+        "en": "L-sit",
+        "pl": "L-sit"
+      },
+      "synonyms": {
+        "ru": ["уголок в упоре"],
+        "en": ["lsit"],
+        "pl": ["l-sit"]
+      }
+    },
+    {
+      "slug": "hyperextension-machine",
+      "type": "weight_reps",
+      "equipment": "machine",
+      "primary": "core",
+      "secondary": ["hamstrings", "glutes"],
+      "names": {
+        "ru": "Разгибание спины в тренажёре",
+        "en": "Back extension machine",
+        "pl": "Prostowanie pleców na maszynie"
+      },
+      "synonyms": {
+        "ru": ["поясница тренажёр"],
+        "en": ["lower back machine"],
+        "pl": ["prostowniki maszyna"]
+      }
+    },
+    {
+      "slug": "turkish-get-up",
+      "type": "weight_reps",
+      "equipment": "kettlebell",
+      "primary": "core",
+      "secondary": ["shoulders", "glutes", "quads"],
+      "names": {
+        "ru": "Турецкий подъём",
+        "en": "Turkish get-up",
+        "pl": "Tureckie wstawanie"
+      },
+      "synonyms": {
+        "ru": ["тгу", "турецкий подъём с гирей"],
+        "en": ["tgu", "get up"],
+        "pl": ["tgu"]
+      }
+    },
+    {
+      "slug": "treadmill",
+      "type": "time",
+      "equipment": "machine",
+      "primary": "calves",
+      "secondary": ["quads", "hamstrings", "glutes"],
+      "names": {
+        "ru": "Беговая дорожка",
+        "en": "Treadmill",
+        "pl": "Bieżnia"
+      },
+      "synonyms": {
+        "ru": ["дорожка", "бег"],
+        "en": ["running", "run"],
+        "pl": ["bieżnia", "bieg"]
+      }
+    },
+    {
+      "slug": "stationary-bike",
+      "type": "time",
+      "equipment": "machine",
+      "primary": "quads",
+      "secondary": ["hamstrings", "calves"],
+      "names": {
+        "ru": "Велотренажёр",
+        "en": "Stationary bike",
+        "pl": "Rower stacjonarny"
+      },
+      "synonyms": {
+        "ru": ["велик", "велосипед"],
+        "en": ["bike", "cycling"],
+        "pl": ["rower", "rowerek"]
+      }
+    },
+    {
+      "slug": "rowing-machine",
+      "type": "time",
+      "equipment": "machine",
+      "primary": "upper_back",
+      "secondary": ["lats", "quads", "core"],
+      "names": {
+        "ru": "Гребной тренажёр",
+        "en": "Rowing machine",
+        "pl": "Wioślarz"
+      },
+      "synonyms": {
+        "ru": ["гребля"],
+        "en": ["rower", "erg"],
+        "pl": ["wioślarz", "ergometr"]
+      }
+    },
+    {
+      "slug": "elliptical",
+      "type": "time",
+      "equipment": "machine",
+      "primary": "quads",
+      "secondary": ["glutes", "calves"],
+      "names": {
+        "ru": "Эллипс",
+        "en": "Elliptical",
+        "pl": "Orbitrek"
+      },
+      "synonyms": {
+        "ru": ["эллиптический тренажёр"],
+        "en": ["elliptical trainer", "cross trainer"],
+        "pl": ["orbitrek"]
+      }
+    },
+    {
+      "slug": "stair-climber",
+      "type": "time",
+      "equipment": "machine",
+      "primary": "glutes",
+      "secondary": ["quads", "calves"],
+      "names": {
+        "ru": "Степпер",
+        "en": "Stair climber",
+        "pl": "Schodki"
+      },
+      "synonyms": {
+        "ru": ["лестница", "степпер"],
+        "en": ["stairmaster", "stepper"],
+        "pl": ["stepper", "schody"]
+      }
+    },
+    {
+      "slug": "burpee",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "quads",
+      "secondary": ["chest", "core", "shoulders"],
+      "names": {
+        "ru": "Бёрпи",
+        "en": "Burpee",
+        "pl": "Burpee"
+      },
+      "synonyms": {
+        "ru": ["берпи"],
+        "en": ["burpees"],
+        "pl": ["burpees"]
+      }
+    },
+    {
+      "slug": "battle-rope",
+      "type": "time",
+      "equipment": "other",
+      "primary": "shoulders",
+      "secondary": ["core", "forearms"],
+      "names": {
+        "ru": "Канаты",
+        "en": "Battle rope",
+        "pl": "Liny bojowe"
+      },
+      "synonyms": {
+        "ru": ["боевые канаты"],
+        "en": ["battle ropes"],
+        "pl": ["liny"]
+      }
+    },
+    {
+      "slug": "sled-push",
+      "type": "time",
+      "equipment": "other",
+      "primary": "quads",
+      "secondary": ["glutes", "calves", "core"],
+      "names": {
+        "ru": "Толкание саней",
+        "en": "Sled push",
+        "pl": "Pchanie sań"
+      },
+      "synonyms": {
+        "ru": ["сани"],
+        "en": ["prowler push"],
+        "pl": ["sanie"]
+      }
+    },
+    {
+      "slug": "kettlebell-clean-and-press",
+      "type": "weight_reps",
+      "equipment": "kettlebell",
+      "primary": "shoulders",
+      "secondary": ["glutes", "core", "triceps"],
+      "names": {
+        "ru": "Взятие и жим гири",
+        "en": "Kettlebell clean and press",
+        "pl": "Zarzut i wyciskanie kettlebell"
+      },
+      "synonyms": {
+        "ru": ["гиря жим"],
+        "en": ["kb clean press"],
+        "pl": ["zarzut i wyciskanie"]
+      }
+    },
+    {
+      "slug": "inverted-row",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "upper_back",
+      "secondary": ["lats", "biceps"],
+      "names": {
+        "ru": "Австралийские подтягивания",
+        "en": "Inverted row",
+        "pl": "Podciąganie australijskie"
+      },
+      "synonyms": {
+        "ru": ["горизонтальные подтягивания"],
+        "en": ["australian pull-up", "body row"],
+        "pl": ["podciąganie australijskie"]
+      }
+    },
+    {
+      "slug": "muscle-up",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "lats",
+      "secondary": ["chest", "triceps", "core"],
+      "names": {
+        "ru": "Выход силой",
+        "en": "Muscle-up",
+        "pl": "Muscle-up"
+      },
+      "synonyms": {
+        "ru": ["выход на две"],
+        "en": ["muscle up"],
+        "pl": ["muscle up"]
+      }
+    },
+    {
+      "slug": "handstand-push-up",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "shoulders",
+      "secondary": ["triceps", "core"],
+      "names": {
+        "ru": "Отжимания в стойке на руках",
+        "en": "Handstand push-up",
+        "pl": "Pompki w staniu na rękach"
+      },
+      "synonyms": {
+        "ru": ["отжимания в стойке"],
+        "en": ["hspu"],
+        "pl": ["pompki na rękach"]
+      }
+    },
+    {
+      "slug": "landmine-row",
+      "type": "weight_reps",
+      "equipment": "barbell",
+      "primary": "upper_back",
+      "secondary": ["lats", "biceps"],
+      "names": {
+        "ru": "Тяга с одного конца штанги",
+        "en": "Landmine row",
+        "pl": "Wiosłowanie landmine"
+      },
+      "synonyms": {
+        "ru": ["лендмайн тяга"],
+        "en": ["landmine rows"],
+        "pl": ["wiosłowanie landmine"]
+      }
+    },
+    {
+      "slug": "chest-supported-row",
+      "type": "weight_reps",
+      "equipment": "dumbbell",
+      "primary": "upper_back",
+      "secondary": ["lats", "biceps"],
+      "names": {
+        "ru": "Тяга гантелей лёжа на скамье",
+        "en": "Chest-supported dumbbell row",
+        "pl": "Wiosłowanie hantlami na ławce"
+      },
+      "synonyms": {
+        "ru": ["тяга с упором грудью"],
+        "en": ["seal row", "incline row"],
+        "pl": ["wiosłowanie z podparciem"]
+      }
+    },
+    {
+      "slug": "weighted-pull-up",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "lats",
+      "secondary": ["biceps", "upper_back", "forearms"],
+      "names": {
+        "ru": "Подтягивания с весом",
+        "en": "Weighted pull-up",
+        "pl": "Podciąganie z obciążeniem"
+      },
+      "synonyms": {
+        "ru": ["подтягивания с довеском"],
+        "en": ["weighted pullup"],
+        "pl": ["podciąganie z ciężarem"]
+      }
+    },
+    {
+      "slug": "weighted-dip",
+      "type": "bodyweight",
+      "equipment": "bodyweight",
+      "primary": "chest",
+      "secondary": ["triceps", "shoulders"],
+      "names": {
+        "ru": "Брусья с весом",
+        "en": "Weighted dip",
+        "pl": "Dipy z obciążeniem"
+      },
+      "synonyms": {
+        "ru": ["брусья с довеском"],
+        "en": ["weighted dips"],
+        "pl": ["dipy z ciężarem"]
+      }
+    }
+  ]
+}
