@@ -96,7 +96,7 @@ export const readRefusedEntries = (db: LocalDb): readonly RefusedEntry[] =>
       commandId: String(row.command_id),
       clientTs: String(row.client_ts),
       reason: String(row.refusal_reason),
-      touched: parseTouched(String(row.touched)),
+      touched: parseTouched(String(row.touched)) ?? [],
     }));
 
 /** touchedKey of every row a still-sendable command wrote locally. */
@@ -104,5 +104,19 @@ export const readPendingTouched = (db: LocalDb): ReadonlySet<string> =>
   new Set(
     db
       .all('SELECT touched FROM outbox WHERE refusal_reason IS NULL')
-      .flatMap((row) => parseTouched(String(row.touched)).map(touchedKey)),
+      .flatMap((row) => (parseTouched(String(row.touched)) ?? []).map(touchedKey)),
   );
+
+/**
+ * Outbox rows whose touched column cannot be read are reset to [] (their rows are no longer
+ * protected from pull or repaired on refusal); returns their ids so the caller reports each
+ * once. Never breaks a pull or a repair.
+ */
+export const healCorruptTouched = (db: LocalDb): readonly string[] => {
+  const corrupt = db
+    .all('SELECT command_id, touched FROM outbox')
+    .filter((row) => parseTouched(String(row.touched)) === null)
+    .map((row) => String(row.command_id));
+  for (const id of corrupt) db.run("UPDATE outbox SET touched = '[]' WHERE command_id = ?", [id]);
+  return corrupt;
+};

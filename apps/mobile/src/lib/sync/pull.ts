@@ -1,6 +1,7 @@
 import type { ForeignDeps } from './foreign-command';
 import { type CommandLogPullDeps, pullCommandLog } from './pull-command-log';
 import { pullTables, type TablePullDeps } from './pull-tables';
+import { healOutbox } from './report-sync-error';
 import { retryDeferred } from './retry-deferred';
 import type { SelectByIds } from './supabase-gateway';
 
@@ -35,6 +36,7 @@ export type PullResult =
 /** Never rejects; a failed step keeps the bookmarks of the scopes it did not finish. */
 export const pullChanges = async (deps: PullDeps): Promise<PullResult> => {
   try {
+    healOutbox(deps.db, deps.report);
     const read = await deps.pullBound();
     if (!read.ok) return read;
     const commands = await pullCommandLog(deps, read.bound);

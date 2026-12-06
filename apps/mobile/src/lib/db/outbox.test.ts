@@ -6,7 +6,9 @@ import {
   bumpOutboxAttempts,
   countPending,
   enqueueCommand,
+  healCorruptTouched,
   markOutboxRefused,
+  readPendingTouched,
   readOutboxBatch,
   removeFromOutbox,
 } from './outbox';
@@ -58,5 +60,13 @@ describe('outbox', () => {
     bumpOutboxAttempts(db, [testUuid(101), testUuid(102)]);
     bumpOutboxAttempts(db, [testUuid(101)]);
     expect(readOutboxBatch(db, 2).map((e) => e.attempts)).toEqual([2, 1]);
+  });
+
+  it('resets an unreadable touched column once, never throwing on read', () => {
+    const db = filled();
+    db.run("UPDATE outbox SET touched = 'not json' WHERE command_id = ?", [testUuid(101)]);
+    expect(readPendingTouched(db).size).toBe(0);
+    expect(healCorruptTouched(db)).toEqual([testUuid(101)]);
+    expect(healCorruptTouched(db)).toEqual([]);
   });
 });

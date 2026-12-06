@@ -24,6 +24,16 @@ export const touchedRowsOf = (changes: readonly RowChange[]): readonly TouchedRo
   return [...rows.values()];
 };
 
-/** The outbox column back as rows; a corrupt column throws (the caller reports it). */
-export const parseTouched = (json: string): readonly TouchedRow[] =>
-  touchedListSchema.parse(JSON.parse(json));
+const jsonOf = (json: string): unknown => {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+};
+
+/** The outbox column back as rows; null when it is corrupt (healCorruptTouched reports it). */
+export const parseTouched = (json: string): readonly TouchedRow[] | null => {
+  const parsed = touchedListSchema.safeParse(jsonOf(json));
+  return parsed.success ? parsed.data : null;
+};

@@ -1,10 +1,13 @@
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
+import { makeCommand, TEST_ID } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
+import { enqueueCommand } from '../db/outbox';
 import { SYNC_ERROR_KIND } from './report-sync-error';
 import { createEngineHarness } from './testing/engine-harness';
 import { TEST_INSTALL } from './testing/fakes';
+import { createPullHarness } from './testing/pull-harness';
 
 // Degradation is loud: every failure the engine drops lands in its error sink exactly once.
 
@@ -38,5 +41,18 @@ describe('sync engine: the error sink', () => {
     await harness.goOnline();
     expect(kinds(harness.reported)).toEqual([SYNC_ERROR_KIND.DeviceRegistration]);
     expect(harness.server.received).toEqual([]);
+  });
+
+  it('reports an unreadable outbox row once and still pulls', async () => {
+    const { db, pull, reported } = createPullHarness();
+    enqueueCommand(
+      db,
+      makeCommand(COMMAND_KIND.DiscardWorkout, { workoutId: TEST_ID.Workout }),
+      [],
+    );
+    db.run("UPDATE outbox SET touched = '{'");
+    expect((await pull()).ok).toBe(true);
+    expect((await pull()).ok).toBe(true);
+    expect(reported).toEqual([SYNC_ERROR_KIND.CorruptOutboxRow]);
   });
 });

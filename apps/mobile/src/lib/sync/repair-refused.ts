@@ -4,7 +4,7 @@ import type { TableName } from '@tally/shared/model';
 import type { LocalDb } from '../db/local-db';
 import { readRefusedEntries, type RefusedEntry, removeFromOutbox } from '../db/outbox';
 import { writeServerRows } from '../db/write-server-rows';
-import { reportRowIssues, type ReportSyncError } from './report-sync-error';
+import { healOutbox, reportRowIssues, type ReportSyncError } from './report-sync-error';
 import { serverCopies } from './server-copies';
 import type { SelectByIds } from './supabase-gateway';
 
@@ -44,6 +44,7 @@ const wantedRows = (entries: readonly RefusedEntry[]): Wanted => {
 /** Repairs every refused entry of the outbox. Never rejects. */
 export const repairRefused = async (deps: RepairDeps): Promise<RepairResult> => {
   try {
+    healOutbox(deps.db, deps.report);
     const entries = readRefusedEntries(deps.db);
     if (entries.length === 0) return { ok: true, repaired: 0 };
     const changes: RowChange[] = [];
