@@ -1,0 +1,51 @@
+import { type Clock, commandEnvelopeSchema, narrowCommand } from '@tally/shared/commands';
+import { COMMAND_RESULT } from '@tally/shared/model';
+import { z } from 'zod';
+
+import { applyLocally } from '../db/apply-locally';
+import type { LocalDb } from '../db/local-db';
+import { createSqliteReadModel } from '../db/sqlite-read-model';
+import type { AppStore } from '../store/app-store';
+import { projectInto } from '../store/store-writes';
+
+// A command_log insert from another device (Realtime): its audit envelope runs through the
+// same local applier as dispatch. Refused rows and our own device are ignored; whatever
+// cannot be applied here (unknown kind, local refusal, unreadable row) asks for a pull.
+
+export const commandLogInsertSchema = z.object({
+  device_id: z.string(),
+  result: z.enum(COMMAND_RESULT),
+  payload: z.unknown(),
+});
+
+export const FOREIGN_OUTCOME = {
+  Applied: 'applied',
+  Ignored: 'ignored',
+  NeedsPull: 'needs_pull',
+} as const;
+export type ForeignOutcome = (typeof FOREIGN_OUTCOME)[keyof typeof FOREIGN_OUTCOME];
+
+export type ForeignDeps = {
+  readonly db: LocalDb;
+  readonly store: AppStore;
+  readonly userId: string;
+  readonly deviceId: string;
+  readonly clock: Clock;
+};
+
+export const applyForeignCommand = (deps: ForeignDeps, record: unknown): ForeignOutcome => {
+  const row = commandLogInsertSchema.safeParse(record);
+  if (!row.success) return FOREIGN_OUTCOME.NeedsPull;
+  if (row.data.result !== COMMAND_RESULT.Applied || row.data.device_id === deps.deviceId) {
+    return FOREIGN_OUTCOME.Ignored;
+  }
+  const envelope = commandEnvelopeSchema.safeParse(row.data.payload);
+  if (!envelope.success) return FOREIGN_OUTCOME.NeedsPull;
+  const narrowed = narrowCommand(envelope.data);
+  if (!narrowed.ok) return FOREIGN_OUTCOME.NeedsPull;
+  const model = createSqliteReadModel(deps.db, deps.userId);
+  const result = applyLocally(deps.db, model, narrowed.command, deps.clock);
+  if (!result.ok) return FOREIGN_OUTCOME.NeedsPull;
+  projectInto(deps.store, model);
+  return FOREIGN_OUTCOME.Applied;
+};

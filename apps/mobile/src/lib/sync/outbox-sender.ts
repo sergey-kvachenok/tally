@@ -1,0 +1,112 @@
+import type { Command } from '@tally/shared/commands';
+import { COMMAND_RESULT } from '@tally/shared/model';
+
+import type { LocalDb } from '../db/local-db';
+import {
+  bumpOutboxAttempts,
+  markOutboxRefused,
+  type OutboxEntry,
+  readOutboxBatch,
+  removeFromOutbox,
+} from '../db/outbox';
+import type { CommandOutcome, SendCommands, TransportFailure } from './apply-commands-transport';
+import { OUTBOX_BATCH_SIZE } from './constants';
+
+// Sends the outbox in batches until it is empty or a send fails. Confirmed commands leave
+// the outbox, refused ones are marked (never sent again) and reported once.
+
+export const SENDER_FAILURE = { Incomplete: 'incomplete', Local: 'local' } as const;
+
+export type FlushResult =
+  | { readonly ok: true; readonly confirmed: number; readonly refused: number }
+  | {
+      readonly ok: false;
+      readonly failure: TransportFailure | (typeof SENDER_FAILURE)[keyof typeof SENDER_FAILURE];
+      readonly detail: string;
+    };
+
+export type SenderDeps = {
+  readonly db: LocalDb;
+  readonly send: SendCommands;
+  /** Once per refused command, after it was marked. */
+  readonly onRefused: (outcome: CommandOutcome) => void;
+  /** After every batch that changed the outbox (pending counts). */
+  readonly onOutboxChanged: () => void;
+};
+
+type Settled = { confirmed: number; refused: CommandOutcome[]; unanswered: number };
+
+const settleBatch = (
+  db: LocalDb,
+  batch: readonly OutboxEntry[],
+  outcomes: readonly CommandOutcome[],
+): Settled => {
+  const settled: Settled = { confirmed: 0, refused: [], unanswered: 0 };
+  db.transaction(() => {
+    for (const entry of batch) {
+      const outcome = outcomes.find((o) => o.commandId === entry.commandId);
+      if (outcome === undefined) settled.unanswered += 1;
+      else if (outcome.result === COMMAND_RESULT.Applied) {
+        removeFromOutbox(db, [entry.commandId]);
+        settled.confirmed += 1;
+      } else {
+        // A duplicate of a refused command is refused too: same reason, never resent.
+        markOutboxRefused(db, entry.commandId, outcome.refusalReason ?? COMMAND_RESULT.Refused);
+        settled.refused.push(outcome);
+      }
+    }
+    bumpOutboxAttempts(
+      db,
+      batch.map((e) => e.commandId),
+    );
+  });
+  return settled;
+};
+
+const drain = async (deps: SenderDeps): Promise<FlushResult> => {
+  let confirmed = 0;
+  let refused = 0;
+  for (;;) {
+    const batch = readOutboxBatch(deps.db, OUTBOX_BATCH_SIZE);
+    if (batch.length === 0) return { ok: true, confirmed, refused };
+    // The envelope was validated by parseCommand when dispatch stored it.
+    const commands = batch.map((entry) => JSON.parse(entry.envelope) as Command);
+    const response = await deps.send(commands);
+    if (!response.ok) {
+      bumpOutboxAttempts(
+        deps.db,
+        batch.map((e) => e.commandId),
+      );
+      return response;
+    }
+    const settled = settleBatch(deps.db, batch, response.outcomes);
+    confirmed += settled.confirmed;
+    refused += settled.refused.length;
+    deps.onOutboxChanged();
+    settled.refused.forEach(deps.onRefused);
+    if (settled.unanswered > 0) {
+      const detail = `${String(settled.unanswered)} commands had no result`;
+      return { ok: false, failure: SENDER_FAILURE.Incomplete, detail };
+    }
+  }
+};
+
+export type OutboxSender = { readonly flush: () => Promise<FlushResult> };
+
+/** One flush at a time: a flush requested while one runs joins it. Never rejects. */
+export const createOutboxSender = (deps: SenderDeps): OutboxSender => {
+  let running: Promise<FlushResult> | null = null;
+  const flush = (): Promise<FlushResult> => {
+    running ??= drain(deps)
+      .catch((error: unknown) => ({
+        ok: false as const,
+        failure: SENDER_FAILURE.Local,
+        detail: error instanceof Error ? error.message : String(error),
+      }))
+      .finally(() => {
+        running = null;
+      });
+    return running;
+  };
+  return { flush };
+};

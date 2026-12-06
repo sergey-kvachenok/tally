@@ -1,0 +1,72 @@
+import { openLocalDb } from '../db/open-local-db';
+import { ensureSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
+import { appStore } from '../store/app-store';
+import { createDispatcher } from '../store/dispatch';
+import { registerDispatcher } from '../store/dispatcher-registry';
+import { newUuid } from '../store/new-uuid';
+import { toastStore } from '../store/toast-store';
+import { ensureSession } from '../sync/session';
+import { getSupabase } from '../sync/supabase-client';
+import { createSupabaseGateway } from '../sync/supabase-gateway';
+import { startSyncEngine, type SyncEngine } from '../sync/sync-engine';
+import { watchNetwork } from '../sync/watch-network';
+import { systemClock } from './system-clock';
+import { watchForeground } from './watch-foreground';
+
+// App bootstrap: database, device id, session, dispatcher, sync. Runs once per process.
+
+export type RuntimeResult =
+  | { readonly ok: true; readonly stop: () => void }
+  | { readonly ok: false; readonly detail: string };
+
+const TIMERS = {
+  set: (run: () => void, ms: number): unknown => setTimeout(run, ms),
+  clear: (handle: unknown): void => {
+    clearTimeout(handle as ReturnType<typeof setTimeout>);
+  },
+};
+
+const start = async (): Promise<RuntimeResult> => {
+  const db = openLocalDb();
+  const deviceId = ensureSyncMeta(db, SYNC_META_KEY.DeviceId, newUuid);
+  const client = getSupabase();
+  const session = await ensureSession(client.auth, db);
+  if (!session.ok) return session;
+  const base = { db, store: appStore, toasts: toastStore, userId: session.userId, deviceId };
+  let engine: SyncEngine | null = null;
+  registerDispatcher(
+    createDispatcher({
+      ...base,
+      clock: systemClock,
+      newId: newUuid,
+      onEnqueued: () => engine?.requestSend(),
+    }),
+  );
+  engine = startSyncEngine({
+    ...base,
+    clock: systemClock,
+    gateway: createSupabaseGateway(client),
+    watchNetwork,
+    watchForeground,
+    timers: TIMERS,
+  });
+  const running = engine;
+  return {
+    ok: true,
+    stop: () => {
+      running.stop();
+      registerDispatcher(null);
+    },
+  };
+};
+
+let started: Promise<RuntimeResult> | null = null;
+
+/** Starts the runtime once; later calls share the first start. Never rejects. */
+export const startRuntimeOnce = (): Promise<RuntimeResult> => {
+  started ??= start().catch((error: unknown) => ({
+    ok: false as const,
+    detail: error instanceof Error ? error.message : String(error),
+  }));
+  return started;
+};
