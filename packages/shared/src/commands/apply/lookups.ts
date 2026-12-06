@@ -4,7 +4,7 @@ import type { Workout, WorkoutExercise } from '../../model/workout';
 import { REFUSAL_REASON } from '../refusal';
 import type { ApplyRefusal } from './apply-result';
 import type { ReadModel } from './read-model';
-import { refuse } from './row-change-builders';
+import { isLater, refuse } from './row-change-builders';
 
 // Lookups that refuse instead of returning null, so every applier reads the same way:
 //   const set = findSet(model, payload); if (isRefusal(set)) return set;
@@ -59,3 +59,16 @@ export const checkNewSet = (
 
 export const findNote = (model: ReadModel, id: string): Note | ApplyRefusal =>
   model.getNote(id) ?? refuse(REFUSAL_REASON.NoteNotFound);
+
+/**
+ * A delete never removes a row a later command wrote (by clientTs: another device's work that
+ * reached the server first). It is refused instead, and the deleting device repairs its rows
+ * from the server (decisions/commands.md).
+ */
+export const checkNotWrittenLater = (
+  command: { readonly clientTs: string },
+  rows: readonly { readonly clientTs: string }[],
+): ApplyRefusal | null =>
+  rows.some((row) => isLater(row.clientTs, command.clientTs))
+    ? refuse(REFUSAL_REASON.WrittenLater)
+    : null;

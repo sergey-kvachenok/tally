@@ -128,3 +128,33 @@ describe('a set logged on another phone brings its card back', () => {
     expect(refusalOf(applyCommand(gone, logOnB(b, S), clock))).toBe(REFUSAL_REASON.WorkoutNotFound);
   });
 });
+
+describe('a delete never removes work another device did later', () => {
+  it('RemoveExercise, DeleteSet and a running replace arriving after a later edit are refused', () => {
+    const later = { clientTs: testIsoAt(30) };
+    const early = { clientTs: testIsoAt(20) };
+    const server = feed();
+    server.execute(
+      makeCommand(K.EditSet, { setId: S2, workoutExerciseId: C, reps: 4 }, later),
+      clock,
+    );
+    const remove = makeCommand(K.RemoveExercise, { workoutExerciseId: C }, early);
+    const del = makeCommand(K.DeleteSet, { setId: S2, workoutExerciseId: C }, early);
+    const card = replacementCard(Y, OTHER);
+    const replace = makeCommand(K.ReplaceExercise, { workoutExerciseId: C, card }, early);
+    for (const command of [remove, del, replace]) {
+      expect(refusalOf(applyCommand(server, command, clock)), command.kind).toBe(
+        REFUSAL_REASON.WrittenLater,
+      );
+    }
+    expect(
+      refusalOf(
+        applyCommand(
+          server,
+          makeCommand(K.DeleteSet, { setId: S, workoutExerciseId: C }, early),
+          clock,
+        ),
+      ),
+    ).toBeNull();
+  });
+});

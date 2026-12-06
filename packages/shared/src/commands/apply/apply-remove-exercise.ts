@@ -4,12 +4,13 @@ import type { Applier } from './apply-result';
 import { findCardInWorkout } from './card-lookups';
 import { cardContentOf, cardNoteOf, shiftCards } from './card-rows';
 import { clearDraft } from './draft-rows';
-import { isRefusal } from './lookups';
+import { checkNotWrittenLater, isRefusal } from './lookups';
 import { applied, deleteRow } from './row-change-builders';
 
 /**
  * "⋯ → Remove": the card goes with its sets and note (and the draft on it); undo puts the card,
- * its sets and note back in place.
+ * its sets and note back in place. Work another device did on the card later is never removed
+ * (written_later).
  */
 export const applyRemoveExercise: Applier<typeof COMMAND_KIND.RemoveExercise> = (
   model,
@@ -20,6 +21,8 @@ export const applyRemoveExercise: Applier<typeof COMMAND_KIND.RemoveExercise> = 
   const { card } = found;
   const sets = model.getSetsOfExercise(card.id);
   const note = cardNoteOf(model, card);
+  const later = checkNotWrittenLater(command, [card, ...sets, ...(note === null ? [] : [note])]);
+  if (later !== null) return later;
   const changes = [
     ...(note === null ? [] : [deleteRow(TABLE_NAME.Notes, note.id, command)]),
     ...sets.map((set) => deleteRow(TABLE_NAME.Sets, set.id, command)),

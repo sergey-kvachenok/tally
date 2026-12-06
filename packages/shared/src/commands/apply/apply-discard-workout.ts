@@ -4,7 +4,7 @@ import { REFUSAL_REASON } from '../refusal';
 import type { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
 import { clearDraft } from './draft-rows';
-import { findWorkout, isRefusal } from './lookups';
+import { checkNotWrittenLater, findWorkout, isRefusal } from './lookups';
 import { applied, deleteRow, refuse } from './row-change-builders';
 
 /**
@@ -25,10 +25,11 @@ export const applyDiscardWorkout: Applier<typeof COMMAND_KIND.DiscardWorkout> = 
   if (sets.some((set) => set.status === SET_STATUS.Done)) {
     return refuse(REFUSAL_REASON.WorkoutHasDoneSets);
   }
+  const notes = model.getNotesOfWorkout(workoutId);
+  const later = checkNotWrittenLater(command, [workout, ...cards, ...sets, ...notes]);
+  if (later !== null) return later;
   return applied([
-    ...model
-      .getNotesOfWorkout(workoutId)
-      .map((note) => deleteRow(TABLE_NAME.Notes, note.id, command)),
+    ...notes.map((note) => deleteRow(TABLE_NAME.Notes, note.id, command)),
     ...sets.map((set) => deleteRow(TABLE_NAME.Sets, set.id, command)),
     ...cards.map((card) => deleteRow(TABLE_NAME.WorkoutExercises, card.id, command)),
     deleteRow(TABLE_NAME.Workouts, workoutId, command),

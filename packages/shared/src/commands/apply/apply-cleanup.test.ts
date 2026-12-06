@@ -110,7 +110,10 @@ describe('ReplaceExercise in a finished workout', () => {
     ]);
     const trip = roundTrip(m, replace(), clock);
     expect(trip.after).toEqual(trip.before);
-    m.execute(replace(), clock);
+    m.execute(
+      makeCommand(K.ReplaceExercise, replace().payload, { clientTs: testIsoAt(10) }),
+      clock,
+    );
     expect(m.getWorkoutExercise(NEW_CARD)?.exerciseId).toBe(OTHER);
     expect(m.getSetsOfExercise(NEW_CARD).map((s) => s.status)).toEqual(['done']);
   });

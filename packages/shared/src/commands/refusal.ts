@@ -24,6 +24,7 @@ export const REFUSAL_REASON = {
   SetStartAfterDone: 'set_start_after_done',
   SettingsNotFound: 'settings_not_found',
   SetStatusMismatch: 'set_status_mismatch',
+  WrittenLater: 'written_later',
   WorkoutExerciseExists: 'workout_exercise_exists',
   WorkoutExerciseMismatch: 'workout_exercise_mismatch',
   WorkoutExerciseDone: 'workout_exercise_done',

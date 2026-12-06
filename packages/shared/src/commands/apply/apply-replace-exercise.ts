@@ -13,7 +13,7 @@ import {
 } from './card-lookups';
 import { cardContentOf, cardNoteChanges, cardNoteOf, cardSetChanges } from './card-rows';
 import { clearDraft } from './draft-rows';
-import { isRefusal } from './lookups';
+import { checkNotWrittenLater, isRefusal } from './lookups';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
 import {
@@ -29,7 +29,8 @@ type Replace = CommandOf<typeof COMMAND_KIND.ReplaceExercise>;
 type Checked = CardInWorkout & { readonly exerciseId: string; readonly running: boolean };
 
 /** The old card, the new card's live exercise, and whether the new card may take its place. */
-const checkReplace = (model: ReadModel, { payload: p }: Replace): Checked | ApplyRefusal => {
+const checkReplace = (model: ReadModel, command: Replace): Checked | ApplyRefusal => {
+  const p = command.payload;
   const found = findCardInWorkout(model, p.workoutExerciseId);
   if (isRefusal(found)) return found;
   const exerciseId = liveExerciseId(model, p.card.exerciseId);
@@ -42,6 +43,10 @@ const checkReplace = (model: ReadModel, { payload: p }: Replace): Checked | Appl
   if (running && old.some((set) => set.status === SET_STATUS.Done)) {
     return refuse(REFUSAL_REASON.WorkoutExerciseHasDoneSets);
   }
+  const note = cardNoteOf(model, found.card);
+  const removed = running ? [...old, ...(note === null ? [] : [note])] : [];
+  const later = checkNotWrittenLater(command, [found.card, ...removed]);
+  if (later !== null) return later;
   if (model.getWorkoutExercise(p.card.workoutExerciseId) !== null) {
     return refuse(REFUSAL_REASON.WorkoutExerciseExists);
   }

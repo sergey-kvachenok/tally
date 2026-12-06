@@ -104,9 +104,9 @@ describe('ReplaceExercise', () => {
     });
 
   it('a new card takes the place with its sets; undo puts the old card back', () => {
-    const model = feedModel();
-    const trip = roundTrip(model, replace(C2, Y, OTHER_EXERCISE), clock);
+    const trip = roundTrip(feedModel(), replace(C2, Y, OTHER_EXERCISE), clock);
     expect(trip.after).toEqual(trip.before);
+    const model = feedModel();
     model.execute(replace(C2, Y, OTHER_EXERCISE), clock);
     expect(model.getWorkoutExercise(C2)).toBeNull();
     expect(model.getWorkoutExercise(Y)).toMatchObject({
