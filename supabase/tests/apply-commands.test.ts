@@ -164,6 +164,11 @@ describe('apply_commands: one transaction per command', () => {
     const card = testUuid(22);
     const set = testUuid(47);
     await insertWorkoutExercise(db, A, card, W, TEST_ID.Exercise, 1);
+    // The fixture's clock is later than the commands'; the discard must not meet a later write.
+    await db.admin('update public.workout_exercises set client_ts = $2 where id = $1', [
+      card,
+      testIsoAt(320),
+    ]);
     await db.applyCommands(A, [makeCommand(K.ReopenWorkout, { workoutId: W }, at(330))]);
     await db.applyCommands(A, [makeCommand(K.AddSet, addSetPayload(set, 1, card), at(331))]);
     await db.admin(`create function public.test_refuse() returns trigger language plpgsql as

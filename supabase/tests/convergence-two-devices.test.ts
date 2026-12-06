@@ -39,7 +39,8 @@ const logOn = (setId: string, card: string, n: number) => ({
   ...logSetPayload(setId, testIsoAt(n)),
   workoutExerciseId: card,
 });
-const touch = (id: string) => upsertExercisePayload(id, { catalogId: CATALOG, name: null });
+const touch = (id: string, stepKg = 2.5) =>
+  upsertExercisePayload(id, { catalogId: CATALOG, name: null, stepKg });
 
 /** Online before the phones split: the workout and card C with set S1. */
 const BASE: Command[] = [
@@ -69,7 +70,7 @@ const PHONE_1: Command[] = [
 
 /** Phone 2 offline: touches the same catalog exercise, adds C2 and C3, reorders, notes. */
 const PHONE_2: Command[] = [
-  makeCommand(K.UpsertExercise, touch(E2), on(D2, 205)),
+  makeCommand(K.UpsertExercise, touch(E2, 1), on(D2, 205)),
   makeCommand(
     K.AddExercise,
     addExercisePayload(C2, 1, { exerciseId: E2, sets: [makeCardSet({ id: S21 })] }),
@@ -135,6 +136,17 @@ describe.each([
         [[C1, C2]],
       );
       expect(cards).toHaveLength(1);
+      const positions = await db.admin<{ position: number }>(
+        'select position from public.workout_exercises where workout_id = $1 order by position',
+        [W],
+      );
+      expect(positions.map((row) => row.position)).toEqual([0, 1, 2, 3]);
+      // The later first touch (phone 2, step 1 kg) wins on the live row in both orders.
+      const live = await db.admin<{ step_kg: string }>(
+        'select step_kg from public.user_exercises where catalog_id = $1 and merged_into is null',
+        [CATALOG],
+      );
+      expect(live.map((row) => Number(row.step_kg))).toEqual([1]);
       const serverRows = rowKeys(server);
       for (const phone of [phone1, phone2]) {
         expect([...rowKeys(phone.domainState())].filter((key) => !serverRows.has(key))).toEqual([]);

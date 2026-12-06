@@ -6,6 +6,7 @@ import {
   addExercisePayload,
   makeCardSet,
   makeCommand,
+  replacementCard,
   testIsoAt,
   testUuid,
 } from '@tally/shared/testing';
@@ -79,7 +80,7 @@ const CARDS: Case[] = [
     (n) =>
       c(
         K.ReplaceExercise,
-        { workoutExerciseId: C, newExerciseId: TEST_ID.Exercise, sets: [] },
+        { workoutExerciseId: C, card: replacementCard(testUuid(29), TEST_ID.Exercise) },
         at(n),
       ),
     'workout_exercise_has_done_sets',
@@ -87,7 +88,11 @@ const CARDS: Case[] = [
   [
     'ReplaceExercise with an unknown exercise',
     (n) =>
-      c(K.ReplaceExercise, { workoutExerciseId: CF, newExerciseId: testUuid(97), sets: [] }, at(n)),
+      c(
+        K.ReplaceExercise,
+        { workoutExerciseId: CF, card: replacementCard(testUuid(29), testUuid(97)) },
+        at(n),
+      ),
     'exercise_not_found',
   ],
   [
@@ -132,7 +137,7 @@ const FOREIGN_INSIDE: Case[] = [
     (n) =>
       c(
         K.ReplaceExercise,
-        { workoutExerciseId: CF, newExerciseId: B_ROWS.Exercise, sets: [] },
+        { workoutExerciseId: CF, card: replacementCard(testUuid(29), B_ROWS.Exercise) },
         at(n),
       ),
     'exercise_not_found',

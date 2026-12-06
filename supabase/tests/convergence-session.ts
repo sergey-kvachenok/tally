@@ -14,6 +14,7 @@ import {
   inverseOf,
   makeCardSet,
   makeCommand,
+  replacementCard,
   refusalOf,
   testIsoAt,
   testUuid,
@@ -112,7 +113,10 @@ const recordFeed = (model: MemoryModel, queue: Queue) => {
   record(makeCommand(K.AddExercise, addExercisePayload(C3, 0, { exerciseId: E2 }), at(175)));
   const order = { workoutId: W, order: [TEST_ID.Card, C2, C3], source: 'manual' as const };
   undo(record(makeCommand(K.ReorderExercise, order, at(176))), 177);
-  const replace = { workoutExerciseId: C2, newExerciseId: E2, sets: [makeCardSet({ id: S5 })] };
+  const replace = {
+    workoutExerciseId: C2,
+    card: replacementCard(testUuid(52), E2, [makeCardSet({ id: S5 })]),
+  };
   undo(record(makeCommand(K.ReplaceExercise, replace, at(178))), 179);
   const skip = { workoutExerciseId: C3, reason: null, skippedAt: testIsoAt(180) };
   record(makeCommand(K.SkipExercise, skip, at(180)));
@@ -150,10 +154,9 @@ export const recordSession = (model: MemoryModel, queue: Queue): void => {
     record(makeCommand(K.EditWorkout, { workoutId: W, finishedAt: testIsoAt(205) }, at(203))),
     204,
   );
-  // Fixing history: card C with its done sets becomes the other exercise, and back.
-  const fix = { workoutExerciseId: TEST_ID.Card, newExerciseId: E2, sets: [] };
+  // Fixing history: card C's done sets move to a card of the other exercise, and back.
+  const fix = { workoutExerciseId: TEST_ID.Card, card: replacementCard(testUuid(53), E2) };
   undo(record(makeCommand(K.ReplaceExercise, fix, at(206))), 207);
-  record(makeCommand(K.ReplaceExercise, fix, at(208)));
   undo(record(makeCommand(K.ReopenWorkout, { workoutId: W }, at(210))), 212);
   const start = startWorkoutPayload(SESSION_ID.OtherWorkout, testIsoAt(220));
   const second = record(makeCommand(K.StartWorkout, start, at(220)));
