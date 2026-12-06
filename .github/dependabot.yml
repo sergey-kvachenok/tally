@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    groups:
+      expo:
+        patterns:
+          ['expo', 'expo-*', '@expo/*', 'react-native*', 'react', 'react-dom', '@types/react']
+      tooling:
+        patterns:
+          ['eslint*', 'typescript*', '@typescript-eslint/*', 'prettier', 'vitest', 'vite', 'jscpd']
+    ignore:
+      # Expo SDK pins react / react-native; bump them with the SDK, not by Dependabot.
+      - dependency-name: react
+      - dependency-name: react-native
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday

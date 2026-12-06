@@ -1,0 +1,90 @@
+name: deploy-prod
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: write # fingerprint database cache
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: <supabase-prod-ref>
+  APP_ENV: prod
+  EAS_UPDATE_CHANNEL: prod
+  EAS_ENVIRONMENT: production
+
+jobs:
+  database:
+    name: supabase db push (prod)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
+      - run: supabase db push
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
+      - name: Deploy Edge Functions (if any)
+        run: |
+          if ls supabase/functions/*/index.ts >/dev/null 2>&1; then
+            supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+          else
+            echo "no functions yet"
+          fi
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+  release:
+    name: eas update (channel prod) · build · submit
+    runs-on: ubuntu-latest
+    needs: database
+    env:
+      EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      - name: Native fingerprint changed since the previous push?
+        id: fingerprint
+        uses: expo/expo-github-action/fingerprint@v8
+        with:
+          working-directory: apps/mobile
+          packager: pnpm
+          previous-git-commit: ${{ github.event.before }}
+          current-git-commit: ${{ github.sha }}
+          saving-db-branch: main
+      - name: Publish JS update
+        working-directory: apps/mobile
+        run: eas update --channel "$EAS_UPDATE_CHANNEL" --environment "$EAS_ENVIRONMENT" --auto --non-interactive
+      - name: Write Play service account key
+        if: steps.fingerprint.outputs.fingerprint-diff != '[]'
+        working-directory: apps/mobile
+        run: printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" > google-play-service-account.json
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+      - name: Native build and submit to the closed track (only when the fingerprint changed)
+        if: steps.fingerprint.outputs.fingerprint-diff != '[]'
+        working-directory: apps/mobile
+        run: eas build --profile production --platform android --non-interactive --auto-submit
+      - name: Remove the key file
+        if: always()
+        run: rm -f apps/mobile/google-play-service-account.json
