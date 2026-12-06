@@ -5,8 +5,8 @@ import { join } from 'node:path';
 
 import {
   COMMAND_KIND,
-  IMPLEMENTED_KINDS,
   REFUSAL_REASON,
+  SERVER_KINDS,
   SERVER_ONLY_REFUSAL_REASONS,
 } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
@@ -153,11 +153,11 @@ describe('apply functions: server-only data checks', () => {
     expect(results[0]?.refusalReason).toBe(REFUSAL_REASON.InvalidPayload);
   });
 
-  it('the SQL kinds are exactly the shared IMPLEMENTED_KINDS', async () => {
+  it('the SQL kinds are exactly the shared SERVER_KINDS (implemented, not local)', async () => {
     const rows = await db.admin<{ kinds: string[] }>(
       'select public.cmd_implemented_kinds() as kinds',
     );
-    expect([...(rows[0]?.kinds ?? [])].sort()).toEqual([...IMPLEMENTED_KINDS].sort());
+    expect([...(rows[0]?.kinds ?? [])].sort()).toEqual([...SERVER_KINDS].sort());
   });
 
   it('every refusal code the SQL returns is a shared code, server-only ones included', () => {

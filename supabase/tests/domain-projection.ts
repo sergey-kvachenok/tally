@@ -2,7 +2,7 @@
 // camelCase keys, then the shared projectDomainState (no clocks, ISO UTC, key order). The
 // convergence suite compares the two sides with this projection.
 import type { StoredRow } from '@tally/shared/commands';
-import { TABLE_NAME, type TableName } from '@tally/shared/model';
+import { PHONE_ONLY_TABLES, TABLE_NAME, type TableName } from '@tally/shared/model';
 import { type DomainState, projectDomainState } from '@tally/shared/testing';
 
 import type { SchemaDb } from './harness';
@@ -13,10 +13,13 @@ export const camelKey = (key: string): string =>
 export const snakeKey = (key: string): string =>
   key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
-/** Every command-written table of one user, projected like the memory model's domainState(). */
+/**
+ * Every command-written table of one user, projected like the memory model's domainState().
+ * Phone-only tables (the active-row draft) do not exist here and project as empty.
+ */
 export const serverDomainState = async (db: SchemaDb, userId: string): Promise<DomainState> => {
   const rows: Partial<Record<TableName, readonly StoredRow[]>> = {};
-  for (const table of Object.values(TABLE_NAME)) {
+  for (const table of Object.values(TABLE_NAME).filter((t) => !PHONE_ONLY_TABLES.has(t))) {
     const found = await db.admin<{ row: Record<string, unknown> }>(
       `select to_jsonb(t) as row from public.${table} t where t.user_id = $1`,
       [userId],

@@ -7,19 +7,21 @@ import {
   type CommandEnvelopeFields,
   type RefusalReason,
   ROW_CHANGE_OP,
+  type RowChange,
 } from '@tally/shared/commands';
-import { EXERCISE_TYPE, TABLE_NAME, type WorkoutExercise } from '@tally/shared/model';
+import { TABLE_NAME, type TableName, type WorkoutExercise } from '@tally/shared/model';
 import {
   createMemoryModel,
   fixedClock,
   makeSettings,
+  makeUserExercise,
   type MemoryModel,
   testIsoAt,
   testUuid,
 } from '@tally/shared/testing';
 
 import { insertCamelRow } from './domain-projection';
-import { insertDevice, insertExercise } from './fixtures';
+import { insertDevice } from './fixtures';
 import type { CommandResult, SchemaDb } from './harness';
 
 export const CLOCK = fixedClock();
@@ -32,27 +34,31 @@ export const at = (n: number): Partial<CommandEnvelopeFields> => ({
 
 export type Account = { userId: string; deviceIds: readonly string[]; exerciseId: string };
 
+/** The same row on both sides, written directly (fixtures, not commands). */
+const seedRow = async (
+  db: SchemaDb,
+  model: MemoryModel,
+  table: TableName,
+  row: Readonly<Record<string, unknown>> & { readonly id: string; readonly clientTs: string },
+): Promise<void> => {
+  const { id, clientTs } = row;
+  model.commit([{ table, op: ROW_CHANGE_OP.Upsert, id, row, clientTs } as RowChange]);
+  await insertCamelRow(db, table, row);
+};
+
 /** A signed-in user with registered devices and one exercise; its memory twin. */
 export const addAccount = async (db: SchemaDb, account: Account): Promise<MemoryModel> => {
   const { userId, deviceIds, exerciseId } = account;
   await db.createUser(userId);
   for (const deviceId of deviceIds) await insertDevice(db, userId, deviceId);
-  await insertExercise(db, userId, { id: exerciseId, type: EXERCISE_TYPE.WeightReps });
-  return createMemoryModel({ user_settings: [makeSettings({ userId })] }, userId);
+  const model = createMemoryModel({ user_settings: [makeSettings({ userId })] }, userId);
+  await seedRow(db, model, TABLE_NAME.UserExercises, makeUserExercise({ id: exerciseId, userId }));
+  return model;
 };
 
-/** A card on both sides (AddExercise arrives in S3). */
-export const seedCard = async (
-  db: SchemaDb,
-  model: MemoryModel,
-  card: WorkoutExercise,
-): Promise<void> => {
-  const { id, clientTs } = card;
-  model.commit([
-    { table: TABLE_NAME.WorkoutExercises, op: ROW_CHANGE_OP.Upsert, id, row: card, clientTs },
-  ]);
-  await insertCamelRow(db, TABLE_NAME.WorkoutExercises, card);
-};
+/** A card on both sides without AddExercise (a fixture for the set suites). */
+export const seedCard = (db: SchemaDb, model: MemoryModel, card: WorkoutExercise): Promise<void> =>
+  seedRow(db, model, TABLE_NAME.WorkoutExercises, card);
 
 /** applyCommand + commit for any envelope (typed or deliberately malformed). */
 export const executeInMemory = (

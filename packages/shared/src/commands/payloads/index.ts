@@ -1,4 +1,4 @@
-import { COMMAND_KIND } from '../vocabulary';
+import { COMMAND_KIND, COMMAND_SPECS } from '../vocabulary';
 import { addExercisePayloadSchema } from './add-exercise';
 import { addSetPayloadSchema } from './add-set';
 import { claimWorkoutPayloadSchema } from './claim-workout';
@@ -64,6 +64,11 @@ export const COMMAND_PAYLOADS = {
 
 export type ImplementedKind = keyof typeof COMMAND_PAYLOADS;
 export const IMPLEMENTED_KINDS = Object.keys(COMMAND_PAYLOADS) as readonly ImplementedKind[];
+
+/** Implemented kinds with a SQL applier: all but the local ones (SetDraft, ActivateRow). */
+export const SERVER_KINDS: readonly ImplementedKind[] = IMPLEMENTED_KINDS.filter(
+  (kind) => !COMMAND_SPECS[kind].local,
+);
 
 export const isImplementedKind = (kind: string): kind is ImplementedKind =>
   Object.hasOwn(COMMAND_PAYLOADS, kind);

@@ -15,7 +15,7 @@ import {
   testIsoAt,
   testUuid,
 } from '@tally/shared/testing';
-import { expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { addAccount, at, runBoth, seedCard, serverRefusal } from './command-pair';
 import {
@@ -119,4 +119,42 @@ export const runCase = async (
 export const expectBaseUnchanged = async ({ db, a, b }: RefusalBase): Promise<void> => {
   expect(await serverDomainState(db, a.userId)).toEqual(a.domainState());
   expect(await serverDomainState(db, b.userId)).toEqual(b.domainState());
+};
+
+/** A describe block of refusal cases, run as user A, or as user B from B's own device. */
+export const describeParity = (
+  title: string,
+  cases: readonly Case[],
+  step: number,
+  base: () => RefusalBase,
+  asStranger = false,
+): void => {
+  describe(title, () => {
+    it.each(cases.map((row, i) => [...row, i] as const))('%s → %s', async (_, make, code, i) => {
+      const command = make(step + i);
+      const outcome = asStranger
+        ? await runCase(base(), base().b, { ...command, deviceId: BASE_ID.DeviceB })
+        : await runCase(base(), base().a, command);
+      expect(outcome).toEqual({ memory: code, server: code });
+    });
+  });
+};
+
+/** A base whose running workout also has a workout note (id BASE_NOTE_ID). */
+export const BASE_NOTE_ID = testUuid(73);
+export const createRefusalBaseWithNote = async (): Promise<RefusalBase> => {
+  const base = await createRefusalBase();
+  const note = {
+    noteId: BASE_NOTE_ID,
+    workoutId: BASE_ID.Workout,
+    workoutExerciseId: null,
+    text: 'Base note',
+  };
+  const { memory, server } = await runBoth(
+    base.db,
+    base.a,
+    makeCommand(COMMAND_KIND.AddNote, note, at(690)),
+  );
+  expect([memory, serverRefusal(server)]).toEqual([null, null]);
+  return base;
 };
