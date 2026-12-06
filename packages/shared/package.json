@@ -8,7 +8,8 @@
     "./model": "./src/model/index.ts",
     "./commands": "./src/commands/index.ts",
     "./stats": "./src/stats/index.ts",
-    "./i18n": "./src/i18n/index.ts"
+    "./i18n": "./src/i18n/index.ts",
+    "./testing": "./src/testing/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

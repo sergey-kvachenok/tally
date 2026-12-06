@@ -1,0 +1,57 @@
+import type { WorkoutSet } from '../../model/set';
+import type { Workout, WorkoutExercise } from '../../model/workout';
+import { REFUSAL_REASON } from '../refusal';
+import type { ApplyRefusal } from './apply-result';
+import type { ReadModel } from './read-model';
+import { refuse } from './row-change-builders';
+
+// Lookups that refuse instead of returning null, so every applier reads the same way:
+//   const set = findSet(model, payload); if (isRefusal(set)) return set;
+
+export const isRefusal = (value: object): value is ApplyRefusal => 'refusal' in value;
+
+/** A workout that exists and is not in the trash. */
+export const findWorkout = (model: ReadModel, workoutId: string): Workout | ApplyRefusal => {
+  const workout = model.getWorkout(workoutId);
+  if (workout?.deletedAt !== null) {
+    return refuse(REFUSAL_REASON.WorkoutNotFound);
+  }
+  return workout;
+};
+
+export const findCard = (model: ReadModel, id: string): WorkoutExercise | ApplyRefusal =>
+  model.getWorkoutExercise(id) ?? refuse(REFUSAL_REASON.WorkoutExerciseNotFound);
+
+/** A set addressed by its id and its card; a set on another card is refused, never guessed. */
+export const findSet = (
+  model: ReadModel,
+  ref: { readonly setId: string; readonly workoutExerciseId: string },
+): WorkoutSet | ApplyRefusal => {
+  const set = model.getSet(ref.setId);
+  if (set === null) return refuse(REFUSAL_REASON.SetNotFound);
+  if (set.workoutExerciseId !== ref.workoutExerciseId) {
+    return refuse(REFUSAL_REASON.SetExerciseMismatch);
+  }
+  return set;
+};
+
+/** The workout of a set must still be running for live gestures (✓, Start set). */
+export const checkSetWorkoutOpen = (model: ReadModel, set: WorkoutSet): ApplyRefusal | null => {
+  const card = findCard(model, set.workoutExerciseId);
+  if (isRefusal(card)) return card;
+  const workout = findWorkout(model, card.workoutId);
+  if (isRefusal(workout)) return workout;
+  return workout.finishedAt === null ? null : refuse(REFUSAL_REASON.WorkoutFinished);
+};
+
+/** A new set row needs its card, a free id and a free number on that card. */
+export const checkNewSet = (
+  model: ReadModel,
+  set: { readonly id: string; readonly workoutExerciseId: string; readonly setNo: number },
+): ApplyRefusal | null => {
+  const card = findCard(model, set.workoutExerciseId);
+  if (isRefusal(card)) return card;
+  if (model.getSet(set.id) !== null) return refuse(REFUSAL_REASON.SetExists);
+  const taken = model.getSetsOfExercise(set.workoutExerciseId).some((s) => s.setNo === set.setNo);
+  return taken ? refuse(REFUSAL_REASON.SetNoTaken) : null;
+};

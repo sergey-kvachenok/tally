@@ -4,3 +4,8 @@ export * from './refusal';
 export * from './payloads';
 export * from './command';
 export * from './narrow-command';
+export * from './apply/read-model';
+export * from './apply/row-change';
+export * from './apply/apply-result';
+export * from './apply/merge-row-change';
+export * from './apply/apply-command';

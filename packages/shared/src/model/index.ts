@@ -26,3 +26,4 @@ export * from './admin';
 export * from './stats-views';
 export * from './calendar-views';
 export * from './entitlement-views';
+export * from './table-name';
