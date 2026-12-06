@@ -19,4 +19,5 @@ export const TEST_ID = {
   Exercise: testUuid(30),
   Set: testUuid(40),
   Command: testUuid(50),
+  Note: testUuid(70),
 } as const;

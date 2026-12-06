@@ -5,7 +5,7 @@ import { FINISH_KIND, SET_STATUS } from '../model/workout-constants';
 import { testIsoAt } from './clock';
 import { TEST_ID } from './ids';
 import { createMemoryModel, type MemoryModel } from './memory-model';
-import { makeSet, makeWorkout, makeWorkoutExercise } from './rows';
+import { makeSet, makeUserExercise, makeWorkout, makeWorkoutExercise } from './rows';
 
 /** One workout (running, or finished at `finishedAt`) with one card holding `sets`. */
 export const createWorkoutModel = (
@@ -18,6 +18,7 @@ export const createWorkoutModel = (
     ],
     workout_exercises: [makeWorkoutExercise()],
     sets,
+    user_exercises: [makeUserExercise()],
   });
 
 /** The refusal of a result, or null when it applied. */

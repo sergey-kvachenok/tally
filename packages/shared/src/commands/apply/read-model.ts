@@ -1,6 +1,9 @@
+import type { Note } from '../../model/note';
 import type { WorkoutSet } from '../../model/set';
 import type { UiEvent } from '../../model/ui-event';
 import type { UserSettings } from '../../model/user';
+import type { UserExercise } from '../../model/user-exercise';
+import type { WorkoutDraft } from '../../model/workout-draft';
 import type { Workout, WorkoutExercise } from '../../model/workout';
 import type { TABLE_NAME } from '../../model/table-name';
 
@@ -21,6 +24,15 @@ export type ReadModel = {
   /** Sets of a card ordered by setNo. */
   getSetsOfExercise(workoutExerciseId: string): readonly WorkoutSet[];
   getSettings(userId: string): UserSettings | null;
+  /** A library row of this user (own or catalog layer). */
+  getExercise(id: string): UserExercise | null;
+  /** The library row of a catalog exercise; at most one per user. */
+  getExerciseByCatalogId(catalogId: string): UserExercise | null;
+  getNote(id: string): Note | null;
+  /** Notes of a workout (the workout note and every card note), in id order. */
+  getNotesOfWorkout(workoutId: string): readonly Note[];
+  /** The phone-only draft of a workout (its active row); the server model has none. */
+  getWorkoutDraft(workoutId: string): WorkoutDraft | null;
 };
 
 /** Row type of every table a command writes; RowChange is typed through it. */
@@ -30,4 +42,7 @@ export type TableRow = {
   [TABLE_NAME.Sets]: WorkoutSet;
   [TABLE_NAME.UserSettings]: UserSettings;
   [TABLE_NAME.UiEvents]: UiEvent;
+  [TABLE_NAME.UserExercises]: UserExercise;
+  [TABLE_NAME.Notes]: Note;
+  [TABLE_NAME.WorkoutDrafts]: WorkoutDraft;
 };

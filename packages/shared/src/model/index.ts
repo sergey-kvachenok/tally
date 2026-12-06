@@ -17,6 +17,7 @@ export * from './program';
 export * from './workout';
 export * from './set';
 export * from './note';
+export * from './workout-draft';
 export * from './body-weight';
 export * from './command-log';
 export * from './ui-event';

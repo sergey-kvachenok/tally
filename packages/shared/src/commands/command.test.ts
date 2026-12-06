@@ -67,7 +67,7 @@ describe('parseCommand', () => {
   });
 
   it('refuses a kind the vocabulary has but no slice implemented', () => {
-    expect(parseCommand({ ...logSet, kind: COMMAND_KIND.SetRpe }).ok).toBe(false);
+    expect(parseCommand({ ...logSet, kind: COMMAND_KIND.PauseWorkout }).ok).toBe(false);
   });
 
   it('refuses an empty EditSet and an EditSet field set to undefined', () => {
@@ -105,12 +105,12 @@ describe('implemented kinds', () => {
   it('are all vocabulary kinds, StartSet among them', () => {
     for (const kind of IMPLEMENTED_KINDS) expect(COMMAND_KINDS).toContain(kind);
     expect(IMPLEMENTED_KINDS).toContain(COMMAND_KIND.StartSet);
-    expect(IMPLEMENTED_KINDS).toHaveLength(14);
+    expect(IMPLEMENTED_KINDS).toHaveLength(31);
   });
 
   it('narrows by isImplementedKind', () => {
     expect(isImplementedKind(COMMAND_KIND.LogSet)).toBe(true);
-    expect(isImplementedKind(COMMAND_KIND.SetRpe)).toBe(false);
+    expect(isImplementedKind(COMMAND_KIND.PauseWorkout)).toBe(false);
     expect(isImplementedKind('toString')).toBe(false);
   });
 

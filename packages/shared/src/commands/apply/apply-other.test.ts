@@ -77,7 +77,7 @@ describe('UpdateSettings', () => {
 
 describe('applyCommand', () => {
   it('refuses a vocabulary kind no slice implemented yet, never throws', () => {
-    const envelope = { ...TEST_ENVELOPE, kind: COMMAND_KIND.SetRpe, payload: { rpe: 8 } };
+    const envelope = { ...TEST_ENVELOPE, kind: COMMAND_KIND.PauseWorkout, payload: { rpe: 8 } };
     expect(applyCommand(createMemoryModel(), envelope, clock)).toEqual({
       ok: false,
       refusal: REFUSAL_REASON.KindNotImplemented,

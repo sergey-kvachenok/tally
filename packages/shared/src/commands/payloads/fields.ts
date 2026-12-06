@@ -34,6 +34,17 @@ export const setEditableShape = setSchema.pick({
 export const setRefShape = { setId: setSchema.shape.id, workoutExerciseId: setSchema.shape.id };
 
 export const EMPTY_PATCH_MESSAGE = 'empty_patch';
+export const DUPLICATE_MESSAGE = 'duplicate';
+
+/** True when no value repeats: lists of ids and numbers in payloads never hold a duplicate. */
+export const isUnique = (values: readonly unknown[]): boolean =>
+  new Set(values).size === values.length;
+
+/** A non-empty list of distinct ids (MarkSets*, ReorderExercise). */
+export const distinctIdsSchema = z
+  .array(setSchema.shape.id)
+  .min(1)
+  .refine(isUnique, { error: DUPLICATE_MESSAGE });
 
 type ExactOptionalShape<P extends z.ZodRawShape> = { [K in keyof P]: z.ZodExactOptional<P[K]> };
 

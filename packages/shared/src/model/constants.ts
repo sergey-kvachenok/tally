@@ -30,6 +30,8 @@ export const SET_WEIGHT_DECIMAL: DecimalColumn = { precision: 7, scale: 2 };
 export const DISTANCE_M_DECIMAL: DecimalColumn = { precision: 8, scale: 1 };
 /** body_weight_entries.weight_kg: numeric(5, 2) (0008). */
 export const BODY_WEIGHT_DECIMAL: DecimalColumn = { precision: 5, scale: 2 };
+/** user_exercises.step_kg / step_lb: numeric(5, 2) (0004). */
+export const EXERCISE_STEP_DECIMAL: DecimalColumn = { precision: 5, scale: 2 };
 
 /** Undo toast lifetime: every destructive action is reversible for this long (UI principles). */
 export const UNDO_WINDOW_MS = 5_000;

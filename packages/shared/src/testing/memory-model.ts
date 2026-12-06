@@ -42,6 +42,16 @@ export const createMemoryModel = (
         .filter((set) => set.workoutExerciseId === cardId)
         .sort((a, b) => a.setNo - b.setNo),
     getSettings: (owner) => store.one(TABLE_NAME.UserSettings, owner),
+    getExercise: (id) => store.one(TABLE_NAME.UserExercises, id),
+    getExerciseByCatalogId: (catalogId) =>
+      store.rows(TABLE_NAME.UserExercises).find((e) => e.catalogId === catalogId) ?? null,
+    getNote: (id) => store.one(TABLE_NAME.Notes, id),
+    getNotesOfWorkout: (workoutId) =>
+      store
+        .rows(TABLE_NAME.Notes)
+        .filter((note) => note.workoutId === workoutId)
+        .sort((a, b) => a.id.localeCompare(b.id)),
+    getWorkoutDraft: (workoutId) => store.one(TABLE_NAME.WorkoutDrafts, workoutId),
     execute: (command, clock) => {
       const result = applyCommand(model, command, clock);
       if (result.ok) store.commit(result.changes);

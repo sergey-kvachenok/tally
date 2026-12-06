@@ -1,6 +1,9 @@
 import { THEME_MODE, THEME_NAME, WEIGHT_UNIT } from '../model/constants';
+import { EXERCISE_TYPE } from '../model/exercise-constants';
+import type { Note } from '../model/note';
 import type { WorkoutSet } from '../model/set';
 import type { UserSettings } from '../model/user';
+import type { UserExercise } from '../model/user-exercise';
 import type { Workout, WorkoutExercise } from '../model/workout';
 import {
   SET_STATUS,
@@ -90,5 +93,37 @@ export const makeSettings = (overrides: Partial<UserSettings> = {}): UserSetting
   locale: null,
   theme: THEME_NAME.Chalk,
   themeMode: THEME_MODE.System,
+  ...overrides,
+});
+
+/** An own weight × reps exercise with the default steps (2.5 kg / 5 lb). */
+export const makeUserExercise = (overrides: Partial<UserExercise> = {}): UserExercise => ({
+  id: TEST_ID.Exercise,
+  userId: TEST_ID.User,
+  catalogId: null,
+  name: 'Bench press',
+  type: EXERCISE_TYPE.WeightReps,
+  equipment: null,
+  stepKg: 2.5,
+  stepLb: 5,
+  displayUnit: null,
+  perSide: false,
+  progressionEnabled: true,
+  description: null,
+  hidden: false,
+  archivedAt: null,
+  mergedInto: null,
+  ...clocks,
+  ...overrides,
+});
+
+/** The workout note of the default workout. */
+export const makeNote = (overrides: Partial<Note> = {}): Note => ({
+  id: TEST_ID.Note,
+  userId: TEST_ID.User,
+  workoutId: TEST_ID.Workout,
+  workoutExerciseId: null,
+  text: 'Felt strong',
+  ...clocks,
   ...overrides,
 });

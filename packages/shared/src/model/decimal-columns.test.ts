@@ -4,6 +4,7 @@ import { bodyWeightEntrySchema } from './body-weight';
 import { BODY_WEIGHT_DECIMAL, DISTANCE_M_DECIMAL, SET_WEIGHT_DECIMAL } from './constants';
 import { decimalMax, decimalStep } from './row-fields';
 import { setSchema } from './set';
+import { exerciseStepSchema } from './user-exercise';
 
 // Every decimal field refuses what its numeric(p, s) column would round or overflow.
 
@@ -49,5 +50,12 @@ describe('decimal columns', () => {
     expect(accepts(bodyWeight, 72.355)).toBe(false);
     expect(accepts(bodyWeight, 1000)).toBe(false);
     expect(accepts(bodyWeight, 0)).toBe(false);
+  });
+
+  it('exercise step: numeric(5, 2), positive', () => {
+    expect(accepts(exerciseStepSchema, 2.5)).toBe(true);
+    expect(accepts(exerciseStepSchema, 999.99)).toBe(true);
+    expect(accepts(exerciseStepSchema, 1.255)).toBe(false);
+    expect(accepts(exerciseStepSchema, 0)).toBe(false);
   });
 });
