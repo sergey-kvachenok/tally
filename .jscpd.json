@@ -1,0 +1,18 @@
+{
+  "threshold": 0,
+  "minLines": 8,
+  "minTokens": 60,
+  "mode": "strict",
+  "format": ["typescript", "tsx", "javascript", "sql"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/android/**",
+    "**/ios/**",
+    "**/.expo/**",
+    "**/assets/**"
+  ],
+  "reporters": ["console"],
+  "gitignore": true
+}

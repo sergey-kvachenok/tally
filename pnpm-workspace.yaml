@@ -1,0 +1,14 @@
+packages:
+  - packages/*
+  - apps/*
+
+# React Native / Metro expect a flat node_modules (Expo monorepo guide for pnpm).
+nodeLinker: hoisted
+autoInstallPeers: false
+strictPeerDependencies: false
+engineStrict: true
+# What dependencies may do (pnpm permissions). Nothing runs install scripts; no package
+# injects agent skills into this repo.
+permissions:
+  expo-sqlite:
+    skills: false
