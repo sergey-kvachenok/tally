@@ -9,17 +9,21 @@
   batches to `apply_commands`, applied in `clientTs` order, one transaction per command.
 - **Refusal → repair.** The outbox row keeps the rows its local apply wrote (`touched`). A
   refused command's rows are replaced by the server's copies (deleted when the server has
-  none), except rows a still-pending command wrote; only then the refusal leaves the outbox
-  and its toast shows once. A repair that cannot reach the server retries on the next flush.
+  none), except rows a still-pending command wrote (deferred, see below); only then the
+  refusal leaves the outbox and its toast shows once. A repair that cannot reach the server
+  retries on the next flush.
 - **Conflicts.** Last write wins by `clientTs`; an older command changes only its own fields.
 - **Two devices.** Each pulls changes on open and via a Realtime subscription on the user's
-  `command_log` (filter `device_id <> own`). A pull reads the server time once
-  (`sync_server_time()`) and bounds every select by it; it first replays other devices'
-  applied `command_log` rows since their bookmark through the Realtime path (so deletes and
-  discards land), then reads each table since its own bookmark (`last_pull_at:<table>`),
-  paged, ordered by `(updated_at, key)`; table rows win. A row a pending command wrote is
-  never overwritten; a server row wins a natural-key clash; a row SQLite refuses is skipped
-  and reported, never a rollback of the pull. One active workout per account; the second
+  `command_log` (filter `device_id <> own`). A pull reads `sync_pull_bound()` once (the
+  start of the oldest running writer, or now: every row stamped before it is committed) and
+  reads strictly before it. It first replays other devices' applied `command_log` rows after
+  their cursor through the Realtime path (so deletes and discards land), skipping commands
+  Realtime already applied (`applied_foreign`, kept across restarts); then each table after
+  its own cursor (`last_pull_at:<table>` = `{ at, key }`), keyset-paged by `(updated_at,
+key)`, never by offset; table rows win. A row a pending command wrote is never
+  overwritten; a server row wins a natural-key clash. A row not written (held by a pending
+  command, or refused by SQLite: reported once) is deferred (`pull_deferred`) and fetched
+  again by id on every pull and flush until written; the cursor may pass it. One active workout per account; the second
   phone sees "In progress on another device · Continue here" and takes it with
   `ClaimWorkout`.
 - **Graphs** are Postgres views; snapshots are cached in SQLite and marked as cache.
@@ -27,8 +31,9 @@
 - **Server dispatcher.** `apply_commands` (SQL, security definer, caller = `auth.uid()`,
   refused unless `is_active_user`) orders a batch by `clientTs`, then position. Each command
   runs in its own subtransaction: a refusal rolls back that command only, is logged, and
-  the batch goes on. The `command_log` row is inserted first (`on conflict do nothing`): a
-  command id already logged, by an earlier or a concurrent batch, answers its replay.
+  the batch goes on. Copies of one command id are serialized by a transaction-scoped
+  advisory lock; a logged id answers its replay. The `command_log` row is inserted once,
+  with its final result, because Realtime announces inserts with insert-time values.
 - **Duplicates.** A `command_id` already logged for the same user with equal `kind` and
   `payload` (jsonb equality) answers its stored result with `duplicate: true` and writes
   nothing. Any other reuse is `command_id_reused` and is not logged.
@@ -41,7 +46,8 @@
   Server-only codes (shared `SERVER_ONLY_REFUSAL_REASONS`): `device_not_registered`,
   `apply_failed`.
 - **Devices.** Every command's `deviceId` must be a `devices` row of the caller, else
-  `device_not_registered`, unlogged; ClaimWorkout's target device too (logged). The phone upserts its `devices` row before its first send (marked per user in
+  `device_not_registered`, unlogged; ClaimWorkout's target device too (logged). The phone
+  upserts its `devices` row before its first send (marked per user in
   `sync_meta`); a `device_not_registered` answer re-registers and resends that command once.
 - **Loud degradation.** Every sync failure nothing else surfaces (send, repair, pull, an
   unreadable row, a refused foreign command, registration, runtime start) goes to one sink,
