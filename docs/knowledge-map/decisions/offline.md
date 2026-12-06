@@ -53,3 +53,15 @@ key)`, never by offset; table rows win. A row a pending command wrote is never
 - **Loud degradation.** Every sync failure nothing else surfaces (send, repair, pull, an
   unreadable row, a refused foreign command, registration, runtime start) goes to one sink,
   `reportSyncError`; `dispatch` never throws (`local_apply_failed`).
+- **Deletes of another device converge by refetch.** Table pulls never see deleted rows; other
+  devices' deletes reach the phone as replayed commands. When the local applier refuses one
+  (its copy differs: a row missing, a pending local change), the phone defers the rows the
+  command deleted on the server (shared `deletedRowsOf`: the card with its sets and note, a
+  set, a note, a discarded workout with everything in it) and the deferred retry fetches them
+  by id after the next flush or pull: a row the server no longer has is deleted, a row a
+  pending command holds waits until that command is confirmed or repaired. Chosen over
+  applying the deletes blindly (an undo may have restored the rows since) and over server
+  tombstones (a new table and pull scope for what the refetch already answers).
+- **Local deletes take the draft along.** LogSet, DeleteSet, RemoveExercise and
+  DiscardWorkout delete the active-row draft that points at their row; DiscardWorkout lists
+  the workout's notes explicitly, because the phone's SQLite has no cascades.

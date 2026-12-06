@@ -80,3 +80,25 @@ date. Verified on a dev build on the phone unless marked "CI".
 | SQL refuses the S3 kinds exactly where the shared appliers refuse (owner, another account, malformed payloads)                                                                                                                                                                | `pnpm test` | 2026-12-06 (PGlite)              |
 | The phone mirrors user_exercises and notes; SetDraft / ActivateRow never enter the outbox and the draft survives a restart                                                                                                                                                    | `pnpm test` | 2026-12-06 (node:sqlite)         |
 | Voice grammar and ru/en/pl fixtures of the voice-enabled S3 kinds                                                                                                                                                                                                             | —           | pending (grammar arrives in S12) |
+| Two phones offline on one workout: every command applies in either delivery order, no set is lost, no phone keeps a row the server lacks                                                                                                                                      | `pnpm test` | 2026-12-07 (PGlite)              |
+| A delete made on another phone reaches this one even when its own applier refuses the command (refetch by id)                                                                                                                                                                 | `pnpm test` | 2026-12-07 (node:sqlite)         |
+| EditWorkout has no note: the workout note is AddNote / EditNote / DeleteNote without a card; templateId arrives in S6                                                                                                                                                         | `pnpm test` | 2026-12-07                       |
+
+## S4 — supersets (open items from S3)
+
+| Criterion                                                                                                                                                             | Where       | Verified     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------ |
+| AddExercise: replace the `superset_group_not_found` refusal by a check that the group exists in this workout; the inverse of RemoveExercise of a grouped card applies | `pnpm test` | pending (S4) |
+
+## S6 — templates (open items from S3)
+
+| Criterion                                                                             | Where       | Verified     |
+| ------------------------------------------------------------------------------------- | ----------- | ------------ |
+| EditWorkout accepts `templateId` (the template is the caller's), shared and SQL alike | `pnpm test` | pending (S6) |
+
+## S9 — library (open items from S3)
+
+| Criterion                                                                                 | Where       | Verified     |
+| ----------------------------------------------------------------------------------------- | ----------- | ------------ |
+| Own exercises created by mistake ("Create „…“" has no undo) are cleaned up by the archive | phone       | pending (S9) |
+| Library lists hide merged rows (`merged_into` set)                                        | `pnpm test` | pending (S9) |

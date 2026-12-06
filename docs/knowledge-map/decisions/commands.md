@@ -42,7 +42,32 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   the whole note for `DeleteNote`. A create that is not destructive (`UpsertExercise` of a new
   row) has no inverse.
 - **Replace keeps the first exercise.** `replacedFromExerciseId` holds the exercise the card
-  first had and clears when the card returns to it; a card with done sets is never replaced.
+  first had and clears when the card returns to it. Running workout: the payload's sets
+  replace the card's, and a card with done sets is refused (`workout_exercise_has_done_sets`):
+  the screen instead adds a card right after it (AddExercise) and marks its pending sets not
+  done (MarkSetsNotDone), under one toast. Finished workout (fixing history): the card keeps
+  every set and only changes its exercise (`sets` must be empty); the exercise itself is
+  never renamed.
+- **Offline work of a second device merges, never refused** (ClaimWorkout: the previous
+  device's unsent commands still apply). AddExercise clamps its position to the end
+  (`min(position, n)`), the other cards shift. ReorderExercise orders the cards it names that
+  the workout has, ignores unknown ids and keeps the cards it does not name after them in
+  their own order. UpsertExercise of a catalog exercise the account already has a live row
+  for creates the new row merged into the live one (`merged_into`, one live row per catalog
+  exercise: partial unique index); every card naming the merged id (AddExercise,
+  ReplaceExercise, replacedFrom) lands on the live row, and an edit of the merged row edits
+  the live one. The phone that made the merged row gets the server's rows by the table pull
+  once its outbox drained (the card rows carry the live exercise, the merged row its
+  `merged_into`); nothing is refused, so nothing needs repair. Merges follow one hop.
+- **EditWorkout** carries `startedAt`, `finishedAt`, `displayUnit`; no `note` (the workout
+  note is a notes row: AddNote / EditNote / DeleteNote with no card); `templateId` arrives
+  with S6.
+- **A skipped card at the end of the feed** is a sort of the screen; SkipExercise never moves
+  its position.
+- **Library row and catalog.** UpsertExercise refuses an unknown catalog exercise
+  (`catalog_exercise_not_found`) on both sides: the read model answers `hasCatalogExercise`
+  from the phone's catalog copy. A merged row stays out of library lists (S9 filters
+  `merged_into`).
 - **Low priority** (`LogUiEvent`, `LogVoiceTurn`) is sent after normal commands and never
   shows the offline indicator.
 - **`RedeemPromo`** runs synchronously through an Edge Function, needs network, bypasses the

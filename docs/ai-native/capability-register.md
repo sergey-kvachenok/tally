@@ -86,7 +86,10 @@ commands wait in the outbox, and dispatches nothing.
 Row 6: the workout note is a notes row, so "note …" goes through row 32 (`AddNote` with no
 card); `EditWorkout` carries startedAt, finishedAt and displayUnit. Row 37 in S3.1: creating
 an own exercise ("Create „…“") has no undo (not destructive; the card's undo removes the
-card); an edit's undo restores the previous fields. Voice `yes` rows of S3 get their grammar
+card; mistakes go to the archive in S9); an edit's undo restores the previous fields. Row
+22: in a running workout a card with done sets is not replaced; the screen adds a card
+after it and marks its pending sets not done under one toast (S3.2). In history the card
+changes its exercise with all its sets. Voice `yes` rows of S3 get their grammar
 in S12 (no grammar exists yet).
 
 ## Table 2 — deliberately withheld from voice
