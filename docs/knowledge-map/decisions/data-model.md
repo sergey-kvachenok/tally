@@ -11,7 +11,7 @@
   and `promo_codes` have no policy at all (server functions only).
 - **Function grants are explicit.** New functions are executable by no client by default
   (default privileges revoked for PUBLIC, `anon`, `authenticated`); a migration grants the
-  ones clients call (`apply_commands`, `sync_server_time`) and every helper an RLS policy or
+  ones clients call (`apply_commands`, `sync_pull_bound`) and every helper an RLS policy or
   a client view calls. A test asserts no `apply_` / `cmd_` function but `apply_commands` is
   callable by clients.
 - **Administrators are rows of `admin_users`**, not a GUC: visible and editable in the panel

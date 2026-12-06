@@ -118,12 +118,15 @@ describe('function grants', () => {
   });
 });
 
-describe('sync_server_time', () => {
-  it('a signed-in user reads the server clock; anon cannot', async () => {
-    const rows = await db.as<{ now: unknown }>(A, 'select public.sync_server_time() as now');
-    expect(rows[0]?.now).toBeInstanceOf(Date);
+describe('sync_pull_bound', () => {
+  it('a signed-in user reads a bound no later than now; anon cannot', async () => {
+    const rows = await db.as<{ early: boolean }>(
+      A,
+      'select public.sync_pull_bound() <= now() as early',
+    );
+    expect(rows).toEqual([{ early: true }]);
     await db.admin('set role anon');
-    await expect(db.pg.query('select public.sync_server_time()')).rejects.toThrow(
+    await expect(db.pg.query('select public.sync_pull_bound()')).rejects.toThrow(
       /permission denied/,
     );
     await db.admin('reset role');

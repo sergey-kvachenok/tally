@@ -42,7 +42,7 @@ date. Verified on a dev build on the phone unless marked "CI".
 | Temporary SQLSTATE classes (40, 53, 55P03) fail the batch; `apply_failed` is unlogged and a resend applies | `pnpm test` | 2026-12-06 (PGlite)               |
 | A `command_id` logged by a concurrent batch answers the replay, not an error                               | `pnpm test` | 2026-12-06 (PGlite)               |
 | `clientTs` reads like the shared schema; envelopes over 16 KB and foreign device ids are refused unlogged  | `pnpm test` | 2026-12-06 (PGlite)               |
-| Of the command layer only `apply_commands` (and `sync_server_time`) is executable by clients               | `pnpm test` | 2026-12-06 (PGlite)               |
+| Of the command layer only `apply_commands` (and `sync_pull_bound`) is executable by clients                | `pnpm test` | 2026-12-06 (PGlite)               |
 | A repeated `commandId` changes nothing and answers `duplicate`; another payload is `command_id_reused`     | `pnpm test` | 2026-12-06 (PGlite)               |
 | An older command writes only its own fields and never moves `client_ts` back (sets, workouts, settings)    | `pnpm test` | 2026-12-06 (PGlite)               |
 | Signed out, blocked or deleted callers apply nothing; a stranger reads no `command_log` row                | `pnpm test` | 2026-12-06 (PGlite)               |

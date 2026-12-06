@@ -47,3 +47,26 @@ begin
   return public.cmd_result(c -> 'commandId', v_reason);
 end;
 $$;
+
+-- The exact pull bound: every row with updated_at (or applied_at) before it is committed.
+-- Those clocks are now() of the writing transaction, so the bound is the start of the oldest
+-- transaction still running in this database that holds an xid or a snapshot (it may still
+-- write rows stamped with its start), or now(). Security definer: the owner (postgres, a
+-- member of pg_read_all_stats on Supabase) sees every session's xact_start. The phone reads
+-- rows strictly before it. Replaces sync_server_time (0021), which ignored running writers.
+create or replace function public.sync_pull_bound()
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select least(now(), coalesce(min(a.xact_start), now()))
+  from pg_stat_activity a
+  where a.pid <> pg_backend_pid()
+    and a.datname = current_database()
+    and (a.backend_xid is not null or a.backend_xmin is not null);
+$$;
+revoke all on function public.sync_pull_bound() from public, anon;
+grant execute on function public.sync_pull_bound() to authenticated;
+drop function public.sync_server_time();
