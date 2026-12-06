@@ -36,14 +36,16 @@ export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel =>
     ),
   getWorkoutExercise: (id) => oneOf(db, TABLE_NAME.WorkoutExercises, 'id = ?', [id]),
   getExercisesOfWorkout: (workoutId) =>
-    rowsOf(db, TABLE_NAME.WorkoutExercises, 'workout_id = ? ORDER BY position', [workoutId]),
+    rowsOf(db, TABLE_NAME.WorkoutExercises, 'workout_id = ? ORDER BY position, id', [workoutId]),
   getSet: (id) => oneOf(db, TABLE_NAME.Sets, 'id = ?', [id]),
   getSetsOfExercise: (cardId) =>
     rowsOf(db, TABLE_NAME.Sets, 'workout_exercise_id = ? ORDER BY set_no', [cardId]),
   getSettings: (owner) => oneOf(db, TABLE_NAME.UserSettings, 'user_id = ?', [owner]),
   getExercise: (id) => oneOf(db, TABLE_NAME.UserExercises, 'id = ?', [id]),
   getExerciseByCatalogId: (catalogId) =>
-    oneOf(db, TABLE_NAME.UserExercises, 'catalog_id = ? AND merged_into IS NULL', [catalogId]),
+    oneOf(db, TABLE_NAME.UserExercises, 'catalog_id = ? AND merged_into IS NULL ORDER BY id', [
+      catalogId,
+    ]),
   hasCatalogExercise: (catalogId) =>
     db.all('SELECT 1 FROM catalog_exercises WHERE id = ? LIMIT 1', [catalogId]).length > 0,
   getNote: (id) => oneOf(db, TABLE_NAME.Notes, 'id = ?', [id]),

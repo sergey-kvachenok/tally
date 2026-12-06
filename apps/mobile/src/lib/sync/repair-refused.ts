@@ -2,7 +2,12 @@ import type { RowChange } from '@tally/shared/commands';
 import type { TableName } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
-import { readRefusedEntries, type RefusedEntry, removeFromOutbox } from '../db/outbox';
+import {
+  readPendingTouched,
+  readRefusedEntries,
+  type RefusedEntry,
+  removeFromOutbox,
+} from '../db/outbox';
 import { writeServerRows } from '../db/write-server-rows';
 import {
   healOutbox,
@@ -55,6 +60,7 @@ export const repairRefused = async (deps: RepairDeps): Promise<RepairResult> => 
     };
     const entries = readRefusedEntries(deps.db);
     if (entries.length === 0) return { ok: true, repaired: 0 };
+    const held = readPendingTouched(deps.db);
     const changes: RowChange[] = [];
     for (const [table, ids] of wantedRows(entries)) {
       const copies = await serverCopies(
@@ -66,8 +72,8 @@ export const repairRefused = async (deps: RepairDeps): Promise<RepairResult> => 
       changes.push(...copies);
     }
     const issues = deps.db.transaction(() => {
-      // Rows a pending command wrote (maybe during the selects) are skipped by the writer.
-      const refused = writeServerRows(deps.db, changes);
+      // Rows a pending command wrote (before or during the selects) are skipped by the writer.
+      const refused = writeServerRows(deps.db, changes, held);
       removeFromOutbox(
         deps.db,
         entries.map((e) => e.commandId),

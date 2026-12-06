@@ -2,6 +2,7 @@ import { ROW_CHANGE_OP, type RowChange } from '@tally/shared/commands';
 import { TABLE_NAME, type TableName } from '@tally/shared/model';
 
 import type { LocalDb, SqlValue } from './local-db';
+import { clearDraftsOfDeleted } from './clear-drafts';
 import { readPendingTouched } from './outbox';
 import { clearDeferred, deferRow } from './pull-deferred';
 import { snakeOf } from './row-mapper';
@@ -62,6 +63,7 @@ const writeOne = (db: LocalDb, change: RowChange, pending: ReadonlySet<string>):
     db.transaction(() => {
       evictNaturalKeyHolders(db, change, pending);
       writeRowChanges(db, [change]);
+      clearDraftsOfDeleted(db, [change]);
     });
     return null;
   } catch (error) {
@@ -85,10 +87,18 @@ const settleDeferrals = (db: LocalDb, outcomes: ReadonlyMap<string, Outcome>): R
   return issues;
 };
 
-/** Writes each change; returns rows SQLite refused that were not deferred before. */
-export const writeServerRows = (db: LocalDb, changes: readonly RowChange[]): RowWriteIssue[] =>
+/**
+ * Writes each change; returns rows SQLite refused that were not deferred before. `heldBefore`:
+ * rows pending commands held when the caller fetched the copies; a command confirmed since
+ * (the server copy may predate it) keeps its rows deferred for the next fetch.
+ */
+export const writeServerRows = (
+  db: LocalDb,
+  changes: readonly RowChange[],
+  heldBefore: ReadonlySet<string> = new Set(),
+): RowWriteIssue[] =>
   db.transaction(() => {
-    const pending = readPendingTouched(db);
+    const pending = new Set([...readPendingTouched(db), ...heldBefore]);
     const outcomes = new Map<string, Outcome>();
     for (const change of changes) {
       const key = touchedKey(change);

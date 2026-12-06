@@ -2,6 +2,7 @@ import type { RowChange } from '@tally/shared/commands';
 import type { TableName } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
+import { readPendingTouched } from '../db/outbox';
 import { markUnreadableReported, readDeferredRows } from '../db/pull-deferred';
 import { writeServerRows } from '../db/write-server-rows';
 import { reportRowIssues, type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
@@ -39,6 +40,7 @@ export const retryDeferred = async (deps: RetryDeferredDeps): Promise<RetryDefer
       if (markUnreadableReported(db, { table, id })) report(SYNC_ERROR_KIND.UnreadableRow, detail);
     };
     const before = readDeferredRows(db).length;
+    const held = readPendingTouched(db);
     const changes: RowChange[] = [];
     for (const [table, ids] of byTable(db)) {
       const copies = await serverCopies(
@@ -49,7 +51,7 @@ export const retryDeferred = async (deps: RetryDeferredDeps): Promise<RetryDefer
       if (typeof copies === 'string') return { ok: false, detail: copies };
       changes.push(...copies);
     }
-    if (changes.length > 0) reportRowIssues(report, writeServerRows(db, changes));
+    if (changes.length > 0) reportRowIssues(report, writeServerRows(db, changes, held));
     return { ok: true, written: Math.max(0, before - readDeferredRows(db).length) };
   } catch (error) {
     return { ok: false, detail: error instanceof Error ? error.message : String(error) };
