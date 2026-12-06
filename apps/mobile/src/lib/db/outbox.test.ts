@@ -21,10 +21,10 @@ const command = (n: number, seconds: number, priority: 'normal' | 'low') =>
 
 const filled = () => {
   const db = openMigratedNodeDb();
-  enqueueCommand(db, command(103, 1, COMMAND_PRIORITY.Low));
-  enqueueCommand(db, command(102, 3, COMMAND_PRIORITY.Normal));
-  enqueueCommand(db, command(101, 2, COMMAND_PRIORITY.Normal));
-  enqueueCommand(db, command(104, 0, COMMAND_PRIORITY.Low));
+  enqueueCommand(db, command(103, 1, COMMAND_PRIORITY.Low), []);
+  enqueueCommand(db, command(102, 3, COMMAND_PRIORITY.Normal), []);
+  enqueueCommand(db, command(101, 2, COMMAND_PRIORITY.Normal), []);
+  enqueueCommand(db, command(104, 0, COMMAND_PRIORITY.Low), []);
   return db;
 };
 
@@ -41,7 +41,7 @@ describe('outbox', () => {
 
   it('enqueues a command id once', () => {
     const db = filled();
-    enqueueCommand(db, command(101, 2, COMMAND_PRIORITY.Normal));
+    enqueueCommand(db, command(101, 2, COMMAND_PRIORITY.Normal), []);
     expect(countPending(db)).toEqual({ normal: 2, low: 2 });
   });
 

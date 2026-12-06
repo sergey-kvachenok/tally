@@ -58,6 +58,20 @@ describe('local SQLite migrations', () => {
     expect(columns).toContain('client_ts');
   });
 
+  it('give the outbox its touched rows and drop refusals that cannot be repaired (3)', () => {
+    const db = openNodeLocalDb();
+    for (const m of LOCAL_MIGRATIONS.slice(0, 2)) for (const s of m.statements) db.exec(s);
+    db.exec('PRAGMA user_version = 2');
+    const insert = `insert into outbox (command_id, kind, priority, client_ts, envelope, refusal_reason)
+      values (?, 'EditSet', 'normal', 't', '{}', ?)`;
+    db.run(insert, ['sent', null]);
+    db.run(insert, ['refused', 'set_not_found']);
+    migrateLocalDb(db);
+    expect(db.all('select command_id, touched from outbox')).toEqual([
+      { command_id: 'sent', touched: '[]' },
+    ]);
+  });
+
   it('upgrade a version-1 database without losing its settings row', () => {
     const db = openNodeLocalDb();
     for (const s of LOCAL_MIGRATIONS[0]?.statements ?? []) db.exec(s);

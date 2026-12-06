@@ -23,6 +23,7 @@ export const LOCAL_TABLES: readonly string[] = [
   updated_at TEXT NOT NULL`,
   ),
   // Unconfirmed commands in clientTs order; the full envelope travels as JSON (audit shape).
+  // Migration 3 adds `touched`.
   plainTable(
     'outbox',
     `  command_id TEXT PRIMARY KEY,
@@ -60,4 +61,12 @@ const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
 // row from version 1 starts at the epoch, so the first pull or command overwrites it.
 export const LOCAL_TABLES_V2: readonly string[] = [
   `ALTER TABLE user_settings ADD COLUMN client_ts TEXT NOT NULL DEFAULT '${EPOCH_ISO}';`,
+];
+
+// Migration 3: the rows each outbox command wrote locally (JSON [{ table, id }]), so a
+// refusal repairs them from the server. Refused rows from version 2 were already shown and
+// cannot be repaired without it, so they go.
+export const LOCAL_TABLES_V3: readonly string[] = [
+  `ALTER TABLE outbox ADD COLUMN touched TEXT NOT NULL DEFAULT '[]';`,
+  'DELETE FROM outbox WHERE refusal_reason IS NOT NULL;',
 ];

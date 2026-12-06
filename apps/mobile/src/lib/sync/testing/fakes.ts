@@ -1,6 +1,7 @@
 import type { Command } from '@tally/shared/commands';
 import { COMMAND_RESULT, DEVICE_PLATFORM } from '@tally/shared/model';
 
+import { primaryKeyOf } from '../../db/table-schemas';
 import type { CommandOutcome, InvokeFunction } from '../apply-commands-transport';
 import type { SelectResult } from '../pull';
 import type { InstallInfo } from '../device-registration';
@@ -25,6 +26,8 @@ export type FakeServer = {
   rows: Record<string, readonly Record<string, unknown>[]>;
   sinceSeen: (string | null)[];
   listener: ForeignCommandListener | null;
+  /** Selects fail although the Edge Function answers (a repair or pull that breaks). */
+  selectsFail: boolean;
   /** Every devices upsert the server accepted, in order. */
   devices: DeviceRegistration[];
 };
@@ -42,6 +45,7 @@ export const createFakeServer = (): FakeServer => ({
   rows: {},
   sinceSeen: [],
   listener: null,
+  selectsFail: false,
   devices: [],
 });
 
@@ -62,6 +66,13 @@ export const fakeGateway = (server: FakeServer): SyncGateway => ({
     const result: SelectResult = server.online
       ? { ok: true, rows: server.rows[table] ?? [] }
       : { ok: false, detail: 'offline' };
+    return Promise.resolve(result);
+  },
+  selectByIds: (table, ids) => {
+    const key = primaryKeyOf(table);
+    const rows = (server.rows[table] ?? []).filter((row) => ids.includes(String(row[key])));
+    const result: SelectResult =
+      server.online && !server.selectsFail ? { ok: true, rows } : { ok: false, detail: 'offline' };
     return Promise.resolve(result);
   },
   upsertDevice: (device) => {
@@ -105,7 +116,10 @@ export const manualTimers = (): ManualTimers => {
   };
 };
 
+/** Microtask turns settle waits: enough for send, repair and pull to finish. */
+const SETTLE_TURNS = 100;
+
 /** Lets queued promise callbacks run. */
 export const settle = async (): Promise<void> => {
-  for (let i = 0; i < 20; i += 1) await Promise.resolve();
+  for (let i = 0; i < SETTLE_TURNS; i += 1) await Promise.resolve();
 };

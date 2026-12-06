@@ -1,9 +1,11 @@
 import { type Command, COMMAND_PRIORITY } from '@tally/shared/commands';
 
 import type { LocalDb } from './local-db';
+import { parseTouched, touchedKey, type TouchedRow } from './touched-rows';
 
 // The command outbox: unconfirmed commands in send order (normal priority first, then
-// clientTs). Refused rows stay with their reason and leave the send order for good.
+// clientTs). Refused rows keep their reason, leave the send order for good and are removed
+// once the rows they touched are repaired from the server.
 
 export type OutboxEntry = {
   readonly commandId: string;
@@ -13,11 +15,30 @@ export type OutboxEntry = {
 
 export type PendingCounts = { readonly normal: number; readonly low: number };
 
-export const enqueueCommand = (db: LocalDb, command: Command): void => {
+/** A refused entry waiting for its repair: the reason and the rows its local apply wrote. */
+export type RefusedEntry = {
+  readonly commandId: string;
+  readonly clientTs: string;
+  readonly reason: string;
+  readonly touched: readonly TouchedRow[];
+};
+
+export const enqueueCommand = (
+  db: LocalDb,
+  command: Command,
+  touched: readonly TouchedRow[],
+): void => {
   db.run(
-    `INSERT INTO outbox (command_id, kind, priority, client_ts, envelope)
-     VALUES (?, ?, ?, ?, ?) ON CONFLICT (command_id) DO NOTHING`,
-    [command.commandId, command.kind, command.priority, command.clientTs, JSON.stringify(command)],
+    `INSERT INTO outbox (command_id, kind, priority, client_ts, envelope, touched)
+     VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (command_id) DO NOTHING`,
+    [
+      command.commandId,
+      command.kind,
+      command.priority,
+      command.clientTs,
+      JSON.stringify(command),
+      JSON.stringify(touched),
+    ],
   );
 };
 
@@ -63,3 +84,25 @@ export const countPending = (db: LocalDb): PendingCounts => {
     Number(rows.find((row) => row.priority === priority)?.n ?? 0);
   return { normal: countOf(COMMAND_PRIORITY.Normal), low: countOf(COMMAND_PRIORITY.Low) };
 };
+
+/** Refused entries not repaired yet, oldest first. */
+export const readRefusedEntries = (db: LocalDb): readonly RefusedEntry[] =>
+  db
+    .all(
+      `SELECT command_id, client_ts, refusal_reason, touched FROM outbox
+       WHERE refusal_reason IS NOT NULL ORDER BY client_ts, command_id`,
+    )
+    .map((row) => ({
+      commandId: String(row.command_id),
+      clientTs: String(row.client_ts),
+      reason: String(row.refusal_reason),
+      touched: parseTouched(String(row.touched)),
+    }));
+
+/** touchedKey of every row a still-sendable command wrote locally. */
+export const readPendingTouched = (db: LocalDb): ReadonlySet<string> =>
+  new Set(
+    db
+      .all('SELECT touched FROM outbox WHERE refusal_reason IS NULL')
+      .flatMap((row) => parseTouched(String(row.touched)).map(touchedKey)),
+  );

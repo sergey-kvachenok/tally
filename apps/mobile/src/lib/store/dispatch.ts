@@ -12,6 +12,7 @@ import {
 import { applyLocally } from '../db/apply-locally';
 import { enqueueCommand } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
+import { touchedRowsOf } from '../db/touched-rows';
 import { defaultPriorityOf } from './command-priority';
 import {
   type Dispatch,
@@ -52,8 +53,8 @@ const run = (deps: DispatchDeps, command: Command, undoable: boolean): DispatchR
   // Describe before apply: the toast names what the command is about to change.
   const description = describeCommand(command, model);
   const enqueue = isOutboxKind(command.kind);
-  const result = applyLocally(deps.db, model, command, deps.clock, () => {
-    if (enqueue) enqueueCommand(deps.db, command);
+  const result = applyLocally(deps.db, model, command, deps.clock, (changes) => {
+    if (enqueue) enqueueCommand(deps.db, command, touchedRowsOf(changes));
   });
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
   projectInto(deps.store, model);

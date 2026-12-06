@@ -38,6 +38,15 @@ describe('dispatch', () => {
     expect(h.triggers()).toBe(1);
   });
 
+  it('stores the rows the local apply wrote with the outbox row', () => {
+    const h = createHarness();
+    const result = h.dispatch(startWorkoutInput());
+    if (!result.ok) throw new Error('expected applied');
+    const id = (result.command.payload as { workoutId: string }).workoutId;
+    const [row] = h.db.all('select touched from outbox');
+    expect(JSON.parse(String(row?.touched))).toEqual([{ table: 'workouts', id }]);
+  });
+
   it('builds the envelope: dispatch-made ids, clock time, device and source', () => {
     const h = createHarness();
     const result = h.dispatch(startWorkoutInput());
