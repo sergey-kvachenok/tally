@@ -2,8 +2,12 @@ import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { TAB } from '@tally/shared/model';
 import { Tabs } from 'expo-router';
 
+import { OfflineIndicator } from '@/components/offline-indicator';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
+
+// Transparent header: screens keep their own titles; the header only carries the indicator.
+const renderHeaderRight = () => <OfflineIndicator />;
 
 export default function TabsLayout() {
   const t = useMessages();
@@ -11,7 +15,10 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerShown: false,
+        headerShown: true,
+        headerTransparent: true,
+        headerTitle: '',
+        headerRight: renderHeaderRight,
         tabBarActiveTintColor: theme.colors.accent,
         tabBarInactiveTintColor: theme.colors.textSecondary,
         tabBarStyle: { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.line },
