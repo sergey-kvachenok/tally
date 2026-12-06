@@ -2,7 +2,6 @@ import { ROW_CHANGE_OP, type RowChange } from '@tally/shared/commands';
 import type { TableName } from '@tally/shared/model';
 
 import { primaryKeyOf } from '../db/table-schemas';
-import { type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 import { selectAllByIds } from './select-all-by-ids';
 import { serverRowChange } from './server-row';
 import type { SelectByIds } from './supabase-gateway';
@@ -13,7 +12,8 @@ import type { SelectByIds } from './supabase-gateway';
 
 export type ServerCopiesDeps = {
   readonly selectByIds: SelectByIds;
-  readonly report: ReportSyncError;
+  /** A server row the phone cannot read: left as it is locally; the caller decides to report. */
+  readonly onUnreadable: (table: TableName, id: string, detail: string) => void;
 };
 
 /** ids: id → clientTs used for the delete of a row the server no longer has. */
@@ -28,7 +28,7 @@ export const serverCopies = async (
   const answered = new Set(result.rows.map((raw) => String(raw[primaryKeyOf(table)])));
   for (const raw of result.rows) {
     const row = serverRowChange(table, raw);
-    if (!row.ok) deps.report(SYNC_ERROR_KIND.UnreadableRow, row.detail);
+    if (!row.ok) deps.onUnreadable(table, String(raw[primaryKeyOf(table)]), row.detail);
     else {
       const { id, clientTs } = row.change;
       changes.push({ table, op: ROW_CHANGE_OP.Delete, id, clientTs }, row.change);

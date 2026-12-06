@@ -1,5 +1,11 @@
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
-import { COMMAND_RESULT, SET_TYPE, SET_TYPE_SOURCE, WEIGHT_UNIT } from '@tally/shared/model';
+import {
+  COMMAND_RESULT,
+  SET_TYPE,
+  SET_TYPE_SOURCE,
+  TABLE_NAME,
+  WEIGHT_UNIT,
+} from '@tally/shared/model';
 import {
   makeSet,
   makeWorkout,
@@ -10,11 +16,14 @@ import {
 } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { readDeferredRows } from '../db/pull-deferred';
+import { deferRow, readDeferredRows } from '../db/pull-deferred';
+import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { seedChanges } from '../db/testing/seed';
 import { writeRowChanges } from '../db/write-row-changes';
 import { SYNC_ERROR_KIND } from './report-sync-error';
+import { retryDeferred } from './retry-deferred';
 import { asServerRow, createEngineHarness } from './testing/engine-harness';
+import { createFakeServer, fakeGateway } from './testing/fakes';
 
 const Y = testUuid(402);
 
@@ -60,5 +69,25 @@ describe('deferred server rows', () => {
     await engine.refresh();
     expect(h.db.all('select id, set_no from sets')).toEqual([{ id: Y, set_no: 4 }]);
     expect(readDeferredRows(h.db)).toEqual([]);
+  });
+
+  it('an unreadable deferred copy is reported once and counts as not written', async () => {
+    const db = openMigratedNodeDb();
+    deferRow(db, { table: TABLE_NAME.Sets, id: Y, clientTs: testIsoAt(5) });
+    const server = createFakeServer();
+    server.online = true;
+    server.rows.sets = [{ id: Y, updated_at: testIsoAt(5) }];
+    const reported: string[] = [];
+    const deps = {
+      db,
+      selectByIds: fakeGateway(server).selectByIds,
+      report: (kind: string) => reported.push(kind),
+    };
+    expect(await retryDeferred(deps)).toEqual({ ok: true, written: 0 });
+    expect(await retryDeferred(deps)).toEqual({ ok: true, written: 0 });
+    expect(reported).toEqual([SYNC_ERROR_KIND.UnreadableRow]);
+    server.rows.sets = [asServerRow(makeSet({ id: Y, setNo: 4 }))];
+    expect(await retryDeferred(deps)).toEqual({ ok: true, written: 1 });
+    expect(readDeferredRows(db)).toEqual([]);
   });
 });

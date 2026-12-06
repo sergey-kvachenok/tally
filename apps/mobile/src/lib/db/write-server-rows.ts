@@ -13,8 +13,9 @@ import { writeRowChanges } from './write-row-changes';
 // transaction: a row SQLite refuses is skipped and returned as an issue for the caller to
 // report (once), never a rollback of the whole batch. A row a pending outbox command wrote is
 // never overwritten (read inside the transaction). Every row not written is deferred
-// (pull-deferred.ts) and fetched again later; a written row leaves the deferred list. A server row wins a natural-key clash with a
-// local row of another id (e.g. set 4 made on both phones), unless a pending command wrote it.
+// (pull-deferred.ts) and fetched again later; a written row leaves the deferred list. A
+// server row wins a natural-key clash with a local row of another id (e.g. set 4 made on
+// both phones), unless a pending command wrote it.
 
 /** Secondary UNIQUE keys of the mirrored tables (schema/*.ts), as camelCase row fields. */
 export const NATURAL_KEYS: Readonly<Partial<Record<TableName, readonly string[]>>> = {

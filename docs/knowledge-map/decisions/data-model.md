@@ -16,7 +16,9 @@
   need explicit grants too. Schema helpers (`add_*_policies`, `add_updated_at_trigger`,
   trigger functions) are revoked from clients. Tests assert no `apply_` / `cmd_` function
   but `apply_commands` is callable by clients, and every function a policy or a public view
-  calls is executable by `authenticated`.
+  calls is executable by `authenticated`. Column defaults (`pg_attrdef`) and functions a
+  later `create extension` adds are outside that test: grant them explicitly in the same
+  migration.
 - **Administrators are rows of `admin_users`**, not a GUC: visible and editable in the panel
   per environment, no superuser, survives restarts. `is_admin()` is the only check. In the SQL
   editor set `request.jwt.claim.sub` to your id before reading `v_admin_user_summary`.

@@ -43,3 +43,17 @@ export const readDeferredRows = (db: LocalDb): readonly DeferredRow[] =>
     db.run('DELETE FROM pull_deferred WHERE table_name = ?', [row.table_name ?? null]);
     return [];
   });
+
+/** Marks an unreadable server copy of a deferred row reported; true the first time. */
+export const markUnreadableReported = (
+  db: LocalDb,
+  { table, id }: Pick<DeferredRow, 'table' | 'id'>,
+): boolean => {
+  const where = 'table_name = ? AND id = ?';
+  const fresh = db.all(`SELECT 1 FROM pull_deferred WHERE ${where} AND unreadable_reported = 0`, [
+    table,
+    id,
+  ]);
+  db.run(`UPDATE pull_deferred SET unreadable_reported = 1 WHERE ${where}`, [table, id]);
+  return fresh.length > 0;
+};

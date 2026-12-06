@@ -14,10 +14,11 @@ import type { SyncEngineDeps } from './sync-engine-deps';
 
 // The engine's flush: register the device (once per user), send the outbox, then repair
 // whatever the server refused (this time or before): rows back to the server's, then one
-// toast each; then the deferred server rows are fetched again. A repair that fails fails the flush, so the scheduler retries it. Every failed
-// flush is reported once (a device that cannot register under its own kind).
+// toast each; then the deferred server rows are fetched again. A repair that fails fails
+// the flush, so the scheduler retries it. Every failed flush is reported once (a device that
+// cannot register under its own kind).
 
-/** Refusal repair, then the deferred server rows; `repaired` counts rows of both. */
+/** Refusal repair, then deferred rows; `repaired` = refusals repaired + deferred rows written. */
 const repairerOf = (deps: SyncEngineDeps, report: ReportSyncError) =>
   joinRunning(async (): Promise<RepairResult> => {
     const { db } = deps;
@@ -34,7 +35,7 @@ const repairerOf = (deps: SyncEngineDeps, report: ReportSyncError) =>
     if (!repaired.ok) return repaired;
     const deferred = await retryDeferred({ db, selectByIds, report });
     if (!deferred.ok) return deferred;
-    return { ok: true, repaired: repaired.repaired + deferred.retried };
+    return { ok: true, repaired: repaired.repaired + deferred.written };
   });
 
 const afterRepair = (

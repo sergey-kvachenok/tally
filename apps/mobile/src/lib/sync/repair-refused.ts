@@ -4,7 +4,12 @@ import type { TableName } from '@tally/shared/model';
 import type { LocalDb } from '../db/local-db';
 import { readRefusedEntries, type RefusedEntry, removeFromOutbox } from '../db/outbox';
 import { writeServerRows } from '../db/write-server-rows';
-import { healOutbox, reportRowIssues, type ReportSyncError } from './report-sync-error';
+import {
+  healOutbox,
+  reportRowIssues,
+  type ReportSyncError,
+  SYNC_ERROR_KIND,
+} from './report-sync-error';
 import { serverCopies } from './server-copies';
 import type { SelectByIds } from './supabase-gateway';
 
@@ -45,11 +50,18 @@ const wantedRows = (entries: readonly RefusedEntry[]): Wanted => {
 export const repairRefused = async (deps: RepairDeps): Promise<RepairResult> => {
   try {
     healOutbox(deps.db, deps.report);
+    const onUnreadable = (_table: TableName, _id: string, detail: string): void => {
+      deps.report(SYNC_ERROR_KIND.UnreadableRow, detail);
+    };
     const entries = readRefusedEntries(deps.db);
     if (entries.length === 0) return { ok: true, repaired: 0 };
     const changes: RowChange[] = [];
     for (const [table, ids] of wantedRows(entries)) {
-      const copies = await serverCopies(deps, table, ids);
+      const copies = await serverCopies(
+        { selectByIds: deps.selectByIds, onUnreadable },
+        table,
+        ids,
+      );
       if (typeof copies === 'string') return { ok: false, detail: copies };
       changes.push(...copies);
     }

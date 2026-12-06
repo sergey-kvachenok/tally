@@ -89,3 +89,8 @@ export const LOCAL_TABLES_V5: readonly string[] = [
   applied_at TEXT NOT NULL
 );`,
 ];
+
+// Migration 6: an unreadable server copy of a deferred row is reported once.
+export const LOCAL_TABLES_V6: readonly string[] = [
+  'ALTER TABLE pull_deferred ADD COLUMN unreadable_reported INTEGER NOT NULL DEFAULT 0;',
+];

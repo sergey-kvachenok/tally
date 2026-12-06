@@ -6,6 +6,7 @@ import {
   LOCAL_TABLES_V3,
   LOCAL_TABLES_V4,
   LOCAL_TABLES_V5,
+  LOCAL_TABLES_V6,
 } from './schema/local';
 import { PROGRAM_TABLES } from './schema/programs';
 import { TEMPLATE_TABLES } from './schema/templates';
@@ -35,6 +36,7 @@ export const LOCAL_MIGRATIONS: readonly LocalMigration[] = [
   { version: 3, statements: LOCAL_TABLES_V3 },
   { version: 4, statements: LOCAL_TABLES_V4 },
   { version: 5, statements: LOCAL_TABLES_V5 },
+  { version: 6, statements: LOCAL_TABLES_V6 },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]?.version ?? 0;
