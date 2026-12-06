@@ -20,66 +20,74 @@ One gesture = one command = one toast text (`describeCommand`). Voice is never a
 vocabulary. A gesture that is not in this table is a defect. `OPEN` = planned by the slice
 named, not built.
 
-`S2 · Sx` = the command contract (payload schema, pure applier, inverse, `describeCommand`
+`S3.1` = the command contract of the workout feed (payload, applier, inverse, toast, SQL
+`apply_<kind>`, convergence and refusal parity) is built in S3.1; the gesture arrives with the
+S3 screen. `S2 · Sx` = the command contract (payload schema, pure applier, inverse, `describeCommand`
 toast, tests) is built in S2; the gesture arrives with slice Sx. Voice `yes` rows get their
 grammar templates and ru/en/pl fixtures in S12.
 
 ## Table 1 — gestures and their commands
 
-| #   | Gesture                                           | Command                                                                   | Undo                                      | Voice                 | Slice    |
-| --- | ------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- | --------------------- | -------- |
-| 1   | Start (template, program position, repeat last)   | `StartWorkout`                                                            | `DiscardWorkout`                          | yes                   | S2 · S3  |
-| 2   | "Start new" with no sets logged                   | `DiscardWorkout`                                                          | —                                         | no (no inverse)       | S2 · S3  |
-| 3   | "In progress on another device · Continue here"   | `ClaimWorkout`                                                            | `ClaimWorkout`                            | no (device-bound)     | S2       |
-| 4   | Finish, auto-close                                | `FinishWorkout`                                                           | `ReopenWorkout`                           | yes                   | S2 · S3  |
-| 5   | History → reopen                                  | `ReopenWorkout`                                                           | `FinishWorkout`                           | no (history only)     | S2 · S3  |
-| 6   | History edit, kg/lb toggle                        | `EditWorkout`                                                             | `EditWorkout`                             | yes (unit, note only) | S3       |
-| 7   | Delete workout (30-day trash)                     | `DeleteWorkout`                                                           | `RestoreWorkout`                          | no (requirement)      | S3       |
-| 8   | Restore from trash                                | `RestoreWorkout`                                                          | `DeleteWorkout`                           | no                    | S3       |
-| 9   | "✓ Set", notification action, "100 for 10"        | `LogSet`                                                                  | `UnlogSet`                                | yes                   | S2 · S3  |
-| 10  | "undo" after a set                                | `UnlogSet`                                                                | `LogSet`                                  | yes                   | S2 · S3  |
-| 11  | Fix a set; history; "same but eight"              | `EditSet`                                                                 | `EditSet`                                 | yes                   | S2 · S3  |
-| 12  | Voice-filled active row; "plus two and a half"    | `SetDraft` (local)                                                        | —                                         | yes                   | S3       |
-| 13  | "+ set"                                           | `AddSet`                                                                  | `DeleteSet`                               | yes                   | S2 · S3  |
-| 14  | Remove set                                        | `DeleteSet`                                                               | `RestoreSet`                              | yes                   | S2 · S3  |
-| 15  | Restore set (undo path)                           | `RestoreSet`                                                              | `DeleteSet`                               | no                    | S2 · S3  |
-| 16  | Mark warm-up manually; "warm-up"                  | `SetSetType`                                                              | `SetSetType`                              | yes                   | S3       |
-| 17  | RPE                                               | `SetRpe`                                                                  | `SetRpe`                                  | yes                   | S3       |
-| 18  | Move to next exercise (auto)                      | `MarkSetsNotDone`                                                         | `MarkSetsPending`                         | no (automatic)        | S3       |
-| 19  | Active row; "next"                                | `ActivateRow` (local)                                                     | —                                         | yes                   | S3       |
-| 20  | "+" in the feed; "add bench press"                | `AddExercise`                                                             | `RemoveExercise`                          | yes                   | S3       |
-| 21  | "⋯" → Remove                                      | `RemoveExercise`                                                          | `AddExercise`                             | yes                   | S3       |
-| 22  | Replace exercise                                  | `ReplaceExercise`                                                         | `ReplaceExercise`                         | yes                   | S3       |
-| 23  | Skip; "skip"                                      | `SkipExercise`                                                            | `UnskipExercise`                          | yes                   | S3       |
-| 24  | "Bring back"                                      | `UnskipExercise`                                                          | `SkipExercise`                            | yes                   | S3       |
-| 25  | Drag handle, auto-reorder                         | `ReorderExercise`                                                         | `ReorderExercise`                         | no (spatial)          | S3       |
-| 26  | Group superset / circuit                          | `GroupSuperset`                                                           | `UngroupSuperset`                         | no (structural)       | S4       |
-| 27  | Ungroup                                           | `UngroupSuperset`                                                         | `GroupSuperset`                           | no                    | S4       |
-| 28  | Rounds, rest inside a group                       | `EditSuperset`                                                            | `EditSuperset`                            | yes (rounds, rest)    | S4       |
-| 29  | Rest at three levels; "±15 s"; "rest two minutes" | `SetRest`                                                                 | `SetRest`                                 | yes                   | S7       |
-| 30  | Timer bar → Skip                                  | `SkipRest` (local)                                                        | —                                         | yes                   | S7       |
-| 31  | Pause / resume                                    | `PauseWorkout` / `ResumeWorkout`                                          | each other                                | yes                   | S7       |
-| 32  | Notes; "note …"                                   | `AddNote` / `EditNote` / `DeleteNote`                                     | each other                                | yes                   | S3       |
-| 33  | Save template                                     | `SaveTemplate`                                                            | previous version                          | no (editing flow)     | S6       |
-| 34  | Duplicate / delete / restore template             | `DuplicateTemplate` / `DeleteTemplate` / `RestoreTemplate`                | each other                                | no                    | S6       |
-| 35  | Save / activate / deactivate program              | `SaveProgram` / `ActivateProgram` / `DeactivateProgram`                   | each other                                | no                    | S8       |
-| 36  | "Skip" on Today                                   | `SkipProgramPosition`                                                     | `UnskipProgramPosition`                   | no                    | S8       |
-| 37  | Library: create / edit, step, unit                | `UpsertExercise`                                                          | `UpsertExercise`                          | no                    | S9       |
-| 38  | Hide / archive / restore exercise                 | `HideExercise` / `UnhideExercise` / `ArchiveExercise` / `RestoreExercise` | each other                                | no                    | S9       |
-| 39  | Merge duplicates                                  | `MergeExercises`                                                          | `UnmergeExercises`                        | no                    | S9       |
-| 40  | Body weight; "weight eighty-two point five"       | `LogBodyWeight`                                                           | `DeleteBodyWeight`                        | yes                   | S10      |
-| 41  | Settings, link reminder                           | `UpdateSettings`                                                          | `UpdateSettings`                          | no                    | S2 · S11 |
-| 42  | Delete account (two taps, the only confirm)       | `DeleteAccount`                                                           | — (restore by signing in within 30 days)  | no (requirement)      | S11      |
-| 43  | Screen open / leave, tap                          | `LogUiEvent` (priority low)                                               | —                                         | no (telemetry)        | S2       |
-| 44  | Voice turn record                                 | `LogVoiceTurn` (priority low)                                             | —                                         | no (telemetry)        | S13      |
-| 45  | Promo code in settings                            | `RedeemPromo` (sync, Edge Function)                                       | — (admin revokes)                         | no                    | S10a     |
-| 46  | Rest bar → "Start set"                            | `StartSet`                                                                | `StartSet` (previous start, usually none) | yes                   | S2 · S7  |
-| 47  | Lock-screen notification action "Start set"       | `StartSet` (source notification)                                          | `StartSet`                                | yes                   | S2 · S7  |
+| #   | Gesture                                           | Command                                                                   | Undo                                      | Voice              | Slice     |
+| --- | ------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- | ------------------ | --------- |
+| 1   | Start (template, program position, repeat last)   | `StartWorkout`                                                            | `DiscardWorkout`                          | yes                | S2 · S3   |
+| 2   | "Start new" with no sets logged                   | `DiscardWorkout`                                                          | —                                         | no (no inverse)    | S2 · S3   |
+| 3   | "In progress on another device · Continue here"   | `ClaimWorkout`                                                            | `ClaimWorkout`                            | no (device-bound)  | S2        |
+| 4   | Finish, auto-close                                | `FinishWorkout`                                                           | `ReopenWorkout`                           | yes                | S2 · S3   |
+| 5   | History → reopen                                  | `ReopenWorkout`                                                           | `FinishWorkout`                           | no (history only)  | S2 · S3   |
+| 6   | History edit, kg/lb toggle                        | `EditWorkout`                                                             | `EditWorkout`                             | yes (unit only)    | S3.1 · S3 |
+| 7   | Delete workout (30-day trash)                     | `DeleteWorkout`                                                           | `RestoreWorkout`                          | no (requirement)   | S3        |
+| 8   | Restore from trash                                | `RestoreWorkout`                                                          | `DeleteWorkout`                           | no                 | S3        |
+| 9   | "✓ Set", notification action, "100 for 10"        | `LogSet`                                                                  | `UnlogSet`                                | yes                | S2 · S3   |
+| 10  | "undo" after a set                                | `UnlogSet`                                                                | `LogSet`                                  | yes                | S2 · S3   |
+| 11  | Fix a set; history; "same but eight"              | `EditSet`                                                                 | `EditSet`                                 | yes                | S2 · S3   |
+| 12  | Voice-filled active row; "plus two and a half"    | `SetDraft` (local)                                                        | —                                         | yes                | S3.1 · S3 |
+| 13  | "+ set"                                           | `AddSet`                                                                  | `DeleteSet`                               | yes                | S2 · S3   |
+| 14  | Remove set                                        | `DeleteSet`                                                               | `RestoreSet`                              | yes                | S2 · S3   |
+| 15  | Restore set (undo path)                           | `RestoreSet`                                                              | `DeleteSet`                               | no                 | S2 · S3   |
+| 16  | Mark warm-up manually; "warm-up"                  | `SetSetType`                                                              | `SetSetType`                              | yes                | S3.1 · S3 |
+| 17  | RPE                                               | `SetRpe`                                                                  | `SetRpe`                                  | yes                | S3.1 · S3 |
+| 18  | Move to next exercise (auto)                      | `MarkSetsNotDone`                                                         | `MarkSetsPending`                         | no (automatic)     | S3.1 · S3 |
+| 19  | Active row; "next"                                | `ActivateRow` (local)                                                     | —                                         | yes                | S3.1 · S3 |
+| 20  | "+" in the feed; "add bench press"                | `AddExercise`                                                             | `RemoveExercise`                          | yes                | S3.1 · S3 |
+| 21  | "⋯" → Remove                                      | `RemoveExercise`                                                          | `AddExercise`                             | yes                | S3.1 · S3 |
+| 22  | Replace exercise                                  | `ReplaceExercise`                                                         | `ReplaceExercise`                         | yes                | S3.1 · S3 |
+| 23  | Skip; "skip"                                      | `SkipExercise`                                                            | `UnskipExercise`                          | yes                | S3.1 · S3 |
+| 24  | "Bring back"                                      | `UnskipExercise`                                                          | `SkipExercise`                            | yes                | S3.1 · S3 |
+| 25  | Drag handle, auto-reorder                         | `ReorderExercise`                                                         | `ReorderExercise`                         | no (spatial)       | S3.1 · S3 |
+| 26  | Group superset / circuit                          | `GroupSuperset`                                                           | `UngroupSuperset`                         | no (structural)    | S4        |
+| 27  | Ungroup                                           | `UngroupSuperset`                                                         | `GroupSuperset`                           | no                 | S4        |
+| 28  | Rounds, rest inside a group                       | `EditSuperset`                                                            | `EditSuperset`                            | yes (rounds, rest) | S4        |
+| 29  | Rest at three levels; "±15 s"; "rest two minutes" | `SetRest`                                                                 | `SetRest`                                 | yes                | S7        |
+| 30  | Timer bar → Skip                                  | `SkipRest` (local)                                                        | —                                         | yes                | S7        |
+| 31  | Pause / resume                                    | `PauseWorkout` / `ResumeWorkout`                                          | each other                                | yes                | S7        |
+| 32  | Notes; "note …"                                   | `AddNote` / `EditNote` / `DeleteNote`                                     | each other                                | yes                | S3.1 · S3 |
+| 33  | Save template                                     | `SaveTemplate`                                                            | previous version                          | no (editing flow)  | S6        |
+| 34  | Duplicate / delete / restore template             | `DuplicateTemplate` / `DeleteTemplate` / `RestoreTemplate`                | each other                                | no                 | S6        |
+| 35  | Save / activate / deactivate program              | `SaveProgram` / `ActivateProgram` / `DeactivateProgram`                   | each other                                | no                 | S8        |
+| 36  | "Skip" on Today                                   | `SkipProgramPosition`                                                     | `UnskipProgramPosition`                   | no                 | S8        |
+| 37  | Create „…“ from search, step chip, kg/lb; library | `UpsertExercise`                                                          | `UpsertExercise`                          | no                 | S3.1 · S9 |
+| 38  | Hide / archive / restore exercise                 | `HideExercise` / `UnhideExercise` / `ArchiveExercise` / `RestoreExercise` | each other                                | no                 | S9        |
+| 39  | Merge duplicates                                  | `MergeExercises`                                                          | `UnmergeExercises`                        | no                 | S9        |
+| 40  | Body weight; "weight eighty-two point five"       | `LogBodyWeight`                                                           | `DeleteBodyWeight`                        | yes                | S10       |
+| 41  | Settings, link reminder                           | `UpdateSettings`                                                          | `UpdateSettings`                          | no                 | S2 · S11  |
+| 42  | Delete account (two taps, the only confirm)       | `DeleteAccount`                                                           | — (restore by signing in within 30 days)  | no (requirement)   | S11       |
+| 43  | Screen open / leave, tap                          | `LogUiEvent` (priority low)                                               | —                                         | no (telemetry)     | S2        |
+| 44  | Voice turn record                                 | `LogVoiceTurn` (priority low)                                             | —                                         | no (telemetry)     | S13       |
+| 45  | Promo code in settings                            | `RedeemPromo` (sync, Edge Function)                                       | — (admin revokes)                         | no                 | S10a      |
+| 46  | Rest bar → "Start set"                            | `StartSet`                                                                | `StartSet` (previous start, usually none) | yes                | S2 · S7   |
+| 47  | Lock-screen notification action "Start set"       | `StartSet` (source notification)                                          | `StartSet`                                | yes                | S2 · S7   |
 
 Row 43 is wired in S2: screen open / leave from the root layout's route, a tap from every
 `PrimaryButton` (element = its testID). The offline indicator (crossed-out cloud in the tab
 header) is state, not a gesture: it shows while the phone is offline or normal-priority
 commands wait in the outbox, and dispatches nothing.
+
+Row 6: the workout note is a notes row, so "note …" goes through row 32 (`AddNote` with no
+card); `EditWorkout` carries startedAt, finishedAt and displayUnit. Row 37 in S3.1: creating
+an own exercise ("Create „…“") has no undo (not destructive; the card's undo removes the
+card); an edit's undo restores the previous fields. Voice `yes` rows of S3 get their grammar
+in S12 (no grammar exists yet).
 
 ## Table 2 — deliberately withheld from voice
 

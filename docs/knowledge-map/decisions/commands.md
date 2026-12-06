@@ -31,7 +31,18 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
 - **Voice flag.** `voice: true` only when an inverse exists (or the command is local). The
   grammar and the model emit vocabulary commands only; anything else is `unclear` / `offtopic`.
 - **Local commands** (`SetDraft`, `ActivateRow`, `SkipRest`) go through `dispatch` but never
-  to the outbox.
+  to the outbox and have no SQL applier (`SERVER_KINDS` = implemented minus local). Their
+  state lives in phone-only tables (`PHONE_ONLY_TABLES`: `workout_drafts`, one row per
+  workout), so a draft survives a restart; they have no inverse.
+- **Cards stay at positions 0..n-1.** A card entering at p moves the cards at or after p down
+  by one, a card leaving p moves the cards after it up by one; `ReorderExercise` names every
+  card once. So `AddExercise` and `RemoveExercise` are exact inverses.
+- **Restore = the same create command.** `AddExercise` carries the whole card (fields, sets as
+  rows, card note), so the inverse of `RemoveExercise` restores it exactly; `AddNote` carries
+  the whole note for `DeleteNote`. A create that is not destructive (`UpsertExercise` of a new
+  row) has no inverse.
+- **Replace keeps the first exercise.** `replacedFromExerciseId` holds the exercise the card
+  first had and clears when the card returns to it; a card with done sets is never replaced.
 - **Low priority** (`LogUiEvent`, `LogVoiceTurn`) is sent after normal commands and never
   shows the offline indicator.
 - **`RedeemPromo`** runs synchronously through an Edge Function, needs network, bypasses the
