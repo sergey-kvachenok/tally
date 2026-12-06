@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { COMMAND_LOG_TABLE } from './constants';
 import { applyForeignCommand, type ForeignDeps, FOREIGN_OUTCOME } from './foreign-command';
 import { readPullBookmark, writePullBookmark } from './pull-bookmarks';
-import { type PageWindow, readAllPages, type SelectResult } from './pull-pages';
+import { FIRST_KEY } from './pull-bookmarks';
+import { cursorFrom, type PageWindow, readAllPages, type SelectResult } from './pull-pages';
 import { type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 
 // The command half of a pull, run before the tables: applied commands of the user's other
-// devices since the command-log bookmark (applied_at <= the pull's server time), each through
+// devices after the command-log bookmark and before the pull bound, each through
 // the Realtime path (applyForeignCommand), so a delete or a discard reaches a phone that
 // missed Realtime. A command the local applier refuses is skipped and reported. A first pull
 // (no bookmark at all) replays nothing: the table pull brings the whole state.
@@ -23,7 +24,7 @@ export type CommandLogPullDeps = ForeignDeps & {
   readonly alreadyApplied: (commandId: string) => boolean;
 };
 
-const logRowSchema = z.object({ command_id: z.string(), applied_at: z.string() });
+const logRowSchema = z.object({ command_id: z.string() });
 
 export type CommandLogPullResult =
   | { readonly ok: true; readonly commands: number }
@@ -41,24 +42,26 @@ const replay = (
   }
 };
 
+const cursorOf = cursorFrom('applied_at', 'command_id');
+
 export const pullCommandLog = async (
   deps: CommandLogPullDeps,
-  until: string,
+  before: string,
 ): Promise<CommandLogPullResult> => {
   const after = readPullBookmark(deps.db, COMMAND_LOG_TABLE);
   if (after === null) {
-    writePullBookmark(deps.db, COMMAND_LOG_TABLE, until);
+    writePullBookmark(deps.db, COMMAND_LOG_TABLE, { at: before, key: FIRST_KEY });
     return { ok: true, commands: 0 };
   }
   const select = (window: PageWindow) => deps.selectForeignCommands(deps.deviceId, window);
-  const result = await readAllPages(select, after, until, deps.pageSize);
+  const result = await readAllPages(select, { after, before, limit: deps.pageSize }, cursorOf);
   if (!result.ok) return result;
-  let last: string | null = null;
   for (const raw of result.rows) {
     const row = logRowSchema.safeParse(raw);
     replay(deps, raw, row.success ? row.data.command_id : null);
-    if (row.success) last = row.data.applied_at;
   }
+  const lastRow = result.rows.at(-1);
+  const last = lastRow === undefined ? null : cursorOf(lastRow);
   if (last !== null) writePullBookmark(deps.db, COMMAND_LOG_TABLE, last);
   return { ok: true, commands: result.rows.length };
 };

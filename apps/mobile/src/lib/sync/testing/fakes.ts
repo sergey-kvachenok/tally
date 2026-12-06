@@ -27,10 +27,12 @@ export type FakeServer = {
   answer: (command: Command) => CommandOutcome;
   /** Server rows per table, and the command_log rows of every device under 'command_log'. */
   rows: Record<string, readonly Record<string, unknown>[]>;
-  /** What sync_server_time answers. */
-  now: string;
+  /** What sync_pull_bound answers. */
+  bound: string;
   /** Every page read: its scope (table or command_log) and window. */
   pages: { scope: string; window: PageWindow }[];
+  /** Runs after each page is answered (a write landing between two page requests). */
+  afterPage: (scope: string) => void;
   listener: ForeignCommandListener | null;
   /** Selects fail although the Edge Function answers (a repair or pull that breaks). */
   selectsFail: boolean;
@@ -52,8 +54,9 @@ export const createFakeServer = (): FakeServer => ({
   calls: 0,
   answer: applied,
   rows: {},
-  now: FAKE_SERVER_NOW,
+  bound: FAKE_SERVER_NOW,
   pages: [],
+  afterPage: () => undefined,
   listener: null,
   selectsFail: false,
   devices: [],
@@ -71,7 +74,7 @@ export const fakeInvoke =
 
 type ServerRow = Readonly<Record<string, unknown>>;
 
-/** Rows with after < clock <= until, ordered by (clock, first key column), sliced to the page. */
+/** Rows with (clock, key) > after and clock < before, ordered by (clock, key), limited. */
 const page = (
   server: FakeServer,
   scope: string,
@@ -83,18 +86,23 @@ const page = (
   if (!server.online || server.selectsFail) return { ok: false, detail: 'offline' };
   const at = (row: ServerRow): string => String(row[clock]);
   const keyOf = (row: ServerRow): string => String(row.id ?? row.user_id ?? row.command_id);
+  const { after, before, limit } = window;
+  const isAfter = (row: ServerRow): boolean =>
+    after === null || at(row) > after.at || (at(row) === after.at && keyOf(row) > after.key);
   const inWindow = rows
-    .filter((row) => (window.after === null || at(row) > window.after) && at(row) <= window.until)
+    .filter((row) => isAfter(row) && at(row) < before)
     .sort((a, b) => at(a).localeCompare(at(b)) || keyOf(a).localeCompare(keyOf(b)));
-  return { ok: true, rows: inWindow.slice(window.from, window.to + 1) };
+  const answer: SelectResult = { ok: true, rows: inWindow.slice(0, limit) };
+  server.afterPage(scope);
+  return answer;
 };
 
 export const fakeGateway = (server: FakeServer): SyncGateway => ({
   invoke: fakeInvoke(server),
-  serverTime: () =>
+  pullBound: () =>
     Promise.resolve(
       server.online && !server.selectsFail
-        ? { ok: true, now: server.now }
+        ? { ok: true, bound: server.bound }
         : { ok: false, detail: 'offline' },
     ),
   selectTablePage: (table, window) =>

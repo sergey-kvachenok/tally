@@ -3,10 +3,10 @@ import { COMMAND_RESULT, type Device, type TableName } from '@tally/shared/model
 
 import { primaryKeyOf } from '../db/table-schemas';
 import type { InvokeFunction } from './apply-commands-transport';
-import { COMMAND_LOG_TABLE, DEVICES_TABLE, SERVER_TIME_FUNCTION } from './constants';
-import type { ReadServerTime } from './pull';
+import { COMMAND_LOG_TABLE, DEVICES_TABLE, PULL_BOUND_FUNCTION } from './constants';
+import type { ReadPullBound } from './pull';
 import type { SelectForeignCommands } from './pull-command-log';
-import type { SelectResult } from './pull-pages';
+import type { PullCursor, SelectResult } from './pull-pages';
 import type { SelectTablePage } from './pull-tables';
 
 // supabase-js behind the calls sync makes, so every other sync module is testable with a
@@ -28,7 +28,7 @@ export type GatewayResult = { readonly ok: true } | { readonly ok: false; readon
 
 export type SyncGateway = {
   readonly invoke: InvokeFunction;
-  readonly serverTime: ReadServerTime;
+  readonly pullBound: ReadPullBound;
   readonly selectTablePage: SelectTablePage;
   readonly selectForeignCommands: SelectForeignCommands;
   readonly selectByIds: SelectByIds;
@@ -49,39 +49,42 @@ const RESULT = 'result';
 
 type Rows = Extract<SelectResult, { ok: true }>['rows'];
 
+/** PostgREST keyset filter (clock, key) > cursor; values quoted (timestamps hold ':' '.'). */
+const afterFilter = (clock: string, key: string, { at, key: last }: PullCursor): string =>
+  `${clock}.gt."${at}",and(${clock}.eq."${at}",${key}.gt."${last}")`;
+
 const answerOf = (data: Rows | null, error: { message: string } | null): SelectResult =>
   error ? { ok: false, detail: error.message } : { ok: true, rows: data ?? [] };
 
 export const createSupabaseGateway = (client: SupabaseClient): SyncGateway => ({
   invoke: async (name, body) => client.functions.invoke(name, { body: body as object }),
-  serverTime: async () => {
+  pullBound: async () => {
     const answer: { data: unknown; error: { message: string } | null } =
-      await client.rpc(SERVER_TIME_FUNCTION);
+      await client.rpc(PULL_BOUND_FUNCTION);
     const { data, error } = answer;
     if (error) return { ok: false, detail: error.message };
-    return typeof data === 'string'
-      ? { ok: true, now: data }
-      : { ok: false, detail: 'no server time' };
+    return typeof data === 'string' ? { ok: true, bound: data } : { ok: false, detail: 'no bound' };
   },
-  selectTablePage: async (table, { after, until, from, to }) => {
-    const query = client.from(table).select('*').lte(UPDATED_AT, until);
-    const { data, error } = await (after === null ? query : query.gt(UPDATED_AT, after))
+  selectTablePage: async (table, { after, before, limit }) => {
+    const key = primaryKeyOf(table);
+    const query = client.from(table).select('*').lt(UPDATED_AT, before);
+    const { data, error } = await (
+      after === null ? query : query.or(afterFilter(UPDATED_AT, key, after))
+    )
       .order(UPDATED_AT)
-      .order(primaryKeyOf(table))
-      .range(from, to);
+      .order(key)
+      .limit(limit);
     return answerOf(data, error);
   },
-  selectForeignCommands: async (deviceId, { after, until, from, to }) => {
+  selectForeignCommands: async (deviceId, { after, before, limit }) => {
     const query = client
       .from(COMMAND_LOG_TABLE)
       .select(`${COMMAND_ID}, ${DEVICE_ID}, ${RESULT}, ${APPLIED_AT}, payload`)
       .neq(DEVICE_ID, deviceId)
       .eq(RESULT, COMMAND_RESULT.Applied)
-      .lte(APPLIED_AT, until);
-    const { data, error } = await (after === null ? query : query.gt(APPLIED_AT, after))
-      .order(APPLIED_AT)
-      .order(COMMAND_ID)
-      .range(from, to);
+      .lt(APPLIED_AT, before);
+    const filtered = after === null ? query : query.or(afterFilter(APPLIED_AT, COMMAND_ID, after));
+    const { data, error } = await filtered.order(APPLIED_AT).order(COMMAND_ID).limit(limit);
     return answerOf(data, error);
   },
   selectByIds: async (table, ids) => {

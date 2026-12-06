@@ -39,7 +39,7 @@ const setup = (pageSize = PULL_PAGE_SIZE) => {
       userId: TEST_ID.User,
       deviceId: TEST_ID.Device,
       clock: fixedClock(),
-      serverTime: gateway.serverTime,
+      pullBound: gateway.pullBound,
       selectTablePage: gateway.selectTablePage,
       selectForeignCommands: gateway.selectForeignCommands,
       report: (kind) => reported.push(kind),
@@ -49,8 +49,11 @@ const setup = (pageSize = PULL_PAGE_SIZE) => {
   return { db, server, pull, reported };
 };
 
-const bookmark = (db: ReturnType<typeof openMigratedNodeDb>, scope: string) =>
-  readSyncMeta(db, `${SYNC_META_KEY.LastPullAt}:${scope}`);
+/** The bookmark's instant (bookmarks are { at, key } cursors). */
+const bookmark = (db: ReturnType<typeof openMigratedNodeDb>, scope: string): string | null => {
+  const value = readSyncMeta(db, `${SYNC_META_KEY.LastPullAt}:${scope}`);
+  return value === null ? null : (JSON.parse(value) as { at: string }).at;
+};
 
 const setRow = (n: number, updatedAt: string) =>
   asServerRow(makeSet({ id: testUuid(500 + n), setNo: n, updatedAt, clientTs: updatedAt }));
@@ -65,7 +68,7 @@ describe('pull: tables', () => {
       asServerRow({ ...settings, updatedAt: testIsoAt(40), clientTs: testIsoAt(40) }),
     ];
     const result = await pull();
-    expect(result).toEqual({ ok: true, rows: 2, commands: 0, lastPullAt: server.now });
+    expect(result).toEqual({ ok: true, rows: 2, commands: 0, lastPullAt: server.bound });
     const model = createSqliteReadModel(db, TEST_ID.User);
     expect(model.getWorkout(TEST_ID.Workout)).toEqual(workout);
     expect(model.getSettings(TEST_ID.User)?.soundEnabled).toBe(false);
@@ -78,20 +81,40 @@ describe('pull: tables', () => {
     const { db, server, pull } = setup(3);
     server.rows.sets = [1, 2, 3, 4, 5, 6, 7].map((n) => setRow(n, testIsoAt(n)));
     await pull();
-    const froms = server.pages.filter((p) => p.scope === TABLE_NAME.Sets).map((p) => p.window.from);
-    expect(froms).toEqual([0, 3, 6]);
+    const afters = server.pages
+      .filter((p) => p.scope === TABLE_NAME.Sets)
+      .map((p) => p.window.after?.key ?? null);
+    expect(afters).toEqual([null, testUuid(503), testUuid(506)]);
     expect(db.all('select count(*) as n from sets')).toEqual([{ n: 7 }]);
     expect(bookmark(db, TABLE_NAME.Sets)).toBe(testIsoAt(7));
   });
 
-  it('never bookmarks past the server time the pull started at', async () => {
+  it('a row updated between two page requests never pushes another row out', async () => {
+    const { db, server, pull } = setup(3);
+    server.rows.sets = [1, 2, 3, 4, 5, 6, 7].map((n) => setRow(n, testIsoAt(n)));
+    let pages = 0;
+    server.afterPage = (scope) => {
+      if (scope !== TABLE_NAME.Sets || (pages += 1) !== 1) return;
+      // Set 2, already read on page 1, is edited on the server before page 2 is asked for.
+      server.rows.sets = (server.rows.sets ?? []).map((row, i) =>
+        i === 1 ? { ...row, updated_at: testIsoAt(8), client_ts: testIsoAt(8) } : row,
+      );
+    };
+    await pull();
+    expect(db.all('select set_no from sets order by set_no').map((r) => r.set_no)).toEqual([
+      1, 2, 3, 4, 5, 6, 7,
+    ]);
+    expect(bookmark(db, TABLE_NAME.Sets)).toBe(testIsoAt(8));
+  });
+
+  it('reads only rows strictly before the pull bound', async () => {
     const { db, server, pull } = setup();
-    server.now = testIsoAt(10);
-    server.rows.sets = [setRow(1, testIsoAt(5)), setRow(2, testIsoAt(12))];
+    server.bound = testIsoAt(10);
+    server.rows.sets = [setRow(1, testIsoAt(5)), setRow(2, testIsoAt(10))];
     await pull();
     expect(bookmark(db, TABLE_NAME.Sets)).toBe(testIsoAt(5));
     expect(db.all('select set_no from sets')).toEqual([{ set_no: 1 }]);
-    server.now = testIsoAt(20);
+    server.bound = testIsoAt(20);
     await pull();
     expect(db.all('select set_no from sets order by set_no')).toEqual([
       { set_no: 1 },
@@ -103,7 +126,7 @@ describe('pull: tables', () => {
     const { db, server, pull } = setup();
     writeSyncMeta(db, SYNC_META_KEY.LastPullAt, testIsoAt(5));
     await pull();
-    const afters = server.pages.map((p) => p.window.after);
+    const afters = server.pages.map((p) => p.window.after?.at);
     expect(new Set(afters)).toEqual(new Set([testIsoAt(5)]));
   });
 
@@ -147,12 +170,12 @@ describe('pull: other devices’ commands', () => {
     payload: makeCommand(kind, REF, { commandId: testUuid(n), deviceId: TEST_ID.OtherDevice }),
   });
 
-  it('a first pull replays nothing and bookmarks the command log at the server time', async () => {
+  it('a first pull replays nothing and bookmarks the command log at the pull bound', async () => {
     const { db, server, pull } = setup();
     seedWorkout(db);
     server.rows[COMMAND_LOG_TABLE] = [logRow(600, COMMAND_KIND.DeleteSet)];
     expect(await pull()).toMatchObject({ ok: true, commands: 0 });
-    expect(bookmark(db, COMMAND_LOG_TABLE)).toBe(server.now);
+    expect(bookmark(db, COMMAND_LOG_TABLE)).toBe(server.bound);
   });
 
   it('a DeleteSet missed by Realtime removes the local row', async () => {

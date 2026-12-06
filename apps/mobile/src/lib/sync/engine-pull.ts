@@ -31,7 +31,7 @@ export const createEnginePull = (
   const run = joinRunning(async (): Promise<PullResult> => {
     const result = await pullChanges({
       ...deps,
-      serverTime: deps.gateway.serverTime,
+      pullBound: deps.gateway.pullBound,
       selectTablePage: deps.gateway.selectTablePage,
       selectForeignCommands: deps.gateway.selectForeignCommands,
       report,

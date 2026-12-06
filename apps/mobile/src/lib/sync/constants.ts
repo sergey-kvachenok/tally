@@ -19,5 +19,5 @@ export const APPLY_COMMANDS_FUNCTION = 'apply_commands';
 export const COMMAND_LOG_TABLE = 'command_log';
 /** One row per installed app; the server refuses StartWorkout from a device without one. */
 export const DEVICES_TABLE = 'devices';
-/** SQL function (0021) that answers the server clock bounding a pull. */
-export const SERVER_TIME_FUNCTION = 'sync_server_time';
+/** SQL function (0022): every row stamped before its answer is committed; bounds a pull. */
+export const PULL_BOUND_FUNCTION = 'sync_pull_bound';
