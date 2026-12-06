@@ -6,14 +6,20 @@ import {
   type InverseCommand,
   type ParseResult,
   parseCommand,
+  type ReadModel,
   withEnvelope,
 } from '@tally/shared/commands';
+import type { MessageRef } from '@tally/shared/i18n';
 
 import { applyLocally } from '../db/apply-locally';
 import { enqueueCommand } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { touchedRowsOf } from '../db/touched-rows';
-import { consoleSyncErrorReporter, SYNC_ERROR_KIND } from '../sync/report-sync-error';
+import {
+  consoleSyncErrorReporter,
+  type ReportSyncError,
+  SYNC_ERROR_KIND,
+} from '../sync/report-sync-error';
 import { defaultPriorityOf } from './command-priority';
 import {
   type Dispatch,
@@ -49,7 +55,33 @@ const buildCommand = <K extends ImplementedKind>(
 /** Whether a command enters the outbox: every kind except the phone-only local ones. */
 export const isOutboxKind = (kind: Command['kind']): boolean => !COMMAND_SPECS[kind].local;
 
-const run = (deps: DispatchDeps, command: Command, undoable: boolean): DispatchResult => {
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+/** Store projection, pending counts and the "Undo" toast after a committed apply. */
+const showApplied = (
+  deps: DispatchDeps,
+  command: Command,
+  applied: { model: ReadModel; inverse: InverseCommand | undefined; message: MessageRef | null },
+): void => {
+  projectInto(deps.store, applied.model);
+  refreshPending(deps.store, deps.db);
+  if (applied.inverse !== undefined && applied.message !== null) {
+    showToast(deps.toasts, {
+      id: command.commandId,
+      kind: TOAST_KIND.Undo,
+      message: applied.message,
+      inverse: applied.inverse,
+    });
+  }
+};
+
+const run = (
+  deps: DispatchDeps,
+  command: Command,
+  undoable: boolean,
+  report: ReportSyncError,
+): DispatchResult => {
   const model = createSqliteReadModel(deps.db, deps.userId);
   // Describe before apply: the toast names what the command is about to change.
   const description = describeCommand(command, model);
@@ -58,16 +90,12 @@ const run = (deps: DispatchDeps, command: Command, undoable: boolean): DispatchR
     if (enqueue) enqueueCommand(deps.db, command, touchedRowsOf(changes));
   });
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
-  projectInto(deps.store, model);
-  refreshPending(deps.store, deps.db);
-  if (undoable && result.inverse !== undefined && description.ok) {
-    const { commandId: id } = command;
-    showToast(deps.toasts, {
-      id,
-      kind: TOAST_KIND.Undo,
-      message: description.message,
-      inverse: result.inverse,
-    });
+  // Committed from here on: a failure to show it is reported, the answer stays applied.
+  try {
+    const message = undoable && description.ok ? description.message : null;
+    showApplied(deps, command, { model, inverse: result.inverse, message });
+  } catch (error) {
+    report(SYNC_ERROR_KIND.LocalApply, `${command.kind} applied, not shown: ${messageOf(error)}`);
   }
   if (enqueue) deps.onEnqueued();
   return { ok: true, command, enqueued: enqueue };
@@ -80,10 +108,10 @@ export const createDispatcher = (deps: DispatchDeps): Dispatch => {
     try {
       const parsed = buildCommand(deps, input);
       if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
-      return run(deps, parsed.command, options.undoable ?? true);
+      return run(deps, parsed.command, options.undoable ?? true, report);
     } catch (error) {
-      // applyLocally rolled back its transaction: nothing of the command was written.
-      const detail = `${input.kind}: ${error instanceof Error ? error.message : String(error)}`;
+      // Thrown before or inside applyLocally, which rolled back: nothing was written.
+      const detail = `${input.kind}: ${messageOf(error)}`;
       report(SYNC_ERROR_KIND.LocalApply, detail);
       return { ok: false, reason: DISPATCH_FAILURE.LocalApplyFailed, detail };
     }

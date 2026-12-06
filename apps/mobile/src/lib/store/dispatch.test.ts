@@ -149,6 +149,18 @@ describe('dispatch', () => {
     expect(h.triggers()).toBe(0);
   });
 
+  it('a toast that throws after the apply is reported; the command stays applied', () => {
+    const h = createHarness();
+    h.toasts.setState = () => {
+      throw new Error('toast host gone');
+    };
+    const result = h.dispatch(startWorkoutInput());
+    expect(result.ok).toBe(true);
+    expect(countPending(h.db).normal).toBe(1);
+    expect(h.reported).toEqual(['local_apply']);
+    expect(h.triggers()).toBe(1);
+  });
+
   it('keeps local kinds out of the outbox', () => {
     expect(isOutboxKind(COMMAND_KIND.SetDraft as never)).toBe(false);
     expect(isOutboxKind(COMMAND_KIND.ActivateRow as never)).toBe(false);
