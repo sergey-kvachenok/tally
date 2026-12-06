@@ -1,0 +1,17 @@
+{
+  "name": "@tally/supabase",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Schema tests: migrations, RLS and views run against an embedded Postgres (PGlite) so pnpm test needs no network.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@tally/shared": "workspace:*",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

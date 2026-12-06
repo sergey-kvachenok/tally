@@ -1,0 +1,99 @@
+import {
+  ADMIN_ACTION,
+  COMMAND_RESULT,
+  DEVICE_PLATFORM,
+  ENTITLEMENT_SOURCE,
+  EQUIPMENT,
+  EXERCISE_TYPE,
+  FEATURES,
+  FINISH_KIND,
+  LOCALE,
+  MUSCLE_GROUP,
+  MUSCLE_ROLE,
+  ROUND_ITEM_STATUS,
+  SET_STATUS,
+  SET_TYPE,
+  SET_TYPE_SOURCE,
+  SKIP_REASON,
+  THEME_MODE,
+  THEME_NAME,
+  TRIAL_GRANTED_ON,
+  UI_EVENT_KIND,
+  USER_STATUS,
+  VOICE_OUTCOME,
+  VOICE_PATH,
+  WEIGHT_UNIT,
+  WORKOUT_EXERCISE_STATUS,
+} from '@tally/shared/model';
+import { COMMAND_PRIORITY, COMMAND_SOURCE } from '@tally/shared/commands';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { SchemaDb } from './harness';
+
+// Every text column with an "in (...)" check constraint must list exactly the values of the
+// matching constant in packages/shared: the app's constants are the truth, SQL mirrors them.
+const MIRRORS: readonly [table: string, column: string, values: Record<string, string>][] = [
+  ['profiles', 'status', USER_STATUS],
+  ['user_settings', 'display_unit', WEIGHT_UNIT],
+  ['user_settings', 'locale', LOCALE],
+  ['user_settings', 'theme', THEME_NAME],
+  ['user_settings', 'theme_mode', THEME_MODE],
+  ['devices', 'platform', DEVICE_PLATFORM],
+  ['catalog_exercises', 'type', EXERCISE_TYPE],
+  ['catalog_exercises', 'equipment', EQUIPMENT],
+  ['catalog_exercise_muscles', 'muscle', MUSCLE_GROUP],
+  ['catalog_exercise_muscles', 'role', MUSCLE_ROLE],
+  ['user_exercises', 'type', EXERCISE_TYPE],
+  ['user_exercises', 'equipment', EQUIPMENT],
+  ['user_exercise_muscles', 'muscle', MUSCLE_GROUP],
+  ['program_round_items', 'status', ROUND_ITEM_STATUS],
+  ['workouts', 'finish_kind', FINISH_KIND],
+  ['workout_exercises', 'status', WORKOUT_EXERCISE_STATUS],
+  ['workout_exercises', 'skip_reason', SKIP_REASON],
+  ['sets', 'set_type', SET_TYPE],
+  ['sets', 'type_source', SET_TYPE_SOURCE],
+  ['sets', 'status', SET_STATUS],
+  ['command_log', 'source', COMMAND_SOURCE],
+  ['command_log', 'priority', COMMAND_PRIORITY],
+  ['command_log', 'result', COMMAND_RESULT],
+  ['ui_events', 'kind', UI_EVENT_KIND],
+  ['voice_turns', 'path', VOICE_PATH],
+  ['voice_turns', 'outcome', VOICE_OUTCOME],
+  ['trial_config', 'granted_on', TRIAL_GRANTED_ON],
+  ['admin_actions', 'action', ADMIN_ACTION],
+  ['entitlements', 'source', ENTITLEMENT_SOURCE],
+];
+
+let db: SchemaDb;
+beforeAll(async () => {
+  db = await SchemaDb.create();
+});
+afterAll(() => db.close());
+
+/** Values listed in the check constraint(s) that mention the column, in the order written. */
+const checkValues = async (table: string, column: string): Promise<string[]> => {
+  const rows = await db.admin<{ def: string }>(
+    `select pg_get_constraintdef(c.oid) as def
+     from pg_constraint c join pg_class t on t.oid = c.conrelid join pg_namespace n on n.oid = t.relnamespace
+     where n.nspname = 'public' and t.relname = $1 and c.contype = 'c'
+       and pg_get_constraintdef(c.oid) like '%' || $2 || ' = ANY%'`,
+    [table, column],
+  );
+  const values = rows.flatMap((r) =>
+    [...r.def.matchAll(/'([^']+)'::text/g)].map((m) => m[1] ?? ''),
+  );
+  return values;
+};
+
+describe('check constraints mirror the shared constants', () => {
+  it.each(MIRRORS)('%s.%s', async (table, column, constant) => {
+    expect(await checkValues(table, column)).toEqual(Object.values(constant));
+  });
+});
+
+describe('features table', () => {
+  it('equals FEATURES of packages/shared', async () => {
+    const rows = await db.admin<{ key: string }>('select key from public.features order by key');
+    expect(rows.map((r) => r.key)).toEqual([...FEATURES].sort());
+  });
+});
