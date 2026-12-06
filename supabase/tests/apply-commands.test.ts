@@ -176,7 +176,10 @@ describe('apply_commands: one transaction per command', () => {
     ]);
     await db.admin('drop trigger test_refuse on public.workouts');
     await db.admin('drop function public.test_refuse()');
-    expect(results.map((r) => r.refusalReason ?? r.result)).toEqual(['apply_failed', 'applied']);
+    expect(results.map((r) => r.refusalReason ?? r.result)).toEqual([
+      REFUSAL_REASON.ApplyFailed,
+      'applied',
+    ]);
     expect(await db.admin('select id from public.sets where id = $1', [set])).toEqual([
       { id: set },
     ]);

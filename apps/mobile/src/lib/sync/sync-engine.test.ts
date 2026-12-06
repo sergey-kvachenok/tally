@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { COMMAND_RESULT, WEIGHT_UNIT } from '@tally/shared/model';
 import {
@@ -80,12 +80,12 @@ describe('sync engine', () => {
     expect(h.store.getState().sync.online).toBe(true);
   });
 
-  it('surfaces a server refusal once as a toast', async () => {
+  it('surfaces a server refusal once as a toast, server-only codes too', async () => {
     const { h, server, engine, goOnline } = setup();
     server.answer = (c) => ({
       commandId: c.commandId,
       result: COMMAND_RESULT.Refused,
-      refusalReason: 'settings_not_found',
+      refusalReason: REFUSAL_REASON.ApplyFailed,
     });
     h.dispatch(toggleSound(1));
     h.toasts.setState({ current: null });

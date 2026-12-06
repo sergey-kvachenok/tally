@@ -3,7 +3,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { COMMAND_KIND, IMPLEMENTED_KINDS, REFUSAL_REASON } from '@tally/shared/commands';
+import {
+  COMMAND_KIND,
+  IMPLEMENTED_KINDS,
+  REFUSAL_REASON,
+  SERVER_ONLY_REFUSAL_REASONS,
+} from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
 import { TEST_ID, makeCommand, testUuid } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -21,8 +26,6 @@ const B_DEVICE = testUuid(5);
 const BLOCKED = testUuid(6);
 const DELETED = testUuid(7);
 const W = TEST_ID.Workout;
-/** Refusal codes only the server can give: registration and unexpected errors. */
-const SERVER_ONLY_REFUSALS = ['device_not_registered', 'apply_failed'];
 /** The migrations of the command layer (0015 onwards). */
 const FIRST_COMMAND_MIGRATION = '0015';
 
@@ -100,13 +103,13 @@ describe('apply functions: server-only data checks', () => {
       deviceId: testUuid(8),
     };
     const { results } = await db.applyCommands(B, [start]);
-    expect(results[0]?.refusalReason).toBe('device_not_registered');
+    expect(results[0]?.refusalReason).toBe(REFUSAL_REASON.DeviceNotRegistered);
   });
 
   it("ClaimWorkout to another account's device is device_not_registered", async () => {
     const claim = makeCommand(K.ClaimWorkout, { workoutId: W, activeDeviceId: B_DEVICE }, at(351));
     const { results } = await db.applyCommands(A, [claim]);
-    expect(results[0]?.refusalReason).toBe('device_not_registered');
+    expect(results[0]?.refusalReason).toBe(REFUSAL_REASON.DeviceNotRegistered);
   });
 
   it("StartWorkout from another account's template is invalid_payload", async () => {
@@ -131,7 +134,7 @@ describe('apply functions: server-only data checks', () => {
     expect([...(rows[0]?.kinds ?? [])].sort()).toEqual([...IMPLEMENTED_KINDS].sort());
   });
 
-  it('every refusal code the SQL returns is a shared code or a documented server-only one', () => {
+  it('every refusal code the SQL returns is a shared code, server-only ones included', () => {
     const sql = migrationFiles()
       .filter((name) => name >= FIRST_COMMAND_MIGRATION)
       .map((name) => readFileSync(join(MIGRATIONS_DIR, name), 'utf8'))
@@ -144,9 +147,9 @@ describe('apply functions: server-only data checks', () => {
     const known: readonly string[] = [
       ...Object.values(REFUSAL_REASON),
       ...Object.values(COMMAND_RESULT),
-      ...SERVER_ONLY_REFUSALS,
     ];
     expect([...codes].filter((code) => code !== undefined && !known.includes(code))).toEqual([]);
+    expect(SERVER_ONLY_REFUSAL_REASONS.filter((code) => !codes.has(code))).toEqual([]);
     expect(codes.size).toBeGreaterThan(15);
   });
 });

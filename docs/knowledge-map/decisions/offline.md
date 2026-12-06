@@ -24,6 +24,7 @@
 - **Refusal mapping.** `apply_<kind>` returns the shared refusal codes in the shared check
   order. SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload`, anything else
   `apply_failed`. An envelope `command_log` cannot hold is refused `invalid_payload`, unlogged.
-  Server-only codes: `device_not_registered`, `apply_failed`.
+  Server-only codes (shared `SERVER_ONLY_REFUSAL_REASONS`): `device_not_registered`,
+  `apply_failed`.
 - **Devices.** StartWorkout and ClaimWorkout name a device: it must be a `devices` row of the
   same user, so the phone registers its device before its first StartWorkout.
