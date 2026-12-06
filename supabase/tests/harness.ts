@@ -39,6 +39,15 @@ export const migrationFiles = (): string[] =>
 
 export type Row = Record<string, unknown>;
 
+/** One entry of the apply_commands answer (0019). */
+export type CommandResult = {
+  commandId: unknown;
+  result: 'applied' | 'refused';
+  refusalReason?: string;
+  duplicate?: true;
+};
+export type ApplyBatchResult = { results: CommandResult[] };
+
 export class SchemaDb {
   private constructor(readonly pg: PGlite) {}
 
@@ -73,6 +82,18 @@ export class SchemaDb {
     } finally {
       await this.pg.exec(`reset role; select set_config('${JWT_SUB_SETTING}', '', false);`);
     }
+  }
+
+  /** Calls the apply_commands RPC as the signed-in user, as the Edge Function does. */
+  async applyCommands(userId: string, commands: readonly unknown[]): Promise<ApplyBatchResult> {
+    const rows = await this.as<{ r: ApplyBatchResult }>(
+      userId,
+      'select public.apply_commands($1::jsonb) as r',
+      [JSON.stringify(commands)],
+    );
+    const [row] = rows;
+    if (row === undefined) throw new Error('apply_commands returned no row');
+    return row.r;
   }
 
   /** Inserts an auth user; the trigger of 0001 creates profile and settings. */

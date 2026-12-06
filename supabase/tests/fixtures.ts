@@ -102,3 +102,16 @@ export const insertSet = async (db: SchemaDb, userId: string, s: SetFixture): Pr
     ],
   );
 };
+
+/** A registered app instance: StartWorkout / ClaimWorkout name only registered devices. */
+export const insertDevice = async (
+  db: SchemaDb,
+  userId: string,
+  deviceId: string,
+): Promise<void> => {
+  await db.admin(
+    `insert into public.devices (id, user_id, platform, app_version, last_seen_at)
+     values ($1, $2, 'android', '1.0.0', $3)`,
+    [deviceId, userId, T0],
+  );
+};
