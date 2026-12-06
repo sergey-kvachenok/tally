@@ -1,6 +1,12 @@
 import { CATALOG_TABLES } from './schema/catalog';
 import { LIBRARY_TABLES } from './schema/library';
-import { LOCAL_TABLES, LOCAL_TABLES_V2, LOCAL_TABLES_V3, LOCAL_TABLES_V4 } from './schema/local';
+import {
+  LOCAL_TABLES,
+  LOCAL_TABLES_V2,
+  LOCAL_TABLES_V3,
+  LOCAL_TABLES_V4,
+  LOCAL_TABLES_V5,
+} from './schema/local';
 import { PROGRAM_TABLES } from './schema/programs';
 import { TEMPLATE_TABLES } from './schema/templates';
 import { WORKOUT_TABLES } from './schema/workouts';
@@ -28,6 +34,7 @@ export const LOCAL_MIGRATIONS: readonly LocalMigration[] = [
   { version: 2, statements: LOCAL_TABLES_V2 },
   { version: 3, statements: LOCAL_TABLES_V3 },
   { version: 4, statements: LOCAL_TABLES_V4 },
+  { version: 5, statements: LOCAL_TABLES_V5 },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]?.version ?? 0;

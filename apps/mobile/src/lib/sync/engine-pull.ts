@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { markForeignApplied } from '../db/applied-foreign';
 import { countPending } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { patchSync, projectInto } from '../store/store-writes';
@@ -12,7 +13,7 @@ import type { SyncEngineDeps } from './sync-engine-deps';
 
 // The engine's pull and Realtime handler. Pull runs only online with no normal command
 // waiting (so it never shows older server values over them), one at a time. Commands
-// Realtime applied are remembered so the pull's command-log replay skips them.
+// Realtime applied are recorded (applied_foreign) so the command-log replay skips them.
 
 export type EnginePull = {
   readonly pull: () => Promise<PullResult | null>;
@@ -20,14 +21,13 @@ export type EnginePull = {
   readonly onForeignRecord: (record: unknown) => void;
 };
 
-const commandIdSchema = z.object({ command_id: z.string() });
+const appliedRowSchema = z.object({ command_id: z.string(), applied_at: z.string() });
 
 export const createEnginePull = (
   deps: SyncEngineDeps,
   isOnline: () => boolean,
   report: ReportSyncError,
 ): EnginePull => {
-  const appliedByRealtime = new Set<string>();
   const run = joinRunning(async (): Promise<PullResult> => {
     const result = await pullChanges({
       ...deps,
@@ -37,7 +37,6 @@ export const createEnginePull = (
       selectForeignCommands: deps.gateway.selectForeignCommands,
       report,
       pageSize: PULL_PAGE_SIZE,
-      alreadyApplied: (commandId) => appliedByRealtime.has(commandId),
     });
     if (!result.ok) {
       report(SYNC_ERROR_KIND.Pull, result.detail);
@@ -51,9 +50,9 @@ export const createEnginePull = (
     !isOnline() || countPending(deps.db).normal > 0 ? Promise.resolve(null) : run();
   const onForeignRecord = (record: unknown): void => {
     const outcome = applyForeignCommand(deps, record);
-    const row = commandIdSchema.safeParse(record);
+    const row = appliedRowSchema.safeParse(record);
     if (outcome === FOREIGN_OUTCOME.Applied && row.success) {
-      appliedByRealtime.add(row.data.command_id);
+      markForeignApplied(deps.db, row.data.command_id, row.data.applied_at);
     }
     if (outcome === FOREIGN_OUTCOME.NeedsPull) void pull();
   };

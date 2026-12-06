@@ -81,3 +81,11 @@ export const LOCAL_TABLES_V4: readonly string[] = [
   PRIMARY KEY (table_name, id)
 );`,
 ];
+
+// Migration 5: other devices' commands applied through Realtime (applied-foreign.ts).
+export const LOCAL_TABLES_V5: readonly string[] = [
+  `CREATE TABLE applied_foreign (
+  command_id TEXT PRIMARY KEY,
+  applied_at TEXT NOT NULL
+);`,
+];
