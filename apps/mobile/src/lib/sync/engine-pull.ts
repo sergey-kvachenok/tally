@@ -64,7 +64,10 @@ export const createEnginePull = (
     const outcome = applyForeignCommand(deps, record);
     const row = appliedRowSchema.safeParse(record);
     if (outcome === FOREIGN_OUTCOME.Applied && row.success) {
-      markForeignApplied(deps.db, row.data.command_id, row.data.applied_at);
+      const { command_id: id, applied_at: at } = row.data;
+      if (!markForeignApplied(deps.db, id, at)) {
+        report(SYNC_ERROR_KIND.ForeignCommand, `${id}: unreadable applied_at ${at}, not recorded`);
+      }
     }
     if (outcome === FOREIGN_OUTCOME.NeedsPull) void pull();
   };
