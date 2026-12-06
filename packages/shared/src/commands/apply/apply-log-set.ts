@@ -4,11 +4,15 @@ import { restOverrunSec } from '../../stats/rest-overrun';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
-import { checkSetWorkoutOpen, findSet, isRefusal } from './lookups';
+import { clearDraft } from './draft-rows';
+import { checkSetWorkoutOpen, findCard, findSet, isRefusal } from './lookups';
 import { applied, isLater, refuse, updateRow } from './row-change-builders';
 import { logValuesOf } from './set-log-values';
 
-/** "✓": a pending or not-done set becomes done with its values; startedAt stays as it is. */
+/**
+ * "✓": a pending or not-done set becomes done with its values; startedAt stays as it is. The
+ * active-row draft of this set goes (it is logged now).
+ */
 export const applyLogSet: Applier<typeof COMMAND_KIND.LogSet> = (model, command) => {
   const { setId, workoutExerciseId, doneAt, ...values } = command.payload;
   const set = findSet(model, command.payload);
@@ -25,7 +29,11 @@ export const applyLogSet: Applier<typeof COMMAND_KIND.LogSet> = (model, command)
     ...values,
     restOverrunSec: restOverrunSec(values.plannedRestSec, values.actualRestSec),
   };
-  return applied([updateRow(TABLE_NAME.Sets, setId, patch, command)], {
+  const card = findCard(model, workoutExerciseId);
+  const draft = isRefusal(card)
+    ? []
+    : clearDraft(model, command, card.workoutId, (d) => d.setId === setId);
+  return applied([updateRow(TABLE_NAME.Sets, setId, patch, command), ...draft], {
     kind: COMMAND_KIND.UnlogSet,
     payload: {
       setId,

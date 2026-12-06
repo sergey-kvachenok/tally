@@ -16,9 +16,11 @@ export type MemoryModel = ReadModel &
     execute(command: Command, clock: Clock): ApplyResult;
   };
 
+/** catalogIds: the shared catalog exercises the model knows (hasCatalogExercise). */
 export const createMemoryModel = (
   seed: MemorySeed = {},
   userId: string = TEST_ID.User,
+  catalogIds: readonly string[] = [],
 ): MemoryModel => {
   const store = createMemoryStore(seed);
   const model: MemoryModel = {
@@ -44,7 +46,10 @@ export const createMemoryModel = (
     getSettings: (owner) => store.one(TABLE_NAME.UserSettings, owner),
     getExercise: (id) => store.one(TABLE_NAME.UserExercises, id),
     getExerciseByCatalogId: (catalogId) =>
-      store.rows(TABLE_NAME.UserExercises).find((e) => e.catalogId === catalogId) ?? null,
+      store
+        .rows(TABLE_NAME.UserExercises)
+        .find((e) => e.catalogId === catalogId && e.mergedInto === null) ?? null,
+    hasCatalogExercise: (catalogId) => catalogIds.includes(catalogId),
     getNote: (id) => store.one(TABLE_NAME.Notes, id),
     getNotesOfWorkout: (workoutId) =>
       store

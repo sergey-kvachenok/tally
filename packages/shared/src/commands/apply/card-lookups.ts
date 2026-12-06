@@ -27,6 +27,16 @@ export const findCardInWorkout = (
 export const findExercise = (model: ReadModel, id: string): UserExercise | ApplyRefusal =>
   model.getExercise(id) ?? refuse(REFUSAL_REASON.ExerciseNotFound);
 
+/**
+ * The exercise a card points at: the row itself, or the row it was merged into (a second
+ * device's library row of a catalog exercise the account already had, decisions/commands.md),
+ * so a card added on that device keeps its sets.
+ */
+export const liveExerciseId = (model: ReadModel, id: string): string | ApplyRefusal => {
+  const exercise = findExercise(model, id);
+  return isRefusal(exercise) ? exercise : (exercise.mergedInto ?? exercise.id);
+};
+
 /** The sets a card command creates need free ids. */
 export const checkNewCardSets = (
   model: ReadModel,

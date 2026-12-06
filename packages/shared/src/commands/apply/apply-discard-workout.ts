@@ -3,12 +3,14 @@ import { SET_STATUS } from '../../model/workout-constants';
 import { REFUSAL_REASON } from '../refusal';
 import type { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
+import { clearDraft } from './draft-rows';
 import { findWorkout, isRefusal } from './lookups';
 import { applied, deleteRow, refuse } from './row-change-builders';
 
 /**
- * Deletes a running workout that has no done set ("Start new"), with its cards and sets.
- * Children are deleted explicitly so every consumer converges without relying on cascades.
+ * Deletes a running workout that has no done set ("Start new"), with its cards, sets, notes
+ * and the phone's draft. Children are deleted explicitly so every consumer converges without
+ * relying on cascades (the phone's SQLite has no foreign keys on).
  */
 export const applyDiscardWorkout: Applier<typeof COMMAND_KIND.DiscardWorkout> = (
   model,
@@ -24,8 +26,12 @@ export const applyDiscardWorkout: Applier<typeof COMMAND_KIND.DiscardWorkout> = 
     return refuse(REFUSAL_REASON.WorkoutHasDoneSets);
   }
   return applied([
+    ...model
+      .getNotesOfWorkout(workoutId)
+      .map((note) => deleteRow(TABLE_NAME.Notes, note.id, command)),
     ...sets.map((set) => deleteRow(TABLE_NAME.Sets, set.id, command)),
     ...cards.map((card) => deleteRow(TABLE_NAME.WorkoutExercises, card.id, command)),
     deleteRow(TABLE_NAME.Workouts, workoutId, command),
+    ...clearDraft(model, command, workoutId),
   ]);
 };

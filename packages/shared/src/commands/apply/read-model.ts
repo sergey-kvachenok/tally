@@ -26,8 +26,10 @@ export type ReadModel = {
   getSettings(userId: string): UserSettings | null;
   /** A library row of this user (own or catalog layer). */
   getExercise(id: string): UserExercise | null;
-  /** The library row of a catalog exercise; at most one per user. */
+  /** The live (not merged) library row of a catalog exercise; at most one per user. */
   getExerciseByCatalogId(catalogId: string): UserExercise | null;
+  /** Whether the shared catalog has this exercise (retired ones included). */
+  hasCatalogExercise(catalogId: string): boolean;
   getNote(id: string): Note | null;
   /** Notes of a workout (the workout note and every card note), in id order. */
   getNotesOfWorkout(workoutId: string): readonly Note[];

@@ -3,10 +3,14 @@ import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
 import { findCardInWorkout } from './card-lookups';
 import { cardNoteOf, cardSetOf, shiftCards } from './card-rows';
+import { clearDraft } from './draft-rows';
 import { isRefusal } from './lookups';
 import { applied, deleteRow } from './row-change-builders';
 
-/** "⋯ → Remove": the card goes with its sets and note; undo puts all of it back in place. */
+/**
+ * "⋯ → Remove": the card goes with its sets and note (and the draft on it); undo puts the card,
+ * its sets and note back in place.
+ */
 export const applyRemoveExercise: Applier<typeof COMMAND_KIND.RemoveExercise> = (
   model,
   command,
@@ -25,6 +29,7 @@ export const applyRemoveExercise: Applier<typeof COMMAND_KIND.RemoveExercise> = 
       position: card.position,
       delta: -1,
     }),
+    ...clearDraft(model, command, card.workoutId, (draft) => draft.workoutExerciseId === card.id),
   ];
   return applied(changes, {
     kind: COMMAND_KIND.AddExercise,

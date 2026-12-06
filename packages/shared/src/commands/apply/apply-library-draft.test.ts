@@ -46,16 +46,16 @@ describe('UpsertExercise', () => {
     expect(trip.after).toEqual(trip.before);
   });
 
-  it('refuses a changed catalog link and a second row of one catalog exercise', () => {
+  it('refuses a changed catalog link and an unknown catalog exercise', () => {
     const touched = makeUserExercise({ catalogId: CATALOG, name: null });
-    const model = createMemoryModel({ user_exercises: [touched] });
+    const model = createMemoryModel({ user_exercises: [touched] }, TEST_ID.User, [CATALOG]);
     const relink = upsertExercisePayload(TEST_ID.Exercise, { catalogId: null });
     expect(refusalOf(applyCommand(model, makeCommand(K.UpsertExercise, relink), clock))).toBe(
       REFUSAL_REASON.ExerciseCatalogChanged,
     );
-    const second = upsertExercisePayload(NEW_EXERCISE, { catalogId: CATALOG, name: null });
-    expect(refusalOf(applyCommand(model, makeCommand(K.UpsertExercise, second), clock))).toBe(
-      REFUSAL_REASON.ExerciseCatalogTaken,
+    const unknown = upsertExercisePayload(NEW_EXERCISE, { catalogId: testUuid(91), name: null });
+    expect(refusalOf(applyCommand(model, makeCommand(K.UpsertExercise, unknown), clock))).toBe(
+      REFUSAL_REASON.CatalogExerciseNotFound,
     );
   });
 });

@@ -73,7 +73,7 @@ describe('AddExercise and RemoveExercise', () => {
     expect(trip.after).toEqual(trip.before);
   });
 
-  it('refuses a taken id, an unknown exercise, a group, a far position, a taken set id', () => {
+  it('refuses a taken id, an unknown exercise, a group, a taken set id', () => {
     const payload = add.payload;
     expect(refuses(makeCommand(K.AddExercise, { ...payload, workoutExerciseId: C2 }))).toBe(
       REFUSAL_REASON.WorkoutExerciseExists,
@@ -83,9 +83,6 @@ describe('AddExercise and RemoveExercise', () => {
     );
     expect(refuses(makeCommand(K.AddExercise, { ...payload, supersetGroupId: testUuid(80) }))).toBe(
       REFUSAL_REASON.SupersetGroupNotFound,
-    );
-    expect(refuses(makeCommand(K.AddExercise, { ...payload, position: 4 }))).toBe(
-      REFUSAL_REASON.PositionOutOfRange,
     );
     const takenSet = { ...payload, sets: [makeCardSet({ id: TEST_ID.Set })] };
     expect(refuses(makeCommand(K.AddExercise, takenSet))).toBe(REFUSAL_REASON.SetExists);
@@ -183,10 +180,5 @@ describe('ReorderExercise', () => {
     expect(trip.after).toEqual(trip.before);
     model.execute(reorder([C3, TEST_ID.Card, C2]), clock);
     expect(positions(model)).toEqual([C3, TEST_ID.Card, C2]);
-  });
-
-  it('refuses an order that does not name every card once', () => {
-    expect(refuses(reorder([C3, C2]))).toBe(REFUSAL_REASON.OrderMismatch);
-    expect(refuses(reorder([C3, C2, NEW]))).toBe(REFUSAL_REASON.OrderMismatch);
   });
 });

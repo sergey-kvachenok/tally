@@ -5,9 +5,10 @@ import { workoutExerciseSchema } from '../../model/workout';
 import { WORKOUT_EXERCISE_STATUS } from '../../model/workout-constants';
 import { cardSetsSchema } from './card-sets';
 
-// AddExercise: a card with its sets at `position` (later cards move down by one). The same
-// payload restores a removed card (the inverse of RemoveExercise): card fields, sets and the
-// card note exactly as they were. supersetGroupId is stored only; groups arrive in S4.
+// AddExercise: a card with its sets at `position` (clamped to the end; later cards move down
+// by one). The same payload restores a removed card (the inverse of RemoveExercise): card
+// fields, sets and the card note exactly as they were. supersetGroupId must be null until S4:
+// no group exists before GroupSuperset, so a non-null id is refused (superset_group_not_found).
 
 const SKIP_FIELDS_MESSAGE = 'skip_fields_only_when_skipped';
 
