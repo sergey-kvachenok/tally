@@ -44,6 +44,13 @@ work: the app uses native modules).
 4. Locally: `supabase link --project-ref <supabase-dev-ref>`, then
    `supabase db push` applies `supabase/migrations` to dev (CI does this on every merge to
    `develop`).
+5. Edge Functions: CI runs `supabase functions deploy` after `db push`; by hand:
+   `supabase functions deploy apply_commands --project-ref <ref>`. Keep "Verify JWT" on (the
+   default): the function forwards the caller's token and needs no secret of its own
+   (`SUPABASE_URL` / `SUPABASE_ANON_KEY` are injected by the platform).
+6. Realtime: migration 0019 adds `public.command_log` to the `supabase_realtime`
+   publication. Check Database → Publications → `supabase_realtime` lists `command_log` in
+   both projects; if the publication did not exist when 0019 ran, add the table there by hand.
 
 ## 4. GitHub
 
