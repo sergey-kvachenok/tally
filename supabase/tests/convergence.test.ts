@@ -29,7 +29,7 @@ import {
   startWorkoutPayload,
   uiEventPayload,
 } from './command-payloads';
-import { normalizeDomainState, serverDomainState } from './domain-projection';
+import { serverDomainState } from './domain-projection';
 import { SchemaDb } from './harness';
 
 const K = COMMAND_KIND;
@@ -148,7 +148,7 @@ describe('convergence: shared appliers and SQL apply_commands', () => {
 
   it('Postgres rows equal the domain state of the memory model', async () => {
     const server = await serverDomainState(db, ACCOUNT.userId);
-    expect(server).toEqual(normalizeDomainState(model.domainState()));
+    expect(server).toEqual(model.domainState());
   });
 
   it('a replay of the whole queue is a duplicate and changes nothing', async () => {

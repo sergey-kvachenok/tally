@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { addAccount, at, runBoth, seedCard } from './command-pair';
 import { addSetPayload, logSetPayload, setRef, startWorkoutPayload } from './command-payloads';
-import { normalizeDomainState, serverDomainState } from './domain-projection';
+import { serverDomainState } from './domain-projection';
 import { SchemaDb } from './harness';
 
 const K = COMMAND_KIND;
@@ -141,6 +141,6 @@ describe('LWW on user_settings (client_ts from 0014)', () => {
   });
 
   it('the server and the phone agree after the out-of-order commands', async () => {
-    expect(await serverDomainState(db, A)).toEqual(normalizeDomainState(model.domainState()));
+    expect(await serverDomainState(db, A)).toEqual(model.domainState());
   });
 });

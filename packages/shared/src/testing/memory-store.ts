@@ -2,7 +2,7 @@ import { mergeRowChange, type StoredRow } from '../commands/apply/merge-row-chan
 import type { TableRow } from '../commands/apply/read-model';
 import type { RowChange } from '../commands/apply/row-change';
 import { TABLE_NAME, type TableName } from '../model/table-name';
-import { type DomainState, domainStateOf } from './domain-state';
+import { type DomainState, projectDomainState, rowKeyOf } from './domain-state';
 
 /** Initial rows per table for createMemoryModel. */
 export type MemorySeed = { readonly [T in TableName]?: readonly TableRow[T][] };
@@ -15,15 +15,12 @@ export type MemoryStore = {
   domainState(): DomainState;
 };
 
-const keyOf = (table: TableName, row: StoredRow): string =>
-  String(table === TABLE_NAME.UserSettings ? row.userId : row.id);
-
 /** Tables as maps keyed by primary key (user_settings: userId). */
 export const createMemoryStore = (seed: MemorySeed): MemoryStore => {
   const store = new Map<TableName, Map<string, StoredRow>>();
   for (const name of Object.values(TABLE_NAME)) {
     const rows: readonly StoredRow[] = seed[name] ?? [];
-    store.set(name, new Map(rows.map((row) => [keyOf(name, row), row])));
+    store.set(name, new Map(rows.map((row) => [rowKeyOf(name, row), row])));
   }
   const table = (name: TableName): Map<string, StoredRow> =>
     store.get(name) ?? new Map<string, StoredRow>();
@@ -38,6 +35,9 @@ export const createMemoryStore = (seed: MemorySeed): MemoryStore => {
         else table(change.table).set(change.id, next);
       }
     },
-    domainState: () => domainStateOf(store),
+    domainState: () =>
+      projectDomainState(
+        Object.fromEntries([...store].map(([name, rows]) => [name, [...rows.values()]])),
+      ),
   };
 };

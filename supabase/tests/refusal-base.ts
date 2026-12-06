@@ -25,7 +25,7 @@ import {
   setRef,
   startWorkoutPayload,
 } from './command-payloads';
-import { normalizeDomainState, serverDomainState } from './domain-projection';
+import { serverDomainState } from './domain-projection';
 import { SchemaDb } from './harness';
 
 const K = COMMAND_KIND;
@@ -117,6 +117,6 @@ export const runCase = async (
 
 /** After refusals only, both accounts still hold the same rows on both sides. */
 export const expectBaseUnchanged = async ({ db, a, b }: RefusalBase): Promise<void> => {
-  expect(await serverDomainState(db, a.userId)).toEqual(normalizeDomainState(a.domainState()));
-  expect(await serverDomainState(db, b.userId)).toEqual(normalizeDomainState(b.domainState()));
+  expect(await serverDomainState(db, a.userId)).toEqual(a.domainState());
+  expect(await serverDomainState(db, b.userId)).toEqual(b.domainState());
 };
