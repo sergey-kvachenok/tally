@@ -1,98 +1,47 @@
 // Refusal parity: every SQL apply_<kind> refuses exactly where the shared applier refuses,
 // with the same code, and a refused command changes nothing on either side.
-import {
-  COMMAND_KIND,
-  type Command,
-  type CommandEnvelope,
-  type RefusalReason,
-} from '@tally/shared/commands';
-import {
-  type MemoryModel,
-  TEST_ID,
-  makeCommand,
-  makeWorkoutExercise,
-  testIsoAt,
-  testUuid,
-} from '@tally/shared/testing';
+import { COMMAND_KIND } from '@tally/shared/commands';
+import { TEST_ID, makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { addAccount, at, runBoth, seedCard, serverRefusal } from './command-pair';
+import { at } from './command-pair';
 import {
   addSetPayload,
   finishWorkoutPayload,
   logSetPayload,
   setRef,
   startWorkoutPayload,
-  uiEventPayload,
 } from './command-payloads';
-import { normalizeDomainState, serverDomainState } from './domain-projection';
-import { SchemaDb } from './harness';
+import {
+  BASE_ID,
+  type Case,
+  PENDING_STATE,
+  type RefusalBase,
+  createRefusalBase,
+  expectBaseUnchanged,
+  runCase,
+} from './refusal-base';
 
 const K = COMMAND_KIND;
-const W = TEST_ID.Workout;
-const WF = testUuid(12);
-const C = TEST_ID.Card;
-const CF = testUuid(21);
-const [P, D, SF] = [testUuid(44), testUuid(45), testUuid(46)];
-const UNKNOWN = testUuid(99);
-const USER_B = TEST_ID.OtherUser;
-
-let db: SchemaDb;
-let a: MemoryModel;
-let b: MemoryModel;
-
-/** Base: a finished workout (card CF, set SF) and a running one (card C, pending P, done D). */
-const buildBase = async (): Promise<void> => {
-  const run = async (command: Command) => {
-    const { memory, server } = await runBoth(db, a, command);
-    expect([memory, serverRefusal(server)], command.kind).toEqual([null, null]);
-  };
-  await run(makeCommand(K.StartWorkout, startWorkoutPayload(WF, testIsoAt(100)), at(100)));
-  await seedCard(db, a, makeWorkoutExercise({ id: CF, workoutId: WF }));
-  await run(makeCommand(K.AddSet, addSetPayload(SF, 1, CF), at(101)));
-  await run(makeCommand(K.FinishWorkout, finishWorkoutPayload(WF, testIsoAt(110)), at(110)));
-  await run(makeCommand(K.StartWorkout, startWorkoutPayload(W, testIsoAt(120)), at(120)));
-  await seedCard(db, a, makeWorkoutExercise());
-  await run(makeCommand(K.AddSet, addSetPayload(P, 1), at(121)));
-  await run(makeCommand(K.AddSet, addSetPayload(D, 2), at(122)));
-  await run(makeCommand(K.LogSet, logSetPayload(D, testIsoAt(130)), at(130)));
-  await run(makeCommand(K.StartSet, { ...setRef(P), startedAt: testIsoAt(140) }, at(140)));
-};
-
-beforeAll(async () => {
-  db = await SchemaDb.create();
-  a = await addAccount(db, {
-    userId: TEST_ID.User,
-    deviceIds: [TEST_ID.Device],
-    exerciseId: TEST_ID.Exercise,
-  });
-  b = await addAccount(db, { userId: USER_B, deviceIds: [testUuid(5)], exerciseId: testUuid(31) });
-  await buildBase();
-});
-afterAll(() => db.close());
-
-/** A typed command with its payload replaced: what a malformed client could send. */
-const withPayload = (command: Command, payload: Record<string, unknown>): CommandEnvelope => ({
-  ...command,
-  payload,
-});
-
-const PENDING_STATE = {
-  status: 'pending',
-  doneAt: null,
-  weightKg: null,
-  reps: null,
-  seconds: null,
-  distanceM: null,
-  rpe: null,
-  inputUnit: 'kg',
-  inputValue: null,
-  plannedRestSec: 120,
-  actualRestSec: null,
-} as const;
-
-type Case = [string, (n: number) => Command | CommandEnvelope, RefusalReason];
 const c = makeCommand;
+const {
+  Workout: W,
+  FinishedWorkout: WF,
+  FinishedCard: CF,
+  PendingSet: P,
+  DoneSet: D,
+  FinishedSet: SF,
+  Unknown: UNKNOWN,
+} = BASE_ID;
+
+/** Command numbers (and clientTs seconds) of each case table. */
+const STEP_BASE = { Lifecycle: 500, Sets: 600 } as const;
+
+let base: RefusalBase;
+beforeAll(async () => {
+  base = await createRefusalBase();
+});
+afterAll(() => base.db.close());
 
 const LIFECYCLE: Case[] = [
   [
@@ -211,7 +160,7 @@ const SETS: Case[] = [
   ],
   [
     'RestoreSet of a set that exists',
-    (n) => c(K.RestoreSet, { set: a.getSet(P)! }, at(n)),
+    (n) => c(K.RestoreSet, { set: base.a.getSet(P)! }, at(n)),
     'set_exists',
   ],
   [
@@ -221,110 +170,9 @@ const SETS: Case[] = [
   ],
 ];
 
-const edit = (n: number) => c(K.EditSet, { ...setRef(P), reps: 3 }, at(n));
-const INVALID: Case[] = [
-  ['EditSet with an empty patch', (n) => withPayload(edit(n), setRef(P)), 'invalid_payload'],
-  [
-    'EditSet of a field it may not change (rpe)',
-    (n) => withPayload(edit(n), { ...setRef(P), rpe: 8 }),
-    'invalid_payload',
-  ],
-  [
-    'EditSet with negative reps',
-    (n) => withPayload(edit(n), { ...setRef(P), reps: -1 }),
-    'invalid_payload',
-  ],
-  [
-    'EditSet with a weight finer than 0.01 kg',
-    (n) => withPayload(edit(n), { ...setRef(P), weightKg: 60.123 }),
-    'invalid_payload',
-  ],
-  [
-    'EditSet with a malformed set id',
-    (n) => withPayload(edit(n), { setId: 'nope', workoutExerciseId: C, reps: 3 }),
-    'invalid_payload',
-  ],
-  [
-    'LogSet without reps',
-    (n) => {
-      const full = logSetPayload(P, testIsoAt(n));
-      const withoutReps = Object.fromEntries(
-        Object.entries(full).filter(([key]) => key !== 'reps'),
-      );
-      return withPayload(c(K.LogSet, full, at(n)), withoutReps);
-    },
-    'invalid_payload',
-  ],
-  [
-    'LogSet with an RPE off the 0.5 grid',
-    (n) =>
-      withPayload(c(K.LogSet, logSetPayload(P, testIsoAt(n)), at(n)), {
-        ...logSetPayload(P, testIsoAt(n)),
-        rpe: 7.25,
-      }),
-    'invalid_payload',
-  ],
-  [
-    'DeleteSet with an unknown key',
-    (n) => withPayload(c(K.DeleteSet, setRef(P), at(n)), { ...setRef(P), force: true }),
-    'invalid_payload',
-  ],
-  [
-    'UnlogSet back to done',
-    (n) =>
-      c(
-        K.UnlogSet,
-        { ...setRef(D), restore: { ...PENDING_STATE, status: 'done' } } as never,
-        at(n),
-      ),
-    'invalid_payload',
-  ],
-  [
-    'UpdateSettings with an unknown theme',
-    (n) => withPayload(c(K.UpdateSettings, { soundEnabled: false }, at(n)), { theme: 'neon' }),
-    'invalid_payload',
-  ],
-  [
-    'UpdateSettings with zero rest',
-    (n) => withPayload(c(K.UpdateSettings, { soundEnabled: false }, at(n)), { defaultRestSec: 0 }),
-    'invalid_payload',
-  ],
-  [
-    'UpdateSettings with an unknown key',
-    (n) => withPayload(c(K.UpdateSettings, { soundEnabled: false }, at(n)), { volume: 3 }),
-    'invalid_payload',
-  ],
-  [
-    'LogUiEvent with an empty screen',
-    (n) =>
-      withPayload(c(K.LogUiEvent, uiEventPayload(testUuid(61), n), at(n)), {
-        ...uiEventPayload(testUuid(61), n),
-        screen: '',
-      }),
-    'invalid_payload',
-  ],
-  [
-    'an unknown key in the envelope',
-    (n) => ({ ...edit(n), extra: 1 }) as unknown as CommandEnvelope,
-    'invalid_payload',
-  ],
-  [
-    'a vocabulary kind without an applier yet',
-    (n) => ({ ...withPayload(edit(n), { workoutId: W }), kind: K.PauseWorkout }),
-    'kind_not_implemented',
-  ],
-];
-
-const runCase = async (model: MemoryModel, make: Case[1], n: number) => {
-  const { memory, server } = await runBoth(db, model, make(n));
-  return { memory, server: serverRefusal(server) };
-};
-
-const NUMBER_BASE = { lifecycle: 500, sets: 600, invalid: 700, stranger: 800 } as const;
-
 describe('refusal parity: workout lifecycle', () => {
   it.each(LIFECYCLE.map((row, i) => [...row, i] as const))('%s → %s', async (_, make, code, i) => {
-    expect(await runCase(a, make, NUMBER_BASE.lifecycle + i)).toEqual({
+    expect(await runCase(base, base.a, make(STEP_BASE.Lifecycle + i))).toEqual({
       memory: code,
       server: code,
     });
@@ -333,53 +181,15 @@ describe('refusal parity: workout lifecycle', () => {
 
 describe('refusal parity: sets', () => {
   it.each(SETS.map((row, i) => [...row, i] as const))('%s → %s', async (_, make, code, i) => {
-    expect(await runCase(a, make, NUMBER_BASE.sets + i)).toEqual({ memory: code, server: code });
-  });
-});
-
-describe('refusal parity: malformed commands', () => {
-  it.each(INVALID.map((row, i) => [...row, i] as const))('%s → %s', async (_, make, code, i) => {
-    expect(await runCase(a, make, NUMBER_BASE.invalid + i)).toEqual({ memory: code, server: code });
-  });
-});
-
-const STRANGER: Case[] = [
-  [
-    "LogSet of another account's set",
-    (n) => c(K.LogSet, logSetPayload(P, testIsoAt(n)), at(n)),
-    'set_not_found',
-  ],
-  ["DeleteSet of another account's set", (n) => c(K.DeleteSet, setRef(D), at(n)), 'set_not_found'],
-  [
-    "AddSet on another account's card",
-    (n) => c(K.AddSet, addSetPayload(UNKNOWN, 9), at(n)),
-    'workout_exercise_not_found',
-  ],
-  [
-    "FinishWorkout of another account's workout",
-    (n) => c(K.FinishWorkout, finishWorkoutPayload(W, testIsoAt(n)), at(n)),
-    'workout_not_found',
-  ],
-  [
-    "ReopenWorkout of another account's workout",
-    (n) => c(K.ReopenWorkout, { workoutId: WF }, at(n)),
-    'workout_not_found',
-  ],
-];
-
-describe('refusal parity: a stranger addresses rows of another account', () => {
-  it.each(STRANGER.map((row, i) => [...row, i] as const))('%s → %s', async (_, make, code, i) => {
-    const command = { ...make(NUMBER_BASE.stranger + i), deviceId: testUuid(5) };
-    const { memory, server } = await runBoth(db, b, command);
-    expect({ memory, server: serverRefusal(server) }).toEqual({ memory: code, server: code });
+    expect(await runCase(base, base.a, make(STEP_BASE.Sets + i))).toEqual({
+      memory: code,
+      server: code,
+    });
   });
 });
 
 describe('refusal parity: nothing changed', () => {
   it('both sides still hold the base state after every refusal', async () => {
-    expect(await serverDomainState(db, TEST_ID.User)).toEqual(
-      normalizeDomainState(a.domainState()),
-    );
-    expect(await serverDomainState(db, USER_B)).toEqual(normalizeDomainState(b.domainState()));
+    await expectBaseUnchanged(base);
   });
 });

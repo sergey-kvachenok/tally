@@ -26,7 +26,7 @@ Request: `{ "commands": [<command envelope>, ...] }` — at most `MAX_COMMANDS_P
 (500) commands and `MAX_BODY_BYTES`. An envelope is
 `{ commandId, kind, clientTs, deviceId, source, priority, payload }` (`packages/shared/src/commands`).
 
-Answer 200 (from SQL `public.apply_commands`, migration 0019), in the order applied
+Answer 200 (from SQL `public.apply_commands`, migration 0020), in the order applied
 (`clientTs`, then position):
 
 ```json

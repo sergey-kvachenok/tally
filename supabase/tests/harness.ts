@@ -39,7 +39,7 @@ export const migrationFiles = (): string[] =>
 
 export type Row = Record<string, unknown>;
 
-/** One entry of the apply_commands answer (0019). */
+/** One entry of the apply_commands answer (0020). */
 export type CommandResult = {
   commandId: unknown;
   result: 'applied' | 'refused';

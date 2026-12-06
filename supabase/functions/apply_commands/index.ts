@@ -1,5 +1,5 @@
 // Edge Function apply_commands: the phone's outbox posts { commands: [...] } here. A thin
-// router over SQL public.apply_commands (0019): the client is built with the anon key and the
+// router over SQL public.apply_commands (0020): the client is built with the anon key and the
 // caller's own Authorization header, so auth.uid() and RLS decide; no service role here.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 

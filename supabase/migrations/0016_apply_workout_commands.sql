@@ -1,7 +1,7 @@
 -- 0016: apply_<kind> for the workout lifecycle. Each mirrors
 -- packages/shared/src/commands/apply/apply-<kind>.ts: same refusal codes, same rows. Contract:
 -- (user, device, clientTs, payload) -> null when applied, else the refusal code. A check or
--- cast error propagates; apply_commands maps it to invalid_payload (0019). Updates write only
+-- cast error propagates; apply_commands maps it to invalid_payload (0020). Updates write only
 -- their own fields and move client_ts forward only (LWW, decisions/data-model.md).
 
 create or replace function public.apply_start_workout(

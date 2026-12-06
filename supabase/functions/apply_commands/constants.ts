@@ -1,5 +1,5 @@
 // Limits of the apply_commands Edge Function. MAX_COMMANDS_PER_BATCH equals the SQL
-// cmd_max_batch() (0019); supabase/tests/apply-commands.test.ts asserts it.
+// cmd_max_batch() (0019); supabase/tests/apply-commands-access.test.ts asserts it.
 
 /** Commands per request; the outbox sends larger queues in several batches. */
 export const MAX_COMMANDS_PER_BATCH = 500;

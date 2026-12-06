@@ -48,9 +48,9 @@ work: the app uses native modules).
    `supabase functions deploy apply_commands --project-ref <ref>`. Keep "Verify JWT" on (the
    default): the function forwards the caller's token and needs no secret of its own
    (`SUPABASE_URL` / `SUPABASE_ANON_KEY` are injected by the platform).
-6. Realtime: migration 0019 adds `public.command_log` to the `supabase_realtime`
+6. Realtime: migration 0020 adds `public.command_log` to the `supabase_realtime`
    publication. Check Database → Publications → `supabase_realtime` lists `command_log` in
-   both projects; if the publication did not exist when 0019 ran, add the table there by hand.
+   both projects; if the publication did not exist when 0020 ran, add the table there by hand.
 
 ## 4. GitHub
 
