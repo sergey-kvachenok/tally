@@ -1,0 +1,24 @@
+{
+  "name": "@tally/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Contract layer of Tally: domain model, Zod schemas, command vocabulary, pure calculations, i18n keys. No framework imports.",
+  "exports": {
+    "./model": "./src/model/index.ts",
+    "./commands": "./src/commands/index.ts",
+    "./stats": "./src/stats/index.ts",
+    "./i18n": "./src/i18n/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
