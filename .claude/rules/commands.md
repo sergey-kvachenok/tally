@@ -23,9 +23,11 @@ that changes data. Before writing it, run
 **Add a command** (same change, all of it):
 
 - its `kind` in `COMMAND_KIND` and flags in `COMMAND_SPECS` (`voice`, `local`, `inverse`);
-- a payload schema in `payloads/<kind>.ts`; the discriminated union picks it up;
-- `apply-<kind>.ts` returning `{ result, inverse? }`, pure, clock injected;
-- a `describeCommand` row — the text of the "Undo" toast and of the toast after a voice
+- a payload schema in `payloads/<kind>.ts`, registered in `COMMAND_PAYLOADS`; the
+  discriminated union picks it up;
+- `apply-<kind>.ts` returning `ApplyResult` (`{ ok, changes, inverse? }`), pure, clock
+  injected, registered in `APPLIERS`;
+- a `DESCRIBERS` row (`describeCommand`) — the text of the "Undo" toast and of the toast after a voice
   command;
 - `voice: true` → grammar templates in `grammar/{ru,en,pl}.ts` and fixtures in
   `grammar/fixtures/*.json` for all three languages;
