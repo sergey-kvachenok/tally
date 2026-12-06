@@ -25,7 +25,7 @@
 - **Branches.** `develop` → dev (db push, functions deploy, `eas update --channel dev`,
   EAS Build on fingerprint change); `main` → prod (same + `eas submit` to the closed test
   track). Branch protection on both; red scans block merge.
-- **Native modules and the fingerprint.** `expo-network` (S2) is a native module: it changes
+- **Native modules and the fingerprint.** `expo-network` is a native module: it changes
   the fingerprint, so the first merge after it needs a new development build (`eas build
 --profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
   `@supabase/supabase-js` and `zustand` are JavaScript only. The Supabase session persists in

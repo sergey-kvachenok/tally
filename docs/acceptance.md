@@ -33,31 +33,38 @@ date. Verified on a dev build on the phone unless marked "CI".
 
 ## S2 — command layer, server side
 
-| Criterion                                                                                               | Where       | Verified                          |
-| ------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------- |
-| Every implemented kind has a SQL `apply_<kind>`; the SQL kinds equal `IMPLEMENTED_KINDS`                | `pnpm test` | 2026-12-06 (PGlite)               |
-| SQL refuses exactly where the shared applier refuses, with the same code                                | `pnpm test` | 2026-12-06 (PGlite)               |
-| A scripted queue over all 14 kinds ends in the same rows on the server as in the memory model           | `pnpm test` | 2026-12-06 (PGlite)               |
-| A batch applies in `clientTs` order; one refusal does not stop the rest; each command is atomic         | `pnpm test` | 2026-12-06 (PGlite)               |
-| A repeated `commandId` changes nothing and answers `duplicate`; another payload is `command_id_reused`  | `pnpm test` | 2026-12-06 (PGlite)               |
-| An older command writes only its own fields and never moves `client_ts` back (sets, workouts, settings) | `pnpm test` | 2026-12-06 (PGlite)               |
-| Signed out, blocked or deleted callers apply nothing; a stranger reads no `command_log` row             | `pnpm test` | 2026-12-06 (PGlite)               |
-| The Edge Function forwards the caller's JWT and answers error-shaped JSON on every failure              | `pnpm test` | 2026-12-06 (handler)              |
-| `apply_commands` deployed to dev; a phone's outbox drains through it; Realtime delivers `command_log`   | phone       | pending (mobile sync, deploy)     |
-| pgTAP on a local Supabase for every `apply_<kind>`                                                      | CI          | pending (CLI unavailable offline) |
+| Criterion                                                                                                  | Where       | Verified                          |
+| ---------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------- |
+| Every implemented kind has a SQL `apply_<kind>`; the SQL kinds equal `IMPLEMENTED_KINDS`                   | `pnpm test` | 2026-12-06 (PGlite)               |
+| SQL refuses exactly where the shared applier refuses, with the same code                                   | `pnpm test` | 2026-12-06 (PGlite)               |
+| A scripted queue over all 14 kinds ends in the same rows on the server as in the memory model              | `pnpm test` | 2026-12-06 (PGlite)               |
+| A batch applies in `clientTs` order; one refusal does not stop the rest; each command is atomic            | `pnpm test` | 2026-12-06 (PGlite)               |
+| Temporary SQLSTATE classes (40, 53, 55P03) fail the batch; `apply_failed` is unlogged and a resend applies | `pnpm test` | 2026-12-06 (PGlite)               |
+| A `command_id` logged by a concurrent batch answers the replay, not an error                               | `pnpm test` | 2026-12-06 (PGlite)               |
+| `clientTs` reads like the shared schema; envelopes over 16 KB and foreign device ids are refused unlogged  | `pnpm test` | 2026-12-06 (PGlite)               |
+| Of the command layer only `apply_commands` (and `sync_server_time`) is executable by clients               | `pnpm test` | 2026-12-06 (PGlite)               |
+| A repeated `commandId` changes nothing and answers `duplicate`; another payload is `command_id_reused`     | `pnpm test` | 2026-12-06 (PGlite)               |
+| An older command writes only its own fields and never moves `client_ts` back (sets, workouts, settings)    | `pnpm test` | 2026-12-06 (PGlite)               |
+| Signed out, blocked or deleted callers apply nothing; a stranger reads no `command_log` row                | `pnpm test` | 2026-12-06 (PGlite)               |
+| The Edge Function forwards the caller's JWT and answers error-shaped JSON on every failure                 | `pnpm test` | 2026-12-06 (handler)              |
+| `apply_commands` deployed to dev; a phone's outbox drains through it; Realtime delivers `command_log`      | phone       | pending (mobile sync, deploy)     |
+| pgTAP on a local Supabase for every `apply_<kind>`                                                         | CI          | pending (CLI unavailable offline) |
 
 ## S2 — command layer, client (dispatch, outbox, sync, UI events, offline indicator)
 
-| Criterion                                                                                               | Where       | Verified                      |
-| ------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------- |
-| `dispatch` applies on SQLite and the store, enqueues non-local kinds, refusals write nothing            | `pnpm test` | 2026-12-06 (node:sqlite)      |
-| The SQLite writer follows `mergeRowChange`: older commands write own fields, clocks never go back       | `pnpm test` | 2026-12-06 (node:sqlite)      |
-| Outbox sends normal before low, then by `clientTs`; confirmed leave, refused are marked and shown once  | `pnpm test` | 2026-12-06                    |
-| 50 commands offline: all applied locally, outbox 50, indicator on; online: outbox drains, indicator off | `pnpm test` | 2026-12-06 (mocked server)    |
-| A Realtime `command_log` insert of another device applies through the same applier; unknown kind pulls  | `pnpm test` | 2026-12-06                    |
-| Pull writes rows changed after `last_pull_at` through the same writer and moves the bookmark            | `pnpm test` | 2026-12-06 (mocked server)    |
-| Screen open / leave and button taps dispatch `LogUiEvent` at low priority; never show the indicator     | `pnpm test` | 2026-12-06                    |
-| "Undo" toast for 5 s after a reversible command; tapping it dispatches the inverse                      | phone       | pending (dev build)           |
-| Airplane mode: crossed-out cloud in the header; network back: outbox drains, cloud disappears           | phone       | pending (dev build)           |
-| First launch signs in anonymously once; restart keeps the same user id                                  | phone       | pending (dev build, Supabase) |
-| Two phones: a set logged on one appears on the other via Realtime                                       | phone       | pending (deploy, two devices) |
+| Criterion                                                                                                     | Where       | Verified                      |
+| ------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------- |
+| `dispatch` applies on SQLite and the store, enqueues non-local kinds, refusals write nothing                  | `pnpm test` | 2026-12-06 (node:sqlite)      |
+| The SQLite writer follows `mergeRowChange`: older commands write own fields, clocks never go back             | `pnpm test` | 2026-12-06 (node:sqlite)      |
+| Outbox sends normal before low, then by `clientTs`; confirmed leave, refused are marked and shown once        | `pnpm test` | 2026-12-06                    |
+| A refusal repairs the rows the phone applied (server copy, or deleted), then shows its toast once             | `pnpm test` | 2026-12-06 (mocked server)    |
+| 50 commands offline: all applied locally, outbox 50, indicator on; online: outbox drains, indicator off       | `pnpm test` | 2026-12-06 (mocked server)    |
+| A Realtime `command_log` insert of another device applies through the same applier; unknown kind pulls        | `pnpm test` | 2026-12-06                    |
+| Pull replays other devices' `command_log`, then reads each table since its bookmark, paged, up to server time | `pnpm test` | 2026-12-06 (mocked server)    |
+| Pull never overwrites a row a pending command wrote; a natural-key clash converges to the server's row        | `pnpm test` | 2026-12-06 (node:sqlite)      |
+| Dropped sync failures reach the error sink once; `dispatch` never throws (`local_apply_failed`)               | `pnpm test` | 2026-12-06                    |
+| Screen open / leave and button taps dispatch `LogUiEvent` at low priority; never show the indicator           | `pnpm test` | 2026-12-06                    |
+| "Undo" toast for 5 s after a reversible command; tapping it dispatches the inverse                            | phone       | pending (dev build)           |
+| Airplane mode: crossed-out cloud in the header; network back: outbox drains, cloud disappears                 | phone       | pending (dev build)           |
+| First launch signs in anonymously once; restart keeps the same user id                                        | phone       | pending (dev build, Supabase) |
+| Two phones: a set logged on one appears on the other via Realtime                                             | phone       | pending (deploy, two devices) |

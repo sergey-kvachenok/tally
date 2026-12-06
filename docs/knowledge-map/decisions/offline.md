@@ -7,25 +7,42 @@
   weight. Temporary: outbox, cached history views.
 - **Queue.** Every action applies locally first, then enters the outbox; online it is sent in
   batches to `apply_commands`, applied in `clientTs` order, one transaction per command.
+- **Refusal → repair.** The outbox row keeps the rows its local apply wrote (`touched`). A
+  refused command's rows are replaced by the server's copies (deleted when the server has
+  none), except rows a still-pending command wrote; only then the refusal leaves the outbox
+  and its toast shows once. A repair that cannot reach the server retries on the next flush.
 - **Conflicts.** Last write wins by `clientTs`; an older command changes only its own fields.
 - **Two devices.** Each pulls changes on open and via a Realtime subscription on the user's
-  `command_log` (filter `device_id <> own`). One active workout per account; the second
+  `command_log` (filter `device_id <> own`). A pull reads the server time once
+  (`sync_server_time()`) and bounds every select by it; it first replays other devices'
+  applied `command_log` rows since their bookmark through the Realtime path (so deletes and
+  discards land), then reads each table since its own bookmark (`last_pull_at:<table>`),
+  paged, ordered by `(updated_at, key)`; table rows win. A row a pending command wrote is
+  never overwritten; a server row wins a natural-key clash; a row SQLite refuses is skipped
+  and reported, never a rollback of the pull. One active workout per account; the second
   phone sees "In progress on another device · Continue here" and takes it with
   `ClaimWorkout`.
 - **Graphs** are Postgres views; snapshots are cached in SQLite and marked as cache.
 - **Trash.** `deleted_at` + 30 days; pg_cron purges daily and anonymizes deleted accounts.
 - **Server dispatcher.** `apply_commands` (SQL, security definer, caller = `auth.uid()`,
   refused unless `is_active_user`) orders a batch by `clientTs`, then position. Each command
-  runs in its own subtransaction: a refusal or error rolls back that command only, is logged,
-  and the batch goes on.
+  runs in its own subtransaction: a refusal rolls back that command only, is logged, and
+  the batch goes on. The `command_log` row is inserted first (`on conflict do nothing`): a
+  command id already logged, by an earlier or a concurrent batch, answers its replay.
 - **Duplicates.** A `command_id` already logged for the same user with equal `kind` and
   `payload` (jsonb equality) answers its stored result with `duplicate: true` and writes
   nothing. Any other reuse is `command_id_reused` and is not logged.
 - **Refusal mapping.** `apply_<kind>` returns the shared refusal codes in the shared check
-  order. SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload`, anything else
-  `apply_failed`. An envelope `command_log` cannot hold is refused `invalid_payload`, unlogged.
+  order. SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload` (logged).
+  Temporary classes 40, 53 and 55P03 are raised again: the batch fails and the phone retries.
+  Anything else is `apply_failed`, never logged, so a resend applies. An envelope
+  `command_log` cannot hold (over 16 KB, or `clientTs` other than the shared
+  `z.iso.datetime()`) is refused `invalid_payload`, unlogged.
   Server-only codes (shared `SERVER_ONLY_REFUSAL_REASONS`): `device_not_registered`,
   `apply_failed`.
-- **Devices.** StartWorkout and ClaimWorkout name a device: it must be a `devices` row of the
-  same user. The phone upserts its `devices` row before its first send (marked per user in
+- **Devices.** Every command's `deviceId` must be a `devices` row of the caller, else
+  `device_not_registered`, unlogged; ClaimWorkout's target device too (logged). The phone upserts its `devices` row before its first send (marked per user in
   `sync_meta`); a `device_not_registered` answer re-registers and resends that command once.
+- **Loud degradation.** Every sync failure nothing else surfaces (send, repair, pull, an
+  unreadable row, a refused foreign command, registration, runtime start) goes to one sink,
+  `reportSyncError`; `dispatch` never throws (`local_apply_failed`).
