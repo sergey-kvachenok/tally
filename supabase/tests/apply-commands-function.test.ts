@@ -12,6 +12,7 @@ import {
 } from '../functions/apply_commands/constants.ts';
 import { type ApplyRpc, handleApplyCommands } from '../functions/apply_commands/handler.ts';
 import { at } from './command-pair';
+import { insertDevice } from './fixtures';
 import { SchemaDb } from './harness';
 
 const URL = 'https://example.test/functions/v1/apply_commands';
@@ -30,6 +31,7 @@ const pgRpc: ApplyRpc = async (authorization, commands) => {
 beforeAll(async () => {
   db = await SchemaDb.create();
   await db.createUser(TEST_ID.User);
+  await insertDevice(db, TEST_ID.User, TEST_ID.Device);
 });
 afterAll(() => db.close());
 
