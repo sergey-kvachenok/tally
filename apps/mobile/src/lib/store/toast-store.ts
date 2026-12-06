@@ -1,0 +1,38 @@
+import type { InverseCommand } from '@tally/shared/commands';
+import type { MessageRef } from '@tally/shared/i18n';
+import { createStore, type StoreApi } from 'zustand/vanilla';
+
+// The toast channel: dispatch posts an "Undo" toast, the sender posts a refusal once; the
+// toast host shows the current one and dismisses it. UI state only, never persisted.
+
+export const TOAST_KIND = { Undo: 'undo', Refusal: 'refusal' } as const;
+export type ToastKind = (typeof TOAST_KIND)[keyof typeof TOAST_KIND];
+
+export type ToastRequest =
+  | {
+      readonly id: string;
+      readonly kind: typeof TOAST_KIND.Undo;
+      readonly message: MessageRef;
+      readonly inverse: InverseCommand;
+    }
+  | { readonly id: string; readonly kind: typeof TOAST_KIND.Refusal; readonly message: MessageRef };
+
+export type ToastState = { readonly current: ToastRequest | null };
+export type ToastStore = StoreApi<ToastState>;
+
+export const createToastStore = (): ToastStore =>
+  createStore<ToastState>()(() => ({ current: null }));
+
+export const toastStore: ToastStore = createToastStore();
+
+export const selectToast = (state: ToastState): ToastRequest | null => state.current;
+
+/** Shows a toast; a newer toast replaces the one on screen. */
+export const showToast = (store: ToastStore, toast: ToastRequest): void => {
+  store.setState({ current: toast });
+};
+
+/** Dismisses the toast with this id; a newer toast stays. */
+export const dismissToast = (store: ToastStore, id: string): void => {
+  if (store.getState().current?.id === id) store.setState({ current: null });
+};

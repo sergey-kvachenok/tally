@@ -10,6 +10,7 @@ export const MESSAGE_KEY = {
   TabProgress: 'tab.progress',
   ScreenStub: 'screen.stub',
   Offline: 'status.offline',
+  SyncPending: 'status.syncPending',
   Undo: 'action.undo',
   ThemeChalk: 'theme.chalk',
   ThemeClay: 'theme.clay',
@@ -38,6 +39,8 @@ export const MESSAGE_KEY = {
   ToastRestoreSet: 'toast.restoreSet',
   ToastLogUiEvent: 'toast.logUiEvent',
   ToastUpdateSettings: 'toast.updateSettings',
+  // Shown once when the server refuses a command the phone already applied.
+  ToastCommandRefused: 'toast.commandRefused',
 } as const;
 export type MessageKey = (typeof MESSAGE_KEY)[keyof typeof MESSAGE_KEY];
 

@@ -35,6 +35,7 @@ this file only says which shard covers what. Do NOT read every shard.
 | `mobile-theme.md`       | `apps/mobile/src/lib/theme` — tokens, themes, provider, contrast                         | theme, palette, token, font, radius, contrast, dark mode                     |
 | `mobile-app.md`         | `apps/mobile/app`, `src/config`, `src/lib/i18n`, `src/components` — screens, env, UI kit | env, tabs, screen, button, stub, messages                                    |
 | `mobile-db.md`          | `apps/mobile/src/lib/db` — local SQLite migrations and DDL                               | sqlite, migration, outbox, view_cache, sync_meta                             |
+| `mobile-store.md`       | `apps/mobile/src/lib/store` — store, dispatch, toasts                                    | dispatch, zustand, selector, projection, undo, toast, uuid                   |
 | `supabase-schema.md`    | `supabase/migrations` — tables, functions, policies, views                               | profiles, RLS, is_active_user, catalog, workouts, sets, views                |
 | `supabase-functions.md` | `supabase/functions` — Edge Functions (thin routers over SQL)                            | edge function, apply_commands, handler, Deno, batch cap                      |
 | `supabase-tests.md`     | `supabase/tests`, `supabase/seed` — PGlite harness, fixtures, catalog seed               | harness, SchemaDb, fixtures, catalog.json, seed                              |

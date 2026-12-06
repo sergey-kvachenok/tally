@@ -8,6 +8,7 @@ export const ru: Messages = {
   [MESSAGE_KEY.TabProgress]: 'Прогресс',
   [MESSAGE_KEY.ScreenStub]: 'Экран появится в следующих слайсах',
   [MESSAGE_KEY.Offline]: 'Нет связи. Записи сохраняются на телефоне',
+  [MESSAGE_KEY.SyncPending]: 'Изменения ждут отправки',
   [MESSAGE_KEY.Undo]: 'Отменить',
   [MESSAGE_KEY.ThemeChalk]: 'Мел',
   [MESSAGE_KEY.ThemeClay]: 'Глина',
@@ -35,4 +36,5 @@ export const ru: Messages = {
   [MESSAGE_KEY.ToastRestoreSet]: 'Подход {setNo} восстановлен',
   [MESSAGE_KEY.ToastLogUiEvent]: 'Событие записано',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Настройки сохранены',
+  [MESSAGE_KEY.ToastCommandRefused]: 'Изменение не сохранено на сервере',
 };

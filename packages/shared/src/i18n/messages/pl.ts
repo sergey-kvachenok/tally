@@ -8,6 +8,7 @@ export const pl: Messages = {
   [MESSAGE_KEY.TabProgress]: 'Postępy',
   [MESSAGE_KEY.ScreenStub]: 'Ten ekran pojawi się w kolejnych etapach',
   [MESSAGE_KEY.Offline]: 'Brak połączenia. Wpisy są zapisywane w telefonie',
+  [MESSAGE_KEY.SyncPending]: 'Zmiany czekają na wysłanie',
   [MESSAGE_KEY.Undo]: 'Cofnij',
   [MESSAGE_KEY.ThemeChalk]: 'Kreda',
   [MESSAGE_KEY.ThemeClay]: 'Glina',
@@ -35,4 +36,5 @@ export const pl: Messages = {
   [MESSAGE_KEY.ToastRestoreSet]: 'Seria {setNo} przywrócona',
   [MESSAGE_KEY.ToastLogUiEvent]: 'Zdarzenie zapisane',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Ustawienia zapisane',
+  [MESSAGE_KEY.ToastCommandRefused]: 'Zmiana nie została zapisana na serwerze',
 };

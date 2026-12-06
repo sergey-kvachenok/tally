@@ -8,6 +8,7 @@ export const en: Messages = {
   [MESSAGE_KEY.TabProgress]: 'Progress',
   [MESSAGE_KEY.ScreenStub]: 'This screen arrives in a later slice',
   [MESSAGE_KEY.Offline]: 'No connection. Entries are kept on the phone',
+  [MESSAGE_KEY.SyncPending]: 'Changes are waiting to be sent',
   [MESSAGE_KEY.Undo]: 'Undo',
   [MESSAGE_KEY.ThemeChalk]: 'Chalk',
   [MESSAGE_KEY.ThemeClay]: 'Clay',
@@ -35,4 +36,5 @@ export const en: Messages = {
   [MESSAGE_KEY.ToastRestoreSet]: 'Set {setNo} restored',
   [MESSAGE_KEY.ToastLogUiEvent]: 'Event recorded',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Settings saved',
+  [MESSAGE_KEY.ToastCommandRefused]: 'A change was not saved on the server',
 };
