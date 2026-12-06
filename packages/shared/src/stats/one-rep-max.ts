@@ -1,5 +1,5 @@
 // Estimated one-repetition maximum (Epley). The SQL view in supabase/ uses the same formula;
-// a test asserts both agree once the view exists (S10).
+// supabase/tests/stats-views.test.ts asserts both agree.
 
 export const EPLEY_REPS_DIVISOR = 30;
 export const ONE_REP_MAX_MAX_REPS = 12;

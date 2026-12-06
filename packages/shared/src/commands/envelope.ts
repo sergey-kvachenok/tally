@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { uuidSchema } from '../model/user';
+import { uuidSchema } from '../model/row-fields';
 import { COMMAND_KINDS } from './vocabulary';
 
 // The common envelope of every command (plan §5). Entity ids are created on the client,
