@@ -14,3 +14,16 @@
   `ClaimWorkout`.
 - **Graphs** are Postgres views; snapshots are cached in SQLite and marked as cache.
 - **Trash.** `deleted_at` + 30 days; pg_cron purges daily and anonymizes deleted accounts.
+- **Server dispatcher.** `apply_commands` (SQL, security definer, caller = `auth.uid()`,
+  refused unless `is_active_user`) orders a batch by `clientTs`, then position. Each command
+  runs in its own subtransaction: a refusal or error rolls back that command only, is logged,
+  and the batch goes on.
+- **Duplicates.** A `command_id` already logged for the same user with equal `kind` and
+  `payload` (jsonb equality) answers its stored result with `duplicate: true` and writes
+  nothing. Any other reuse is `command_id_reused` and is not logged.
+- **Refusal mapping.** `apply_<kind>` returns the shared refusal codes in the shared check
+  order. SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload`, anything else
+  `apply_failed`. An envelope `command_log` cannot hold is refused `invalid_payload`, unlogged.
+  Server-only codes: `device_not_registered`, `apply_failed`.
+- **Devices.** StartWorkout and ClaimWorkout name a device: it must be a `devices` row of the
+  same user, so the phone registers its device before its first StartWorkout.

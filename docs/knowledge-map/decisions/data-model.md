@@ -1,7 +1,7 @@
 # Decisions — data model
 
 - **Every user-owned state table** has `id` (client uuid), `user_id`, `created_at`,
-  `updated_at`, `client_ts`. `updated_at` is the server clock (trigger) and only drives sync
+  `updated_at`, `client_ts` (`user_settings`: keyed by `user_id`, no `created_at`). `updated_at` is the server clock (trigger) and only drives sync
   pulls; `client_ts` is the device clock of the last write and decides last-write-wins. A
   command whose `clientTs` is older than the row's `client_ts` changes only its own fields.
 - **RLS templates, nothing else.** `add_owner_policies` (owner CRUD), `add_append_only_policies`
@@ -34,3 +34,7 @@ exercise_id, workout_id)` + `sets(workout_exercise_id, set_no)`.
   fixtures. Views are security invoker; only `v_admin_user_summary` is owner-rights.
 - **Schema tests run on PGlite** (`pnpm test`): migrations from scratch, RLS, views, seed.
   pgTAP is added when a local Supabase runs in CI.
+- **Command functions bypass RLS** (`apply_<kind>` are security definer, callable only inside
+  `apply_commands`): every read and write filters by the caller's id, and every id a payload
+  references must be the caller's own row (`cmd_is_owned`). Numeric payload values with more
+  decimals than the column stores are refused, never rounded.
