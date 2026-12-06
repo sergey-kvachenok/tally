@@ -18,6 +18,7 @@ export const COMMAND_KIND = {
   LogSet: 'LogSet',
   UnlogSet: 'UnlogSet',
   EditSet: 'EditSet',
+  StartSet: 'StartSet',
   SetDraft: 'SetDraft',
   AddSet: 'AddSet',
   DeleteSet: 'DeleteSet',
@@ -95,6 +96,8 @@ export const COMMAND_SPECS: Readonly<Record<CommandKind, CommandSpec>> = {
   [K.LogSet]: spec(true, K.UnlogSet),
   [K.UnlogSet]: spec(true, K.LogSet),
   [K.EditSet]: spec(true, K.EditSet),
+  // Self-inverse: the inverse carries the previous startedAt (usually null).
+  [K.StartSet]: spec(true, K.StartSet),
   [K.SetDraft]: spec(true, null, true),
   [K.AddSet]: spec(true, K.DeleteSet),
   [K.DeleteSet]: spec(true, K.RestoreSet),

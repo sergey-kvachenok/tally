@@ -1,0 +1,55 @@
+import { z } from 'zod';
+
+import { setSchema } from '../../model/set';
+
+// Field groups the payload schemas share. Every field is picked from the row schema, so a
+// payload validates exactly like the column it writes (0008 is the authority).
+
+/** What a logged set records: the values, the unit the user typed, the rest around it. */
+export const setLogValuesShape = setSchema.pick({
+  weightKg: true,
+  reps: true,
+  seconds: true,
+  distanceM: true,
+  rpe: true,
+  inputUnit: true,
+  inputValue: true,
+  plannedRestSec: true,
+  actualRestSec: true,
+}).shape;
+
+/** Fields EditSet may change; set type and RPE have their own commands. */
+export const setEditableShape = setSchema.pick({
+  weightKg: true,
+  reps: true,
+  seconds: true,
+  distanceM: true,
+  inputUnit: true,
+  inputValue: true,
+  plannedRestSec: true,
+  actualRestSec: true,
+}).shape;
+
+/** Identifies a set and the card it belongs to; a mismatch is refused, never guessed. */
+export const setRefShape = { setId: setSchema.shape.id, workoutExerciseId: setSchema.shape.id };
+
+export const EMPTY_PATCH_MESSAGE = 'empty_patch';
+
+type ExactOptionalShape<P extends z.ZodRawShape> = { [K in keyof P]: z.ZodExactOptional<P[K]> };
+
+/** Every field optional but never `undefined`: a key is either absent or a real value. */
+const exactOptionalShape = <P extends z.ZodRawShape>(shape: P): ExactOptionalShape<P> =>
+  Object.fromEntries(
+    Object.entries(shape).map(([key, field]) => [key, z.exactOptional(field)]),
+  ) as ExactOptionalShape<P>;
+
+/**
+ * A patch payload: the reference fields are required, the patch fields optional, and at least
+ * one patch field must be present (an empty patch is refused, not ignored).
+ */
+export const patchPayload = <R extends z.ZodRawShape, P extends z.ZodRawShape>(ref: R, patch: P) =>
+  z
+    .strictObject({ ...ref, ...exactOptionalShape(patch) })
+    .refine((value) => Object.keys(patch).some((key) => key in value), {
+      error: EMPTY_PATCH_MESSAGE,
+    });

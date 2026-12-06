@@ -14,6 +14,14 @@ describe('command vocabulary', () => {
     }
   });
 
+  it('makes StartSet voice-enabled and its own inverse', () => {
+    expect(COMMAND_SPECS[COMMAND_KIND.StartSet]).toEqual({
+      voice: true,
+      local: false,
+      inverse: COMMAND_KIND.StartSet,
+    });
+  });
+
   it('keeps every inverse inside the vocabulary', () => {
     for (const s of Object.values(COMMAND_SPECS)) {
       if (s.inverse !== null) expect(COMMAND_KINDS).toContain(s.inverse);

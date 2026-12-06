@@ -25,9 +25,3 @@ export const commandEnvelopeSchema = z.object({
   payload: z.record(z.string(), z.unknown()),
 });
 export type CommandEnvelope = z.infer<typeof commandEnvelopeSchema>;
-
-export const REFUSAL_REASON = {
-  CommandIdReused: 'command_id_reused',
-  VoiceForbidden: 'voice_forbidden',
-} as const;
-export type RefusalReason = (typeof REFUSAL_REASON)[keyof typeof REFUSAL_REASON];
