@@ -17,7 +17,7 @@ paths:
 - **Local commands** (`SetDraft`, `ActivateRow`, `SkipRest`) pass through `dispatch` so voice
   and notifications can call them, but carry `local: true` and never enter the outbox.
 - **The outbox is ordered by `clientTs`**, sent in batches to `apply_commands`; confirmed
-  commands are removed, refused ones are marked and shown once. `priority: low` commands go
+  commands are removed, refused ones are marked, repaired from the server and shown once. `priority: low` commands go
   after normal ones and never keep the offline indicator on.
 - **Last write wins by `clientTs`**; a command older than a row's `updated_at` changes only its
   own fields and never rolls back newer ones.
