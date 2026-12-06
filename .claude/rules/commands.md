@@ -1,0 +1,46 @@
+---
+paths:
+  - "packages/shared/src/commands/**"
+  - "apps/mobile/src/features/**"
+  - "apps/mobile/src/lib/voice/**"
+  - "apps/mobile/src/lib/notifications/**"
+  - "supabase/functions/**"
+  - "docs/ai-native/**"
+---
+
+# Commands — one vocabulary for UI, notification and voice
+
+Every data change is a command of the vocabulary in
+`packages/shared/src/commands/vocabulary.ts`. The screen, the lock-screen notification and
+the voice assistant all call the same `dispatch(command)`; there is no second path and no
+"tools". The model and the grammar emit commands of this vocabulary only ("commands, not
+content"); the same Zod schema is the model's JSON output format.
+
+**Trigger.** Any new or changed gesture, button, menu item, notification action or voice phrase
+that changes data. Before writing it, run
+`rg -n "<concept>" packages/shared/src/commands docs/ai-native/capability-register.md`.
+
+**Add a command** (same change, all of it):
+- its `kind` in `COMMAND_KIND` and flags in `COMMAND_SPECS` (`voice`, `local`, `inverse`);
+- a payload schema in `payloads/<kind>.ts`; the discriminated union picks it up;
+- `apply-<kind>.ts` returning `{ result, inverse? }`, pure, clock injected;
+- a `describeCommand` row — the text of the "Undo" toast and of the toast after a voice
+  command;
+- `voice: true` → grammar templates in `grammar/{ru,en,pl}.ts` and fixtures in
+  `grammar/fixtures/*.json` for all three languages;
+- the SQL `apply_<kind>` function and its pgTAP test;
+- a row in `docs/ai-native/capability-register.md` (table 1 reachable, table 2 withheld);
+- rows in the `shared-commands` knowledge-map shard.
+
+**Rules.**
+- A command without an inverse is never available to voice (`voice: false`); the grammar and
+  the model never produce it and `voice_intent` refuses it with `voice_forbidden`.
+- Voice commands are dry-run first: Zod, then the applier on a copy, then `dispatch`.
+- `source` (`ui` / `notification` / `voice`) is recorded in `command_log`; the only
+  "assistant mark" is that column.
+- Destructive = inverse + 5-second "Undo". The one confirm round trip is `DeleteAccount`.
+- Validation refuses, never clamps; unknown keys are refused; defaults are the app's defaults.
+- Remove a capability → remove its command, applier, grammar, SQL function, register row and
+  map rows in the same change. Never keep a command "for compatibility".
+- Live-model accuracy on the grammar fixtures is recorded in `docs/ai-native/eval-prompts.md`,
+  never asserted in CI; the grammar itself is asserted.

@@ -1,0 +1,30 @@
+---
+paths:
+  - "supabase/**"
+---
+
+# Supabase rules
+
+- **RLS is the only authorization.** Every user-owned table enables RLS and copies the policy
+  template of `migrations/0001_profiles.sql` (`is_active_user(user_id)`); no authorization in
+  Edge Function code, no role matrix anywhere.
+- **Schema is normalized:** one table per entity, snake_case, explicit columns with check
+  constraints; no JSON columns in place of fields. `command_log.payload` is the single
+  documented exception (audit, not state).
+- **Migrations are the schema.** `migrations/NNNN_<topic>.sql`, forward-only, applied to dev
+  by CI on merge to `develop`, to prod on merge to `main`. The schema must be readable
+  without code.
+- **Edge Functions are thin routers over SQL functions.** Business rules live in
+  `packages/shared`; SQL holds data invariants and entitlement math only. `apply_commands`
+  applies each command in its own transaction in `client_ts` order; a refusal of one does not
+  stop the rest.
+- **Idempotency:** `command_log(command_id)` is kept forever; a repeated `command_id` answers
+  empty; a repeat with a different payload refuses with `command_id_reused`.
+- **Secrets:** service-role key and the model key exist only as function secrets. The anon
+  key is public by design. Project refs appear only in CI workflows as identifiers.
+- **Stats formulas** (e1RM, tonnage) use the same constants as `packages/shared/src/stats`;
+  a test proves equality.
+- **Tests:** pgTAP in `tests/` for every policy (owner reads, stranger denied, blocked user
+  cannot write) and every SQL function; CI runs them on a local Supabase.
+- Timestamps are `timestamptz` in UTC. No `now()` in domain functions that take a client
+  time; `applied_at` is the only server clock.
