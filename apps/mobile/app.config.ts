@@ -1,0 +1,91 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+// Two apps on one phone: APP_ENV selects applicationId, name, icon and update channel.
+// Secrets never live here; EXPO_PUBLIC_* come from .env locally and EAS Secrets in CI.
+const APP_ENV = process.env.APP_ENV === 'prod' ? 'prod' : 'dev';
+const IS_DEV = APP_ENV === 'dev';
+
+// Filled once by `eas init` (docs/setup.md). Empty until then; EAS Update needs it.
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? '';
+
+const APP = {
+  dev: { name: 'Tally Dev', applicationId: 'app.tally.dev', scheme: 'tally-dev', channel: 'dev' },
+  prod: { name: 'Tally', applicationId: 'app.tally', scheme: 'tally', channel: 'prod' },
+}[APP_ENV];
+
+const ICON = IS_DEV ? './assets/icons/icon-dev.png' : './assets/icons/icon.png';
+const ADAPTIVE_FOREGROUND = IS_DEV
+  ? './assets/icons/adaptive-foreground-dev.png'
+  : './assets/icons/adaptive-foreground.png';
+
+const FONTS = [
+  './assets/fonts/Onest_500Medium.ttf',
+  './assets/fonts/Onest_600SemiBold.ttf',
+  './assets/fonts/Onest_700Bold.ttf',
+  './assets/fonts/Onest_800ExtraBold.ttf',
+  './assets/fonts/Manrope_500Medium.ttf',
+  './assets/fonts/Manrope_600SemiBold.ttf',
+  './assets/fonts/Manrope_700Bold.ttf',
+  './assets/fonts/Manrope_800ExtraBold.ttf',
+  './assets/fonts/IBMPlexSans_400Regular.ttf',
+  './assets/fonts/IBMPlexSans_500Medium.ttf',
+  './assets/fonts/IBMPlexSans_600SemiBold.ttf',
+  './assets/fonts/IBMPlexSans_700Bold.ttf',
+  './assets/fonts/IBMPlexMono_500Medium.ttf',
+  './assets/fonts/IBMPlexMono_600SemiBold.ttf',
+  './assets/fonts/IBMPlexMono_700Bold.ttf',
+  './assets/fonts/GolosText_400Regular.ttf',
+  './assets/fonts/GolosText_500Medium.ttf',
+  './assets/fonts/GolosText_600SemiBold.ttf',
+  './assets/fonts/GolosText_700Bold.ttf',
+  './assets/fonts/Unbounded_500Medium.ttf',
+  './assets/fonts/Unbounded_600SemiBold.ttf',
+  './assets/fonts/Unbounded_700Bold.ttf',
+];
+
+// eslint-disable-next-line no-restricted-exports -- Expo reads the default export
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: APP.name,
+  slug: 'tally',
+  scheme: APP.scheme,
+  version: '0.1.0',
+  orientation: 'portrait',
+  icon: ICON,
+  userInterfaceStyle: 'automatic',
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: {
+    ...(EAS_PROJECT_ID ? { url: `https://u.expo.dev/${EAS_PROJECT_ID}` } : {}),
+    requestHeaders: { 'expo-channel-name': APP.channel },
+    fallbackToCacheTimeout: 0,
+  },
+  android: {
+    package: APP.applicationId,
+    adaptiveIcon: {
+      foregroundImage: ADAPTIVE_FOREGROUND,
+      monochromeImage: './assets/icons/adaptive-monochrome.png',
+      backgroundColor: '#0B0B0B',
+    },
+    predictiveBackGestureEnabled: true,
+  },
+  ios: {
+    bundleIdentifier: APP.applicationId,
+    supportsTablet: false,
+  },
+  plugins: [
+    'expo-router',
+    'expo-sqlite',
+    'expo-localization',
+    'expo-updates',
+    [
+      'expo-splash-screen',
+      { image: ICON, imageWidth: 160, resizeMode: 'contain', backgroundColor: '#FFFFFF' },
+    ],
+    ['expo-font', { fonts: FONTS }],
+  ],
+  experiments: { typedRoutes: true },
+  extra: {
+    appEnv: APP_ENV,
+    eas: { projectId: EAS_PROJECT_ID },
+  },
+});

@@ -1,0 +1,36 @@
+{
+  "cli": {
+    "version": ">= 18.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "dev",
+      "android": { "buildType": "apk" },
+      "env": { "APP_ENV": "dev", "EXPO_PUBLIC_ENV": "dev", "EAS_UPDATE_CHANNEL": "dev" }
+    },
+    "preview": {
+      "extends": "development",
+      "developmentClient": false,
+      "channel": "dev"
+    },
+    "production": {
+      "distribution": "store",
+      "channel": "prod",
+      "autoIncrement": true,
+      "android": { "buildType": "app-bundle" },
+      "env": { "APP_ENV": "prod", "EXPO_PUBLIC_ENV": "prod", "EAS_UPDATE_CHANNEL": "prod" }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "serviceAccountKeyPath": "./google-play-service-account.json",
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    }
+  }
+}
