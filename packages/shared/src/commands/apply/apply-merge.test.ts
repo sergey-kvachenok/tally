@@ -9,12 +9,17 @@ import {
   makeUserExercise,
   makeWorkout,
   makeWorkoutExercise,
+  inverseOf,
+  refusalOf,
   roundTrip,
   TEST_ID,
+  testIsoAt,
   testUuid,
   upsertExercisePayload,
 } from '../../testing';
+import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
+import { applyCommand } from './apply-command';
 
 // Work done offline on a second device merges instead of being refused
 // (decisions/commands.md): a card past the end lands at the end, a reorder applies to the
@@ -94,5 +99,57 @@ describe('UpsertExercise of a catalog exercise the account already has', () => {
     m.execute(makeCommand(K.UpsertExercise, touch(SECOND, 1)), clock);
     expect(m.getExercise(LIVE)?.stepKg).toBe(1);
     expect(m.getExercise(SECOND)?.stepKg).toBe(2.5);
+  });
+});
+
+describe('merge details', () => {
+  it("the second row's fields reach the live row when it is the later write (LWW)", () => {
+    const m = twoCards();
+    const touch = (id: string, stepKg: number) =>
+      upsertExercisePayload(id, { catalogId: CATALOG, name: null, stepKg });
+    m.execute(makeCommand(K.UpsertExercise, touch(LIVE, 2.5), { clientTs: testIsoAt(10) }), clock);
+    m.execute(makeCommand(K.UpsertExercise, touch(SECOND, 1), { clientTs: testIsoAt(5) }), clock);
+    expect(m.getExercise(LIVE)?.stepKg).toBe(2.5);
+    m.execute(
+      makeCommand(K.UpsertExercise, touch(testUuid(37), 5), { clientTs: testIsoAt(20) }),
+      clock,
+    );
+    expect(m.getExercise(LIVE)?.stepKg).toBe(5);
+  });
+
+  it('a merge link to a row that is not live is never followed', () => {
+    const merged = makeUserExercise({ id: SECOND, mergedInto: testUuid(38) });
+    const m = createMemoryModel({
+      workouts: [makeWorkout()],
+      user_exercises: [makeUserExercise(), merged],
+    });
+    const add = makeCommand(K.AddExercise, addExercisePayload(NEW, 0, { exerciseId: SECOND }));
+    expect(refusalOf(applyCommand(m, add, clock))).toBe(REFUSAL_REASON.ExerciseNotFound);
+  });
+
+  it('undo of a reorder after another device added a card keeps that card, positions 0..n-1', () => {
+    const m = twoCards();
+    const reorder = makeCommand(K.ReorderExercise, {
+      workoutId: TEST_ID.Workout,
+      order: [C2, TEST_ID.Card],
+      source: 'manual',
+    });
+    const inverse = inverseOf(m.execute(reorder, clock), { clientTs: testIsoAt(9) });
+    m.execute(
+      makeCommand(K.AddExercise, addExercisePayload(NEW, 0), { clientTs: testIsoAt(5) }),
+      clock,
+    );
+    if (inverse === null) throw new Error('a reorder has an undo');
+    expect(m.execute(inverse, clock).ok).toBe(true);
+    expect(order(m)).toEqual([TEST_ID.Card, C2, NEW]);
+    const positions = m.getExercisesOfWorkout(TEST_ID.Workout).map((card) => card.position);
+    expect(positions).toEqual([0, 1, 2]);
+  });
+
+  it('cards on one position are ordered by id', () => {
+    const tie = createMemoryModel({
+      workout_exercises: [makeWorkoutExercise({ id: C2 }), makeWorkoutExercise()],
+    });
+    expect(order(tie)).toEqual([TEST_ID.Card, C2]);
   });
 });

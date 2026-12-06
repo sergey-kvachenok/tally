@@ -7,6 +7,7 @@ import type { Applier, ApplyResult, Clock } from './apply-result';
 import type { ReadModel } from './read-model';
 import {
   applied,
+  isLater,
   newRowClocks,
   previousValues,
   refuse,
@@ -19,11 +20,13 @@ type Upsert = CommandOf<typeof COMMAND_KIND.UpsertExercise>;
 /**
  * A new library row. A catalog exercise the account already has a live row for (touched on
  * another device offline) becomes a row merged into that one, so cards that name this id keep
- * their sets and land on the live row (decisions/commands.md). No inverse: not destructive.
+ * their sets and land on the live row; its fields (step, unit, …) reach the live row when this
+ * command is the later write (LWW by clientTs; decisions/commands.md). No inverse: not
+ * destructive.
  */
 const createExercise = (model: ReadModel, command: Upsert, clock: Clock): ApplyResult => {
   const { exerciseId: id, ...fields } = command.payload;
-  const { catalogId } = fields;
+  const { catalogId, ...editable } = fields;
   if (catalogId !== null && !model.hasCatalogExercise(catalogId)) {
     return refuse(REFUSAL_REASON.CatalogExerciseNotFound);
   }
@@ -37,7 +40,11 @@ const createExercise = (model: ReadModel, command: Upsert, clock: Clock): ApplyR
     mergedInto: live?.id ?? null,
     ...newRowClocks(command, clock),
   };
-  return applied([upsertRow(TABLE_NAME.UserExercises, row, command)]);
+  const lww =
+    live !== null && isLater(command.clientTs, live.clientTs)
+      ? [updateRow(TABLE_NAME.UserExercises, live.id, editable, command)]
+      : [];
+  return applied([upsertRow(TABLE_NAME.UserExercises, row, command), ...lww]);
 };
 
 /**

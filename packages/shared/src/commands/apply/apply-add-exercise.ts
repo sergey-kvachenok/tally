@@ -5,7 +5,7 @@ import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { ApplyRefusal, Applier } from './apply-result';
 import { checkNewCardSets, liveExerciseId } from './card-lookups';
-import { cardSetChanges, shiftCards } from './card-rows';
+import { cardNoteChanges, cardSetChanges, shiftCards } from './card-rows';
 import { findWorkout, isRefusal } from './lookups';
 import type { ReadModel } from './read-model';
 import { applied, newRowClocks, refuse, upsertRow } from './row-change-builders';
@@ -56,28 +56,11 @@ export const applyAddExercise: Applier<typeof COMMAND_KIND.AddExercise> = (
     ...refs,
     ...newRowClocks(command, clock),
   };
-  const noteRow =
-    note === null
-      ? []
-      : [
-          upsertRow(
-            TABLE_NAME.Notes,
-            {
-              id: note.noteId,
-              userId: model.userId,
-              workoutId: card.workoutId,
-              workoutExerciseId: id,
-              text: note.text,
-              ...newRowClocks(command, clock),
-            },
-            command,
-          ),
-        ];
   const changes = [
     ...shiftCards(model, command, { workoutId: card.workoutId, position: card.position, delta: 1 }),
     upsertRow(TABLE_NAME.WorkoutExercises, card, command),
     ...cardSetChanges(model, command, clock, id, sets),
-    ...noteRow,
+    ...cardNoteChanges(model, command, clock, card, note),
   ];
   return applied(changes, {
     kind: COMMAND_KIND.RemoveExercise,

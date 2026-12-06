@@ -10,4 +10,5 @@ export * from './apply/apply-result';
 export * from './apply/merge-row-change';
 export * from './apply/apply-command';
 export * from './apply/deleted-rows';
+export { lostSetOf } from './apply/restore-lost-set';
 export * from './describe/describe-command';

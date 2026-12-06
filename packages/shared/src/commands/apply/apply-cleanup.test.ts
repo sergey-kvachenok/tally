@@ -9,6 +9,7 @@ import {
   makeSet,
   makeUserExercise,
   refusalOf,
+  replacementCard,
   roundTrip,
   TEST_ID,
   TEST_SET_REF as ref,
@@ -89,10 +90,14 @@ describe('DiscardWorkout', () => {
 });
 
 describe('ReplaceExercise in a finished workout', () => {
-  const replace = (sets = []) =>
-    makeCommand(K.ReplaceExercise, { workoutExerciseId: TEST_ID.Card, newExerciseId: OTHER, sets });
+  const NEW_CARD = testUuid(25);
+  const replace = () =>
+    makeCommand(K.ReplaceExercise, {
+      workoutExerciseId: TEST_ID.Card,
+      card: replacementCard(NEW_CARD, OTHER),
+    });
 
-  it('keeps the done sets on the card and changes its exercise; undo restores it', () => {
+  it('the new card takes the done sets and the exercise changes; undo restores it', () => {
     const m = createWorkoutModel([makeDoneSet()], testIsoAt(3600));
     m.commit([
       {
@@ -106,8 +111,8 @@ describe('ReplaceExercise in a finished workout', () => {
     const trip = roundTrip(m, replace(), clock);
     expect(trip.after).toEqual(trip.before);
     m.execute(replace(), clock);
-    expect(m.getWorkoutExercise(TEST_ID.Card)?.exerciseId).toBe(OTHER);
-    expect(m.getSetsOfExercise(TEST_ID.Card).map((s) => s.status)).toEqual(['done']);
+    expect(m.getWorkoutExercise(NEW_CARD)?.exerciseId).toBe(OTHER);
+    expect(m.getSetsOfExercise(NEW_CARD).map((s) => s.status)).toEqual(['done']);
   });
 
   it('a running workout still never replaces done sets', () => {

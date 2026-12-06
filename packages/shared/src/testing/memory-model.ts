@@ -16,6 +16,10 @@ export type MemoryModel = ReadModel &
     execute(command: Command, clock: Clock): ApplyResult;
   };
 
+/** Ties are broken by id in binary order, as SQLite and Postgres order uuids. */
+const byId = (a: { readonly id: string }, b: { readonly id: string }): number =>
+  a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+
 /** catalogIds: the shared catalog exercises the model knows (hasCatalogExercise). */
 export const createMemoryModel = (
   seed: MemorySeed = {},
@@ -36,7 +40,7 @@ export const createMemoryModel = (
       store
         .rows(TABLE_NAME.WorkoutExercises)
         .filter((card) => card.workoutId === workoutId)
-        .sort((a, b) => a.position - b.position),
+        .sort((a, b) => a.position - b.position || byId(a, b)),
     getSet: (id) => store.one(TABLE_NAME.Sets, id),
     getSetsOfExercise: (cardId) =>
       store
@@ -48,14 +52,15 @@ export const createMemoryModel = (
     getExerciseByCatalogId: (catalogId) =>
       store
         .rows(TABLE_NAME.UserExercises)
-        .find((e) => e.catalogId === catalogId && e.mergedInto === null) ?? null,
+        .filter((e) => e.catalogId === catalogId && e.mergedInto === null)
+        .sort(byId)[0] ?? null,
     hasCatalogExercise: (catalogId) => catalogIds.includes(catalogId),
     getNote: (id) => store.one(TABLE_NAME.Notes, id),
     getNotesOfWorkout: (workoutId) =>
       store
         .rows(TABLE_NAME.Notes)
         .filter((note) => note.workoutId === workoutId)
-        .sort((a, b) => a.id.localeCompare(b.id)),
+        .sort(byId),
     getWorkoutDraft: (workoutId) => store.one(TABLE_NAME.WorkoutDrafts, workoutId),
     execute: (command, clock) => {
       const result = applyCommand(model, command, clock);

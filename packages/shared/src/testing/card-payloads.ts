@@ -54,3 +54,21 @@ export const upsertExercisePayload = (
   description: null,
   ...overrides,
 });
+
+/** A replacement card for ReplaceExercise: new id, exercise, its sets; pending, no note. */
+export const replacementCard = (
+  workoutExerciseId: string,
+  exerciseId: string,
+  sets: readonly CardSet[] = [],
+): PayloadOf<typeof COMMAND_KIND.ReplaceExercise>['card'] => ({
+  workoutExerciseId,
+  exerciseId,
+  plannedPosition: null,
+  status: WORKOUT_EXERCISE_STATUS.Pending,
+  skipReason: null,
+  skippedAt: null,
+  restSec: null,
+  supersetGroupId: null,
+  sets: [...sets],
+  note: null,
+});

@@ -34,7 +34,12 @@ export const findExercise = (model: ReadModel, id: string): UserExercise | Apply
  */
 export const liveExerciseId = (model: ReadModel, id: string): string | ApplyRefusal => {
   const exercise = findExercise(model, id);
-  return isRefusal(exercise) ? exercise : (exercise.mergedInto ?? exercise.id);
+  if (isRefusal(exercise) || exercise.mergedInto === null) {
+    return isRefusal(exercise) ? exercise : exercise.id;
+  }
+  // The merge target must be this user's live row; a link anywhere else is not followed.
+  const target = model.getExercise(exercise.mergedInto);
+  return target?.mergedInto === null ? target.id : refuse(REFUSAL_REASON.ExerciseNotFound);
 };
 
 /** The sets a card command creates need free ids. */

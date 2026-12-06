@@ -1,8 +1,10 @@
 import type { Note } from '../../model/note';
 import type { WorkoutSet } from '../../model/set';
+import type { WorkoutExercise } from '../../model/workout';
 import { TABLE_NAME } from '../../model/table-name';
 import { restOverrunSec } from '../../stats/rest-overrun';
 import type { Command } from '../command';
+import type { CardContent } from '../payloads/card-content';
 import { type CardSet, cardSetSchema } from '../payloads/card-sets';
 import type { Clock } from './apply-result';
 import type { ReadModel } from './read-model';
@@ -67,3 +69,52 @@ export const shiftCards = (
         command,
       ),
     );
+
+/** The upsert of a card's note when a card command brings one. */
+export const cardNoteChanges = (
+  model: ReadModel,
+  command: Command,
+  clock: Clock,
+  card: { readonly id: string; readonly workoutId: string },
+  note: CardContent['note'],
+): RowChange[] =>
+  note === null
+    ? []
+    : [
+        upsertRow(
+          TABLE_NAME.Notes,
+          {
+            id: note.noteId,
+            userId: model.userId,
+            workoutId: card.workoutId,
+            workoutExerciseId: card.id,
+            text: note.text,
+            ...newRowClocks(command, clock),
+          },
+          command,
+        ),
+      ];
+
+/**
+ * A card as a card command carries it, for an inverse: its fields and, with `children`, its
+ * sets and note as the model has them (without: none, for a card whose children stay).
+ */
+export const cardContentOf = (
+  model: ReadModel,
+  card: WorkoutExercise,
+  children: boolean,
+): CardContent => {
+  const note = children ? cardNoteOf(model, card) : null;
+  return {
+    workoutExerciseId: card.id,
+    exerciseId: card.exerciseId,
+    plannedPosition: card.plannedPosition,
+    status: card.status,
+    skipReason: card.skipReason,
+    skippedAt: card.skippedAt,
+    restSec: card.restSec,
+    supersetGroupId: card.supersetGroupId,
+    sets: children ? model.getSetsOfExercise(card.id).map(cardSetOf) : [],
+    note: note === null ? null : { noteId: note.id, text: note.text },
+  };
+};

@@ -2,7 +2,7 @@ import { TABLE_NAME } from '../../model/table-name';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
 import { findCardInWorkout } from './card-lookups';
-import { cardNoteOf, cardSetOf, shiftCards } from './card-rows';
+import { cardContentOf, cardNoteOf, shiftCards } from './card-rows';
 import { clearDraft } from './draft-rows';
 import { isRefusal } from './lookups';
 import { applied, deleteRow } from './row-change-builders';
@@ -34,19 +34,10 @@ export const applyRemoveExercise: Applier<typeof COMMAND_KIND.RemoveExercise> = 
   return applied(changes, {
     kind: COMMAND_KIND.AddExercise,
     payload: {
-      workoutExerciseId: card.id,
+      ...cardContentOf(model, card, true),
       workoutId: card.workoutId,
-      exerciseId: card.exerciseId,
       position: card.position,
-      plannedPosition: card.plannedPosition,
-      status: card.status,
-      skipReason: card.skipReason,
-      skippedAt: card.skippedAt,
-      restSec: card.restSec,
-      supersetGroupId: card.supersetGroupId,
       replacedFromExerciseId: card.replacedFromExerciseId,
-      sets: sets.map(cardSetOf),
-      note: note === null ? null : { noteId: note.id, text: note.text },
     },
   });
 };

@@ -13,6 +13,7 @@ import {
   makeWorkout,
   makeWorkoutExercise,
   refusalOf,
+  replacementCard,
   roundTrip,
   TEST_ID,
   testIsoAt,
@@ -95,34 +96,34 @@ describe('AddExercise and RemoveExercise', () => {
 });
 
 describe('ReplaceExercise', () => {
-  const replace = (newExerciseId: string, setId = testUuid(150)) =>
+  const [Y, Z] = [testUuid(25), testUuid(26)];
+  const replace = (old: string, id: string, exerciseId: string, setId = testUuid(150)) =>
     makeCommand(K.ReplaceExercise, {
-      workoutExerciseId: C2,
-      newExerciseId,
-      sets: [makeCardSet({ id: setId })],
+      workoutExerciseId: old,
+      card: replacementCard(id, exerciseId, [makeCardSet({ id: setId })]),
     });
 
-  it('takes the new exercise and sets in place; undo restores the card', () => {
+  it('a new card takes the place with its sets; undo puts the old card back', () => {
     const model = feedModel();
-    const trip = roundTrip(model, replace(OTHER_EXERCISE), clock);
+    const trip = roundTrip(model, replace(C2, Y, OTHER_EXERCISE), clock);
     expect(trip.after).toEqual(trip.before);
-    model.execute(replace(OTHER_EXERCISE), clock);
-    expect(model.getWorkoutExercise(C2)).toMatchObject({
+    model.execute(replace(C2, Y, OTHER_EXERCISE), clock);
+    expect(model.getWorkoutExercise(C2)).toBeNull();
+    expect(model.getWorkoutExercise(Y)).toMatchObject({
       exerciseId: OTHER_EXERCISE,
       replacedFromExerciseId: TEST_ID.Exercise,
       position: 1,
     });
-    model.execute(replace(TEST_ID.Exercise, testUuid(151)), clock);
-    expect(model.getWorkoutExercise(C2)?.replacedFromExerciseId).toBeNull();
+    model.execute(replace(Y, Z, TEST_ID.Exercise, testUuid(151)), clock);
+    expect(model.getWorkoutExercise(Z)?.replacedFromExerciseId).toBeNull();
   });
 
-  it('refuses a card with done sets and an unknown exercise', () => {
-    const done = makeCommand(K.ReplaceExercise, {
-      ...replace(OTHER_EXERCISE).payload,
-      workoutExerciseId: TEST_ID.Card,
-    });
-    expect(refuses(done)).toBe(REFUSAL_REASON.WorkoutExerciseHasDoneSets);
-    expect(refuses(replace(testUuid(39)))).toBe(REFUSAL_REASON.ExerciseNotFound);
+  it('refuses a card with done sets, an unknown exercise and a taken new id', () => {
+    expect(refuses(replace(TEST_ID.Card, Y, OTHER_EXERCISE))).toBe(
+      REFUSAL_REASON.WorkoutExerciseHasDoneSets,
+    );
+    expect(refuses(replace(C2, Y, testUuid(39)))).toBe(REFUSAL_REASON.ExerciseNotFound);
+    expect(refuses(replace(C2, C3, OTHER_EXERCISE))).toBe(REFUSAL_REASON.WorkoutExerciseExists);
   });
 });
 

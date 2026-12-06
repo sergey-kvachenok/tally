@@ -35,9 +35,8 @@ export const deletedRowsOf = (model: ReadModel, command: Command): readonly RowR
     case COMMAND_KIND.RemoveExercise:
       return cardRows(model, command.payload.workoutExerciseId);
     case COMMAND_KIND.ReplaceExercise:
-      return model
-        .getSetsOfExercise(command.payload.workoutExerciseId)
-        .map((set) => ({ table: TABLE_NAME.Sets, id: set.id }));
+      // A finished workout moves the sets instead: their refetch finds them on the new card.
+      return cardRows(model, command.payload.workoutExerciseId);
     case COMMAND_KIND.DiscardWorkout: {
       const { workoutId } = command.payload;
       const cards = model
