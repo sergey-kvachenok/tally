@@ -9,3 +9,4 @@ export * from './apply/row-change';
 export * from './apply/apply-result';
 export * from './apply/merge-row-change';
 export * from './apply/apply-command';
+export * from './describe/describe-command';
