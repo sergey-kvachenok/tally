@@ -1,10 +1,11 @@
 // apply_commands under errors that are not refusals: temporary ones fail the batch so the
 // phone retries, any other one is apply_failed and unlogged, so a resend applies.
 import { COMMAND_KIND, type Command, REFUSAL_REASON } from '@tally/shared/commands';
-import { TEST_ID, makeCommand, testUuid } from '@tally/shared/testing';
+import { TEST_ID, makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { at } from './command-pair';
+import { logSetPayload } from './command-payloads';
 import { insertDevice } from './fixtures';
 import { SchemaDb } from './harness';
 
@@ -120,5 +121,28 @@ describe('apply_commands: the log row is inserted atomically', () => {
     const { results } = await db.applyCommands(A, [command]);
     expect(results[0]?.refusalReason).toBe(REFUSAL_REASON.CommandIdReused);
     expect(await theme()).toEqual({ theme: 'steel' });
+  });
+});
+
+describe('apply_commands: the log row is inserted once, with its final result', () => {
+  it('Realtime (an insert trigger) sees a refused command as refused with its reason', async () => {
+    await db.admin('create table public.test_inserted (command_id uuid, result text, reason text)');
+    await db.admin(`create function public.test_record() returns trigger language plpgsql as
+      $$ begin insert into public.test_inserted values (new.command_id, new.result,
+        new.refusal_reason); return new; end $$`);
+    await db.admin(`create trigger test_record after insert on public.command_log
+      for each row execute function public.test_record()`);
+    const refused = makeCommand(
+      COMMAND_KIND.LogSet,
+      logSetPayload(testUuid(98), testIsoAt(130)),
+      at(130),
+    );
+    await db.applyCommands(A, [refused, settings(131, 'clay')]);
+    await db.admin('drop trigger test_record on public.command_log');
+    const rows = await db.admin('select * from public.test_inserted order by command_id');
+    expect(rows).toEqual([
+      { command_id: testUuid(130), result: 'refused', reason: REFUSAL_REASON.SetNotFound },
+      { command_id: testUuid(131), result: 'applied', reason: null },
+    ]);
   });
 });
