@@ -121,6 +121,16 @@ const FLAGS: Case[] = [
       ),
     'exercise_catalog_changed',
   ],
+  [
+    'UpsertExercise of an unknown catalog exercise',
+    (n) =>
+      c(
+        K.UpsertExercise,
+        upsertExercisePayload(testUuid(93), { catalogId: testUuid(92), name: null }),
+        at(n),
+      ),
+    'catalog_exercise_not_found',
+  ],
 ];
 
 const MALFORMED: Case[] = [

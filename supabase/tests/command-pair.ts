@@ -32,7 +32,24 @@ export const at = (n: number): Partial<CommandEnvelopeFields> => ({
   clientTs: testIsoAt(n),
 });
 
-export type Account = { userId: string; deviceIds: readonly string[]; exerciseId: string };
+export type Account = {
+  userId: string;
+  deviceIds: readonly string[];
+  exerciseId: string;
+  /** Shared catalog exercises the memory models know (the server's catalog rows). */
+  catalogIds?: readonly string[];
+};
+
+/** A memory model of the account as addAccount leaves it: settings and its exercise. */
+export const accountTwin = ({ userId, exerciseId, catalogIds = [] }: Account): MemoryModel =>
+  createMemoryModel(
+    {
+      user_settings: [makeSettings({ userId })],
+      user_exercises: [makeUserExercise({ id: exerciseId, userId })],
+    },
+    userId,
+    catalogIds,
+  );
 
 /** The same row on both sides, written directly (fixtures, not commands). */
 const seedRow = async (
@@ -51,9 +68,8 @@ export const addAccount = async (db: SchemaDb, account: Account): Promise<Memory
   const { userId, deviceIds, exerciseId } = account;
   await db.createUser(userId);
   for (const deviceId of deviceIds) await insertDevice(db, userId, deviceId);
-  const model = createMemoryModel({ user_settings: [makeSettings({ userId })] }, userId);
-  await seedRow(db, model, TABLE_NAME.UserExercises, makeUserExercise({ id: exerciseId, userId }));
-  return model;
+  await insertCamelRow(db, TABLE_NAME.UserExercises, makeUserExercise({ id: exerciseId, userId }));
+  return accountTwin(account);
 };
 
 /** A card on both sides without AddExercise (a fixture for the set suites). */

@@ -9,17 +9,20 @@ import {
   testIsoAt,
   testUuid,
 } from '@tally/shared/testing';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { at } from './command-pair';
 import {
   BASE_ID,
   BASE_NOTE_ID as NOTE,
+  STRANGER_ROWS,
+  addStrangerRows,
   type Case,
   type RefusalBase,
   createRefusalBaseWithNote,
   describeParity,
   expectBaseUnchanged,
+  runCase,
 } from './refusal-base';
 
 const K = COMMAND_KIND;
@@ -27,9 +30,12 @@ const c = makeCommand;
 const { Workout: W, Card: C, FinishedCard: CF, Unknown: UNKNOWN } = BASE_ID;
 const { PendingSet: P } = BASE_ID;
 
+const B_ROWS = STRANGER_ROWS;
+
 let base: RefusalBase;
 beforeAll(async () => {
   base = await createRefusalBaseWithNote();
+  await addStrangerRows(base);
 });
 afterAll(() => base.db.close());
 
@@ -57,11 +63,6 @@ const CARDS: Case[] = [
     'AddExercise into a group',
     (n) => c(K.AddExercise, add({ supersetGroupId: testUuid(96) }), at(n)),
     'superset_group_not_found',
-  ],
-  [
-    'AddExercise past the end',
-    (n) => c(K.AddExercise, add({ position: 5 }), at(n)),
-    'position_out_of_range',
   ],
   [
     'AddExercise with a taken set id',
@@ -95,11 +96,6 @@ const CARDS: Case[] = [
     'workout_exercise_not_skipped',
   ],
   [
-    'ReorderExercise missing a card',
-    (n) => c(K.ReorderExercise, order([UNKNOWN]), at(n)),
-    'order_mismatch',
-  ],
-  [
     'ReorderExercise of an unknown workout',
     (n) => c(K.ReorderExercise, { ...order([C]), workoutId: testUuid(98) }, at(n)),
     'workout_not_found',
@@ -125,9 +121,64 @@ const STRANGER: Case[] = [
   ],
 ];
 
+const FOREIGN_INSIDE: Case[] = [
+  [
+    'AddExercise with an exercise of another account',
+    (n) => c(K.AddExercise, add({ exerciseId: B_ROWS.Exercise }), at(n)),
+    'exercise_not_found',
+  ],
+  [
+    'ReplaceExercise with an exercise of another account',
+    (n) =>
+      c(
+        K.ReplaceExercise,
+        { workoutExerciseId: CF, newExerciseId: B_ROWS.Exercise, sets: [] },
+        at(n),
+      ),
+    'exercise_not_found',
+  ],
+  [
+    'AddNote on a card of another account',
+    (n) =>
+      c(
+        K.AddNote,
+        { noteId: UNKNOWN, workoutId: W, workoutExerciseId: B_ROWS.Card, text: 'x' },
+        at(n),
+      ),
+    'workout_exercise_not_found',
+  ],
+  [
+    'MarkSetsNotDone with a set of another account',
+    (n) => c(K.MarkSetsNotDone, { workoutExerciseId: C, setIds: [B_ROWS.Set] }, at(n)),
+    'set_not_found',
+  ],
+  [
+    'DeleteNote of a note of another account',
+    (n) => c(K.DeleteNote, { noteId: B_ROWS.Note }, at(n)),
+    'note_not_found',
+  ],
+];
+
 describeParity('refusal parity: cards', CARDS, 700, () => base);
+describeParity('refusal parity: resources of another account', FOREIGN_INSIDE, 760, () => base);
 describeParity('refusal parity: another account', STRANGER, 900, () => base, true);
 
+const MERGES: [string, (n: number) => ReturnType<typeof c>][] = [
+  [
+    'AddExercise past the end lands at the end',
+    (n) => c(K.AddExercise, { ...add({}), position: 9 }, at(n)),
+  ],
+  [
+    'ReorderExercise ignores a card of another account',
+    (n) => c(K.ReorderExercise, order([B_ROWS.Card, C]), at(n)),
+  ],
+];
+
+describe('merge parity: offline card work applies on both sides', () => {
+  it.each(MERGES.map((row, i) => [...row, i] as const))('%s', async (_, make, i) => {
+    expect(await runCase(base, base.a, make(790 + i))).toEqual({ memory: null, server: null });
+  });
+});
 describe('refusal parity: nothing changed', () => {
   it('both sides still hold the base state after every refusal', async () => {
     await expectBaseUnchanged(base);

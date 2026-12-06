@@ -10,6 +10,8 @@ import {
 import {
   type MemoryModel,
   TEST_ID,
+  addExercisePayload,
+  makeCardSet,
   makeCommand,
   makeWorkoutExercise,
   testIsoAt,
@@ -157,4 +159,33 @@ export const createRefusalBaseWithNote = async (): Promise<RefusalBase> => {
   );
   expect([memory, serverRefusal(server)]).toEqual([null, null]);
   return base;
+};
+
+/** User B's own workout, card, set and note: resources A must never reach. */
+export const STRANGER_ROWS = {
+  Workout: testUuid(13),
+  Card: testUuid(25),
+  Set: testUuid(49),
+  Note: testUuid(74),
+  Exercise: testUuid(31),
+} as const;
+
+/** Builds STRANGER_ROWS for user B on both sides, from B's own device. */
+export const addStrangerRows = async ({ db, b }: RefusalBase): Promise<void> => {
+  const { Workout, Card, Set, Note, Exercise } = STRANGER_ROWS;
+  const asB = (n: number) => ({ ...at(n), deviceId: BASE_ID.DeviceB });
+  const card = addExercisePayload(Card, 0, {
+    workoutId: Workout,
+    exerciseId: Exercise,
+    sets: [makeCardSet({ id: Set })],
+  });
+  const note = { noteId: Note, workoutId: Workout, workoutExerciseId: null, text: 'B' };
+  for (const command of [
+    makeCommand(K.StartWorkout, startWorkoutPayload(Workout, testIsoAt(680)), asB(680)),
+    makeCommand(K.AddExercise, card, asB(681)),
+    makeCommand(K.AddNote, note, asB(682)),
+  ]) {
+    const { memory, server } = await runBoth(db, b, command);
+    expect([memory, serverRefusal(server)], command.kind).toEqual([null, null]);
+  }
 };

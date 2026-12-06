@@ -150,9 +150,22 @@ export const recordSession = (model: MemoryModel, queue: Queue): void => {
     record(makeCommand(K.EditWorkout, { workoutId: W, finishedAt: testIsoAt(205) }, at(203))),
     204,
   );
+  // Fixing history: card C with its done sets becomes the other exercise, and back.
+  const fix = { workoutExerciseId: TEST_ID.Card, newExerciseId: E2, sets: [] };
+  undo(record(makeCommand(K.ReplaceExercise, fix, at(206))), 207);
+  record(makeCommand(K.ReplaceExercise, fix, at(208)));
   undo(record(makeCommand(K.ReopenWorkout, { workoutId: W }, at(210))), 212);
   const start = startWorkoutPayload(SESSION_ID.OtherWorkout, testIsoAt(220));
-  undo(record(makeCommand(K.StartWorkout, start, at(220))), 222);
+  const second = record(makeCommand(K.StartWorkout, start, at(220)));
+  const note = {
+    noteId: testUuid(75),
+    workoutId: SESSION_ID.OtherWorkout,
+    workoutExerciseId: null,
+    text: 'x',
+  };
+  record(makeCommand(K.AddNote, note, at(221)));
+  // Discarding the workout takes its note along on both sides.
+  undo(second, 222);
   undo(settingsResult, 230);
   undo(edit, 231);
 };

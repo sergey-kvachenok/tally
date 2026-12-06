@@ -1,8 +1,5 @@
 // apply_commands and the caller: identity and account state, batch limits, grants and RLS on
 // command_log, server-only data checks, and the SQL lists that must equal the shared ones.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import {
   COMMAND_KIND,
   REFUSAL_REASON,
@@ -17,7 +14,7 @@ import { MAX_COMMANDS_PER_BATCH } from '../functions/apply_commands/constants.ts
 import { at } from './command-pair';
 import { startWorkoutPayload } from './command-payloads';
 import { T0, insertDevice } from './fixtures';
-import { MIGRATIONS_DIR, SchemaDb, migrationFiles } from './harness';
+import { SchemaDb } from './harness';
 
 const K = COMMAND_KIND;
 const A = TEST_ID.User;
@@ -27,7 +24,6 @@ const BLOCKED = testUuid(6);
 const DELETED = testUuid(7);
 const W = TEST_ID.Workout;
 /** The migrations of the command layer (0015 onwards). */
-const FIRST_COMMAND_MIGRATION = '0015';
 
 let db: SchemaDb;
 beforeAll(async () => {
@@ -160,11 +156,15 @@ describe('apply functions: server-only data checks', () => {
     expect([...(rows[0]?.kinds ?? [])].sort()).toEqual([...SERVER_KINDS].sort());
   });
 
-  it('every refusal code the SQL returns is a shared code, server-only ones included', () => {
-    const sql = migrationFiles()
-      .filter((name) => name >= FIRST_COMMAND_MIGRATION)
-      .map((name) => readFileSync(join(MIGRATIONS_DIR, name), 'utf8'))
-      .join('\n');
+  it('every refusal code the SQL returns is a shared code, server-only ones included', async () => {
+    // The functions as the migrations leave them: a later migration may redefine one and drop
+    // a code an earlier version returned.
+    const rows = await db.admin<{ src: string }>(
+      `select string_agg(p.prosrc, E'\\n') as src from pg_proc p
+       join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and (p.proname like 'apply\\_%' or p.proname like 'cmd\\_%')`,
+    );
+    const sql = rows[0]?.src ?? '';
     const codes = new Set(
       [...sql.matchAll(/(?:return|then|:=|cmd_result\(c -> 'commandId',)\s+'([a-z_]+)'/g)].map(
         (m) => m[1],
