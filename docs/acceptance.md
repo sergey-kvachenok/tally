@@ -16,3 +16,17 @@ date. Verified on a dev build on the phone unless marked "CI".
 | Stepper: long press accelerates, tap on number opens keyboard, dot and comma equal       | phone            | pending (UI kit, S3)                          |
 | Interface strings exist in ru/en/pl through keys                                         | `pnpm typecheck` | 2026-12-06                                    |
 | `pnpm typecheck`, `lint`, `test`, `dup`, `map:check` green                               | CI               | 2026-12-06 (local)                            |
+
+## S1 — schema, RLS, catalog, anonymous sign-in
+
+| Criterion                                                                                      | Where       | Verified                          |
+| ---------------------------------------------------------------------------------------------- | ----------- | --------------------------------- |
+| Migrations apply from scratch on a clean Postgres                                              | `pnpm test` | 2026-12-06 (PGlite)               |
+| User B sees no rows of user A (workouts, exercises, sets); B cannot write as A                 | `pnpm test` | 2026-12-06 (PGlite)               |
+| A blocked user reads and writes nothing; unblocking returns everything                         | `pnpm test` | 2026-12-06 (PGlite)               |
+| SQL e1RM and volume equal `packages/shared/src/stats` on fixtures                              | `pnpm test` | 2026-12-06                        |
+| Check constraints equal the shared constants; `features` equals `FEATURES`                     | `pnpm test` | 2026-12-06                        |
+| Catalog seed: 100–150 exercises, ru/en/pl names, one primary muscle, idempotent                | `pnpm test` | 2026-12-06                        |
+| Local SQLite migrations apply and mirror every server state table                              | `pnpm test` | 2026-12-06 (node:sqlite)          |
+| pgTAP green on a local Supabase                                                                | CI          | pending (CLI unavailable offline) |
+| After first launch SQLite holds the catalog and user_id; a higher catalog_version pulls deltas | phone       | pending (sync layer, S2)          |

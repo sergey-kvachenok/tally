@@ -24,7 +24,8 @@ paths:
   key is public by design. Project refs appear only in CI workflows as identifiers.
 - **Stats formulas** (e1RM, tonnage) use the same constants as `packages/shared/src/stats`;
   a test proves equality.
-- **Tests:** pgTAP in `tests/` for every policy (owner reads, stranger denied, blocked user
-  cannot write) and every SQL function; CI runs them on a local Supabase.
+- **Tests:** `tests/*.test.ts` run every migration on an embedded Postgres (PGlite) in
+  `pnpm test`: every policy (owner reads, stranger denied, blocked user cannot write), every
+  view and SQL function, the seed. pgTAP on a local Supabase is added in CI when the CLI runs.
 - Timestamps are `timestamptz` in UTC. No `now()` in domain functions that take a client
   time; `applied_at` is the only server clock.

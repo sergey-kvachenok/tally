@@ -33,13 +33,16 @@ this file only says which shard covers what. Do NOT read every shard.
 | `shared-i18n.md`     | `packages/shared/src/i18n` — message keys and ru/en/pl catalogs                          | i18n, message key, locale, translation                          |
 | `mobile-theme.md`    | `apps/mobile/src/lib/theme` — tokens, themes, provider, contrast                         | theme, palette, token, font, radius, contrast, dark mode        |
 | `mobile-app.md`      | `apps/mobile/app`, `src/config`, `src/lib/i18n`, `src/components` — screens, env, UI kit | env, tabs, screen, button, stub, messages                       |
-| `supabase-schema.md` | `supabase/migrations` — tables, functions, policies                                      | profiles, user_settings, RLS, is_active_user, trigger           |
+| `mobile-db.md`       | `apps/mobile/src/lib/db` — local SQLite migrations and DDL                               | sqlite, migration, outbox, view_cache, sync_meta                |
+| `supabase-schema.md` | `supabase/migrations` — tables, functions, policies, views                               | profiles, RLS, is_active_user, catalog, workouts, sets, views   |
+| `supabase-tests.md`  | `supabase/tests`, `supabase/seed` — PGlite harness, fixtures, catalog seed               | harness, SchemaDb, fixtures, catalog.json, seed                 |
 
 ## Decision topics (`docs/knowledge-map/decisions/`)
 
-| Topic         | Covers                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------- |
-| `commands.md` | binding rules of the command vocabulary: envelope, idempotency, inverse, voice flag      |
-| `offline.md`  | local storage, outbox, sync order, conflicts, two devices                                |
-| `platform.md` | Expo / EAS / Supabase choices: environments, fingerprint, pnpm layout, dependency policy |
-| `voice.md`    | two parsing paths, grammar before model, refusals, what voice may never do               |
+| Topic           | Covers                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| `commands.md`   | binding rules of the command vocabulary: envelope, idempotency, inverse, voice flag                  |
+| `data-model.md` | schema invariants: LWW by client_ts, RLS templates, soft delete, anonymization, placeholders context |
+| `offline.md`    | local storage, outbox, sync order, conflicts, two devices                                            |
+| `platform.md`   | Expo / EAS / Supabase choices: environments, fingerprint, pnpm layout, dependency policy             |
+| `voice.md`      | two parsing paths, grammar before model, refusals, what voice may never do                           |
