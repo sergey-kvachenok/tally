@@ -35,7 +35,6 @@ describe('migrations', () => {
     const rows = await db.admin<{ table_name: string }>(`
       select c.table_name from information_schema.columns c
       where c.table_schema = 'public' and c.column_name = 'updated_at'
-        and c.table_name not in ('user_settings')
         and not exists (
           select 1 from information_schema.triggers t
           where t.event_object_table = c.table_name and t.trigger_name = c.table_name || '_set_updated_at')`);

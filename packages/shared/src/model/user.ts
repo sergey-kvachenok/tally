@@ -33,3 +33,13 @@ export const userSettingsSchema = z.object({
   themeMode: z.enum(THEME_MODE),
 });
 export type UserSettings = z.infer<typeof userSettingsSchema>;
+
+/**
+ * The whole `user_settings` row: the settings plus the server and LWW clocks (0014). Kept
+ * apart from userSettingsSchema, whose fields are what UpdateSettings may patch.
+ */
+export const userSettingsRowSchema = userSettingsSchema.extend({
+  updatedAt: timestampSchema,
+  clientTs: timestampSchema,
+});
+export type UserSettingsRow = z.infer<typeof userSettingsRowSchema>;
