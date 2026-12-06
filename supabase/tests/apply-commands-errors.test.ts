@@ -82,3 +82,43 @@ describe('apply_commands: other errors', () => {
     expect(await logged(testUuid(110))).toBe(1);
   });
 });
+
+/** A log row written by another (concurrent) batch before this one inserts its own. */
+const preLog = async (command: Command, payload: unknown): Promise<void> => {
+  await db.admin(
+    `insert into public.command_log (command_id, user_id, device_id, kind, source, priority,
+       client_ts, result, payload) values ($1, $2, $3, $4, 'ui', 'normal', $5, 'applied', $6)`,
+    [command.commandId, A, TEST_ID.Device, command.kind, command.clientTs, payload],
+  );
+};
+
+describe('apply_commands: the log row is inserted atomically', () => {
+  it('the same command in two batches applies once, then answers its replay', async () => {
+    const command = settings(120, 'chalk');
+    const first = await db.applyCommands(A, [command]);
+    const second = await db.applyCommands(A, [command]);
+    expect([first.results[0], second.results[0]]).toEqual([
+      { commandId: testUuid(120), result: 'applied' },
+      { commandId: testUuid(120), result: 'applied', duplicate: true },
+    ]);
+    expect(await logged(testUuid(120))).toBe(1);
+  });
+
+  it('a row logged by a concurrent batch answers the replay, not an error', async () => {
+    const command = settings(121, 'clay');
+    await preLog(command, command);
+    const { results } = await db.applyCommands(A, [command, settings(122, 'steel')]);
+    expect(results).toEqual([
+      { commandId: testUuid(121), result: 'applied', duplicate: true },
+      { commandId: testUuid(122), result: 'applied' },
+    ]);
+  });
+
+  it('a concurrent row with another payload is command_id_reused', async () => {
+    const command = settings(123, 'night');
+    await preLog(command, settings(123, 'clay'));
+    const { results } = await db.applyCommands(A, [command]);
+    expect(results[0]?.refusalReason).toBe(REFUSAL_REASON.CommandIdReused);
+    expect(await theme()).toEqual({ theme: 'steel' });
+  });
+});
