@@ -10,10 +10,12 @@ import { getSupabase } from '../sync/supabase-client';
 import { createSupabaseGateway } from '../sync/supabase-gateway';
 import { startSyncEngine, type SyncEngine } from '../sync/sync-engine';
 import { watchNetwork } from '../sync/watch-network';
+import { readInstallInfo } from './install-info';
 import { systemClock } from './system-clock';
 import { watchForeground } from './watch-foreground';
 
-// App bootstrap: database, device id, session, dispatcher, sync. Runs once per process.
+// App bootstrap: database, device id, session, dispatcher, sync (which registers the device
+// before its first send). Runs once per process.
 
 export type RuntimeResult =
   | { readonly ok: true; readonly stop: () => void }
@@ -46,6 +48,7 @@ const start = async (): Promise<RuntimeResult> => {
     ...base,
     clock: systemClock,
     gateway: createSupabaseGateway(client),
+    install: readInstallInfo(),
     watchNetwork,
     watchForeground,
     timers: TIMERS,

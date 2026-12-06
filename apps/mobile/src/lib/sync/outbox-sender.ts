@@ -13,9 +13,17 @@ import type { CommandOutcome, SendCommands, TransportFailure } from './apply-com
 import { OUTBOX_BATCH_SIZE } from './constants';
 
 // Sends the outbox in batches until it is empty or a send fails. Confirmed commands leave
-// the outbox, refused ones are marked (never sent again) and reported once.
+// the outbox, refused ones are marked (never sent again) and reported once, unless the caller
+// asks to send one again (it stays queued and the flush stops with `resend`).
 
-export const SENDER_FAILURE = { Incomplete: 'incomplete', Local: 'local' } as const;
+export const SENDER_FAILURE = {
+  Incomplete: 'incomplete',
+  Local: 'local',
+  /** A refused command stays queued to be sent again (shouldResend). */
+  Resend: 'resend',
+  /** The device row could not be registered, so nothing was sent. */
+  Unregistered: 'unregistered',
+} as const;
 
 export type FlushResult =
   | { readonly ok: true; readonly confirmed: number; readonly refused: number }
@@ -32,16 +40,23 @@ export type SenderDeps = {
   readonly onRefused: (outcome: CommandOutcome) => void;
   /** After every batch that changed the outbox (pending counts). */
   readonly onOutboxChanged: () => void;
+  /** A refusal the caller can cure (and then send again); the command stays queued. */
+  readonly shouldResend?: (outcome: CommandOutcome) => boolean;
 };
 
-type Settled = { confirmed: number; refused: CommandOutcome[]; unanswered: number };
+type Settled = {
+  confirmed: number;
+  refused: CommandOutcome[];
+  unanswered: number;
+  resend: number;
+};
 
 const settleBatch = (
-  db: LocalDb,
+  { db, shouldResend }: SenderDeps,
   batch: readonly OutboxEntry[],
   outcomes: readonly CommandOutcome[],
 ): Settled => {
-  const settled: Settled = { confirmed: 0, refused: [], unanswered: 0 };
+  const settled: Settled = { confirmed: 0, refused: [], unanswered: 0, resend: 0 };
   db.transaction(() => {
     for (const entry of batch) {
       const outcome = outcomes.find((o) => o.commandId === entry.commandId);
@@ -49,6 +64,8 @@ const settleBatch = (
       else if (outcome.result === COMMAND_RESULT.Applied) {
         removeFromOutbox(db, [entry.commandId]);
         settled.confirmed += 1;
+      } else if (shouldResend?.(outcome) === true) {
+        settled.resend += 1;
       } else {
         // A duplicate of a refused command is refused too: same reason, never resent.
         markOutboxRefused(db, entry.commandId, outcome.refusalReason ?? COMMAND_RESULT.Refused);
@@ -79,7 +96,7 @@ const drain = async (deps: SenderDeps): Promise<FlushResult> => {
       );
       return response;
     }
-    const settled = settleBatch(deps.db, batch, response.outcomes);
+    const settled = settleBatch(deps, batch, response.outcomes);
     confirmed += settled.confirmed;
     refused += settled.refused.length;
     deps.onOutboxChanged();
@@ -87,6 +104,10 @@ const drain = async (deps: SenderDeps): Promise<FlushResult> => {
     if (settled.unanswered > 0) {
       const detail = `${String(settled.unanswered)} commands had no result`;
       return { ok: false, failure: SENDER_FAILURE.Incomplete, detail };
+    }
+    if (settled.resend > 0) {
+      const detail = `${String(settled.resend)} commands wait to be sent again`;
+      return { ok: false, failure: SENDER_FAILURE.Resend, detail };
     }
   }
 };

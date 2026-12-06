@@ -1,17 +1,28 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Device } from '@tally/shared/model';
 
 import type { InvokeFunction } from './apply-commands-transport';
-import { COMMAND_LOG_TABLE } from './constants';
+import { COMMAND_LOG_TABLE, DEVICES_TABLE } from './constants';
 import type { SelectSince } from './pull';
 
-// supabase-js behind the three calls sync makes, so every other sync module is testable
-// with a plain object: the Edge Function call, the pull select and the Realtime channel.
+// supabase-js behind the calls sync makes, so every other sync module is testable with a
+// plain object: the Edge Function call, the pull select, the device upsert and Realtime.
 
 export type ForeignCommandListener = (record: unknown) => void;
+
+/** The devices columns the phone writes; created_at / updated_at are the server's. */
+export type DeviceRegistration = Pick<
+  Device,
+  'id' | 'userId' | 'platform' | 'appVersion' | 'lastSeenAt'
+>;
+
+export type GatewayResult = { readonly ok: true } | { readonly ok: false; readonly detail: string };
 
 export type SyncGateway = {
   readonly invoke: InvokeFunction;
   readonly selectSince: SelectSince;
+  /** Insert or refresh the devices row (upsert on id); RLS lets only its owner write it. */
+  readonly upsertDevice: (device: DeviceRegistration) => Promise<GatewayResult>;
   /** command_log inserts of other devices; returns the unsubscribe. */
   readonly subscribeForeignCommands: (
     deviceId: string,
@@ -27,6 +38,16 @@ export const createSupabaseGateway = (client: SupabaseClient): SyncGateway => ({
     const query = client.from(table).select('*');
     const { data, error } = await (since === null ? query : query.gt(UPDATED_AT, since));
     return error ? { ok: false, detail: error.message } : { ok: true, rows: data };
+  },
+  upsertDevice: async (device) => {
+    const { error } = await client.from(DEVICES_TABLE).upsert({
+      id: device.id,
+      user_id: device.userId,
+      platform: device.platform,
+      app_version: device.appVersion,
+      last_seen_at: device.lastSeenAt,
+    });
+    return error ? { ok: false, detail: error.message } : { ok: true };
   },
   subscribeForeignCommands: (deviceId, onRecord) => {
     const channel = client

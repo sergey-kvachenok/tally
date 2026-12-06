@@ -18,7 +18,7 @@ import { writeRowChanges } from '../db/write-row-changes';
 import { selectIsOfflineIndicatorOn } from '../store/selectors';
 import { createHarness } from '../store/testing/harness';
 import { startSyncEngine } from './sync-engine';
-import { createFakeServer, fakeGateway, manualTimers, settle } from './testing/fakes';
+import { createFakeServer, fakeGateway, manualTimers, settle, TEST_INSTALL } from './testing/fakes';
 
 const OFFLINE_COMMANDS = 50;
 
@@ -35,6 +35,7 @@ const setup = () => {
     deviceId: TEST_ID.Device,
     clock: fixedClock(),
     gateway: fakeGateway(server),
+    install: TEST_INSTALL,
     watchNetwork: (onChange) => {
       setOnline = onChange;
       return () => undefined;
@@ -54,6 +55,12 @@ const toggleSound = (n: number) => ({
   kind: COMMAND_KIND.UpdateSettings,
   source: COMMAND_SOURCE.Ui,
   payload: { soundEnabled: n % 2 === 0 },
+});
+
+const refusedAs = (commandId: string, refusalReason: string) => ({
+  commandId,
+  result: COMMAND_RESULT.Refused,
+  refusalReason,
 });
 
 describe('sync engine', () => {
@@ -82,11 +89,7 @@ describe('sync engine', () => {
 
   it('surfaces a server refusal once as a toast, server-only codes too', async () => {
     const { h, server, engine, goOnline } = setup();
-    server.answer = (c) => ({
-      commandId: c.commandId,
-      result: COMMAND_RESULT.Refused,
-      refusalReason: REFUSAL_REASON.ApplyFailed,
-    });
+    server.answer = (c) => refusedAs(c.commandId, REFUSAL_REASON.ApplyFailed);
     h.dispatch(toggleSound(1));
     h.toasts.setState({ current: null });
     await goOnline();
@@ -98,6 +101,47 @@ describe('sync engine', () => {
     await engine.refresh();
     expect(h.toasts.getState().current).toBeNull();
     expect(selectIsOfflineIndicatorOn(h.store.getState())).toBe(false);
+  });
+
+  it('registers the device before the first send, once', async () => {
+    const { h, server, engine, goOnline } = setup();
+    const devicesAtSend: number[] = [];
+    server.answer = (c) => {
+      devicesAtSend.push(server.devices.length);
+      return { commandId: c.commandId, result: COMMAND_RESULT.Applied };
+    };
+    h.dispatch(toggleSound(1));
+    await goOnline();
+    h.dispatch(toggleSound(2));
+    await engine.refresh();
+    expect(devicesAtSend).toEqual([1, 1]);
+    expect(server.devices[0]).toMatchObject({ id: TEST_ID.Device, userId: TEST_ID.User });
+  });
+
+  it('on device_not_registered registers again and resends the command once', async () => {
+    const { h, server, goOnline } = setup();
+    server.answer = (c) =>
+      server.devices.length < 2
+        ? refusedAs(c.commandId, REFUSAL_REASON.DeviceNotRegistered)
+        : { commandId: c.commandId, result: COMMAND_RESULT.Applied };
+    h.dispatch(toggleSound(1));
+    h.toasts.setState({ current: null });
+    await goOnline();
+    expect(server.devices).toHaveLength(2);
+    expect(server.received).toHaveLength(2);
+    expect(countPending(h.db).normal).toBe(0);
+    expect(h.toasts.getState().current).toBeNull();
+  });
+
+  it('a second device_not_registered for the same command is a refusal', async () => {
+    const { h, server, goOnline } = setup();
+    server.answer = (c) => refusedAs(c.commandId, REFUSAL_REASON.DeviceNotRegistered);
+    h.dispatch(toggleSound(1));
+    h.toasts.setState({ current: null });
+    await goOnline();
+    expect(server.received).toHaveLength(2);
+    expect(countPending(h.db).normal).toBe(0);
+    expect(h.toasts.getState().current).toMatchObject({ kind: 'refusal' });
   });
 
   it('applies a Realtime command of another device to SQLite and the store', async () => {

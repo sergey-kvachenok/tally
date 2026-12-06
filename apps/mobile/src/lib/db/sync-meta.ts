@@ -7,6 +7,8 @@ export const SYNC_META_KEY = {
   DeviceId: 'device_id',
   CatalogVersion: 'catalog_version',
   LastPullAt: 'last_pull_at',
+  /** The user id the devices row was registered for; absent = register before sending. */
+  DeviceRegisteredFor: 'device_registered_for',
 } as const;
 export type SyncMetaKey = (typeof SYNC_META_KEY)[keyof typeof SYNC_META_KEY];
 
@@ -20,6 +22,10 @@ export const writeSyncMeta = (db: LocalDb, key: SyncMetaKey, value: string): voi
     'INSERT INTO sync_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
     [key, value],
   );
+};
+
+export const clearSyncMeta = (db: LocalDb, key: SyncMetaKey): void => {
+  db.run('DELETE FROM sync_meta WHERE key = ?', [key]);
 };
 
 /** The stored value, or the one `create` makes, stored once and kept forever after. */

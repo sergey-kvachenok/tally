@@ -8,6 +8,12 @@ import type { AppStore } from '../store/app-store';
 import { patchSync, projectInto, refreshPending } from '../store/store-writes';
 import { showToast, TOAST_KIND, type ToastStore } from '../store/toast-store';
 import { createApplyCommandsTransport } from './apply-commands-transport';
+import {
+  createDeviceRegistrar,
+  type DeviceRegistrar,
+  flushAsRegistered,
+  type InstallInfo,
+} from './device-registration';
 import { applyForeignCommand, FOREIGN_OUTCOME } from './foreign-command';
 import { createOutboxSender, type FlushResult } from './outbox-sender';
 import { pullChanges, type PullResult } from './pull';
@@ -15,8 +21,9 @@ import type { SyncGateway } from './supabase-gateway';
 import { createSyncScheduler, type Timers } from './sync-scheduler';
 
 // Wires the sender, the scheduler, pull and Realtime to the store. Triggers: network back
-// (and the first network report on start), foreground, and dispatch (debounced). Pull runs
-// only with no normal command waiting, so it never shows older server values over them.
+// (and the first network report on start), foreground, and dispatch (debounced). Every send
+// registers the device first (once per user). Pull runs only with no normal command
+// waiting, so it never shows older server values over them.
 
 export type SyncEngineDeps = {
   readonly db: LocalDb;
@@ -26,6 +33,7 @@ export type SyncEngineDeps = {
   readonly deviceId: string;
   readonly clock: Clock;
   readonly gateway: SyncGateway;
+  readonly install: InstallInfo;
   readonly watchNetwork: (onChange: (online: boolean) => void) => () => void;
   readonly watchForeground: (onForeground: () => void) => () => void;
   readonly timers: Timers;
@@ -40,10 +48,11 @@ export type SyncEngine = {
   readonly stop: () => void;
 };
 
-const senderOf = (deps: SyncEngineDeps) =>
+const senderOf = (deps: SyncEngineDeps, registrar: DeviceRegistrar) =>
   createOutboxSender({
     db: deps.db,
     send: createApplyCommandsTransport(deps.gateway.invoke),
+    shouldResend: registrar.shouldResend,
     onRefused: (outcome) => {
       const id = outcome.commandId ?? '';
       showToast(deps.toasts, {
@@ -71,12 +80,13 @@ const pullerOf =
 export const startSyncEngine = (deps: SyncEngineDeps): SyncEngine => {
   const { db, store } = deps;
   const isOnline = (): boolean => store.getState().sync.online;
-  const sender = senderOf(deps);
-  const scheduler = createSyncScheduler({ flush: sender.flush, isOnline, timers: deps.timers });
+  const registrar = createDeviceRegistrar(deps);
+  const flush = flushAsRegistered(registrar, senderOf(deps, registrar).flush);
+  const scheduler = createSyncScheduler({ flush, isOnline, timers: deps.timers });
   const pull = pullerOf(deps, isOnline);
   const refresh = async (): Promise<FlushResult | null> => {
     if (!isOnline()) return null;
-    const flushed = await sender.flush();
+    const flushed = await flush();
     if (!flushed.ok) scheduler.request();
     await pull();
     return flushed;

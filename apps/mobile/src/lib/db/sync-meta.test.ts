@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { ensureSyncMeta, readSyncMeta, SYNC_META_KEY, writeSyncMeta } from './sync-meta';
+import {
+  clearSyncMeta,
+  ensureSyncMeta,
+  readSyncMeta,
+  SYNC_META_KEY,
+  writeSyncMeta,
+} from './sync-meta';
 import { openMigratedNodeDb } from './testing/node-local-db';
 
 describe('sync_meta', () => {
@@ -19,5 +25,12 @@ describe('sync_meta', () => {
     expect(ensureSyncMeta(db, SYNC_META_KEY.DeviceId, create)).toBe('device-1');
     expect(ensureSyncMeta(db, SYNC_META_KEY.DeviceId, create)).toBe('device-1');
     expect(made).toBe(1);
+  });
+
+  it('forgets a cleared value', () => {
+    const db = openMigratedNodeDb();
+    writeSyncMeta(db, SYNC_META_KEY.DeviceRegisteredFor, 'user');
+    clearSyncMeta(db, SYNC_META_KEY.DeviceRegisteredFor);
+    expect(readSyncMeta(db, SYNC_META_KEY.DeviceRegisteredFor)).toBeNull();
   });
 });

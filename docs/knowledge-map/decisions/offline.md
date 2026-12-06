@@ -27,4 +27,5 @@
   Server-only codes (shared `SERVER_ONLY_REFUSAL_REASONS`): `device_not_registered`,
   `apply_failed`.
 - **Devices.** StartWorkout and ClaimWorkout name a device: it must be a `devices` row of the
-  same user, so the phone registers its device before its first StartWorkout.
+  same user. The phone upserts its `devices` row before its first send (marked per user in
+  `sync_meta`); a `device_not_registered` answer re-registers and resends that command once.

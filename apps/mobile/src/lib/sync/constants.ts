@@ -14,3 +14,5 @@ export const RETRY_MAX_MS = 300_000;
 export const APPLY_COMMANDS_FUNCTION = 'apply_commands';
 /** Audit table whose inserts from other devices arrive over Realtime. */
 export const COMMAND_LOG_TABLE = 'command_log';
+/** One row per installed app; the server refuses StartWorkout from a device without one. */
+export const DEVICES_TABLE = 'devices';

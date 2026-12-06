@@ -17,7 +17,7 @@ const command = (n: number, priority: 'normal' | 'low' = COMMAND_PRIORITY.Normal
     { commandId: testUuid(n), clientTs: testIsoAt(n), priority },
   );
 
-const setup = (count: number) => {
+const setup = (count: number, shouldResend: (o: CommandOutcome) => boolean = () => false) => {
   const db = openMigratedNodeDb();
   for (let n = 1; n <= count; n += 1) enqueueCommand(db, command(100 + n));
   const server = createFakeServer();
@@ -29,6 +29,7 @@ const setup = (count: number) => {
     send: createApplyCommandsTransport(fakeInvoke(server)),
     onRefused: (o) => refused.push(o),
     onOutboxChanged: () => (changes += 1),
+    shouldResend,
   });
   return { db, server, sender, refused, changes: () => changes };
 };
@@ -97,6 +98,15 @@ describe('outbox sender', () => {
     expect(await sender.flush()).toMatchObject({ ok: false, failure: SENDER_FAILURE.Incomplete });
     expect(server.calls).toBe(1);
     expect(countPending(db).normal).toBe(1);
+  });
+
+  it('keeps a refused command the caller will resend and stops the flush', async () => {
+    const { db, server, sender, refused } = setup(2, (o) => o.commandId === testUuid(101));
+    server.answer = (c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Refused });
+    expect(await sender.flush()).toMatchObject({ ok: false, failure: SENDER_FAILURE.Resend });
+    expect(server.calls).toBe(1);
+    expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(101)]);
+    expect(refused.map((o) => o.commandId)).toEqual([testUuid(102)]);
   });
 
   it('joins a flush requested while one is running', async () => {

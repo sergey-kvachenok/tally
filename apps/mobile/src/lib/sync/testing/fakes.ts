@@ -1,13 +1,16 @@
 import type { Command } from '@tally/shared/commands';
-import { COMMAND_RESULT } from '@tally/shared/model';
+import { COMMAND_RESULT, DEVICE_PLATFORM } from '@tally/shared/model';
 
 import type { CommandOutcome, InvokeFunction } from '../apply-commands-transport';
 import type { SelectResult } from '../pull';
-import type { ForeignCommandListener, SyncGateway } from '../supabase-gateway';
+import type { InstallInfo } from '../device-registration';
+import type { DeviceRegistration, ForeignCommandListener, SyncGateway } from '../supabase-gateway';
 import type { Timers } from '../sync-scheduler';
 
 // Test doubles at the supabase-js boundary: a gateway whose network can be switched off,
 // whose server answers per command, and timers the test runs by hand.
+
+export const TEST_INSTALL: InstallInfo = { platform: DEVICE_PLATFORM.Android, appVersion: '1.0.0' };
 
 export const networkError = (): Error =>
   Object.assign(new Error('Failed to send a request to the Edge Function'), {
@@ -22,6 +25,8 @@ export type FakeServer = {
   rows: Record<string, readonly Record<string, unknown>[]>;
   sinceSeen: (string | null)[];
   listener: ForeignCommandListener | null;
+  /** Every devices upsert the server accepted, in order. */
+  devices: DeviceRegistration[];
 };
 
 const applied = (command: Command): CommandOutcome => ({
@@ -37,6 +42,7 @@ export const createFakeServer = (): FakeServer => ({
   rows: {},
   sinceSeen: [],
   listener: null,
+  devices: [],
 });
 
 export const fakeInvoke =
@@ -57,6 +63,11 @@ export const fakeGateway = (server: FakeServer): SyncGateway => ({
       ? { ok: true, rows: server.rows[table] ?? [] }
       : { ok: false, detail: 'offline' };
     return Promise.resolve(result);
+  },
+  upsertDevice: (device) => {
+    if (!server.online) return Promise.resolve({ ok: false, detail: 'offline' });
+    server.devices.push(device);
+    return Promise.resolve({ ok: true });
   },
   subscribeForeignCommands: (_deviceId, onRecord) => {
     server.listener = onRecord;
