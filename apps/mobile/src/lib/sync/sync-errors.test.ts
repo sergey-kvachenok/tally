@@ -1,9 +1,10 @@
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
-import { makeCommand, TEST_ID } from '@tally/shared/testing';
+import { isoAfter, makeCommand, TEST_ID, TEST_NOW } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { enqueueCommand } from '../db/outbox';
+import { PULL_BOUND_LAG_WARN_MS } from './constants';
 import { SYNC_ERROR_KIND } from './report-sync-error';
 import { createEngineHarness } from './testing/engine-harness';
 import { TEST_INSTALL } from './testing/fakes';
@@ -16,6 +17,8 @@ const toggleSound = {
   source: COMMAND_SOURCE.Ui,
   payload: { soundEnabled: false },
 };
+
+const MS_PER_SECOND = 1000;
 
 const kinds = (reported: { kind: string }[]) => reported.map((r) => r.kind);
 
@@ -54,5 +57,14 @@ describe('sync engine: the error sink', () => {
     expect((await pull()).ok).toBe(true);
     expect((await pull()).ok).toBe(true);
     expect(reported).toEqual([SYNC_ERROR_KIND.CorruptOutboxRow]);
+  });
+
+  it('reports once per pull a bound that trails the clock by more than a minute', async () => {
+    const { server, engine, goOnline, reported } = createEngineHarness();
+    server.bound = isoAfter(TEST_NOW, -PULL_BOUND_LAG_WARN_MS / MS_PER_SECOND - 1);
+    await goOnline();
+    expect(kinds(reported)).toEqual([SYNC_ERROR_KIND.PullBoundLag]);
+    await engine.pull();
+    expect(kinds(reported)).toEqual([SYNC_ERROR_KIND.PullBoundLag, SYNC_ERROR_KIND.PullBoundLag]);
   });
 });

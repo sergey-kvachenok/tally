@@ -15,7 +15,8 @@
 - **Conflicts.** Last write wins by `clientTs`; an older command changes only its own fields.
 - **Two devices.** Each pulls changes on open and via a Realtime subscription on the user's
   `command_log` (filter `device_id <> own`). A pull reads `sync_pull_bound()` once (the
-  start of the oldest running writer, or now: every row stamped before it is committed) and
+  start of the oldest open transaction, or now: every row stamped before it is committed;
+  a bound over a minute behind the phone's clock is reported) and
   reads strictly before it. It first replays other devices' applied `command_log` rows after
   their cursor through the Realtime path (so deletes and discards land), skipping commands
   Realtime already applied (`applied_foreign`, kept across restarts); then each table after

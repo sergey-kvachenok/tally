@@ -51,11 +51,11 @@ work: the app uses native modules).
 6. Realtime: migration 0020 adds `public.command_log` to the `supabase_realtime`
    publication. Check Database → Publications → `supabase_realtime` lists `command_log` in
    both projects; if the publication did not exist when 0020 ran, add the table there by hand.
-7. Pull bound: `sync_pull_bound()` (0022) is security definer and reads `pg_stat_activity`
-   for other sessions' `xact_start`; its owner must see them. Check once per project in the
-   SQL editor: `select pg_has_role('postgres', 'pg_read_all_stats', 'member');` is `true`
-   (it is on Supabase). If it were `false`, the bound would fall back to `now()` and a pull
-   could pass rows of a transaction still running.
+7. Pull bound: `sync_pull_bound()` (0022, 0023) is security definer and reads
+   `pg_stat_activity` for other sessions' `xact_start`; its owner must see them. Check once
+   per project in the SQL editor: `select pg_has_role('postgres', 'pg_read_all_stats',
+'member');` is `true` (it is on Supabase). If it were `false`, every pull fails with
+   "the owner is not a member of pg_read_all_stats" until the role is granted.
 
 ## 4. GitHub
 

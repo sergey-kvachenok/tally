@@ -111,6 +111,17 @@ describe('sync_pull_bound', () => {
   });
 });
 
+describe('sync_pull_bound: its owner', () => {
+  it('refuses loudly when the owner cannot read other sessions', async () => {
+    const [owner] = await db.admin<{ name: string }>('select current_user as name');
+    await db.admin('create role bound_owner nologin');
+    await db.admin('alter function public.sync_pull_bound() owner to bound_owner');
+    await expect(db.admin('select public.sync_pull_bound()')).rejects.toThrow(/pg_read_all_stats/);
+    await db.admin(`alter function public.sync_pull_bound() owner to ${owner?.name ?? ''}`);
+    await db.admin('drop role bound_owner');
+  });
+});
+
 describe('apply functions: server-only data checks', () => {
   it('StartWorkout from a device the account never registered is device_not_registered', async () => {
     const start = {

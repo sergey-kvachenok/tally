@@ -12,6 +12,7 @@ export const SYNC_ERROR_KIND = {
   Flush: 'flush',
   Repair: 'repair',
   Pull: 'pull',
+  PullBoundLag: 'pull_bound_lag',
   UnreadableRow: 'unreadable_row',
   RowWrite: 'row_write',
   CorruptOutboxRow: 'corrupt_outbox_row',

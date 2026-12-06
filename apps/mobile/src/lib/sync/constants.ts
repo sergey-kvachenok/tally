@@ -13,6 +13,9 @@ export const RETRY_MAX_MS = 300_000;
 /** Rows per pull request; a shorter page ends the scope. */
 export const PULL_PAGE_SIZE = 500;
 
+/** A pull bound older than this behind the phone's clock is reported (a stalled bound). */
+export const PULL_BOUND_LAG_WARN_MS = 60_000;
+
 /** Ids per select by primary key (repair, deferred rows); keeps the request URL short. */
 export const SELECT_BY_IDS_CHUNK = 100;
 
