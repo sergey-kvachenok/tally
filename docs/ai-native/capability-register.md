@@ -10,7 +10,7 @@ Status: living register, updated in the same change as any gesture or command
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | **gesture**     | the manual path: a button, swipe, long press, menu item or notification action                                                 |
 | **command**     | the vocabulary kind the gesture dispatches; one gesture = one command                                                          |
-| **idempotency** | `commandId` (client UUID) + `command_log`; a replay answers empty                                                              |
+| **idempotency** | `commandId` (client UUID) + `command_log`; a replay answers its stored result, `duplicate: true`                               |
 | **voice**       | `yes` = the grammar and the model may emit it (an inverse exists); `no (reason)` = withheld by the vocabulary (`voice: false`) |
 | **undo**        | the inverse kind the 5-second toast dispatches; `—` = not reversible                                                           |
 

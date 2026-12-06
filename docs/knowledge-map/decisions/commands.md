@@ -8,8 +8,9 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
 - **Envelope.** `{ commandId, kind, clientTs, deviceId, source, priority, payload }`. All
   entity ids are client UUID v4 inside the payload, so a command applies identically on the
   phone and on the server without waiting for a response.
-- **Idempotency.** `command_log(command_id)` forever. Same id again → empty answer; same id,
-  different payload → `command_id_reused`.
+- **Idempotency.** `command_log(command_id)` forever. Same id, kind and payload again → its
+  stored result with `duplicate: true`, nothing written; same id, different kind or payload →
+  `command_id_reused`.
 - **Inverse = undo.** `applyCommand` returns `{ ok, changes, inverse? }`; the toast dispatches
   the inverse within `UNDO_WINDOW_MS`. No confirmation dialogs except `DeleteAccount`. The
   inverse restores every domain field (RestoreSet carries the full row; same-kind inverses

@@ -18,8 +18,9 @@ paths:
   `packages/shared`; SQL holds data invariants and entitlement math only. `apply_commands`
   applies each command in its own transaction in `client_ts` order; a refusal of one does not
   stop the rest.
-- **Idempotency:** `command_log(command_id)` is kept forever; a repeated `command_id` answers
-  empty; a repeat with a different payload refuses with `command_id_reused`.
+- **Idempotency:** `command_log(command_id)` is kept forever; a repeated `command_id` (same
+  kind and payload) answers its stored result with `duplicate: true` and writes nothing; a
+  repeat with a different kind or payload refuses with `command_id_reused`.
 - **Secrets:** service-role key and the model key exist only as function secrets. The anon
   key is public by design. Project refs appear only in CI workflows as identifiers.
 - **Stats formulas** (e1RM, tonnage) use the same constants as `packages/shared/src/stats`;
