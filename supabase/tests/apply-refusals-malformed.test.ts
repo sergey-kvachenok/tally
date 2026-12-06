@@ -57,11 +57,6 @@ const INVALID: Case[] = [
     'invalid_payload',
   ],
   [
-    'EditSet with a weight finer than 0.01 kg',
-    (n) => withPayload(edit(n), { ...setRef(P), weightKg: 60.123 }),
-    'invalid_payload',
-  ],
-  [
     'EditSet with a malformed set id',
     (n) => withPayload(edit(n), { setId: 'nope', workoutExerciseId: C, reps: 3 }),
     'invalid_payload',
@@ -137,6 +132,19 @@ const INVALID: Case[] = [
   ],
 ];
 
+const editWith = (patch: Record<string, number>) => (n: number) =>
+  withPayload(edit(n), { ...setRef(P), ...patch });
+/** Values a numeric(7, 2) / numeric(8, 1) set column would round or overflow. */
+const DECIMAL: Case[] = [
+  ['EditSet weight 0.001 kg', editWith({ weightKg: 60.123 }), 'invalid_payload'],
+  ['EditSet weight over 99999.99', editWith({ weightKg: 100_000 }), 'invalid_payload'],
+  ['EditSet weight under -99999.99', editWith({ weightKg: -100_000 }), 'invalid_payload'],
+  ['EditSet input value 0.001', editWith({ inputValue: 12.345 }), 'invalid_payload'],
+  ['EditSet input value over 99999.99', editWith({ inputValue: 100_000 }), 'invalid_payload'],
+  ['EditSet distance 0.01 m', editWith({ distanceM: 12.34 }), 'invalid_payload'],
+  ['EditSet distance over 9999999.9', editWith({ distanceM: 10_000_000 }), 'invalid_payload'],
+];
+
 const STRANGER: Case[] = [
   [
     "LogSet of another account's set",
@@ -162,12 +170,15 @@ const STRANGER: Case[] = [
 ];
 
 describe('refusal parity: malformed commands', () => {
-  it.each(INVALID.map((row, i) => [...row, i] as const))('%s → %s', async (_, make, code, i) => {
-    expect(await runCase(base, base.a, make(STEP_BASE.Malformed + i))).toEqual({
-      memory: code,
-      server: code,
-    });
-  });
+  it.each([...INVALID, ...DECIMAL].map((row, i) => [...row, i] as const))(
+    '%s → %s',
+    async (_, make, code, i) => {
+      expect(await runCase(base, base.a, make(STEP_BASE.Malformed + i))).toEqual({
+        memory: code,
+        server: code,
+      });
+    },
+  );
 });
 
 describe('refusal parity: a stranger addresses rows of another account', () => {

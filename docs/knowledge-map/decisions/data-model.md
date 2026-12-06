@@ -37,4 +37,5 @@ exercise_id, workout_id)` + `sets(workout_exercise_id, set_no)`.
 - **Command functions bypass RLS** (`apply_<kind>` are security definer, callable only inside
   `apply_commands`): every read and write filters by the caller's id, and every id a payload
   references must be the caller's own row (`cmd_is_owned`). Numeric payload values with more
-  decimals than the column stores are refused, never rounded.
+  decimals than the column stores, or beyond its range, are refused, never rounded; the Zod
+  bounds come from the shared `DecimalColumn` constants of each numeric(p, s) column.

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
-import { WEIGHT_UNIT } from './constants';
+import { DISTANCE_M_DECIMAL, WEIGHT_UNIT } from './constants';
 import {
+  decimalSchema,
   nonNegativeSecondsSchema,
   nullableTimestampSchema,
   ownedRowSchema,
@@ -32,10 +33,11 @@ export const setSchema = ownedRowSchema.extend({
   weightKg: weightKgSchema.nullable(),
   reps: z.int().nonnegative().nullable(),
   seconds: nonNegativeSecondsSchema.nullable(),
-  distanceM: z.number().nonnegative().nullable(),
+  distanceM: decimalSchema(DISTANCE_M_DECIMAL).nonnegative().nullable(),
   rpe: rpeSchema.nullable(),
   inputUnit: z.enum(WEIGHT_UNIT),
-  inputValue: z.number().nullable(),
+  /** The number as typed in inputUnit; same column type as the weights. */
+  inputValue: weightKgSchema.nullable(),
   plannedWeightKg: weightKgSchema.nullable(),
   plannedReps: z.int().nonnegative().nullable(),
   plannedSeconds: nonNegativeSecondsSchema.nullable(),

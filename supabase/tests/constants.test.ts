@@ -1,6 +1,9 @@
 import {
   ADMIN_ACTION,
+  BODY_WEIGHT_DECIMAL,
   COMMAND_RESULT,
+  DISTANCE_M_DECIMAL,
+  type DecimalColumn,
   DEVICE_PLATFORM,
   ENTITLEMENT_SOURCE,
   EQUIPMENT,
@@ -14,6 +17,7 @@ import {
   SET_STATUS,
   SET_TYPE,
   SET_TYPE_SOURCE,
+  SET_WEIGHT_DECIMAL,
   SKIP_REASON,
   THEME_MODE,
   THEME_NAME,
@@ -95,5 +99,26 @@ describe('features table', () => {
   it('equals FEATURES of packages/shared', async () => {
     const rows = await db.admin<{ key: string }>('select key from public.features order by key');
     expect(rows.map((r) => r.key)).toEqual([...FEATURES].sort());
+  });
+});
+
+// The Zod bounds of decimal fields come from these constants: the columns must match them.
+const DECIMALS: readonly [table: string, column: string, decimal: DecimalColumn][] = [
+  ['sets', 'weight_kg', SET_WEIGHT_DECIMAL],
+  ['sets', 'planned_weight_kg', SET_WEIGHT_DECIMAL],
+  ['sets', 'input_value', SET_WEIGHT_DECIMAL],
+  ['sets', 'distance_m', DISTANCE_M_DECIMAL],
+  ['body_weight_entries', 'weight_kg', BODY_WEIGHT_DECIMAL],
+];
+
+describe('numeric columns mirror the shared decimal constants', () => {
+  it.each(DECIMALS)('%s.%s', async (table, column, decimal) => {
+    const rows = await db.admin<{ precision: number; scale: number }>(
+      `select numeric_precision as precision, numeric_scale as scale
+       from information_schema.columns
+       where table_schema = 'public' and table_name = $1 and column_name = $2`,
+      [table, column],
+    );
+    expect(rows).toEqual([decimal]);
   });
 });

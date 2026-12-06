@@ -22,5 +22,14 @@ export type ColorScheme = (typeof COLOR_SCHEME)[keyof typeof COLOR_SCHEME];
 export const WEIGHT_UNIT = { Kg: 'kg', Lb: 'lb' } as const;
 export type WeightUnit = (typeof WEIGHT_UNIT)[keyof typeof WEIGHT_UNIT];
 
+/** A Postgres numeric(precision, scale) column; Zod refuses what the column would round. */
+export type DecimalColumn = { readonly precision: number; readonly scale: number };
+/** sets.weight_kg / planned_weight_kg / input_value: numeric(7, 2) (0008). */
+export const SET_WEIGHT_DECIMAL: DecimalColumn = { precision: 7, scale: 2 };
+/** sets.distance_m: numeric(8, 1) (0008). */
+export const DISTANCE_M_DECIMAL: DecimalColumn = { precision: 8, scale: 1 };
+/** body_weight_entries.weight_kg: numeric(5, 2) (0008). */
+export const BODY_WEIGHT_DECIMAL: DecimalColumn = { precision: 5, scale: 2 };
+
 /** Undo toast lifetime: every destructive action is reversible for this long (UI principles). */
 export const UNDO_WINDOW_MS = 5_000;
