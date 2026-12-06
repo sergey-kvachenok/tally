@@ -32,6 +32,7 @@ export const projectModel = (model: ReadModel, previous: WorkoutProjection): Wor
     workout,
     exercises,
     setsByCard: projectSets(model, exercises, previous.setsByCard),
+    draft: reuseRow(previous.draft, workout === null ? null : model.getWorkoutDraft(workout.id)),
     settings: reuseRow(previous.settings, model.getSettings(model.userId)),
   };
 };

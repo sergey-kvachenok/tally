@@ -16,6 +16,7 @@ export const projectInto = (store: AppStore, model: ReadModel): void => {
     next.workout !== state.workout ||
     next.exercises !== state.exercises ||
     next.setsByCard !== state.setsByCard ||
+    next.draft !== state.draft ||
     next.settings !== state.settings;
   if (changed) store.setState(next);
 };

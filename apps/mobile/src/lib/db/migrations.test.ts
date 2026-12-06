@@ -87,6 +87,17 @@ describe('local SQLite migrations', () => {
     );
   });
 
+  it('add the phone-only active-row draft table (migration 7)', () => {
+    const db = openMigrated();
+    const columns = (
+      db.prepare('pragma table_info(workout_drafts)').all() as { name: string }[]
+    ).map((c) => c.name);
+    expect(columns).toEqual(
+      expect.arrayContaining(['id', 'workout_exercise_id', 'set_id', 'weight_kg', 'reps']),
+    );
+    db.close();
+  });
+
   it('mirror every server state table', () => {
     const db = openMigrated();
     const local = new Set(

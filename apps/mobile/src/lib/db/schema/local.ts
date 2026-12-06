@@ -1,4 +1,4 @@
-import { index, plainTable } from './ddl';
+import { index, ownedTable, plainTable } from './ddl';
 
 // Phone-only tables: the command outbox, cached server views (marked as cache), sync
 // bookmarks, the device, and the user's settings / entitlements copies.
@@ -93,4 +93,17 @@ export const LOCAL_TABLES_V5: readonly string[] = [
 // Migration 6: an unreadable server copy of a deferred row is reported once.
 export const LOCAL_TABLES_V6: readonly string[] = [
   'ALTER TABLE pull_deferred ADD COLUMN unreadable_reported INTEGER NOT NULL DEFAULT 0;',
+];
+
+// Migration 7: the active row of each workout and the values typed into it before "✓"
+// (shared workoutDraftSchema). Phone-only: written by the local commands ActivateRow and
+// SetDraft, never pulled or sent; it survives a restart of the app.
+export const LOCAL_TABLES_V7: readonly string[] = [
+  ownedTable(
+    'workout_drafts',
+    `  workout_exercise_id TEXT NOT NULL,
+  set_id TEXT NOT NULL,
+  weight_kg REAL,
+  reps INTEGER`,
+  ),
 ];

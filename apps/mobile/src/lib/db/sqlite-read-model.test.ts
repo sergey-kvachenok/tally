@@ -1,7 +1,9 @@
 import {
   createMemoryModel,
+  makeNote,
   makeSet,
   makeSettings,
+  makeUserExercise,
   makeWorkout,
   makeWorkoutExercise,
   TEST_ID,
@@ -25,6 +27,24 @@ const seeded = () => {
     ],
     sets: [makeSet({ id: testUuid(41), setNo: 2 }), makeSet()],
     user_settings: [makeSettings()],
+    user_exercises: [
+      makeUserExercise(),
+      makeUserExercise({ id: testUuid(31), catalogId: testUuid(90) }),
+    ],
+    notes: [makeNote({ id: testUuid(72), workoutExerciseId: TEST_ID.Card }), makeNote()],
+    workout_drafts: [
+      {
+        id: TEST_ID.Workout,
+        userId: TEST_ID.User,
+        workoutExerciseId: TEST_ID.Card,
+        setId: TEST_ID.Set,
+        weightKg: 102.5,
+        reps: null,
+        createdAt: testIsoAt(0),
+        updatedAt: testIsoAt(0),
+        clientTs: testIsoAt(0),
+      },
+    ],
   };
   writeRowChanges(db, seedChanges(rows));
   return { db, memory: createMemoryModel(rows), model: createSqliteReadModel(db, TEST_ID.User) };
@@ -41,6 +61,21 @@ describe('createSqliteReadModel', () => {
     );
     expect(model.getSet(TEST_ID.Set)).toEqual(memory.getSet(TEST_ID.Set));
     expect(model.getSetsOfExercise(TEST_ID.Card)).toEqual(memory.getSetsOfExercise(TEST_ID.Card));
+  });
+
+  it('answers the library, note and draft lookups like the in-memory model', () => {
+    const { model, memory } = seeded();
+    expect(model.getExercise(TEST_ID.Exercise)).toEqual(memory.getExercise(TEST_ID.Exercise));
+    expect(model.getExercise(TEST_ID.Exercise)?.perSide).toBe(false);
+    expect(model.getExerciseByCatalogId(testUuid(90))).toEqual(
+      memory.getExerciseByCatalogId(testUuid(90)),
+    );
+    expect(model.getNote(TEST_ID.Note)).toEqual(memory.getNote(TEST_ID.Note));
+    expect(model.getNotesOfWorkout(TEST_ID.Workout)).toEqual(
+      memory.getNotesOfWorkout(TEST_ID.Workout),
+    );
+    expect(model.getWorkoutDraft(TEST_ID.Workout)).toEqual(memory.getWorkoutDraft(TEST_ID.Workout));
+    expect(model.getWorkoutDraft(testUuid(11))).toBeNull();
   });
 
   it('orders cards by position and sets by number', () => {

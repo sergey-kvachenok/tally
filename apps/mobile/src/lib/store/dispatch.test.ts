@@ -162,8 +162,8 @@ describe('dispatch', () => {
   });
 
   it('keeps local kinds out of the outbox', () => {
-    expect(isOutboxKind(COMMAND_KIND.SetDraft as never)).toBe(false);
-    expect(isOutboxKind(COMMAND_KIND.ActivateRow as never)).toBe(false);
+    expect(isOutboxKind(COMMAND_KIND.SetDraft)).toBe(false);
+    expect(isOutboxKind(COMMAND_KIND.ActivateRow)).toBe(false);
     expect(isOutboxKind(COMMAND_KIND.LogSet)).toBe(true);
     expect(isOutboxKind(COMMAND_KIND.LogUiEvent)).toBe(true);
   });

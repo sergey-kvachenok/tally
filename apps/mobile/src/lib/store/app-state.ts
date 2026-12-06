@@ -1,7 +1,13 @@
-import type { UserSettings, Workout, WorkoutExercise, WorkoutSet } from '@tally/shared/model';
+import type {
+  UserSettings,
+  Workout,
+  WorkoutDraft,
+  WorkoutExercise,
+  WorkoutSet,
+} from '@tally/shared/model';
 
 // What screens read: the projection of the SQLite mirror they need right now (the active
-// workout, its cards and sets, the settings) and the sync status. Written only by dispatch
+// workout, its cards and sets, its active-row draft, the settings) and the sync status. Written only by dispatch
 // and sync (store-writes.ts).
 
 export type SyncStatus = {
@@ -18,6 +24,8 @@ export type WorkoutProjection = {
   readonly exercises: readonly WorkoutExercise[];
   /** Sets per card id, ordered by setNo. */
   readonly setsByCard: Readonly<Record<string, readonly WorkoutSet[]>>;
+  /** The active row and its typed values (phone-only; survives a restart). */
+  readonly draft: WorkoutDraft | null;
   readonly settings: UserSettings | null;
 };
 
@@ -27,6 +35,7 @@ export const EMPTY_PROJECTION: WorkoutProjection = {
   workout: null,
   exercises: [],
   setsByCard: {},
+  draft: null,
   settings: null,
 };
 

@@ -41,4 +41,11 @@ export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel =>
   getSetsOfExercise: (cardId) =>
     rowsOf(db, TABLE_NAME.Sets, 'workout_exercise_id = ? ORDER BY set_no', [cardId]),
   getSettings: (owner) => oneOf(db, TABLE_NAME.UserSettings, 'user_id = ?', [owner]),
+  getExercise: (id) => oneOf(db, TABLE_NAME.UserExercises, 'id = ?', [id]),
+  getExerciseByCatalogId: (catalogId) =>
+    oneOf(db, TABLE_NAME.UserExercises, 'catalog_id = ?', [catalogId]),
+  getNote: (id) => oneOf(db, TABLE_NAME.Notes, 'id = ?', [id]),
+  getNotesOfWorkout: (workoutId) =>
+    rowsOf(db, TABLE_NAME.Notes, 'workout_id = ? ORDER BY id', [workoutId]),
+  getWorkoutDraft: (workoutId) => oneOf(db, TABLE_NAME.WorkoutDrafts, 'id = ?', [workoutId]),
 });

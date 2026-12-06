@@ -10,6 +10,7 @@ const NO_SETS: readonly WorkoutSet[] = [];
 export const selectWorkout = (state: AppState) => state.workout;
 export const selectExercises = (state: AppState) => state.exercises;
 export const selectSettings = (state: AppState) => state.settings;
+export const selectDraft = (state: AppState) => state.draft;
 export const selectSync = (state: AppState) => state.sync;
 
 /** A selector for one card's sets; build it once per card (useMemo / module scope). */
