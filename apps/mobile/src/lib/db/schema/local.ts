@@ -70,3 +70,14 @@ export const LOCAL_TABLES_V3: readonly string[] = [
   `ALTER TABLE outbox ADD COLUMN touched TEXT NOT NULL DEFAULT '[]';`,
   'DELETE FROM outbox WHERE refusal_reason IS NOT NULL;',
 ];
+
+// Migration 4: server rows a pull or repair could not write, fetched again by id until they
+// are (pull-deferred.ts).
+export const LOCAL_TABLES_V4: readonly string[] = [
+  `CREATE TABLE pull_deferred (
+  table_name TEXT NOT NULL,
+  id TEXT NOT NULL,
+  client_ts TEXT NOT NULL,
+  PRIMARY KEY (table_name, id)
+);`,
+];

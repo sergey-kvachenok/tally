@@ -1,17 +1,16 @@
-import { ROW_CHANGE_OP, type RowChange } from '@tally/shared/commands';
+import type { RowChange } from '@tally/shared/commands';
 import type { TableName } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import { readRefusedEntries, type RefusedEntry, removeFromOutbox } from '../db/outbox';
-import { primaryKeyOf } from '../db/table-schemas';
 import { writeServerRows } from '../db/write-server-rows';
-import { reportRowIssues, type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
-import { serverRowChange } from './server-row';
+import { reportRowIssues, type ReportSyncError } from './report-sync-error';
+import { serverCopies } from './server-copies';
 import type { SelectByIds } from './supabase-gateway';
 
 // A refused command keeps nothing of its optimistic apply: every row it wrote locally is
 // replaced by the server's copy (deleted when the server has none). Rows a still-pending
-// command wrote are left alone; their own confirmation and the next pull reconcile them.
+// command wrote are deferred; they are fetched again once no pending command holds them.
 // Only after the repair is written does the refusal leave the outbox and get reported.
 
 export type RepairDeps = {
@@ -40,30 +39,6 @@ const wantedRows = (entries: readonly RefusedEntry[]): Wanted => {
     }
   }
   return wanted;
-};
-
-/** Delete then upsert: the local row becomes exactly the server's copy, clocks included. */
-const serverCopies = async (
-  deps: RepairDeps,
-  table: TableName,
-  ids: ReadonlyMap<string, string>,
-): Promise<RowChange[] | string> => {
-  const result = await deps.selectByIds(table, [...ids.keys()]);
-  if (!result.ok) return result.detail;
-  const changes: RowChange[] = [];
-  const answered = new Set(result.rows.map((raw) => String(raw[primaryKeyOf(table)])));
-  for (const raw of result.rows) {
-    const row = serverRowChange(table, raw);
-    if (!row.ok) deps.report(SYNC_ERROR_KIND.UnreadableRow, row.detail);
-    else {
-      const { id, clientTs } = row.change;
-      changes.push({ table, op: ROW_CHANGE_OP.Delete, id, clientTs }, row.change);
-    }
-  }
-  for (const [id, clientTs] of ids) {
-    if (!answered.has(id)) changes.push({ table, op: ROW_CHANGE_OP.Delete, id, clientTs });
-  }
-  return changes;
 };
 
 /** Repairs every refused entry of the outbox. Never rejects. */

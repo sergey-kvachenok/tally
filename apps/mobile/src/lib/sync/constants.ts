@@ -13,6 +13,9 @@ export const RETRY_MAX_MS = 300_000;
 /** Rows per pull request; a shorter page ends the scope. */
 export const PULL_PAGE_SIZE = 500;
 
+/** Ids per select by primary key (repair, deferred rows); keeps the request URL short. */
+export const SELECT_BY_IDS_CHUNK = 100;
+
 /** Edge Function that applies a batch of commands with the user's JWT. */
 export const APPLY_COMMANDS_FUNCTION = 'apply_commands';
 /** Audit table whose inserts from other devices arrive over Realtime. */

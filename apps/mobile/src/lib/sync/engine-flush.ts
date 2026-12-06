@@ -8,26 +8,34 @@ import { createDeviceRegistrar, flushAsRegistered } from './device-registration'
 import { joinRunning } from './join-running';
 import { createOutboxSender, type FlushResult, SENDER_FAILURE } from './outbox-sender';
 import { repairRefused, type RepairResult } from './repair-refused';
+import { retryDeferred } from './retry-deferred';
 import { type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 
 // The engine's flush: register the device (once per user), send the outbox, then repair
 // whatever the server refused (this time or before): rows back to the server's, then one
-// toast each. A repair that fails fails the flush, so the scheduler retries it. Every failed
+// toast each; then the deferred server rows are fetched again. A repair that fails fails the flush, so the scheduler retries it. Every failed
 // flush is reported once (a device that cannot register under its own kind).
 
+/** Refusal repair, then the deferred server rows; `repaired` counts rows of both. */
 const repairerOf = (deps: SyncEngineDeps, report: ReportSyncError) =>
-  joinRunning(() =>
-    repairRefused({
-      db: deps.db,
-      selectByIds: deps.gateway.selectByIds,
+  joinRunning(async (): Promise<RepairResult> => {
+    const { db } = deps;
+    const { selectByIds } = deps.gateway;
+    const repaired = await repairRefused({
+      db,
+      selectByIds,
       onRepaired: ({ commandId }) => {
         const message = { key: MESSAGE_KEY.ToastCommandRefused };
         showToast(deps.toasts, { id: commandId, kind: TOAST_KIND.Refusal, message });
       },
       report,
-    }),
-  );
+    });
+    if (!repaired.ok) return repaired;
+    const deferred = await retryDeferred({ db, selectByIds, report });
+    if (!deferred.ok) return deferred;
+    return { ok: true, repaired: repaired.repaired + deferred.retried };
+  });
 
 const afterRepair = (
   deps: SyncEngineDeps,

@@ -4,6 +4,7 @@ import { makeCommand, makeSet, TEST_ID, testIsoAt, testUuid } from '@tally/share
 import { describe, expect, it } from 'vitest';
 
 import { enqueueCommand } from './outbox';
+import { readDeferredRows } from './pull-deferred';
 import { openMigratedNodeDb } from './testing/node-local-db';
 import { seedChanges } from './testing/seed';
 import { writeRowChanges } from './write-row-changes';
@@ -47,6 +48,9 @@ describe('writeServerRows', () => {
       { table: TABLE_NAME.Sets, id: Y },
     ]);
     expect(setsOf(db)).toEqual([{ id: X, set_no: 4, reps: 5 }]);
+    expect(readDeferredRows(db).map((r) => r.id)).toEqual([Y]);
+    // Still held: deferred again, reported only the first time.
+    expect(writeServerRows(db, [upsert(serverSet4)])).toEqual([]);
   });
 
   it('skips a refused row and writes the rest', () => {
@@ -63,7 +67,8 @@ describe('writeServerRows', () => {
     const db = withLocalSet4();
     const edit = makeCommand(COMMAND_KIND.DiscardWorkout, { workoutId: TEST_ID.Workout });
     enqueueCommand(db, edit, [{ table: TABLE_NAME.Sets, id: X }]);
-    writeServerRows(db, [upsert(makeSet({ id: X, setNo: 4, reps: 9 }))]);
+    expect(writeServerRows(db, [upsert(makeSet({ id: X, setNo: 4, reps: 9 }))])).toEqual([]);
     expect(setsOf(db)).toEqual([{ id: X, set_no: 4, reps: 5 }]);
+    expect(readDeferredRows(db).map((r) => r.id)).toEqual([X]);
   });
 });

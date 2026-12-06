@@ -32,6 +32,7 @@ export const createEnginePull = (
     const result = await pullChanges({
       ...deps,
       pullBound: deps.gateway.pullBound,
+      selectByIds: deps.gateway.selectByIds,
       selectTablePage: deps.gateway.selectTablePage,
       selectForeignCommands: deps.gateway.selectForeignCommands,
       report,

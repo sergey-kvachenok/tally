@@ -3,6 +3,7 @@ import { TABLE_NAME, type TableName } from '@tally/shared/model';
 
 import type { LocalDb, SqlValue } from './local-db';
 import { readPendingTouched } from './outbox';
+import { clearDeferred, deferRow } from './pull-deferred';
 import { snakeOf } from './row-mapper';
 import { primaryKeyOf } from './table-schemas';
 import { touchedKey } from './touched-rows';
@@ -10,8 +11,9 @@ import { writeRowChanges } from './write-row-changes';
 
 // Server rows (pull, refusal repair) into the mirror, one row at a time inside one
 // transaction: a row SQLite refuses is skipped and returned as an issue for the caller to
-// report, never a rollback of the whole batch. A row a pending outbox command wrote is never
-// overwritten (read inside the transaction). A server row wins a natural-key clash with a
+// report (once), never a rollback of the whole batch. A row a pending outbox command wrote is
+// never overwritten (read inside the transaction). Every row not written is deferred
+// (pull-deferred.ts) and fetched again later; a written row leaves the deferred list. A server row wins a natural-key clash with a
 // local row of another id (e.g. set 4 made on both phones), unless a pending command wrote it.
 
 /** Secondary UNIQUE keys of the mirrored tables (schema/*.ts), as camelCase row fields. */
@@ -53,23 +55,46 @@ const evictNaturalKeyHolders = (
   writeRowChanges(db, evicted);
 };
 
-/** Writes each change in its own savepoint, pending rows skipped; returns refused rows. */
-export const writeServerRows = (db: LocalDb, changes: readonly RowChange[]): RowWriteIssue[] => {
+/** One change in its own savepoint; the SQLite error when it was refused. */
+const writeOne = (db: LocalDb, change: RowChange, pending: ReadonlySet<string>): string | null => {
+  try {
+    db.transaction(() => {
+      evictNaturalKeyHolders(db, change, pending);
+      writeRowChanges(db, [change]);
+    });
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+};
+
+/** Per row: the change that names it, and why it was not written (null = written). */
+type Outcome = { change: RowChange; error: string | null; held: boolean };
+
+/** A row with every change written leaves the deferred list; any other is deferred. */
+const settleDeferrals = (db: LocalDb, outcomes: ReadonlyMap<string, Outcome>): RowWriteIssue[] => {
   const issues: RowWriteIssue[] = [];
-  db.transaction(() => {
-    const pending = readPendingTouched(db);
-    for (const change of changes) {
-      if (pending.has(touchedKey(change))) continue;
-      try {
-        db.transaction(() => {
-          evictNaturalKeyHolders(db, change, pending);
-          writeRowChanges(db, [change]);
-        });
-      } catch (error) {
-        const detail = error instanceof Error ? error.message : String(error);
-        issues.push({ table: change.table, id: change.id, error: detail });
-      }
+  for (const { change, error, held } of outcomes.values()) {
+    const { table, id, clientTs } = change;
+    if (error === null && !held) clearDeferred(db, change);
+    else if (deferRow(db, { table, id, clientTs }) && error !== null) {
+      issues.push({ table, id, error });
     }
-  });
+  }
   return issues;
 };
+
+/** Writes each change; returns rows SQLite refused that were not deferred before. */
+export const writeServerRows = (db: LocalDb, changes: readonly RowChange[]): RowWriteIssue[] =>
+  db.transaction(() => {
+    const pending = readPendingTouched(db);
+    const outcomes = new Map<string, Outcome>();
+    for (const change of changes) {
+      const key = touchedKey(change);
+      const outcome = outcomes.get(key) ?? { change, error: null, held: false };
+      outcomes.set(key, outcome);
+      if (pending.has(key)) outcome.held = true;
+      else outcome.error = writeOne(db, change, pending) ?? outcome.error;
+    }
+    return settleDeferrals(db, outcomes);
+  });

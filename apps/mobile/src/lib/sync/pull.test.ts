@@ -40,6 +40,7 @@ const setup = (pageSize = PULL_PAGE_SIZE) => {
       deviceId: TEST_ID.Device,
       clock: fixedClock(),
       pullBound: gateway.pullBound,
+      selectByIds: gateway.selectByIds,
       selectTablePage: gateway.selectTablePage,
       selectForeignCommands: gateway.selectForeignCommands,
       report: (kind) => reported.push(kind),
