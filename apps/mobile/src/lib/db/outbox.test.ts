@@ -1,0 +1,62 @@
+import { COMMAND_KIND, COMMAND_PRIORITY } from '@tally/shared/commands';
+import { makeCommand, testIsoAt, testUuid, TEST_ID } from '@tally/shared/testing';
+import { describe, expect, it } from 'vitest';
+
+import {
+  bumpOutboxAttempts,
+  countPending,
+  enqueueCommand,
+  markOutboxRefused,
+  readOutboxBatch,
+  removeFromOutbox,
+} from './outbox';
+import { openMigratedNodeDb } from './testing/node-local-db';
+
+const command = (n: number, seconds: number, priority: 'normal' | 'low') =>
+  makeCommand(
+    COMMAND_KIND.DiscardWorkout,
+    { workoutId: TEST_ID.Workout },
+    { commandId: testUuid(n), clientTs: testIsoAt(seconds), priority },
+  );
+
+const filled = () => {
+  const db = openMigratedNodeDb();
+  enqueueCommand(db, command(103, 1, COMMAND_PRIORITY.Low));
+  enqueueCommand(db, command(102, 3, COMMAND_PRIORITY.Normal));
+  enqueueCommand(db, command(101, 2, COMMAND_PRIORITY.Normal));
+  enqueueCommand(db, command(104, 0, COMMAND_PRIORITY.Low));
+  return db;
+};
+
+describe('outbox', () => {
+  it('orders normal priority first, then by clientTs', () => {
+    const ids = readOutboxBatch(filled(), 10).map((e) => e.commandId);
+    expect(ids).toEqual([testUuid(101), testUuid(102), testUuid(104), testUuid(103)]);
+  });
+
+  it('limits a batch and keeps the full envelope', () => {
+    const [first] = readOutboxBatch(filled(), 1);
+    expect(JSON.parse(first!.envelope)).toEqual(command(101, 2, COMMAND_PRIORITY.Normal));
+  });
+
+  it('enqueues a command id once', () => {
+    const db = filled();
+    enqueueCommand(db, command(101, 2, COMMAND_PRIORITY.Normal));
+    expect(countPending(db)).toEqual({ normal: 2, low: 2 });
+  });
+
+  it('removes confirmed rows and keeps refused ones out of the send order and counts', () => {
+    const db = filled();
+    removeFromOutbox(db, [testUuid(101)]);
+    markOutboxRefused(db, testUuid(102), 'workout_not_found');
+    expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(104), testUuid(103)]);
+    expect(countPending(db)).toEqual({ normal: 0, low: 2 });
+  });
+
+  it('counts attempts', () => {
+    const db = filled();
+    bumpOutboxAttempts(db, [testUuid(101), testUuid(102)]);
+    bumpOutboxAttempts(db, [testUuid(101)]);
+    expect(readOutboxBatch(db, 2).map((e) => e.attempts)).toEqual([2, 1]);
+  });
+});

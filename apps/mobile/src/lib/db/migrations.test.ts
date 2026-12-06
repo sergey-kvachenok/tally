@@ -4,7 +4,9 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { describe, expect, it } from 'vitest';
 
+import { migrateLocalDb } from './migrate';
 import { LOCAL_MIGRATIONS, LOCAL_SCHEMA_VERSION } from './migrations';
+import { openNodeLocalDb } from './testing/node-local-db';
 
 const SERVER_MIGRATIONS = join(import.meta.dirname, '../../../../../supabase/migrations');
 // Server tables that never live on the phone: logs, reference config, admin.
@@ -42,11 +44,33 @@ const openMigrated = (): DatabaseSync => {
 };
 
 describe('local SQLite migrations', () => {
-  it('apply from scratch and again without error (IF NOT EXISTS)', () => {
-    const db = openMigrated();
-    for (const m of LOCAL_MIGRATIONS) for (const s of m.statements) db.exec(s);
+  it('apply from scratch once; a second run is a no-op recorded by user_version', () => {
+    const db = openNodeLocalDb();
+    expect(migrateLocalDb(db)).toBe(LOCAL_SCHEMA_VERSION);
+    expect(migrateLocalDb(db)).toBe(LOCAL_SCHEMA_VERSION);
     expect(LOCAL_SCHEMA_VERSION).toBe(LOCAL_MIGRATIONS.length);
-    db.close();
+  });
+
+  it('give user_settings the client_ts clock (migration 2)', () => {
+    const db = openNodeLocalDb();
+    migrateLocalDb(db);
+    const columns = db.all('PRAGMA table_info(user_settings)').map((c) => c.name);
+    expect(columns).toContain('client_ts');
+  });
+
+  it('upgrade a version-1 database without losing its settings row', () => {
+    const db = openNodeLocalDb();
+    for (const s of LOCAL_MIGRATIONS[0]?.statements ?? []) db.exec(s);
+    db.exec('PRAGMA user_version = 1');
+    db.run(
+      `insert into user_settings (user_id, display_unit, default_rest_sec, progression_enabled,
+       sound_enabled, vibration_enabled, theme, theme_mode, updated_at)
+       values ('u1', 'kg', 90, 1, 1, 1, 'chalk', 'system', 't')`,
+    );
+    migrateLocalDb(db);
+    expect(db.all('select client_ts from user_settings')[0]?.client_ts).toBe(
+      '1970-01-01T00:00:00.000Z',
+    );
   });
 
   it('mirror every server state table', () => {

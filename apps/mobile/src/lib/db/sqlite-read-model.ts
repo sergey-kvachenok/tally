@@ -1,0 +1,44 @@
+import type { ReadModel, TableRow } from '@tally/shared/commands';
+import { TABLE_NAME, type TableName } from '@tally/shared/model';
+
+import type { LocalDb, SqlValue } from './local-db';
+import { fromSqlRow } from './row-mapper';
+
+// The shared ReadModel over the SQLite mirror: what dispatch and the Realtime handler give
+// the pure appliers. Synchronous, read-only; rows come back in row-schema (camelCase) shape.
+
+const rowsOf = <T extends TableName>(
+  db: LocalDb,
+  table: T,
+  where: string,
+  params: readonly SqlValue[],
+): TableRow[T][] =>
+  db
+    .all(`SELECT * FROM ${table} WHERE ${where}`, params)
+    .map((row) => fromSqlRow(table, row) as unknown as TableRow[T]);
+
+const oneOf = <T extends TableName>(
+  db: LocalDb,
+  table: T,
+  where: string,
+  params: readonly SqlValue[],
+): TableRow[T] | null => rowsOf(db, table, `${where} LIMIT 1`, params)[0] ?? null;
+
+export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel => ({
+  userId,
+  getWorkout: (id) => oneOf(db, TABLE_NAME.Workouts, 'id = ?', [id]),
+  getActiveWorkout: (owner) =>
+    oneOf(
+      db,
+      TABLE_NAME.Workouts,
+      'user_id = ? AND finished_at IS NULL AND deleted_at IS NULL ORDER BY started_at DESC',
+      [owner],
+    ),
+  getWorkoutExercise: (id) => oneOf(db, TABLE_NAME.WorkoutExercises, 'id = ?', [id]),
+  getExercisesOfWorkout: (workoutId) =>
+    rowsOf(db, TABLE_NAME.WorkoutExercises, 'workout_id = ? ORDER BY position', [workoutId]),
+  getSet: (id) => oneOf(db, TABLE_NAME.Sets, 'id = ?', [id]),
+  getSetsOfExercise: (cardId) =>
+    rowsOf(db, TABLE_NAME.Sets, 'workout_exercise_id = ? ORDER BY set_no', [cardId]),
+  getSettings: (owner) => oneOf(db, TABLE_NAME.UserSettings, 'user_id = ?', [owner]),
+});

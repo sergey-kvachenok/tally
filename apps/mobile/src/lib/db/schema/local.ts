@@ -52,3 +52,12 @@ export const LOCAL_TABLES: readonly string[] = [
   ),
   index('outbox_order_idx', 'outbox', 'priority, client_ts'),
 ];
+
+/** The epoch: the LWW clock of a settings row written before client_ts existed. */
+const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
+
+// Migration 2: user_settings gets the LWW clock every state row carries (server 0014). A
+// row from version 1 starts at the epoch, so the first pull or command overwrites it.
+export const LOCAL_TABLES_V2: readonly string[] = [
+  `ALTER TABLE user_settings ADD COLUMN client_ts TEXT NOT NULL DEFAULT '${EPOCH_ISO}';`,
+];
