@@ -1,14 +1,16 @@
 import { COMMAND_KIND, COMMAND_SPECS } from '../vocabulary';
 import { addExercisePayloadSchema } from './add-exercise';
+import { addNotePayloadSchema } from './add-note';
 import { addSetPayloadSchema } from './add-set';
 import { claimWorkoutPayloadSchema } from './claim-workout';
+import { editNotePayloadSchema } from './edit-note';
 import { editSetPayloadSchema } from './edit-set';
 import { editWorkoutPayloadSchema } from './edit-workout';
 import { finishWorkoutPayloadSchema } from './finish-workout';
 import { logSetPayloadSchema } from './log-set';
 import { logUiEventPayloadSchema } from './log-ui-event';
 import { markSetsPayloadSchema } from './mark-sets';
-import { addNotePayloadSchema, editNotePayloadSchema, noteRefPayloadSchema } from './note-payloads';
+import { noteRefPayloadSchema } from './note-ref';
 import { reorderExercisePayloadSchema } from './reorder-exercise';
 import { replaceExercisePayloadSchema } from './replace-exercise';
 import { restoreSetPayloadSchema } from './restore-set';

@@ -1,3 +1,4 @@
+import type { Note } from '../../model/note';
 import type { WorkoutSet } from '../../model/set';
 import type { Workout, WorkoutExercise } from '../../model/workout';
 import { REFUSAL_REASON } from '../refusal';
@@ -55,3 +56,6 @@ export const checkNewSet = (
   const taken = model.getSetsOfExercise(set.workoutExerciseId).some((s) => s.setNo === set.setNo);
   return taken ? refuse(REFUSAL_REASON.SetNoTaken) : null;
 };
+
+export const findNote = (model: ReadModel, id: string): Note | ApplyRefusal =>
+  model.getNote(id) ?? refuse(REFUSAL_REASON.NoteNotFound);
