@@ -45,3 +45,19 @@ date. Verified on a dev build on the phone unless marked "CI".
 | The Edge Function forwards the caller's JWT and answers error-shaped JSON on every failure              | `pnpm test` | 2026-12-06 (handler)              |
 | `apply_commands` deployed to dev; a phone's outbox drains through it; Realtime delivers `command_log`   | phone       | pending (mobile sync, deploy)     |
 | pgTAP on a local Supabase for every `apply_<kind>`                                                      | CI          | pending (CLI unavailable offline) |
+
+## S2 — command layer, client (dispatch, outbox, sync, UI events, offline indicator)
+
+| Criterion                                                                                               | Where       | Verified                      |
+| ------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------- |
+| `dispatch` applies on SQLite and the store, enqueues non-local kinds, refusals write nothing            | `pnpm test` | 2026-12-06 (node:sqlite)      |
+| The SQLite writer follows `mergeRowChange`: older commands write own fields, clocks never go back       | `pnpm test` | 2026-12-06 (node:sqlite)      |
+| Outbox sends normal before low, then by `clientTs`; confirmed leave, refused are marked and shown once  | `pnpm test` | 2026-12-06                    |
+| 50 commands offline: all applied locally, outbox 50, indicator on; online: outbox drains, indicator off | `pnpm test` | 2026-12-06 (mocked server)    |
+| A Realtime `command_log` insert of another device applies through the same applier; unknown kind pulls  | `pnpm test` | 2026-12-06                    |
+| Pull writes rows changed after `last_pull_at` through the same writer and moves the bookmark            | `pnpm test` | 2026-12-06 (mocked server)    |
+| Screen open / leave and button taps dispatch `LogUiEvent` at low priority; never show the indicator     | `pnpm test` | 2026-12-06                    |
+| "Undo" toast for 5 s after a reversible command; tapping it dispatches the inverse                      | phone       | pending (dev build)           |
+| Airplane mode: crossed-out cloud in the header; network back: outbox drains, cloud disappears           | phone       | pending (dev build)           |
+| First launch signs in anonymously once; restart keeps the same user id                                  | phone       | pending (dev build, Supabase) |
+| Two phones: a set logged on one appears on the other via Realtime                                       | phone       | pending (deploy, two devices) |

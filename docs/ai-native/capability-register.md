@@ -76,6 +76,11 @@ grammar templates and ru/en/pl fixtures in S12.
 | 46  | Rest bar → "Start set"                            | `StartSet`                                                                | `StartSet` (previous start, usually none) | yes                   | S2 · S7  |
 | 47  | Lock-screen notification action "Start set"       | `StartSet` (source notification)                                          | `StartSet`                                | yes                   | S2 · S7  |
 
+Row 43 is wired in S2: screen open / leave from the root layout's route, a tap from every
+`PrimaryButton` (element = its testID). The offline indicator (crossed-out cloud in the tab
+header) is state, not a gesture: it shows while the phone is offline or normal-priority
+commands wait in the outbox, and dispatches nothing.
+
 ## Table 2 — deliberately withheld from voice
 
 Every `no` above is withheld at the vocabulary level (`voice: false`). The short reasons:

@@ -25,3 +25,11 @@
 - **Branches.** `develop` → dev (db push, functions deploy, `eas update --channel dev`,
   EAS Build on fingerprint change); `main` → prod (same + `eas submit` to the closed test
   track). Branch protection on both; red scans block merge.
+- **Native modules and the fingerprint.** `expo-network` (S2) is a native module: it changes
+  the fingerprint, so the first merge after it needs a new development build (`eas build
+--profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
+  `@supabase/supabase-js` and `zustand` are JavaScript only. The Supabase session persists in
+  `expo-sqlite/kv-store` (already native), so no AsyncStorage module is added.
+- **Local database.** One `tally.db` opened with expo-sqlite's synchronous API (appliers read
+  synchronously); WAL journal; foreign keys stay off because pull and Realtime deliver rows in
+  any order. Migrations run on start, versioned by `PRAGMA user_version`.
