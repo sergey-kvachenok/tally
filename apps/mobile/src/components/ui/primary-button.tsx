@@ -28,7 +28,13 @@ export const PrimaryButton = ({ label, onPress, testID, accessibilityLabel }: Pr
         paddingHorizontal: theme.spacing.lg,
       })}
     >
-      <Text style={{ color: theme.colors.onAccent, fontFamily: theme.fonts.semiBold, fontSize: theme.type.body }}>
+      <Text
+        style={{
+          color: theme.colors.onAccent,
+          fontFamily: theme.fonts.semiBold,
+          fontSize: theme.type.body,
+        }}
+      >
         {label}
       </Text>
     </Pressable>

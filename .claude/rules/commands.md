@@ -1,11 +1,11 @@
 ---
 paths:
-  - "packages/shared/src/commands/**"
-  - "apps/mobile/src/features/**"
-  - "apps/mobile/src/lib/voice/**"
-  - "apps/mobile/src/lib/notifications/**"
-  - "supabase/functions/**"
-  - "docs/ai-native/**"
+  - 'packages/shared/src/commands/**'
+  - 'apps/mobile/src/features/**'
+  - 'apps/mobile/src/lib/voice/**'
+  - 'apps/mobile/src/lib/notifications/**'
+  - 'supabase/functions/**'
+  - 'docs/ai-native/**'
 ---
 
 # Commands — one vocabulary for UI, notification and voice
@@ -21,6 +21,7 @@ that changes data. Before writing it, run
 `rg -n "<concept>" packages/shared/src/commands docs/ai-native/capability-register.md`.
 
 **Add a command** (same change, all of it):
+
 - its `kind` in `COMMAND_KIND` and flags in `COMMAND_SPECS` (`voice`, `local`, `inverse`);
 - a payload schema in `payloads/<kind>.ts`; the discriminated union picks it up;
 - `apply-<kind>.ts` returning `{ result, inverse? }`, pure, clock injected;
@@ -33,6 +34,7 @@ that changes data. Before writing it, run
 - rows in the `shared-commands` knowledge-map shard.
 
 **Rules.**
+
 - A command without an inverse is never available to voice (`voice: false`); the grammar and
   the model never produce it and `voice_intent` refuses it with `voice_forbidden`.
 - Voice commands are dry-run first: Zod, then the applier on a copy, then `dispatch`.

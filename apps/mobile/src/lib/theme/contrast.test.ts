@@ -13,10 +13,13 @@ describe('theme palettes', () => {
       const p = theme.colors[scheme];
       it(`${theme.name}/${scheme}: text and secondary text read on every surface`, () => {
         for (const surface of TEXT_ON_SURFACE_PAIRS) {
-          expect(contrastRatio(p.text, p[surface]), `text/${surface}`).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
-          expect(contrastRatio(p.textSecondary, p[surface]), `textSecondary/${surface}`).toBeGreaterThanOrEqual(
+          expect(contrastRatio(p.text, p[surface]), `text/${surface}`).toBeGreaterThanOrEqual(
             MIN_TEXT_CONTRAST,
           );
+          expect(
+            contrastRatio(p.textSecondary, p[surface]),
+            `textSecondary/${surface}`,
+          ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
         }
       });
       it(`${theme.name}/${scheme}: button text, success and warning read against their ground`, () => {

@@ -51,15 +51,15 @@ Create the repository, push `main` and `develop`, then:
 
 - Settings → Secrets and variables → Actions — add:
 
-  | Secret | Used by |
-  |---|---|
-  | `EXPO_TOKEN` | deploy-dev, deploy-prod (`eas update`, `eas build`, `eas submit`) |
-  | `EAS_PROJECT_ID` | deploy-dev, deploy-prod (`app.config.ts`) |
-  | `SUPABASE_ACCESS_TOKEN` | deploy-dev, deploy-prod (`supabase link`, `db push`, `functions deploy`) |
-  | `SUPABASE_DB_PASSWORD_DEV` | deploy-dev |
-  | `SUPABASE_DB_PASSWORD_PROD` | deploy-prod |
-  | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`) |
-  | `SEMGREP_APP_TOKEN` | ci (optional; without it `semgrep ci` runs with the public rule packs) |
+  | Secret                             | Used by                                                                  |
+  | ---------------------------------- | ------------------------------------------------------------------------ |
+  | `EXPO_TOKEN`                       | deploy-dev, deploy-prod (`eas update`, `eas build`, `eas submit`)        |
+  | `EAS_PROJECT_ID`                   | deploy-dev, deploy-prod (`app.config.ts`)                                |
+  | `SUPABASE_ACCESS_TOKEN`            | deploy-dev, deploy-prod (`supabase link`, `db push`, `functions deploy`) |
+  | `SUPABASE_DB_PASSWORD_DEV`         | deploy-dev                                                               |
+  | `SUPABASE_DB_PASSWORD_PROD`        | deploy-prod                                                              |
+  | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`)                                               |
+  | `SEMGREP_APP_TOKEN`                | ci (optional; without it `semgrep ci` runs with the public rule packs)   |
 
 - Branch protection on `develop` and `main`: require the `ci` checks, no direct pushes.
 - Security → enable Dependabot alerts (the config in `.github/dependabot.yml` opens weekly PRs).

@@ -10,7 +10,11 @@ const SHARDS = join(ROOT, 'docs', 'knowledge-map');
 const DECISIONS = join(SHARDS, 'decisions');
 const MAX_PURPOSE = 300;
 const MAX_NOTES = 150;
-const PACKAGE_OF_PREFIX = { shared: 'packages/shared', mobile: 'apps/mobile', supabase: 'supabase' };
+const PACKAGE_OF_PREFIX = {
+  shared: 'packages/shared',
+  mobile: 'apps/mobile',
+  supabase: 'supabase',
+};
 
 const problems = [];
 const fail = (msg) => problems.push(msg);
@@ -18,8 +22,16 @@ const fail = (msg) => problems.push(msg);
 const tableRows = (markdown) =>
   markdown
     .split('\n')
-    .filter((l) => l.startsWith('|') && !/^\|\s*-{3,}/.test(l) && !/^\|\s*(Shard|Topic|Symbol)\s*\|/.test(l))
-    .map((l) => l.slice(1, -1).split('|').map((c) => c.trim()));
+    .filter(
+      (l) =>
+        l.startsWith('|') && !/^\|\s*-{3,}/.test(l) && !/^\|\s*(Shard|Topic|Symbol)\s*\|/.test(l),
+    )
+    .map((l) =>
+      l
+        .slice(1, -1)
+        .split('|')
+        .map((c) => c.trim()),
+    );
 
 const index = readFileSync(INDEX, 'utf8');
 const backticked = (cell) => cell.replace(/^`|`$/g, '');
@@ -36,9 +48,13 @@ const onDisk = (dir) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.ends
 const diskShards = onDisk(SHARDS);
 const diskDecisions = onDisk(DECISIONS);
 
-for (const s of indexShards) if (!diskShards.includes(s)) fail(`index lists shard ${s} but docs/knowledge-map/${s} is missing`);
-for (const s of diskShards) if (!indexShards.has(s)) fail(`docs/knowledge-map/${s} has no index row`);
-for (const d of indexDecisions) if (!diskDecisions.includes(d)) fail(`index lists decision ${d} but file is missing`);
+for (const s of indexShards)
+  if (!diskShards.includes(s))
+    fail(`index lists shard ${s} but docs/knowledge-map/${s} is missing`);
+for (const s of diskShards)
+  if (!indexShards.has(s)) fail(`docs/knowledge-map/${s} has no index row`);
+for (const d of indexDecisions)
+  if (!diskDecisions.includes(d)) fail(`index lists decision ${d} but file is missing`);
 for (const d of diskDecisions) if (!indexDecisions.has(d)) fail(`decisions/${d} has no index row`);
 
 const seen = new Map();
@@ -58,7 +74,8 @@ for (const shard of diskShards) {
     if (!symbol) continue;
     if (seen.has(symbol)) fail(`${shard}: symbol ${symbol} already listed in ${seen.get(symbol)}`);
     seen.set(symbol, shard);
-    if (!existsSync(join(ROOT, pkg, file))) fail(`${shard}: ${symbol} points at missing file ${pkg}/${file}`);
+    if (!existsSync(join(ROOT, pkg, file)))
+      fail(`${shard}: ${symbol} points at missing file ${pkg}/${file}`);
     if (purpose.length > MAX_PURPOSE) fail(`${shard}: ${symbol} Purpose over ${MAX_PURPOSE} chars`);
     if (notes.length > MAX_NOTES) fail(`${shard}: ${symbol} Notes over ${MAX_NOTES} chars`);
   }
@@ -68,4 +85,6 @@ if (problems.length) {
   for (const p of problems) console.error(`map:check  ${p}`);
   process.exit(1);
 }
-console.log(`map:check  ok (${diskShards.length} shards, ${seen.size} symbols, ${diskDecisions.length} decisions)`);
+console.log(
+  `map:check  ok (${diskShards.length} shards, ${seen.size} symbols, ${diskDecisions.length} decisions)`,
+);

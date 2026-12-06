@@ -1,9 +1,9 @@
 ---
 paths:
-  - "packages/shared/src/commands/**"
-  - "apps/mobile/src/lib/store/**"
-  - "apps/mobile/src/lib/db/**"
-  - "apps/mobile/src/lib/sync/**"
+  - 'packages/shared/src/commands/**'
+  - 'apps/mobile/src/lib/store/**'
+  - 'apps/mobile/src/lib/db/**'
+  - 'apps/mobile/src/lib/sync/**'
 ---
 
 # State model invariants (Zustand + SQLite + command outbox)

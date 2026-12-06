@@ -6,7 +6,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'mobile', 'assets', 'icons');
+const OUT = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'apps',
+  'mobile',
+  'assets',
+  'icons',
+);
 const SIZE = 1024;
 const TILE = [0x0b, 0x0b, 0x0b, 255];
 const STROKE = [0xd4, 0xff, 0x3f, 255];
@@ -58,7 +65,8 @@ const canvas = (fill) => {
 };
 const rect = (px, x0, y0, w, h, color) => {
   for (let y = Math.max(0, y0); y < Math.min(SIZE, y0 + h); y += 1)
-    for (let x = Math.max(0, x0); x < Math.min(SIZE, x0 + w); x += 1) px.set(color, (y * SIZE + x) * 4);
+    for (let x = Math.max(0, x0); x < Math.min(SIZE, x0 + w); x += 1)
+      px.set(color, (y * SIZE + x) * 4);
 };
 const roundedTile = (px, color, radius) => {
   for (let y = 0; y < SIZE; y += 1)

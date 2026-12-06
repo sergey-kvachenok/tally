@@ -42,16 +42,16 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
   trip in the app is `DeleteAccount`.
 - **Secrets never enter the repo or the app.** Only `EXPO_PUBLIC_SUPABASE_URL` and the anon key
   ship; service-role and model keys live only in Edge Functions. New variable → `.env.example`
-  + GitHub Secrets / EAS Secrets. `process.env` is read only in `apps/mobile/src/config/env.ts`.
+  - GitHub Secrets / EAS Secrets. `process.env` is read only in `apps/mobile/src/config/env.ts`.
 - **RLS is the only authorization.** No role matrix in code; feature rights are `can(feature)`
   in `packages/shared/src/entitlements` (S10a). Screens never know plans or dates.
 
-| Rule file | Covers | Loads for |
-|---|---|---|
-| `mobile-app.md` | thin screens, expo-router only, tokens only, data via hooks, supabase-js only in sync | `apps/mobile/**` |
-| `supabase.md` | normalized schema, RLS-only authorization, thin Edge Functions, SQL holds invariants | `supabase/**` |
-| `state-model.md` | `dispatch(command)` is the one mutation point, gesture-frequency writes, convergence | `packages/shared/src/commands/**`, `apps/mobile/src/lib/store/**` |
-| `commands.md` | one vocabulary for UI, notification and voice; inverse, describe, voice flag, register row | `packages/shared/src/commands/**`, `apps/mobile/src/features/**`, `docs/ai-native/**` |
+| Rule file        | Covers                                                                                     | Loads for                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `mobile-app.md`  | thin screens, expo-router only, tokens only, data via hooks, supabase-js only in sync      | `apps/mobile/**`                                                                      |
+| `supabase.md`    | normalized schema, RLS-only authorization, thin Edge Functions, SQL holds invariants       | `supabase/**`                                                                         |
+| `state-model.md` | `dispatch(command)` is the one mutation point, gesture-frequency writes, convergence       | `packages/shared/src/commands/**`, `apps/mobile/src/lib/store/**`                     |
+| `commands.md`    | one vocabulary for UI, notification and voice; inverse, describe, voice flag, register row | `packages/shared/src/commands/**`, `apps/mobile/src/features/**`, `docs/ai-native/**` |
 
 ## 2. Reuse-first protocol (run before writing any new code)
 
@@ -70,17 +70,17 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
 The only permitted duplication is coincidental similarity with independent reasons to evolve,
 marked by a one-line comment saying why.
 
-| Duplicated thing | Correct home |
-|---|---|
-| Domain model, Zod schemas, command vocabulary, pure calculations, grammar | `packages/shared/src/<domain>/` |
-| Mobile-only pure logic | `apps/mobile/src/features/<domain>/lib/` or `apps/mobile/src/lib/` |
-| React state logic | a hook (one hook per file) |
-| Markup + styling | a component (`features/<d>/components/` or `components/ui/`) |
-| Literal strings, keys, statuses, routes, limits | domain `constants.ts`; global → `packages/shared/src/model/constants.ts` |
-| Object shapes crossing a boundary | Zod schema, type via `z.infer` |
-| Colours, fonts, radii, sizes | `apps/mobile/src/lib/theme/` only |
-| Test fixtures | factories in `packages/shared/src/testing/` |
-| SQL formulas (e1RM, tonnage) | same constants as `packages/shared/src/stats`; a test asserts equality |
+| Duplicated thing                                                          | Correct home                                                             |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Domain model, Zod schemas, command vocabulary, pure calculations, grammar | `packages/shared/src/<domain>/`                                          |
+| Mobile-only pure logic                                                    | `apps/mobile/src/features/<domain>/lib/` or `apps/mobile/src/lib/`       |
+| React state logic                                                         | a hook (one hook per file)                                               |
+| Markup + styling                                                          | a component (`features/<d>/components/` or `components/ui/`)             |
+| Literal strings, keys, statuses, routes, limits                           | domain `constants.ts`; global → `packages/shared/src/model/constants.ts` |
+| Object shapes crossing a boundary                                         | Zod schema, type via `z.infer`                                           |
+| Colours, fonts, radii, sizes                                              | `apps/mobile/src/lib/theme/` only                                        |
+| Test fixtures                                                             | factories in `packages/shared/src/testing/`                              |
+| SQL formulas (e1RM, tonnage)                                              | same constants as `packages/shared/src/stats`; a test asserts equality   |
 
 ## 3. Knowledge map (`KNOWLEDGE_MAP.md`)
 
@@ -174,18 +174,18 @@ Live-model runs are recorded (`docs/ai-native/eval-prompts.md`), never asserted 
 
 ## 11. Anti-patterns (reject on sight)
 
-| Anti-pattern | Instead |
-|---|---|
-| Copy a component, edit two lines | Extract, parameterise via props |
-| Growing `utils.ts` | Capability-named `lib/` modules |
-| Inline `'active'` string checks | Domain constants union |
-| Business logic in a screen file or an Edge Function | `packages/shared`; the function is a thin router |
-| Direct store / SQLite write outside `dispatch` | A vocabulary command |
-| A "Are you sure?" dialog | Apply + 5-second "Undo" |
-| Hex colour or font name in a component | `useTheme()` tokens |
-| Hand-written type duplicating a Zod schema | `z.infer` |
-| Second supabase client / logger / clock | The existing one |
-| Deep import into another feature | Barrel import, or promote |
-| New helper without a knowledge-map row | Update the map in the same change |
-| A gesture the voice cannot reach and no register row saying why | Register row (reachable or withheld) |
-| Slice chronicle in a decision file | Git log |
+| Anti-pattern                                                    | Instead                                          |
+| --------------------------------------------------------------- | ------------------------------------------------ |
+| Copy a component, edit two lines                                | Extract, parameterise via props                  |
+| Growing `utils.ts`                                              | Capability-named `lib/` modules                  |
+| Inline `'active'` string checks                                 | Domain constants union                           |
+| Business logic in a screen file or an Edge Function             | `packages/shared`; the function is a thin router |
+| Direct store / SQLite write outside `dispatch`                  | A vocabulary command                             |
+| A "Are you sure?" dialog                                        | Apply + 5-second "Undo"                          |
+| Hex colour or font name in a component                          | `useTheme()` tokens                              |
+| Hand-written type duplicating a Zod schema                      | `z.infer`                                        |
+| Second supabase client / logger / clock                         | The existing one                                 |
+| Deep import into another feature                                | Barrel import, or promote                        |
+| New helper without a knowledge-map row                          | Update the map in the same change                |
+| A gesture the voice cannot reach and no register row saying why | Register row (reachable or withheld)             |
+| Slice chronicle in a decision file                              | Git log                                          |

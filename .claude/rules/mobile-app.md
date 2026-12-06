@@ -1,6 +1,6 @@
 ---
 paths:
-  - "apps/mobile/**"
+  - 'apps/mobile/**'
 ---
 
 # Mobile app rules (Expo, expo-router)

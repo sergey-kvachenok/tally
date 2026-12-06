@@ -31,7 +31,8 @@ for (const file of PACKAGES) {
 }
 
 const problems = [];
-for (const name of declared) if (!rows.has(name)) problems.push(`${name}: no row in docs/dependencies.md`);
+for (const name of declared)
+  if (!rows.has(name)) problems.push(`${name}: no row in docs/dependencies.md`);
 
 const latestRelease = (name) => {
   const meta = JSON.parse(
@@ -51,7 +52,8 @@ if (online) {
       continue;
     }
     const ageDays = Math.floor((now - Date.parse(published)) / 86_400_000);
-    if (ageDays > MAX_AGE_DAYS) problems.push(`${name}: latest ${latest} is ${ageDays} days old (limit ${MAX_AGE_DAYS})`);
+    if (ageDays > MAX_AGE_DAYS)
+      problems.push(`${name}: latest ${latest} is ${ageDays} days old (limit ${MAX_AGE_DAYS})`);
   }
 }
 
@@ -59,4 +61,6 @@ if (problems.length) {
   for (const p of problems) console.error(`deps:check  ${p}`);
   process.exit(1);
 }
-console.log(`deps:check  ok (${declared.size} dependencies documented${online ? ', release ages within limit' : ''})`);
+console.log(
+  `deps:check  ok (${declared.size} dependencies documented${online ? ', release ages within limit' : ''})`,
+);

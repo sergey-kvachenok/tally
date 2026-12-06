@@ -13,6 +13,6 @@ deterministic). Each fixture starts a fresh turn.
 
 ## Runs
 
-| Date | Model | ru | en | pl | Notes |
-|---|---|---|---|---|---|
-| | | | | | |
+| Date | Model | ru  | en  | pl  | Notes |
+| ---- | ----- | --- | --- | --- | ----- |
+|      |       |     |     |     |       |

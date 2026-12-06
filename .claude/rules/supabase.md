@@ -1,6 +1,6 @@
 ---
 paths:
-  - "supabase/**"
+  - 'supabase/**'
 ---
 
 # Supabase rules

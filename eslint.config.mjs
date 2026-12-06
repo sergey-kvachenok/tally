@@ -76,7 +76,11 @@ export default tseslint.config(
           capture: ['feature'],
         },
         { type: 'mobile-ui', pattern: 'apps/mobile/src/components/ui/**', partialMatch: false },
-        { type: 'mobile-components', pattern: 'apps/mobile/src/components/**', partialMatch: false },
+        {
+          type: 'mobile-components',
+          pattern: 'apps/mobile/src/components/**',
+          partialMatch: false,
+        },
         { type: 'mobile-lib', pattern: 'apps/mobile/src/lib/**', partialMatch: false },
         { type: 'mobile-config', pattern: 'apps/mobile/src/config/**', partialMatch: false },
         { type: 'mobile-root', pattern: 'apps/mobile/*.{ts,tsx,js,mjs}', partialMatch: false },
@@ -89,7 +93,15 @@ export default tseslint.config(
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       'no-restricted-exports': [
         'error',
-        { restrictDefaultExports: { direct: true, named: true, defaultFrom: true, namedFrom: true, namespaceFrom: true } },
+        {
+          restrictDefaultExports: {
+            direct: true,
+            named: true,
+            defaultFrom: true,
+            namedFrom: true,
+            namespaceFrom: true,
+          },
+        },
       ],
       'no-restricted-imports': [
         'error',
@@ -111,24 +123,43 @@ export default tseslint.config(
         {
           default: 'disallow',
           policies: [
-            { from: { element: { type: 'shared' } }, allow: { to: { element: { type: 'shared' } } } },
+            {
+              from: { element: { type: 'shared' } },
+              allow: { to: { element: { type: 'shared' } } },
+            },
             {
               from: { element: { type: ['mobile-app', 'mobile-feature', 'mobile-components'] } },
               allow: {
                 to: {
                   element: {
-                    type: ['mobile-feature', 'mobile-components', 'mobile-ui', 'mobile-lib', 'mobile-config', 'shared'],
+                    type: [
+                      'mobile-feature',
+                      'mobile-components',
+                      'mobile-ui',
+                      'mobile-lib',
+                      'mobile-config',
+                      'shared',
+                    ],
                   },
                 },
               },
             },
-            { from: { element: { type: 'mobile-ui' } }, allow: { to: { element: { type: ['mobile-ui', 'mobile-lib'] } } } },
+            {
+              from: { element: { type: 'mobile-ui' } },
+              allow: { to: { element: { type: ['mobile-ui', 'mobile-lib'] } } },
+            },
             {
               from: { element: { type: 'mobile-lib' } },
               allow: { to: { element: { type: ['mobile-lib', 'mobile-config', 'shared'] } } },
             },
-            { from: { element: { type: 'mobile-config' } }, allow: { to: { element: { type: ['mobile-config', 'shared'] } } } },
-            { from: { element: { type: 'mobile-root' } }, allow: { to: { element: { type: ['mobile-root', 'mobile-config'] } } } },
+            {
+              from: { element: { type: 'mobile-config' } },
+              allow: { to: { element: { type: ['mobile-config', 'shared'] } } },
+            },
+            {
+              from: { element: { type: 'mobile-root' } },
+              allow: { to: { element: { type: ['mobile-root', 'mobile-config'] } } },
+            },
           ],
         },
       ],
@@ -140,7 +171,14 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['react', 'react-*', 'expo', 'expo-*', '@expo/*', '@supabase/*'], message: 'packages/shared is pure TS + zod.' }] },
+        {
+          patterns: [
+            {
+              group: ['react', 'react-*', 'expo', 'expo-*', '@expo/*', '@supabase/*'],
+              message: 'packages/shared is pure TS + zod.',
+            },
+          ],
+        },
       ],
     },
   },
@@ -150,7 +188,11 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['@supabase/*'], message: 'supabase-js lives only in src/lib/sync.' }] },
+        {
+          patterns: [
+            { group: ['@supabase/*'], message: 'supabase-js lives only in src/lib/sync.' },
+          ],
+        },
       ],
     },
   },
@@ -160,7 +202,14 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['@tally/shared', '@tally/shared/*', '@supabase/*', '@/features/*'], message: 'components/ui is domain-free.' }] },
+        {
+          patterns: [
+            {
+              group: ['@tally/shared', '@tally/shared/*', '@supabase/*', '@/features/*'],
+              message: 'components/ui is domain-free.',
+            },
+          ],
+        },
       ],
     },
   },

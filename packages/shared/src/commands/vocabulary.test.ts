@@ -29,7 +29,9 @@ describe('command vocabulary', () => {
       priority: 'normal',
       payload: { workoutId: '1f3b0b8e-2b1a-4c3d-9e8f-1a2b3c4d5e6f' },
     };
-    expect(commandEnvelopeSchema.safeParse({ ...base, kind: COMMAND_KIND.LogSet }).success).toBe(true);
+    expect(commandEnvelopeSchema.safeParse({ ...base, kind: COMMAND_KIND.LogSet }).success).toBe(
+      true,
+    );
     expect(commandEnvelopeSchema.safeParse({ ...base, kind: 'Teleport' }).success).toBe(false);
   });
 });

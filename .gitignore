@@ -38,3 +38,4 @@ report/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+google-play-service-account.json
