@@ -1,12 +1,21 @@
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { COMMAND_RESULT, WEIGHT_UNIT } from '@tally/shared/model';
-import { makeCommand, makeSettings, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
+import {
+  makeCommand,
+  makeSettings,
+  TEST_ID,
+  TEST_NOW,
+  testIsoAt,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { countPending } from '../db/outbox';
+import { SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { selectIsOfflineIndicatorOn } from '../store/selectors';
+import { COMMAND_LOG_TABLE } from './constants';
 import { asServerRow, createEngineHarness } from './testing/engine-harness';
 
 const OFFLINE_COMMANDS = 50;
@@ -45,7 +54,7 @@ describe('sync engine', () => {
   it('pulls after the outbox is empty and records the bookmark in the store', async () => {
     const { h, server, goOnline } = setup();
     await goOnline();
-    expect(server.sinceSeen.length).toBeGreaterThan(0);
+    expect(server.pages.length).toBeGreaterThan(0);
     expect(h.store.getState().sync.online).toBe(true);
   });
 
@@ -110,7 +119,7 @@ describe('sync engine', () => {
   });
 
   it('applies a Realtime command of another device to SQLite and the store', async () => {
-    const { h, server, goOnline } = setup();
+    const { h, server, goOnline, engine, reported } = setup();
     await goOnline();
     const start = makeCommand(
       COMMAND_KIND.StartWorkout,
@@ -125,8 +134,20 @@ describe('sync engine', () => {
       },
       { deviceId: TEST_ID.OtherDevice, commandId: testUuid(700) },
     );
-    server.listener?.({ device_id: TEST_ID.OtherDevice, result: 'applied', payload: start });
+    const record = {
+      command_id: testUuid(700),
+      device_id: TEST_ID.OtherDevice,
+      result: 'applied',
+      applied_at: TEST_NOW,
+      payload: start,
+    };
+    server.listener?.(record);
     expect(h.store.getState().workout?.id).toBe(TEST_ID.Workout);
+    // The pull's command-log replay skips what Realtime already applied.
+    writeSyncMeta(h.db, `${SYNC_META_KEY.LastPullAt}:${COMMAND_LOG_TABLE}`, testIsoAt(-60));
+    server.rows[COMMAND_LOG_TABLE] = [record];
+    expect(await engine.pull()).toMatchObject({ ok: true, commands: 1 });
+    expect(reported).toEqual([]);
   });
 
   it('stops listening on stop', () => {

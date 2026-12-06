@@ -1,68 +1,175 @@
+import { COMMAND_KIND } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
-import { makeSettings, makeWorkout, TEST_ID, testIsoAt } from '@tally/shared/testing';
+import {
+  fixedClock,
+  makeCommand,
+  makeSet,
+  makeSettings,
+  makeWorkout,
+  makeWorkoutExercise,
+  TEST_ID,
+  testIsoAt,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
+import { enqueueCommand } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
+import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
-import { snakeOf } from '../db/row-mapper';
-import { pullChanges, type SelectSince } from './pull';
+import { seedChanges } from '../db/testing/seed';
+import { writeRowChanges } from '../db/write-row-changes';
+import { createAppStore } from '../store/app-store';
+import { COMMAND_LOG_TABLE, PULL_PAGE_SIZE } from './constants';
+import { pullChanges } from './pull';
+import type { SyncErrorKind } from './report-sync-error';
+import { asServerRow } from './testing/engine-harness';
+import { createFakeServer, fakeGateway } from './testing/fakes';
 
-/** A server row as PostgREST returns it: snake_case keys, JSON booleans. */
-const serverRow = (row: object): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(row).map(([key, value]) => [snakeOf(key), value]));
-
-const selectFrom =
-  (
-    rows: Partial<Record<string, Record<string, unknown>[]>>,
-    seen: (string | null)[] = [],
-  ): SelectSince =>
-  (table, since) => {
-    seen.push(since);
-    return Promise.resolve({ ok: true, rows: rows[table] ?? [] });
-  };
-
-describe('pull', () => {
-  it('writes server rows through the mirror and bookmarks the newest updated_at', async () => {
-    const db = openMigratedNodeDb();
-    const workout = makeWorkout({ updatedAt: testIsoAt(30), clientTs: testIsoAt(20) });
-    const settings = {
-      ...serverRow(makeSettings({ soundEnabled: false })),
-      updated_at: testIsoAt(40),
-      client_ts: testIsoAt(40),
-    };
-    const result = await pullChanges(
+const setup = (pageSize = PULL_PAGE_SIZE) => {
+  const db = openMigratedNodeDb();
+  const server = createFakeServer();
+  server.online = true;
+  const reported: SyncErrorKind[] = [];
+  const gateway = fakeGateway(server);
+  const pull = () =>
+    pullChanges({
       db,
-      selectFrom({ workouts: [serverRow(workout)], user_settings: [settings] }),
-    );
-    expect(result).toEqual({ ok: true, rows: 2, lastPullAt: testIsoAt(40), issues: [] });
+      store: createAppStore(),
+      userId: TEST_ID.User,
+      deviceId: TEST_ID.Device,
+      clock: fixedClock(),
+      serverTime: gateway.serverTime,
+      selectTablePage: gateway.selectTablePage,
+      selectForeignCommands: gateway.selectForeignCommands,
+      report: (kind) => reported.push(kind),
+      pageSize,
+      alreadyApplied: () => false,
+    });
+  return { db, server, pull, reported };
+};
+
+const bookmark = (db: ReturnType<typeof openMigratedNodeDb>, scope: string) =>
+  readSyncMeta(db, `${SYNC_META_KEY.LastPullAt}:${scope}`);
+
+const setRow = (n: number, updatedAt: string) =>
+  asServerRow(makeSet({ id: testUuid(500 + n), setNo: n, updatedAt, clientTs: updatedAt }));
+
+describe('pull: tables', () => {
+  it('writes server rows and bookmarks each table at its last updated_at', async () => {
+    const { db, server, pull } = setup();
+    const workout = makeWorkout({ updatedAt: testIsoAt(30), clientTs: testIsoAt(20) });
+    const settings = makeSettings({ soundEnabled: false });
+    server.rows.workouts = [asServerRow(workout)];
+    server.rows.user_settings = [
+      asServerRow({ ...settings, updatedAt: testIsoAt(40), clientTs: testIsoAt(40) }),
+    ];
+    const result = await pull();
+    expect(result).toEqual({ ok: true, rows: 2, commands: 0, lastPullAt: server.now });
     const model = createSqliteReadModel(db, TEST_ID.User);
     expect(model.getWorkout(TEST_ID.Workout)).toEqual(workout);
     expect(model.getSettings(TEST_ID.User)?.soundEnabled).toBe(false);
-    expect(readSyncMeta(db, SYNC_META_KEY.LastPullAt)).toBe(testIsoAt(40));
+    expect(bookmark(db, TABLE_NAME.Workouts)).toBe(testIsoAt(30));
+    expect(bookmark(db, TABLE_NAME.UserSettings)).toBe(testIsoAt(40));
+    expect(bookmark(db, TABLE_NAME.Sets)).toBeNull();
   });
 
-  it('asks every table for rows after the bookmark', async () => {
-    const db = openMigratedNodeDb();
+  it('reads in pages until a short one', async () => {
+    const { db, server, pull } = setup(3);
+    server.rows.sets = [1, 2, 3, 4, 5, 6, 7].map((n) => setRow(n, testIsoAt(n)));
+    await pull();
+    const froms = server.pages.filter((p) => p.scope === TABLE_NAME.Sets).map((p) => p.window.from);
+    expect(froms).toEqual([0, 3, 6]);
+    expect(db.all('select count(*) as n from sets')).toEqual([{ n: 7 }]);
+    expect(bookmark(db, TABLE_NAME.Sets)).toBe(testIsoAt(7));
+  });
+
+  it('never bookmarks past the server time the pull started at', async () => {
+    const { db, server, pull } = setup();
+    server.now = testIsoAt(10);
+    server.rows.sets = [setRow(1, testIsoAt(5)), setRow(2, testIsoAt(12))];
+    await pull();
+    expect(bookmark(db, TABLE_NAME.Sets)).toBe(testIsoAt(5));
+    expect(db.all('select set_no from sets')).toEqual([{ set_no: 1 }]);
+    server.now = testIsoAt(20);
+    await pull();
+    expect(db.all('select set_no from sets order by set_no')).toEqual([
+      { set_no: 1 },
+      { set_no: 2 },
+    ]);
+  });
+
+  it('starts every table from the single bookmark of earlier versions', async () => {
+    const { db, server, pull } = setup();
     writeSyncMeta(db, SYNC_META_KEY.LastPullAt, testIsoAt(5));
-    const seen: (string | null)[] = [];
-    await pullChanges(db, selectFrom({}, seen));
-    expect(seen).toEqual([testIsoAt(5), testIsoAt(5), testIsoAt(5), testIsoAt(5)]);
-    expect(readSyncMeta(db, SYNC_META_KEY.LastPullAt)).toBe(testIsoAt(5));
+    await pull();
+    const afters = server.pages.map((p) => p.window.after);
+    expect(new Set(afters)).toEqual(new Set([testIsoAt(5)]));
   });
 
-  it('keeps the bookmark and writes nothing when a select fails or a row is unreadable', async () => {
-    const db = openMigratedNodeDb();
-    const workoutRow = serverRow(makeWorkout({ updatedAt: testIsoAt(9) }));
-    const failing: SelectSince = (table) => {
-      if (table === TABLE_NAME.Sets) return Promise.resolve({ ok: false, detail: 'timeout' });
-      const rows = table === TABLE_NAME.Workouts ? [workoutRow] : [];
-      return Promise.resolve({ ok: true, rows });
+  it('never overwrites a row a pending command wrote', async () => {
+    const { db, server, pull } = setup();
+    writeRowChanges(db, seedChanges({ sets: [makeSet({ reps: 5 })] }));
+    const edit = makeCommand(COMMAND_KIND.DiscardWorkout, { workoutId: TEST_ID.Workout });
+    enqueueCommand(db, edit, [{ table: TABLE_NAME.Sets, id: TEST_ID.Set }]);
+    server.rows.sets = [asServerRow(makeSet({ reps: 9, updatedAt: testIsoAt(3) }))];
+    await pull();
+    expect(db.all('select reps from sets')).toEqual([{ reps: 5 }]);
+  });
+
+  it('keeps the bookmarks on a failed select; skips and reports an unreadable row', async () => {
+    const { db, server, pull, reported } = setup();
+    server.selectsFail = true;
+    expect((await pull()).ok).toBe(false);
+    server.selectsFail = false;
+    server.rows.workouts = [{ id: 'nope', updated_at: testIsoAt(9) }];
+    expect((await pull()).ok).toBe(true);
+    expect(reported).toEqual(['unreadable_row']);
+    expect(db.all('select id from workouts')).toEqual([]);
+  });
+});
+
+describe('pull: other devices’ commands', () => {
+  const REF = { setId: TEST_ID.Set, workoutExerciseId: TEST_ID.Card };
+  const seedWorkout = (db: ReturnType<typeof openMigratedNodeDb>): void => {
+    const rows = {
+      workouts: [makeWorkout()],
+      workout_exercises: [makeWorkoutExercise()],
+      sets: [makeSet()],
     };
-    expect(await pullChanges(db, failing)).toEqual({ ok: false, detail: 'timeout' });
-    const bad = await pullChanges(db, selectFrom({ workouts: [{ id: 'nope' }] }));
-    expect(bad.ok).toBe(false);
-    expect(readSyncMeta(db, SYNC_META_KEY.LastPullAt)).toBeNull();
-    expect(createSqliteReadModel(db, TEST_ID.User).getWorkout(TEST_ID.Workout)).toBeNull();
+    writeRowChanges(db, seedChanges(rows));
+  };
+  const logRow = (n: number, kind: typeof COMMAND_KIND.DeleteSet) => ({
+    command_id: testUuid(n),
+    device_id: TEST_ID.OtherDevice,
+    result: 'applied',
+    applied_at: testIsoAt(n),
+    payload: makeCommand(kind, REF, { commandId: testUuid(n), deviceId: TEST_ID.OtherDevice }),
+  });
+
+  it('a first pull replays nothing and bookmarks the command log at the server time', async () => {
+    const { db, server, pull } = setup();
+    seedWorkout(db);
+    server.rows[COMMAND_LOG_TABLE] = [logRow(600, COMMAND_KIND.DeleteSet)];
+    expect(await pull()).toMatchObject({ ok: true, commands: 0 });
+    expect(bookmark(db, COMMAND_LOG_TABLE)).toBe(server.now);
+  });
+
+  it('a DeleteSet missed by Realtime removes the local row', async () => {
+    const { db, server, pull } = setup();
+    seedWorkout(db);
+    writeSyncMeta(db, `${SYNC_META_KEY.LastPullAt}:${COMMAND_LOG_TABLE}`, testIsoAt(1));
+    server.rows[COMMAND_LOG_TABLE] = [logRow(600, COMMAND_KIND.DeleteSet)];
+    expect(await pull()).toMatchObject({ ok: true, commands: 1 });
+    expect(db.all('select id from sets')).toEqual([]);
+    expect(bookmark(db, COMMAND_LOG_TABLE)).toBe(testIsoAt(600));
+  });
+
+  it('a command the phone cannot apply is skipped and reported', async () => {
+    const { db, server, pull, reported } = setup();
+    writeSyncMeta(db, `${SYNC_META_KEY.LastPullAt}:${COMMAND_LOG_TABLE}`, testIsoAt(1));
+    server.rows[COMMAND_LOG_TABLE] = [logRow(600, COMMAND_KIND.DeleteSet)];
+    expect(await pull()).toMatchObject({ ok: true, commands: 1 });
+    expect(reported).toEqual(['foreign_command']);
   });
 });

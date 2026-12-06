@@ -1,9 +1,11 @@
 import type { Command } from '@tally/shared/commands';
 import { COMMAND_RESULT, DEVICE_PLATFORM } from '@tally/shared/model';
+import { isoAfter, TEST_NOW } from '@tally/shared/testing';
 
 import { primaryKeyOf } from '../../db/table-schemas';
 import type { CommandOutcome, InvokeFunction } from '../apply-commands-transport';
-import type { SelectResult } from '../pull';
+import { COMMAND_LOG_TABLE } from '../constants';
+import type { PageWindow, SelectResult } from '../pull-pages';
 import type { InstallInfo } from '../device-registration';
 import type { DeviceRegistration, ForeignCommandListener, SyncGateway } from '../supabase-gateway';
 import type { Timers } from '../sync-scheduler';
@@ -23,14 +25,21 @@ export type FakeServer = {
   received: Command[];
   calls: number;
   answer: (command: Command) => CommandOutcome;
+  /** Server rows per table, and the command_log rows of every device under 'command_log'. */
   rows: Record<string, readonly Record<string, unknown>[]>;
-  sinceSeen: (string | null)[];
+  /** What sync_server_time answers. */
+  now: string;
+  /** Every page read: its scope (table or command_log) and window. */
+  pages: { scope: string; window: PageWindow }[];
   listener: ForeignCommandListener | null;
   /** Selects fail although the Edge Function answers (a repair or pull that breaks). */
   selectsFail: boolean;
   /** Every devices upsert the server accepted, in order. */
   devices: DeviceRegistration[];
 };
+
+/** The fake server's clock unless a test sets one: a day after TEST_NOW. */
+const FAKE_SERVER_NOW = isoAfter(TEST_NOW, 86_400);
 
 const applied = (command: Command): CommandOutcome => ({
   commandId: command.commandId,
@@ -43,7 +52,8 @@ export const createFakeServer = (): FakeServer => ({
   calls: 0,
   answer: applied,
   rows: {},
-  sinceSeen: [],
+  now: FAKE_SERVER_NOW,
+  pages: [],
   listener: null,
   selectsFail: false,
   devices: [],
@@ -59,14 +69,41 @@ export const fakeInvoke =
     return Promise.resolve({ data: { results: commands.map(server.answer) }, error: null });
   };
 
+type ServerRow = Readonly<Record<string, unknown>>;
+
+/** Rows with after < clock <= until, ordered by (clock, first key column), sliced to the page. */
+const page = (
+  server: FakeServer,
+  scope: string,
+  window: PageWindow,
+  rows: readonly ServerRow[],
+  clock: string,
+): SelectResult => {
+  server.pages.push({ scope, window });
+  if (!server.online || server.selectsFail) return { ok: false, detail: 'offline' };
+  const at = (row: ServerRow): string => String(row[clock]);
+  const keyOf = (row: ServerRow): string => String(row.id ?? row.user_id ?? row.command_id);
+  const inWindow = rows
+    .filter((row) => (window.after === null || at(row) > window.after) && at(row) <= window.until)
+    .sort((a, b) => at(a).localeCompare(at(b)) || keyOf(a).localeCompare(keyOf(b)));
+  return { ok: true, rows: inWindow.slice(window.from, window.to + 1) };
+};
+
 export const fakeGateway = (server: FakeServer): SyncGateway => ({
   invoke: fakeInvoke(server),
-  selectSince: (table, since) => {
-    server.sinceSeen.push(since);
-    const result: SelectResult = server.online
-      ? { ok: true, rows: server.rows[table] ?? [] }
-      : { ok: false, detail: 'offline' };
-    return Promise.resolve(result);
+  serverTime: () =>
+    Promise.resolve(
+      server.online && !server.selectsFail
+        ? { ok: true, now: server.now }
+        : { ok: false, detail: 'offline' },
+    ),
+  selectTablePage: (table, window) =>
+    Promise.resolve(page(server, table, window, server.rows[table] ?? [], 'updated_at')),
+  selectForeignCommands: (deviceId, window) => {
+    const log = (server.rows[COMMAND_LOG_TABLE] ?? []).filter(
+      (row) => row.device_id !== deviceId && row.result === COMMAND_RESULT.Applied,
+    );
+    return Promise.resolve(page(server, COMMAND_LOG_TABLE, window, log, 'applied_at'));
   },
   selectByIds: (table, ids) => {
     const key = primaryKeyOf(table);

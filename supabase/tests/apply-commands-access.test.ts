@@ -96,6 +96,18 @@ describe('command_log and the apply functions are server-only', () => {
   });
 });
 
+describe('sync_server_time', () => {
+  it('a signed-in user reads the server clock; anon cannot', async () => {
+    const rows = await db.as<{ now: unknown }>(A, 'select public.sync_server_time() as now');
+    expect(rows[0]?.now).toBeInstanceOf(Date);
+    await db.admin('set role anon');
+    await expect(db.pg.query('select public.sync_server_time()')).rejects.toThrow(
+      /permission denied/,
+    );
+    await db.admin('reset role');
+  });
+});
+
 describe('apply functions: server-only data checks', () => {
   it('StartWorkout from a device the account never registered is device_not_registered', async () => {
     const start = {

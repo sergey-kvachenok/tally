@@ -1,0 +1,26 @@
+import type { Clock } from '@tally/shared/commands';
+
+import type { LocalDb } from '../db/local-db';
+import type { AppStore } from '../store/app-store';
+import type { ToastStore } from '../store/toast-store';
+import type { InstallInfo } from './device-registration';
+import type { ReportSyncError } from './report-sync-error';
+import type { SyncGateway } from './supabase-gateway';
+import type { Timers } from './sync-scheduler';
+
+/** What the sync engine runs on; the app passes the real ones, tests the fakes. */
+export type SyncEngineDeps = {
+  readonly db: LocalDb;
+  readonly store: AppStore;
+  readonly toasts: ToastStore;
+  readonly userId: string;
+  readonly deviceId: string;
+  readonly clock: Clock;
+  readonly gateway: SyncGateway;
+  readonly install: InstallInfo;
+  readonly watchNetwork: (onChange: (online: boolean) => void) => () => void;
+  readonly watchForeground: (onForeground: () => void) => () => void;
+  readonly timers: Timers;
+  /** Sink of failures nothing else surfaces; defaults to console.error. */
+  readonly reportSyncError?: ReportSyncError;
+};

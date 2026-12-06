@@ -67,3 +67,14 @@ begin
   return public.cmd_result(c -> 'commandId', v_reason);
 end;
 $$;
+
+-- The server clock that bounds the phone's pull (updated_at / applied_at <= this), read once
+-- per pull, so a bookmark never passes rows the server has not committed yet. Not a cmd_
+-- helper: the one function besides apply_commands that clients may call.
+create or replace function public.sync_server_time()
+returns timestamptz
+language sql
+stable
+as $$ select now() $$;
+revoke all on function public.sync_server_time() from public, anon;
+grant execute on function public.sync_server_time() to authenticated;

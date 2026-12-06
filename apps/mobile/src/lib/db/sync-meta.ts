@@ -6,11 +6,14 @@ export const SYNC_META_KEY = {
   UserId: 'user_id',
   DeviceId: 'device_id',
   CatalogVersion: 'catalog_version',
+  /** Before per-scope bookmarks: one bookmark for every table (read as their fallback). */
   LastPullAt: 'last_pull_at',
   /** The user id the devices row was registered for; absent = register before sending. */
   DeviceRegisteredFor: 'device_registered_for',
 } as const;
-export type SyncMetaKey = (typeof SYNC_META_KEY)[keyof typeof SYNC_META_KEY];
+/** A pull bookmark per scope (a table or the command log): `last_pull_at:<scope>`. */
+export type PullBookmarkKey = `${typeof SYNC_META_KEY.LastPullAt}:${string}`;
+export type SyncMetaKey = (typeof SYNC_META_KEY)[keyof typeof SYNC_META_KEY] | PullBookmarkKey;
 
 export const readSyncMeta = (db: LocalDb, key: SyncMetaKey): string | null => {
   const value = db.all('SELECT value FROM sync_meta WHERE key = ?', [key])[0]?.value;
