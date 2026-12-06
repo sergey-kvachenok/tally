@@ -95,7 +95,7 @@ export const LOCAL_TABLES_V6: readonly string[] = [
   'ALTER TABLE pull_deferred ADD COLUMN unreadable_reported INTEGER NOT NULL DEFAULT 0;',
 ];
 
-// Migration 7: the active row of each workout and the values typed into it before "✓"
+// Migration 7: the active row of each workout and every value typed into it before "✓"
 // (shared workoutDraftSchema). Phone-only: written by the local commands ActivateRow and
 // SetDraft, never pulled or sent; it survives a restart of the app.
 export const LOCAL_TABLES_V7: readonly string[] = [
@@ -104,6 +104,11 @@ export const LOCAL_TABLES_V7: readonly string[] = [
     `  workout_exercise_id TEXT NOT NULL,
   set_id TEXT NOT NULL,
   weight_kg REAL,
-  reps INTEGER`,
+  reps INTEGER,
+  seconds INTEGER,
+  distance_m REAL,
+  rpe REAL,
+  input_unit TEXT,
+  input_value REAL`,
   ),
 ];

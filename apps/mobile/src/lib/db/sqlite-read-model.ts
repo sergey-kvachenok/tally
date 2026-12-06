@@ -43,7 +43,9 @@ export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel =>
   getSettings: (owner) => oneOf(db, TABLE_NAME.UserSettings, 'user_id = ?', [owner]),
   getExercise: (id) => oneOf(db, TABLE_NAME.UserExercises, 'id = ?', [id]),
   getExerciseByCatalogId: (catalogId) =>
-    oneOf(db, TABLE_NAME.UserExercises, 'catalog_id = ?', [catalogId]),
+    oneOf(db, TABLE_NAME.UserExercises, 'catalog_id = ? AND merged_into IS NULL', [catalogId]),
+  hasCatalogExercise: (catalogId) =>
+    db.all('SELECT 1 FROM catalog_exercises WHERE id = ? LIMIT 1', [catalogId]).length > 0,
   getNote: (id) => oneOf(db, TABLE_NAME.Notes, 'id = ?', [id]),
   getNotesOfWorkout: (workoutId) =>
     rowsOf(db, TABLE_NAME.Notes, 'workout_id = ? ORDER BY id', [workoutId]),

@@ -1,3 +1,4 @@
+import { WEIGHT_UNIT } from '@tally/shared/model';
 import {
   createMemoryModel,
   makeNote,
@@ -40,6 +41,11 @@ const seeded = () => {
         setId: TEST_ID.Set,
         weightKg: 102.5,
         reps: null,
+        seconds: null,
+        distanceM: null,
+        rpe: 8,
+        inputUnit: WEIGHT_UNIT.Lb,
+        inputValue: 226,
         createdAt: testIsoAt(0),
         updatedAt: testIsoAt(0),
         clientTs: testIsoAt(0),

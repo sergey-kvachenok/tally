@@ -96,8 +96,17 @@ describe('dispatch of the S3 feed commands', () => {
     const ref = { setId: SET, workoutExerciseId: CARD };
     h.dispatch({ kind: K.ActivateRow, source: ui, payload: ref });
     h.dispatch({ kind: K.SetDraft, source: ui, payload: { ...ref, weightKg: 102.5, reps: 8 } });
+    const lb = { ...ref, rpe: 8.5, inputUnit: 'lb', inputValue: 226 } as const;
+    h.dispatch({ kind: K.SetDraft, source: ui, payload: lb });
     expect(countPending(h.db).normal).toBe(pending);
-    expect(h.store.getState().draft).toMatchObject({ setId: SET, weightKg: 102.5, reps: 8 });
+    expect(h.store.getState().draft).toMatchObject({
+      setId: SET,
+      weightKg: 102.5,
+      reps: 8,
+      rpe: 8.5,
+      inputUnit: 'lb',
+      inputValue: 226,
+    });
     const restarted = projectModel(createSqliteReadModel(h.db, TEST_ID.User), EMPTY_PROJECTION);
     expect(restarted.draft).toEqual(h.store.getState().draft);
     expect(restarted.draft?.id).toBe(workoutId);
