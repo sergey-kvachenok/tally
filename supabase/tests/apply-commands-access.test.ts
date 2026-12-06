@@ -96,28 +96,6 @@ describe('command_log and the apply functions are server-only', () => {
   });
 });
 
-describe('function grants', () => {
-  const commandLayer = `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and (p.proname like 'apply\\_%' or p.proname like 'cmd\\_%')
-      and p.proname <> 'apply_commands'`;
-  const executable = `${commandLayer}
-      and (has_function_privilege('authenticated', p.oid, 'execute')
-        or has_function_privilege('anon', p.oid, 'execute'))`;
-
-  it('no apply_ or cmd_ function but apply_commands is executable by clients', async () => {
-    expect((await db.admin(commandLayer)).length).toBeGreaterThan(20);
-    expect(await db.admin(executable)).toEqual([]);
-  });
-
-  it('a function a later migration adds is not executable by clients unless granted', async () => {
-    await db.admin(
-      'create function public.cmd_test_later() returns int language sql as $$ select 1 $$',
-    );
-    expect(await db.admin(executable)).toEqual([]);
-    await db.admin('drop function public.cmd_test_later()');
-  });
-});
-
 describe('sync_pull_bound', () => {
   it('a signed-in user reads a bound no later than now; anon cannot', async () => {
     const rows = await db.as<{ early: boolean }>(

@@ -70,3 +70,12 @@ $$;
 revoke all on function public.sync_pull_bound() from public, anon;
 grant execute on function public.sync_pull_bound() to authenticated;
 drop function public.sync_server_time();
+
+-- Schema helpers of 0001-0002 run only inside migrations (DDL) or as triggers, which need
+-- no EXECUTE: no client may call them.
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
+revoke all on function public.add_updated_at_trigger(text) from public, anon, authenticated;
+revoke all on function public.add_owner_policies(text) from public, anon, authenticated;
+revoke all on function public.add_append_only_policies(text) from public, anon, authenticated;
+revoke all on function public.add_reference_policies(text) from public, anon, authenticated;
