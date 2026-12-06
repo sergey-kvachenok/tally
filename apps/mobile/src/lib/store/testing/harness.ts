@@ -17,6 +17,8 @@ export type Harness = {
   readonly toasts: ToastStore;
   readonly dispatch: Dispatch;
   readonly triggers: () => number;
+  /** Every report of the dispatcher's error sink. */
+  readonly reported: string[];
 };
 
 const FIRST_ID = 1000;
@@ -28,6 +30,7 @@ export const createHarness = (db: LocalDb = openMigratedNodeDb()): Harness => {
   let ids = FIRST_ID;
   let ticks = 0;
   let triggered = 0;
+  const reported: string[] = [];
   const dispatch = createDispatcher({
     db,
     store,
@@ -39,8 +42,9 @@ export const createHarness = (db: LocalDb = openMigratedNodeDb()): Harness => {
     onEnqueued: () => {
       triggered += 1;
     },
+    reportError: (kind) => reported.push(kind),
   });
-  return { db, store, toasts, dispatch, triggers: () => triggered };
+  return { db, store, toasts, dispatch, triggers: () => triggered, reported };
 };
 
 /** StartWorkout input with a dispatch-made workout id. */

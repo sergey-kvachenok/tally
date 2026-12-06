@@ -10,6 +10,7 @@ import type {
 } from '@tally/shared/commands';
 
 import type { LocalDb } from '../db/local-db';
+import type { ReportSyncError } from '../sync/report-sync-error';
 import type { AppStore } from './app-store';
 import type { ToastStore } from './toast-store';
 
@@ -37,6 +38,8 @@ export const DISPATCH_FAILURE = {
   Invalid: 'invalid',
   Refused: 'refused',
   NotReady: 'not_ready',
+  /** The local apply threw (SQLite, a bug): nothing was written; reported, never thrown. */
+  LocalApplyFailed: 'local_apply_failed',
 } as const;
 
 export type DispatchResult =
@@ -51,7 +54,12 @@ export type DispatchResult =
       readonly reason: typeof DISPATCH_FAILURE.Refused;
       readonly refusal: RefusalReason;
     }
-  | { readonly ok: false; readonly reason: typeof DISPATCH_FAILURE.NotReady };
+  | { readonly ok: false; readonly reason: typeof DISPATCH_FAILURE.NotReady }
+  | {
+      readonly ok: false;
+      readonly reason: typeof DISPATCH_FAILURE.LocalApplyFailed;
+      readonly detail: string;
+    };
 
 export type Dispatch = <K extends ImplementedKind>(
   input: DispatchInput<K>,
@@ -68,4 +76,6 @@ export type DispatchDeps = {
   readonly newId: () => string;
   /** Called after a command entered the outbox (the sync trigger, debounced there). */
   readonly onEnqueued: () => void;
+  /** Sink of a local apply that threw; defaults to console.error. */
+  readonly reportError?: ReportSyncError;
 };

@@ -13,6 +13,7 @@ import { applyLocally } from '../db/apply-locally';
 import { enqueueCommand } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { touchedRowsOf } from '../db/touched-rows';
+import { consoleSyncErrorReporter, SYNC_ERROR_KIND } from '../sync/report-sync-error';
 import { defaultPriorityOf } from './command-priority';
 import {
   type Dispatch,
@@ -72,12 +73,20 @@ const run = (deps: DispatchDeps, command: Command, undoable: boolean): DispatchR
   return { ok: true, command, enqueued: enqueue };
 };
 
-/** The app's dispatch over one database, store and identity. Never throws on a refusal. */
+/** The app's dispatch over one database, store and identity. Never throws. */
 export const createDispatcher = (deps: DispatchDeps): Dispatch => {
+  const report = deps.reportError ?? consoleSyncErrorReporter;
   const dispatch: Dispatch = (input, options = {}) => {
-    const parsed = buildCommand(deps, input);
-    if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
-    return run(deps, parsed.command, options.undoable ?? true);
+    try {
+      const parsed = buildCommand(deps, input);
+      if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
+      return run(deps, parsed.command, options.undoable ?? true);
+    } catch (error) {
+      // applyLocally rolled back its transaction: nothing of the command was written.
+      const detail = `${input.kind}: ${error instanceof Error ? error.message : String(error)}`;
+      report(SYNC_ERROR_KIND.LocalApply, detail);
+      return { ok: false, reason: DISPATCH_FAILURE.LocalApplyFailed, detail };
+    }
   };
   return dispatch;
 };

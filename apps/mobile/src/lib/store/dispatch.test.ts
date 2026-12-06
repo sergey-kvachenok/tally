@@ -139,6 +139,16 @@ describe('dispatch', () => {
     expect(after.setsByCard).toBe(before.setsByCard);
   });
 
+  it('never throws: a failing local apply writes nothing, answers and reports once', () => {
+    const h = createHarness();
+    h.db.exec('DROP TABLE outbox');
+    const result = h.dispatch(startWorkoutInput());
+    expect(result).toMatchObject({ ok: false, reason: DISPATCH_FAILURE.LocalApplyFailed });
+    expect(h.db.all('select id from workouts')).toEqual([]);
+    expect(h.reported).toEqual(['local_apply']);
+    expect(h.triggers()).toBe(0);
+  });
+
   it('keeps local kinds out of the outbox', () => {
     expect(isOutboxKind(COMMAND_KIND.SetDraft as never)).toBe(false);
     expect(isOutboxKind(COMMAND_KIND.ActivateRow as never)).toBe(false);

@@ -4,6 +4,7 @@ import { snakeOf } from '../../db/row-mapper';
 import { seedChanges } from '../../db/testing/seed';
 import { writeRowChanges } from '../../db/write-row-changes';
 import { createHarness, type Harness } from '../../store/testing/harness';
+import type { InstallInfo } from '../device-registration';
 import type { SyncErrorKind } from '../report-sync-error';
 import { type SyncEngine, startSyncEngine } from '../sync-engine';
 import {
@@ -26,7 +27,7 @@ export type EngineHarness = {
   readonly reported: { kind: SyncErrorKind; detail: string }[];
 };
 
-export const createEngineHarness = (): EngineHarness => {
+export const createEngineHarness = (install: InstallInfo = TEST_INSTALL): EngineHarness => {
   const h = createHarness();
   writeRowChanges(h.db, seedChanges({ user_settings: [makeSettings()] }));
   const server = createFakeServer();
@@ -40,7 +41,7 @@ export const createEngineHarness = (): EngineHarness => {
     deviceId: TEST_ID.Device,
     clock: fixedClock(),
     gateway: fakeGateway(server),
-    install: TEST_INSTALL,
+    install,
     watchNetwork: (onChange) => {
       setOnline = onChange;
       return () => undefined;

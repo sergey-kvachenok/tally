@@ -7,7 +7,7 @@ import { PULL_PAGE_SIZE } from './constants';
 import { applyForeignCommand, FOREIGN_OUTCOME } from './foreign-command';
 import { joinRunning } from './join-running';
 import { pullChanges, type PullResult } from './pull';
-import type { ReportSyncError } from './report-sync-error';
+import { type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 
 // The engine's pull and Realtime handler. Pull runs only online with no normal command
@@ -38,10 +38,12 @@ export const createEnginePull = (
       pageSize: PULL_PAGE_SIZE,
       alreadyApplied: (commandId) => appliedByRealtime.has(commandId),
     });
-    if (result.ok) {
-      projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
-      patchSync(deps.store, { lastPullAt: result.lastPullAt });
+    if (!result.ok) {
+      report(SYNC_ERROR_KIND.Pull, result.detail);
+      return result;
     }
+    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
+    patchSync(deps.store, { lastPullAt: result.lastPullAt });
     return result;
   });
   const pull = (): Promise<PullResult | null> =>

@@ -8,12 +8,13 @@ import { createDeviceRegistrar, flushAsRegistered } from './device-registration'
 import { joinRunning } from './join-running';
 import { createOutboxSender, type FlushResult, SENDER_FAILURE } from './outbox-sender';
 import { repairRefused, type RepairResult } from './repair-refused';
-import type { ReportSyncError } from './report-sync-error';
+import { type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 
 // The engine's flush: register the device (once per user), send the outbox, then repair
 // whatever the server refused (this time or before): rows back to the server's, then one
-// toast each. A repair that fails fails the flush, so the scheduler retries it.
+// toast each. A repair that fails fails the flush, so the scheduler retries it. Every failed
+// flush is reported once (a device that cannot register under its own kind).
 
 const repairerOf = (deps: SyncEngineDeps, report: ReportSyncError) =>
   joinRunning(() =>
@@ -57,7 +58,12 @@ export const createEngineFlush = (
   const send = flushAsRegistered(registrar, sender.flush);
   const repair = repairerOf(deps, report);
   return async () => {
-    const flushed = await send();
-    return afterRepair(deps, flushed, await repair());
+    const result = afterRepair(deps, await send(), await repair());
+    if (!result.ok) {
+      const unregistered = result.failure === SENDER_FAILURE.Unregistered;
+      const kind = unregistered ? SYNC_ERROR_KIND.DeviceRegistration : SYNC_ERROR_KIND.Flush;
+      report(kind, `${result.failure}: ${result.detail}`);
+    }
+    return result;
   };
 };
