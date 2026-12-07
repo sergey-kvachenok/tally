@@ -20,6 +20,12 @@ export type HotPathSize = {
   readonly counting?: boolean;
 };
 
+/** The base size: a loop over its cards or over one card's sets runs several statements. */
+export const HOT_PATH_BASE = { cards: 5, sets: 5, history: 10, outbox: 0 } as const;
+
+/** The largest size: a full gym session over a long history and a long-offline outbox. */
+export const HOT_PATH_LARGE = { cards: 40, sets: 5, history: 1000, outbox: 30_000 } as const;
+
 /** History covers the first cards only: building 40 × 1000 history rows is slow and adds nothing. */
 const HISTORY_CARDS = 5;
 
