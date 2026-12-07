@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { SLOW_TEST_TIMEOUT_MS } from '@/testing/test-timeouts';
+
 import { HOT_PATH_OPS, hotPath, type HotPathSize, isCounting } from '../testing/hot-path-ops';
 
 // The hot path's statements (state-model.md): every operation reads only what it changed,
@@ -33,10 +35,10 @@ describe('hot path: statements', () => {
   });
 
   // Counts statements, not time: building the 30k-row fixture alone can pass 5 s on a busy
-  // machine, so it gets the same timeout as hot-path-time.test.ts over the same fixture.
+  // machine.
   it(
     'runs the same statements with 20 and 40 cards, 1000 workouts of history, 30k outbox rows',
-    { timeout: 120_000 },
+    { timeout: SLOW_TEST_TIMEOUT_MS },
     () => {
       for (const size of [
         { cards: 20, history: 10, outbox: 0 },

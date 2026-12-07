@@ -8,6 +8,7 @@
     "android": "expo run:android",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
+    "perf": "vitest run --config vitest.perf.config.ts",
     "doctor": "expo-doctor",
     "prebuild:dev": "APP_ENV=dev expo prebuild --platform android --clean",
     "fingerprint": "npx @expo/fingerprint ."

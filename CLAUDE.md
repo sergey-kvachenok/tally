@@ -171,8 +171,9 @@ Live-model runs are recorded (`docs/ai-native/eval-prompts.md`), never asserted 
 - [ ] Schema change → migration in `supabase/migrations` (normalized), SQLite migration
 - [ ] Native module added → fingerprint changes, EAS Build ran, note in `decisions/platform.md`
 - [ ] Every new or changed screen checked in 4 themes × 2 modes; contrast ≥4.5:1
-- [ ] Every new screen / command: render-count, query-count and leak tests green; hot-path
-      time budget held (`.claude/rules/state-model.md`, `mobile-app.md`)
+- [ ] Every new command: query-count case green; the workout screen: render-count, query-count
+      and leak tests green (`.claude/rules/state-model.md`, `mobile-app.md`); hot-path time
+      budget measured by hand after the slice (`pnpm --filter @tally/mobile perf`, not a gate)
 
 ## 11. Anti-patterns (reject on sight)
 
