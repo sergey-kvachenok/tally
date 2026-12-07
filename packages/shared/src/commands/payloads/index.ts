@@ -3,6 +3,7 @@ import { addExercisePayloadSchema } from './add-exercise';
 import { addNotePayloadSchema } from './add-note';
 import { addSetPayloadSchema } from './add-set';
 import { claimWorkoutPayloadSchema } from './claim-workout';
+import { discardWorkoutPayloadSchema } from './discard-workout';
 import { editNotePayloadSchema } from './edit-note';
 import { editSetPayloadSchema } from './edit-set';
 import { editWorkoutPayloadSchema } from './edit-workout';
@@ -32,7 +33,7 @@ import { workoutRefPayloadSchema } from './workout-ref';
 
 export const COMMAND_PAYLOADS = {
   [COMMAND_KIND.StartWorkout]: startWorkoutPayloadSchema,
-  [COMMAND_KIND.DiscardWorkout]: workoutRefPayloadSchema,
+  [COMMAND_KIND.DiscardWorkout]: discardWorkoutPayloadSchema,
   [COMMAND_KIND.ClaimWorkout]: claimWorkoutPayloadSchema,
   [COMMAND_KIND.FinishWorkout]: finishWorkoutPayloadSchema,
   [COMMAND_KIND.ReopenWorkout]: workoutRefPayloadSchema,

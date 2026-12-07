@@ -81,6 +81,17 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   above). Without `replaces`, or when another workout runs, StartWorkout is refused
   `active_workout_exists` (voice "start" while running). So no set of either phone is lost and
   exactly one workout is active: the new one.
+- **"Undo" of "Start new" brings the old workout back.** The inverse is DiscardWorkout of the
+  new workout with `replaced`: the replaced workout whole (start fields, cards in order with
+  sets, card notes and the exercise their place first had, workout notes, the phone's draft;
+  the server ignores the draft). Chosen over a new kind: DiscardWorkout is already the inverse
+  of StartWorkout, and the snapshot follows RemoveExercise ↔ AddExercise (the inverse carries
+  the content). Applied after the discard: the workout is made again running on the undoing
+  device, or reopened if it is there (finished by the start, or brought back by another
+  phone's set); cards, sets and notes it lacks return (missing cards after its cards in their
+  old order, a taken set number moves the set last), rows written meanwhile stay. Refused
+  before anything is written: another running workout (`active_workout_exists`, never two),
+  the workout in the trash, a card now in another workout, an exercise gone.
 - **Offline work of a second device merges, never refused** (ClaimWorkout: the previous
   device's unsent commands still apply). AddExercise clamps its position to the end
   (`min(position, n)`), the other cards shift. ReorderExercise orders the cards it names that

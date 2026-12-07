@@ -2,19 +2,22 @@ import { SET_STATUS } from '../../model/workout-constants';
 import { REFUSAL_REASON } from '../refusal';
 import type { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
+import { bringBackReplaced } from './bring-back-replaced';
 import { workoutDeletion } from './close-replaced-workout';
 import { checkNotWrittenLater, findWorkout, isRefusal } from './lookups';
 import { applied, refuse } from './row-change-builders';
 
 /**
- * Deletes a running workout that has no done set ("Start new"), with its cards, sets, notes
- * and the phone's draft (workoutDeletion).
+ * Deletes a running workout that has no done set (the undo of a start), with its cards, sets,
+ * notes and the phone's draft (workoutDeletion). `replaced`: the workout that start replaced
+ * runs again (bringBackReplaced).
  */
 export const applyDiscardWorkout: Applier<typeof COMMAND_KIND.DiscardWorkout> = (
   model,
   command,
+  clock,
 ) => {
-  const { workoutId } = command.payload;
+  const { workoutId, replaced } = command.payload;
   const workout = findWorkout(model, workoutId);
   if (isRefusal(workout)) return workout;
   if (workout.finishedAt !== null) return refuse(REFUSAL_REASON.WorkoutFinished);
@@ -26,5 +29,7 @@ export const applyDiscardWorkout: Applier<typeof COMMAND_KIND.DiscardWorkout> = 
   const notes = model.getNotesOfWorkout(workoutId);
   const later = checkNotWrittenLater(command, [workout, ...cards, ...sets, ...notes]);
   if (later !== null) return later;
-  return applied(workoutDeletion(model, command, workoutId));
+  const back = replaced === undefined ? [] : bringBackReplaced(model, command, clock, replaced);
+  if (isRefusal(back)) return back;
+  return applied([...workoutDeletion(model, command, workoutId), ...back]);
 };

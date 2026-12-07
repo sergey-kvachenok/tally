@@ -40,6 +40,17 @@ export const workoutStartShape = workoutSchema.pick({
   defaultRestSec: true,
   displayUnit: true,
 }).shape;
+export type WorkoutStart = z.infer<z.ZodObject<typeof workoutStartShape>>;
+
+/** The start fields of a workout row. */
+export const workoutStartOf = (workout: WorkoutStart): WorkoutStart => ({
+  templateId: workout.templateId,
+  templateVersionId: workout.templateVersionId,
+  programRoundItemId: workout.programRoundItemId,
+  startedAt: workout.startedAt,
+  defaultRestSec: workout.defaultRestSec,
+  displayUnit: workout.displayUnit,
+});
 
 /** Identifies a set and the card it belongs to; a mismatch is refused, never guessed. */
 export const setRefShape = { setId: setSchema.shape.id, workoutExerciseId: setSchema.shape.id };

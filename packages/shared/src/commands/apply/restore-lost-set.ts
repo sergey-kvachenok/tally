@@ -5,6 +5,7 @@ import { WORKOUT_EXERCISE_STATUS } from '../../model/workout-constants';
 import { restOverrunSec } from '../../stats/rest-overrun';
 import type { CommandOf } from '../command';
 import type { LostSet } from '../payloads/lost-set';
+import { workoutStartOf } from '../payloads/fields';
 import { REFUSAL_REASON } from '../refusal';
 import type { COMMAND_KIND } from '../vocabulary';
 import type { ApplyRefusal, Clock } from './apply-result';
@@ -116,14 +117,7 @@ export const lostSetOf = (model: ReadModel, setId: string): LostSet | null => {
   if (set === null || card === null || workout === null) return null;
   return {
     workoutId: card.workoutId,
-    workout: {
-      templateId: workout.templateId,
-      templateVersionId: workout.templateVersionId,
-      programRoundItemId: workout.programRoundItemId,
-      startedAt: workout.startedAt,
-      defaultRestSec: workout.defaultRestSec,
-      displayUnit: workout.displayUnit,
-    },
+    workout: workoutStartOf(workout),
     exerciseId: card.exerciseId,
     position: card.position,
     set: cardSetOf(set),

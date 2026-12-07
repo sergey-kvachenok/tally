@@ -25,6 +25,17 @@ const cardRows = (model: ReadModel, cardId: string): RowRef[] => {
   ];
 };
 
+/** A workout with its cards (sets, note) and notes, each row named once. */
+const workoutRows = (model: ReadModel, workoutId: string): RowRef[] => {
+  const cards = model.getExercisesOfWorkout(workoutId).flatMap((card) => cardRows(model, card.id));
+  const notes = model
+    .getNotesOfWorkout(workoutId)
+    .map((n) => ({ table: TABLE_NAME.Notes, id: n.id }));
+  const rows = [{ table: TABLE_NAME.Workouts, id: workoutId }, ...cards, ...notes];
+  // A card's note is both a card row and a workout note: name it once.
+  return [...new Map(rows.map((row) => [`${row.table}:${row.id}`, row])).values()];
+};
+
 /** Rows a command may delete on the server; empty for kinds that delete nothing. */
 export const deletedRowsOf = (model: ReadModel, command: Command): readonly RowRef[] => {
   switch (command.kind) {
@@ -37,17 +48,12 @@ export const deletedRowsOf = (model: ReadModel, command: Command): readonly RowR
     case COMMAND_KIND.ReplaceExercise:
       // A finished workout moves the sets instead: their refetch finds them on the new card.
       return cardRows(model, command.payload.workoutExerciseId);
-    case COMMAND_KIND.DiscardWorkout: {
-      const { workoutId } = command.payload;
-      const cards = model
-        .getExercisesOfWorkout(workoutId)
-        .flatMap((card) => cardRows(model, card.id));
-      const notes = model
-        .getNotesOfWorkout(workoutId)
-        .map((n) => ({ table: TABLE_NAME.Notes, id: n.id }));
-      const rows = [{ table: TABLE_NAME.Workouts, id: workoutId }, ...cards, ...notes];
-      // A card's note is both a card row and a workout note: name it once.
-      return [...new Map(rows.map((row) => [`${row.table}:${row.id}`, row])).values()];
+    case COMMAND_KIND.DiscardWorkout:
+      return workoutRows(model, command.payload.workoutId);
+    case COMMAND_KIND.StartWorkout: {
+      // "Start new" deletes the workout it replaces when that has no done set.
+      const { replaces } = command.payload;
+      return replaces === undefined ? [] : workoutRows(model, replaces);
     }
     default:
       return [];

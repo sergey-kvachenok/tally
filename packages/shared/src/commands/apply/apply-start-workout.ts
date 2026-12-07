@@ -3,7 +3,7 @@ import type { Workout } from '../../model/workout';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
-import { closeReplacedWorkout } from './close-replaced-workout';
+import { closeReplacedWorkout, replacedWorkoutOf } from './close-replaced-workout';
 import { applied, newRowClocks, refuse, upsertRow } from './row-change-builders';
 
 /**
@@ -32,8 +32,10 @@ export const applyStartWorkout: Applier<typeof COMMAND_KIND.StartWorkout> = (
     deletedAt: null,
     ...newRowClocks(command, clock),
   };
+  // Undo of "Start new" brings the replaced workout back whole (decisions/commands.md).
+  const replaced = active === null ? {} : { replaced: replacedWorkoutOf(model, active) };
   return applied([...closed, upsertRow(TABLE_NAME.Workouts, row, command)], {
     kind: COMMAND_KIND.DiscardWorkout,
-    payload: { workoutId },
+    payload: { workoutId, ...replaced },
   });
 };
