@@ -33,22 +33,22 @@ date. Verified on a dev build on the phone unless marked "CI".
 
 ## S2 — command layer, server side
 
-| Criterion                                                                                                          | Where       | Verified                          |
-| ------------------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------- |
-| Every implemented kind has a SQL `apply_<kind>`; the SQL kinds equal `IMPLEMENTED_KINDS`                           | `pnpm test` | 2026-12-06 (PGlite)               |
-| SQL refuses exactly where the shared applier refuses, with the same code                                           | `pnpm test` | 2026-12-06 (PGlite)               |
-| A scripted queue over all 14 kinds ends in the same rows on the server as in the memory model                      | `pnpm test` | 2026-12-06 (PGlite)               |
-| A batch applies in `clientTs` order; one refusal does not stop the rest; each command is atomic                    | `pnpm test` | 2026-12-06 (PGlite)               |
-| Temporary SQLSTATE classes (40, 53, 55P03) fail the batch; `apply_failed` is unlogged and a resend applies         | `pnpm test` | 2026-12-06 (PGlite)               |
-| A `command_id` logged by a concurrent batch answers the replay; the log row is inserted once with its final result | `pnpm test` | 2026-12-06 (PGlite)               |
-| `clientTs` reads like the shared schema; envelopes over 16 KB and foreign device ids are refused unlogged          | `pnpm test` | 2026-12-06 (PGlite)               |
-| Of the command layer only `apply_commands` (and `sync_pull_bound`) is executable by clients                        | `pnpm test` | 2026-12-06 (PGlite)               |
-| A repeated `commandId` changes nothing and answers `duplicate`; another payload is `command_id_reused`             | `pnpm test` | 2026-12-06 (PGlite)               |
-| An older command writes only its own fields and never moves `client_ts` back (sets, workouts, settings)            | `pnpm test` | 2026-12-06 (PGlite)               |
-| Signed out, blocked or deleted callers apply nothing; a stranger reads no `command_log` row                        | `pnpm test` | 2026-12-06 (PGlite)               |
-| The Edge Function forwards the caller's JWT and answers error-shaped JSON on every failure                         | `pnpm test` | 2026-12-06 (handler)              |
-| `apply_commands` deployed to dev; a phone's outbox drains through it; Realtime delivers `command_log`              | phone       | pending (mobile sync, deploy)     |
-| pgTAP on a local Supabase for every `apply_<kind>`                                                                 | CI          | pending (CLI unavailable offline) |
+| Criterion                                                                                                                                   | Where       | Verified                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------ |
+| Legacy (frozen path, `.claude/rules/supabase.md`): every implemented kind has a SQL `apply_<kind>`; the SQL kinds equal `IMPLEMENTED_KINDS` | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| Legacy (frozen path): SQL refuses exactly where the shared applier refuses, with the same code                                              | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| Legacy (frozen path): a scripted queue over all 14 kinds ends in the same rows on the server as in the memory model                         | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| A batch applies in `clientTs` order; one refusal does not stop the rest; each command is atomic                                             | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| Temporary SQLSTATE classes (40, 53, 55P03) fail the batch; `apply_failed` is unlogged and a resend applies                                  | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| A `command_id` logged by a concurrent batch answers the replay; the log row is inserted once with its final result                          | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| `clientTs` reads like the shared schema; envelopes over `cmd_max_envelope_bytes()` and foreign device ids are refused unlogged              | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| Of the command layer only `apply_commands` (and `sync_pull_bound`) is executable by clients                                                 | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| A repeated `commandId` changes nothing and answers `duplicate`; another payload is `command_id_reused`                                      | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| An older command writes only its own fields and never moves `client_ts` back (sets, workouts, settings)                                     | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| Signed out, blocked or deleted callers apply nothing; a stranger reads no `command_log` row                                                 | `pnpm test` | 2026-12-06 (PGlite)                                                      |
+| The Edge Function forwards the caller's JWT and answers error-shaped JSON on every failure                                                  | `pnpm test` | 2026-12-06 (handler)                                                     |
+| `apply_commands` deployed to dev; a phone's outbox drains through it; Realtime delivers `command_log`                                       | phone       | pending (mobile sync, deploy)                                            |
+| pgTAP on a local Supabase for every `apply_<kind>`                                                                                          | CI          | dropped: the per-kind SQL is frozen legacy (`.claude/rules/supabase.md`) |
 
 ## S2 — command layer, client (dispatch, outbox, sync, UI events, offline indicator)
 
@@ -95,7 +95,7 @@ date. Verified on a dev build on the phone unless marked "CI".
 | "Undo" after "Start new" brings the old workout back with the same content; one active workout, also with another phone's set in between                                                                                                                                      | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
 | Every command and every offered "Undo" fits one envelope (checked in dispatch before the local apply); a large "Start new" shows no "Undo" and is reported                                                                                                                    | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
 | Finish, edits, claim, "Start new" + undo and reopen of one workout end alike in every delivery order (lifecycle clock)                                                                                                                                                        | `pnpm test` | 2026-12-07 (PGlite)              |
-| The outbox sends at most 50 commands / 256 KiB per request and halves a batch the server cannot take; text with NUL or a lone surrogate is refused                                                                                                                            | `pnpm test` | 2026-12-07 (node:sqlite)         |
+| The outbox sends at most `OUTBOX_BATCH_SIZE` commands / `OUTBOX_BATCH_BODY_BYTES` per request and halves a batch the server cannot take; text with NUL or a lone surrogate is refused                                                                                         | `pnpm test` | 2026-12-07 (node:sqlite)         |
 
 ## S3.2 — workout screen: feed and sets
 

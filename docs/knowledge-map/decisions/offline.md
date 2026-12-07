@@ -7,9 +7,9 @@
   weight. Temporary: outbox, cached history views.
 - **Queue.** Every action applies locally first, then enters the outbox; online it is sent in
   batches to `apply_commands`, applied in `clientTs` order, one transaction per command. A
-  batch holds at most 50 commands and `OUTBOX_BATCH_BODY_BYTES` (256 KiB) of envelopes, so a
-  64 KiB envelope always fits and the server's body ceiling (`MAX_BATCH_BODY_BYTES`, 1 MB)
-  is never reached; a send answered 413 or 5xx, or not answered, halves the next batch (down
+  batch holds at most `OUTBOX_BATCH_SIZE` commands and `OUTBOX_BATCH_BODY_BYTES` of
+  envelopes, so the largest envelope the server stores always fits and the Edge Function's
+  body ceiling is never reached; a send answered 413 or 5xx, or not answered, halves the next batch (down
   to one command) and each delivered batch doubles it back, so one batch never stalls the
   queue.
 - **A server answer never deletes what the user logged.** The outbox row keeps the rows its
@@ -39,19 +39,21 @@
   and the command is quarantined again); the quarantined data stays safe on the phone either
   way. "Discard" replaces the quarantined commands' server rows by the server's copies
   (deleted when the server has none; rows a pending command wrote are deferred) and removes
-  the commands in one transaction; its 5-second "Undo" restores the rows and the outbox rows
-  exactly. Without the server's copies nothing changes and a toast says so. Phone-only rows
+  the commands in one transaction; its "Undo" (`UNDO_WINDOW_MS`) restores the rows and the
+  outbox rows exactly. Without the server's copies nothing changes and a toast says so. Phone-only rows
   (the active-row draft) are never asked of the server: Discard keeps the draft while its set
   is there (it goes with a set the discard deletes); its "Undo" keeps the drafts present then
   (they are newer) and brings back a draft the discard took along only where none is. While
   either action runs the banner's buttons are disabled, and the engine ignores a "Retry"
   during a discard.
-- **Sync-queue gestures are not vocabulary commands.** "Retry", "Discard" and its "Undo", and
-  "Sign in again" change the outbox and bring back server copies, never enter the outbox, are
-  never sent, and write only through the sync write helpers (`writeServerRows`,
-  `restoreDrafts`, the outbox helpers); the "Undo" of a discard restores what it took instead
-  of dispatching an inverse. This is the one exception to "every data change is a command" and
-  to "Undo dispatches the inverse command".
+- **System writers never dispatch.** Pull, Realtime, the deferred retry and the session gate
+  write SQLite and the store through the sync write helpers (`writeServerRows`, `projectInto`,
+  `patchSync`, the outbox helpers). Among user gestures, the sync-queue ones are the one
+  exception to "user-initiated changes go through dispatch" (CLAUDE.md, "Invariants"):
+  "Retry", "Discard" and its "Undo", and "Sign in again" change the outbox and bring back
+  server copies, never enter the outbox, are never sent, and write only through those helpers
+  (and `restoreDrafts`); the "Undo" of a discard restores what it took instead of dispatching
+  an inverse.
 - **Losing the session never creates a new account.** Only a first launch (no user id in
   `sync_meta`) signs in anonymously. Once a user id is stored the phone never signs in anew
   and never changes it. A stored user whose session is gone (none persisted, another user's,
@@ -77,11 +79,11 @@
   discard, the banner or `getSession` (a timed-out refresh keeps the session: unreachable, not
   signed out). A send that timed out makes the next batch half of what was sent, down to one
   command.
-- **Conflicts.** Last write wins by `clientTs`; an older command changes only its own fields.
+- **Conflicts.** Last write wins (`data-model.md`).
 - **Two devices.** Each pulls changes on open and via a Realtime subscription on the user's
   `command_log` (filter `device_id <> own`). A pull reads `sync_pull_bound()` once (the
   start of the oldest open transaction, or now: every row stamped before it is committed;
-  a bound over a minute behind the phone's clock is reported) and
+  a bound more than `PULL_BOUND_LAG_WARN_MS` behind the phone's clock is reported) and
   reads strictly before it. It first replays other devices' applied `command_log` rows after
   their cursor through the Realtime path (so deletes and discards land), skipping commands
   Realtime already applied (`applied_foreign`, kept across restarts); then each table after
@@ -93,7 +95,8 @@ key)`, never by offset; table rows win. A row an outbox command (pending or quar
   phone sees "In progress on another device · Continue here" and takes it with
   `ClaimWorkout`.
 - **Graphs** are Postgres views; snapshots are cached in SQLite and marked as cache.
-- **Trash.** `deleted_at` + 30 days; pg_cron purges daily and anonymizes deleted accounts.
+- **Trash.** `purge_trash(clock)` (`data-model.md`) removes old deleted workouts; nothing
+  schedules it yet, and anonymizing deleted accounts arrives with S11.
 - **Server dispatcher.** `apply_commands` (SQL, security definer, caller = `auth.uid()`,
   refused unless `is_active_user`) orders a batch by `clientTs`, then position. Each command
   runs in its own subtransaction: a refusal rolls back that command only, is logged, and
@@ -102,16 +105,14 @@ key)`, never by offset; table rows win. A row an outbox command (pending or quar
   with its final result, because Realtime announces inserts with insert-time values.
 - **Row changes.** An envelope carrying `changes` (the `RowChange[]` its shared applier wrote)
   is applied by `apply_row_changes`; one without takes the legacy per-command `apply_<kind>`.
-  With `changes` the kind is audit only (a PascalCase name). Tables and ops (a server-owned
-  allowlist, compared with `TABLE_NAME` minus `PHONE_ONLY_TABLES` by a test): `workouts`,
-  `workout_exercises`, `sets`, `notes`, `user_exercises` upsert / update / delete;
-  `user_settings` upsert / update of the caller's row; `ui_events` insert once (an existing id
-  is left as it is). Keys are camelCase columns of the table; `createdAt`, `updatedAt` and
+  With `changes` the kind is audit only (a PascalCase name). Tables and ops: the server-owned
+  allowlist `cmd_row_change_tables()` (0051); `ui_events` rows are inserted once (an existing
+  id is left as it is). Keys are camelCase columns of the table; `createdAt`, `updatedAt` and
   generated columns are ignored; `userId` (and a ui event's `deviceId`) is the caller's; a
   named `id` equals the change's; each change's `clientTs` is the command's. Every id is free
   or the caller's in any account, and every reference is to a row of the caller's account
-  (composite keys, enforced by the schema for every writer). Rows merge exactly like
-  `mergeRowChange` (no stricter gate). Per table one read, one delete and one upsert in list
+  (composite keys, enforced by the schema for every writer). Rows merge by the
+  last-write-wins rule of `data-model.md` (no stricter gate). Per table one read, one delete and one upsert in list
   order; deletes run child-first, writes parent-first by the tables' depth in the foreign
   keys; a row created by an upsert gets the column defaults under its fields. The command is
   atomic. The envelope cap (`cmd_max_envelope_bytes()`, shared `MAX_ENVELOPE_BYTES`) applies
@@ -120,8 +121,9 @@ key)`, never by offset; table rows win. A row an outbox command (pending or quar
   `payload` (jsonb equality) answers its stored result with `duplicate: true` and writes
   nothing. Any other reuse is `command_id_reused` and is not logged. `changes` are stored with
   the envelope in `command_log.payload` but never compared: the command is its kind and payload.
-- **Refusal mapping.** `apply_<kind>` returns the shared refusal codes in the shared check
-  order. SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload` (logged).
+- **Refusal mapping.** The legacy `apply_<kind>` return the shared refusal codes (a twin
+  being removed, `deliberate-twins.md`). SQLSTATE classes 22/23 (casts, checks, keys) become
+  `invalid_payload` (logged).
   Temporary classes 40, 53 and 55P03 are raised again: the batch fails and the phone retries.
   Anything else is `apply_failed`, never logged, so a resend applies. An envelope
   `command_log` cannot hold (over `cmd_max_envelope_bytes()`, or `clientTs` other than the
@@ -129,8 +131,7 @@ key)`, never by offset; table rows win. A row an outbox command (pending or quar
   On the row-change path a malformed or not-listed change, another account's id and
   SQLSTATE 22/23 are `invalid_payload`, except a unique violation of `workouts_active_idx`:
   `active_workout_exists`.
-  Server-only codes (shared `SERVER_ONLY_REFUSAL_REASONS`): `device_not_registered`,
-  `apply_failed`.
+  Server-only codes: shared `SERVER_ONLY_REFUSAL_REASONS`.
 - **Devices.** Every command's `deviceId` must be a `devices` row of the caller, else
   `device_not_registered`, unlogged; ClaimWorkout's target device too (logged). The phone
   upserts its `devices` row before its first send (marked per user in

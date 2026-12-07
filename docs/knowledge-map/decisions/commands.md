@@ -4,34 +4,31 @@ Binding rules of the command vocabulary. Design authority: plan §5; command nam
 and voice flags: `packages/shared/src/commands/vocabulary.ts` (`COMMAND_SPECS`). History lives
 in git log, never here.
 
-- **One vocabulary, three callers.** UI, lock-screen notification and voice dispatch the same
-  command kinds; no separate "tool" layer exists.
-- **Envelope.** `{ commandId, kind, clientTs, deviceId, source, priority, payload }`. All
-  entity ids are client UUID v4 inside the payload, so a command applies identically on the
-  phone and on the server without waiting for a response.
+- **Envelope.** The phone's command is `commandEnvelopeSchema` plus the kind's payload
+  (`packages/shared/src/commands/envelope.ts`); the server's RPC also accepts the row-change
+  form with `changes` (0051, `.claude/rules/supabase.md`). All entity ids are client UUID v4
+  inside the payload, so a command applies identically on the phone and on the server without
+  waiting for a response.
 - **Idempotency.** `command_log(command_id)` forever. Same id, kind and payload again → its
   stored result with `duplicate: true`, nothing written; same id, different kind or payload →
   `command_id_reused`.
-- **Inverse = undo.** `applyCommand` returns `{ ok, changes, inverse? }`; the toast dispatches
-  the inverse within `UNDO_WINDOW_MS`. No confirmation dialogs except `DeleteAccount`. The
-  inverse restores every domain field (RestoreSet carries the full row; same-kind inverses
+- **Inverse = undo** (CLAUDE.md, "Invariants"). The applier returns the inverse with its
+  changes; it restores every domain field (RestoreSet carries the full row; same-kind inverses
   carry the previous values of exactly the patched fields); only clocks move forward.
 - **Inverse carries kind + payload only.** Dispatch completes it (`withEnvelope`) with a fresh
   `commandId`, a new `clientTs` and the undoing gesture's device, source and priority.
 - **Apply seam.** An applier is pure: `(ReadModel, Command, clock) → ApplyResult`, reading
   only through `ReadModel` and writing only `RowChange[]` (camelCase rows, `TABLE_NAME`). The
   phone's SQLite writer, `createMemoryModel` and the server convergence suite consume the
-  same list with `mergeRowChange` (LWW rule: `decisions/offline.md`). Children are deleted
+  same list with `mergeRowChange` (LWW rule: `decisions/data-model.md`). Children are deleted
   explicitly, never by relying on cascades.
-- **Typed union from one registry.** `COMMAND_PAYLOADS` → `knownCommandSchema`; a kind joins
-  by a payload file, an applier file and one row each in `COMMAND_PAYLOADS`, `APPLIERS`,
-  `DESCRIBERS` (mapped types refuse a missing row). A vocabulary kind without them parses only
-  as `commandEnvelopeSchema` and is refused `kind_not_implemented` by apply and describe.
+- **Unimplemented kinds.** A vocabulary kind not registered yet (`.claude/rules/commands.md`,
+  "Add a command") parses only as `commandEnvelopeSchema` and is refused
+  `kind_not_implemented` by apply and describe.
 - **Describe before apply.** `describeCommand(command, model)` reads the model the command is
   about to change (a deleted set is gone afterwards) and returns an i18n key + params.
-- **Voice flag.** `voice: true` only when an inverse exists (or the command is local). The
-  grammar and the model emit vocabulary commands only; anything else is `unclear` / `offtopic`.
-- **Local commands** (`SetDraft`, `ActivateRow`, `SkipRest`) go through `dispatch` but never
+- **Voice flag:** `decisions/voice.md`.
+- **Local commands** (`local: true` in `COMMAND_SPECS`) go through `dispatch` but never
   to the outbox and have no SQL applier (`SERVER_KINDS` = implemented minus local). Their
   state lives in phone-only tables (`PHONE_ONLY_TABLES`: `workout_drafts`, one row per
   workout), so a draft survives a restart; they have no inverse.
@@ -130,9 +127,10 @@ in git log, never here.
   runs).
 - **One envelope, never refused for its size.** Both sides weigh an envelope alike: the
   UTF-8 bytes of its jsonb text (`octet_length(c::text)`; the phone prints JSON the same way,
-  `jsonbText`). The server stores an envelope up to `MAX_ENVELOPE_BYTES` (64 KiB,
-  `cmd_max_envelope_bytes`); the phone lets a command or an "Undo" weigh at most
-  `ENVELOPE_BUDGET_BYTES` (the cap less 64 bytes for an undo's own source and priority) and
+  `jsonbText`). The server stores an envelope up to `MAX_ENVELOPE_BYTES`
+  (`cmd_max_envelope_bytes`); the phone lets a command or an "Undo" weigh at most
+  `ENVELOPE_BUDGET_BYTES` (the cap less `ENVELOPE_MARGIN_BYTES` for an undo's own source and
+  priority) and
   checks it in dispatch before the local apply: a larger command is refused (`too_large`) and
   reported; an "Undo" that does not fit is not offered (the toast shows the message without
   it) and reported. So whatever the phone accepts the server accepts by size. Text a payload
@@ -151,7 +149,9 @@ in git log, never here.
   `merged_into`); nothing is refused, so nothing needs repair. A merged row's fields (step,
   unit, …) reach the live row when its command is the later write (LWW by clientTs). Merges
   follow one hop, and only to the user's live row (`cmd_live_exercise` / `liveExerciseId`);
-  clients never write `merged_into` directly (trigger), only the command layer does. These
+  who may write `merged_into` is open: the trigger of 0032 refuses only direct client writes,
+  which no client has since 0053, and the row-change path writes the `mergedInto` a client
+  sends (0051). These
   merges are not user merges: they never enter `exercise_merges`, so UnmergeExercises (S9)
   cannot split them.
 - **Order ties break by id.** Cards on one position are ordered by id in binary order in the

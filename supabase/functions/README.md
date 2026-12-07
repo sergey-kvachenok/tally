@@ -28,10 +28,11 @@ service-role key and the model key exist only here, never in the app. Deployed b
 `POST /functions/v1/apply_commands` with the user's `Authorization: Bearer <access token>`.
 
 Request: `{ "commands": [<command envelope>, ...] }` — at most `MAX_COMMANDS_PER_BATCH`
-(500) commands and `MAX_BODY_BYTES`. An envelope is
-`{ commandId, kind, clientTs, deviceId, source, priority, payload }` (`packages/shared/src/commands`).
+commands and `MAX_BODY_BYTES` (`apply_commands/constants.ts`). An envelope is the shared
+command (`packages/shared/src/commands/envelope.ts`); on the row-change path it also carries
+`changes` (migration 0051).
 
-Answer 200 (from SQL `public.apply_commands`, migration 0020), in the order applied
+Answer 200 (from SQL `public.apply_commands`, last defined in migration 0032), in the order applied
 (`clientTs`, then position):
 
 ```json

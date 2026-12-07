@@ -1,4 +1,4 @@
-// pnpm english:check — documentation and code comments are English (CLAUDE.md §0). Fails on
+// pnpm english:check — documentation and code comments are English (CLAUDE.md, "Invariants"). Fails on
 // Cyrillic in Markdown prose, in TS/JS comments, in SQL comments and `comment on ... is` texts,
 // and in YAML comments. Data paths (i18n catalogs, catalog seed, voice grammar, fixtures) are
 // skipped; string literals in code are data and never checked. A quoted example ("…", «…»,

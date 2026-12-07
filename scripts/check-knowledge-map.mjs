@@ -1,6 +1,6 @@
 // pnpm map:check — verifies that KNOWLEDGE_MAP.md indexes exactly the decision files in
 // docs/knowledge-map/decisions/, that nothing else lives in docs/knowledge-map/, and that index
-// cells stay short (CLAUDE.md §3). Exit 1 on any problem.
+// cells stay short (CLAUDE.md, "Docs and the knowledge map"). Exit 1 on any problem.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +10,10 @@ const INDEX = join(ROOT, 'KNOWLEDGE_MAP.md');
 const MAP_DIR = join(ROOT, 'docs', 'knowledge-map');
 const DECISIONS_DIR_NAME = 'decisions';
 const DECISIONS = join(MAP_DIR, DECISIONS_DIR_NAME);
-const COLUMNS = ['Topic', 'File', 'Binding rules', 'Keywords'];
-const FILE_COLUMN = COLUMNS.indexOf('File');
+const COLUMNS = ['Topic', 'Decision', 'Search terms'];
+const LINK_COLUMN = COLUMNS.indexOf('Decision');
+// The Decision cell is a link to the file: [name.md](docs/knowledge-map/decisions/name.md).
+const DECISION_LINK = /^\[([^\]]+\.md)\]\(docs\/knowledge-map\/decisions\/([^)]+\.md)\)$/;
 const MAX_CELL = 200;
 
 const problems = [];
@@ -35,7 +37,14 @@ for (const cells of rows) {
     fail(`index row must have ${COLUMNS.length} cells: ${cells.join(' | ')}`);
     continue;
   }
-  const file = (cells[FILE_COLUMN] ?? '').replace(/^`|`$/g, '');
+  const link = DECISION_LINK.exec(cells[LINK_COLUMN] ?? '');
+  if (link === null || link[1] !== link[2]) {
+    fail(
+      `index row needs a link [name.md](docs/knowledge-map/decisions/name.md): ${cells.join(' | ')}`,
+    );
+    continue;
+  }
+  const file = link[2];
   if (indexed.has(file)) fail(`index lists ${file} twice`);
   indexed.add(file);
   for (const cell of cells)

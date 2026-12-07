@@ -1,5 +1,5 @@
-// pnpm ids:check — account and project identifiers never appear in the repository (CLAUDE.md
-// §1): Supabase project refs and organization id, the Sentry organization (slug, numeric id,
+// pnpm ids:check — account and project identifiers never appear in the repository (CLAUDE.md,
+// "Invariants"): Supabase project refs and organization id, the Sentry organization (slug, numeric id,
 // DSN), the EAS project id and owner, Google client and service-account ids. It matches SHAPES,
 // so the repository keeps no list of the real values. A placeholder (`<ref>`,
 // `$SUPABASE_PROJECT_REF_DEV`, `${{ vars.X }}`) never matches: every rule wants a lowercase

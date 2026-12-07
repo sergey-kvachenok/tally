@@ -2,20 +2,17 @@
 
 Last updated: 2026-12-07
 
-Binding rules and their "why" (CLAUDE.md §3) live in `docs/knowledge-map/decisions/`, one file
-per topic. Read the topic's file before changing behaviour in that area; never read them all.
-A new, renamed or deleted decision file updates its row below in the same change;
-`pnpm map:check` verifies that the table lists exactly the files in that folder.
-
-**Finding reusable code:** there is no table of symbols — search the code (CLAUDE.md §2).
+Index of the decision files in `docs/knowledge-map/decisions/`: topic, link and search terms
+only. How to use and keep it: CLAUDE.md, "Docs and the knowledge map".
 
 ## Decision topics (`docs/knowledge-map/decisions/`)
 
-| Topic          | File                | Binding rules                                                                                                                            | Keywords                                                                                           |
-| -------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Commands       | `commands.md`       | vocabulary envelope, idempotency, inverse = undo, pure appliers, describe, voice flag, card positions, restore and merge of offline work | command, kind, envelope, inverse, undo, applier, describe, voice flag, position, restore, priority |
-| Data model     | `data-model.md`     | state-table columns, LWW by client_ts, RLS templates, explicit grants, soft delete, anonymization, placeholder context, SQL appliers     | schema, RLS, grant, client_ts, soft delete, trash, anonymize, catalog, muscles, notes, PGlite      |
-| Offline        | `offline.md`        | local SQLite minimum, outbox batches, refusal quarantine, conflicts, two devices, server dispatcher, refusal mapping, loud sync failures | outbox, batch, sync, pull, Realtime, conflict, refusal, quarantine, device, apply_commands         |
-| Platform       | `platform.md`       | Expo / EAS / Supabase stack, environments, fingerprint, pnpm layout, TypeScript pin, fonts, dependency policy, native modules, Sentry    | Expo, EAS, fingerprint, OTA, environment, pnpm, TypeScript, font, icon, dependency, Sentry, web    |
-| Workout screen | `workout-screen.md` | active row, placeholders until S5, "✓" chain, timed sets, units, menus, RPE, gesture groups, store architecture, telemetry               | workout, active row, placeholder, timed set, unit, menu, RPE, grip, gesture, store, telemetry      |
-| Voice          | `voice.md`          | two parsing paths, grammar before model, commands not content, dry-run, what voice may never do, server limits, accuracy                 | voice, grammar, model, voice_intent, dry-run, offtopic, recognition, quota                         |
+| Topic            | Decision                                                                | Search terms                                                                                                                                               |
+| ---------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Commands         | [commands.md](docs/knowledge-map/decisions/commands.md)                 | command, kind, envelope, idempotency, inverse, undo, applier, describe, card position, restore, offline merge, second device                               |
+| Data model       | [data-model.md](docs/knowledge-map/decisions/data-model.md)             | schema, client_ts, last write wins, RLS, read policy, write path, composite key, grant, soft delete, trash, anonymize, catalog, muscles, notes, statistics |
+| Deliberate twins | [deliberate-twins.md](docs/knowledge-map/decisions/deliberate-twins.md) | twin, mirror, duplicate, exception, removal, parity, corpus, owner                                                                                         |
+| Offline          | [offline.md](docs/knowledge-map/decisions/offline.md)                   | outbox, batch, sync, pull, Realtime, quarantine, Retry, Discard, session, timeout, device, dispatcher, row changes, refusal                                |
+| Platform         | [platform.md](docs/knowledge-map/decisions/platform.md)                 | Expo, EAS, fingerprint, OTA, environment, branches, pnpm, TypeScript, font, icon, dependency, native module, Sentry, web preview, screenshots              |
+| Workout screen   | [workout-screen.md](docs/knowledge-map/decisions/workout-screen.md)     | workout, active row, placeholder, ✓, timed set, unit, menu, RPE, grip, gesture group, store, telemetry                                                     |
+| Voice            | [voice.md](docs/knowledge-map/decisions/voice.md)                       | voice, grammar, model, voice flag, voice_intent, dry-run, offtopic, withheld commands, recognition, quota, accuracy                                        |
