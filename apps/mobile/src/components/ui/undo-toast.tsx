@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,15 +11,13 @@ type Props = {
   readonly testID: string;
   /** The action ("Undo"); omitted for a toast that only informs. */
   readonly action?: { readonly label: string; readonly onPress: () => void };
-  /** A second line of controls under the message (skip reason chips). */
-  readonly children?: ReactNode;
 };
 
 /**
- * The bottom toast: an inverse surface above everything, the message and "Undo" on one line,
- * optional chips under it. The host owns its 5-second lifetime.
+ * The bottom toast: an inverse surface above everything, the message and "Undo" on one line.
+ * The host owns its 5-second lifetime.
  */
-export const UndoToast = ({ message, testID, action, children }: Props) => {
+export const UndoToast = ({ message, testID, action }: Props) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -56,7 +53,6 @@ export const UndoToast = ({ message, testID, action, children }: Props) => {
           </TapArea>
         ) : null}
       </View>
-      {children}
     </View>
   );
 };

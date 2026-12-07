@@ -117,3 +117,8 @@ export const LOCAL_TABLES_V7: readonly string[] = [
 export const LOCAL_TABLES_V9: readonly string[] = [
   'ALTER TABLE user_settings ADD COLUMN overtime_signal_sec INTEGER DEFAULT 10;',
 ];
+
+// Migration 10: a skip has no reason (server 0049).
+export const LOCAL_TABLES_V10: readonly string[] = [
+  'ALTER TABLE workout_exercises DROP COLUMN skip_reason;',
+];

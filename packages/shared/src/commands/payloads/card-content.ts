@@ -22,7 +22,6 @@ export const cardContentShape = {
     exerciseId: true,
     plannedPosition: true,
     status: true,
-    skipReason: true,
     skippedAt: true,
     restSec: true,
     supersetGroupId: true,
@@ -33,16 +32,13 @@ export const cardContentShape = {
 
 type SkipFields = {
   readonly status: string;
-  readonly skipReason: string | null;
   readonly skippedAt: string | null;
 };
 
-/** The check constraint of 0007: a skip reason and time only on a skipped card. */
+/** The check constraint of 0049: a skip time only on a skipped card. */
 export const skipFieldsConsistent = <T extends SkipFields>(schema: z.ZodType<T>) =>
   schema.refine(
-    (card) =>
-      card.status === WORKOUT_EXERCISE_STATUS.Skipped ||
-      (card.skipReason === null && card.skippedAt === null),
+    (card) => card.status === WORKOUT_EXERCISE_STATUS.Skipped || card.skippedAt === null,
     { error: SKIP_FIELDS_MESSAGE },
   );
 

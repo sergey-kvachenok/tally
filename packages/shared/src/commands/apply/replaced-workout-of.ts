@@ -27,7 +27,6 @@ export const replacedWorkoutOf = (model: ReadModel, workout: Workout): ReplacedW
         exerciseId: card.exerciseId,
         plannedPosition: card.plannedPosition,
         status: card.status,
-        skipReason: card.skipReason,
         skippedAt: card.skippedAt,
         restSec: card.restSec,
         supersetGroupId: card.supersetGroupId,

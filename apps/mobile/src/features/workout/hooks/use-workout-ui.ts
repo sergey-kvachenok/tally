@@ -1,8 +1,6 @@
 import type { WorkoutSet } from '@tally/shared/model';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { setToastAccessory, TOAST_ACCESSORY, toastStore } from '@/lib/store/toast-store';
-
 import type { WorkoutActions } from '../actions/workout-actions';
 import type { FeedUi } from '../components/feed-ui';
 import { CARD_FOLD_DELAY_MS } from '../constants';
@@ -64,15 +62,7 @@ export const useWorkoutUi = (
   }, [activeCardId]);
   const skip = useCallback(
     (cardId: string) => {
-      const result = actions.skip(cardId);
-      if (result.ok) {
-        const accessory = {
-          kind: TOAST_ACCESSORY.SkipReason,
-          workoutExerciseId: cardId,
-          reason: null,
-        };
-        setToastAccessory(toastStore, result.command.commandId, accessory);
-      }
+      actions.skip(cardId);
     },
     [actions],
   );

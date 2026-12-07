@@ -118,9 +118,9 @@ const recordFeed = (model: MemoryModel, queue: Queue) => {
     card: replacementCard(testUuid(52), E2, [makeCardSet({ id: S5 })]),
   };
   undo(record(makeCommand(K.ReplaceExercise, replace, at(178))), 179);
-  const skip = { workoutExerciseId: C3, reason: null, skippedAt: testIsoAt(180) };
+  const skip = { workoutExerciseId: C3, skippedAt: testIsoAt(180) };
   record(makeCommand(K.SkipExercise, skip, at(180)));
-  undo(record(makeCommand(K.SkipExercise, { ...skip, reason: 'busy' }, at(181))), 182);
+  undo(record(makeCommand(K.SkipExercise, { ...skip, skippedAt: testIsoAt(181) }, at(181))), 182);
   undo(record(makeCommand(K.UnskipExercise, { workoutExerciseId: C3 }, at(183))), 184);
   const marks = { workoutExerciseId: C2, setIds: [S4] };
   undo(record(makeCommand(K.MarkSetsNotDone, marks, at(185))), 186);

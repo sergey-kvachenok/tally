@@ -47,7 +47,6 @@ export const makeWorkoutExercise = (overrides: Partial<WorkoutExercise> = {}): W
   position: 0,
   plannedPosition: 0,
   status: WORKOUT_EXERCISE_STATUS.Pending,
-  skipReason: null,
   skippedAt: null,
   restSec: null,
   supersetGroupId: null,

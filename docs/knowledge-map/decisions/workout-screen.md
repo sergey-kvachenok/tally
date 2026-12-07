@@ -34,5 +34,5 @@ they leave a choice open.
   "⋯" (S3.2): + exercise, kg/lb, workout note; Finish, Pause and default rest arrive with S3.3 /
   S7 and are not shown before they work.
 - **RPE** buttons 1–10 in two rows of five (each ≥ 48 dp); the same value again clears it.
-- **Skip reason** chips sit in the "Skipped · Undo" toast (toast accessory); a chip sends
-  SkipExercise again with the reason, the toast and its "Undo" stay.
+- **Skip has no reason** (decision of the author): the toast is "Skipped · Undo";
+  SkipExercise carries the card and skippedAt only (server 0049 dropped the column).

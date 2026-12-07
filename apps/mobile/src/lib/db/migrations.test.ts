@@ -138,4 +138,24 @@ describe('local SQLite migrations', () => {
     ).toThrow(/FOREIGN KEY/);
     db.close();
   });
+
+  it('add the overtime signal (migration 9, default 10) and drop the skip reason (10)', () => {
+    const db = openNodeLocalDb();
+    for (const migration of LOCAL_MIGRATIONS.filter((m) => m.version <= 8)) {
+      for (const statement of migration.statements) db.exec(statement);
+    }
+    db.exec('PRAGMA user_version = 8');
+    db.run(
+      `insert into user_settings (user_id, display_unit, default_rest_sec, progression_enabled,
+       sound_enabled, vibration_enabled, theme, theme_mode, updated_at)
+       values ('u1', 'kg', 90, 1, 1, 1, 'chalk', 'system', 't')`,
+    );
+    migrateLocalDb(db);
+    expect(db.all('select overtime_signal_sec from user_settings')).toEqual([
+      { overtime_signal_sec: 10 },
+    ]);
+    const cardColumns = db.all('pragma table_info(workout_exercises)').map((c) => c.name);
+    expect(cardColumns).not.toContain('skip_reason');
+    expect(cardColumns).toContain('skipped_at');
+  });
 });

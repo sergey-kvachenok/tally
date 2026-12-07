@@ -1,5 +1,3 @@
-import { SKIP_REASON, type SkipReason } from '@tally/shared/model';
-
 // Workout screen constants (requirements "Экран тренировки"). Sizes live in the theme tokens;
 // these are behaviour numbers: timings, counts, ratios.
 
@@ -26,13 +24,6 @@ export const CARD_FOLD_DELAY_MS = 1_000;
 
 /** The header clock and a running stopwatch tick once a second while the screen is open. */
 export const CLOCK_TICK_MS = 1_000;
-
-/** Skip reason chips under the "Skipped · Undo" toast, in screen order. */
-export const SKIP_REASONS: readonly SkipReason[] = [
-  SKIP_REASON.Busy,
-  SKIP_REASON.Pain,
-  SKIP_REASON.NoTime,
-];
 
 /** RPE buttons on a done row: 1..10 (10 = to failure); halves come with voice and S5. */
 export const RPE_BUTTONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];

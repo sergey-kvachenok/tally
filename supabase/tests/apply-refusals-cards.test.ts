@@ -120,8 +120,7 @@ const STRANGER: Case[] = [
   ],
   [
     'SkipExercise of a stranger card',
-    (n) =>
-      c(K.SkipExercise, { workoutExerciseId: C, reason: null, skippedAt: testIsoAt(n) }, at(n)),
+    (n) => c(K.SkipExercise, { workoutExerciseId: C, skippedAt: testIsoAt(n) }, at(n)),
     'workout_exercise_not_found',
   ],
 ];

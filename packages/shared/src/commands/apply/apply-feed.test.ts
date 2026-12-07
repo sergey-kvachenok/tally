@@ -128,26 +128,26 @@ describe('ReplaceExercise', () => {
 });
 
 describe('SkipExercise and UnskipExercise', () => {
-  const skip = (reason: 'busy' | 'pain' | null) =>
-    makeCommand(K.SkipExercise, { workoutExerciseId: C2, reason, skippedAt: testIsoAt(30) });
+  const skip = (at = 30) =>
+    makeCommand(K.SkipExercise, { workoutExerciseId: C2, skippedAt: testIsoAt(at) });
 
   it('skips; undo returns the card to pending', () => {
-    const trip = roundTrip(feedModel(), skip(null), clock);
+    const trip = roundTrip(feedModel(), skip(), clock);
     expect(trip.result.ok && trip.result.inverse?.kind).toBe(K.UnskipExercise);
     expect(trip.after).toEqual(trip.before);
   });
 
-  it('a second skip sets the reason; undo restores the previous one', () => {
+  it('a second skip moves the time; undo restores the previous one', () => {
     const model = feedModel();
-    model.execute(skip(null), clock);
-    const trip = roundTrip(model, skip('pain'), clock);
+    model.execute(skip(), clock);
+    const trip = roundTrip(model, skip(40), clock);
     expect(trip.result.ok && trip.result.inverse?.kind).toBe(K.SkipExercise);
     expect(trip.after).toEqual(trip.before);
   });
 
-  it('brings back a skipped card; undo skips it again with its reason', () => {
+  it('brings back a skipped card; undo skips it again at its time', () => {
     const model = feedModel();
-    model.execute(skip('busy'), clock);
+    model.execute(skip(), clock);
     const trip = roundTrip(model, makeCommand(K.UnskipExercise, { workoutExerciseId: C2 }), clock);
     expect(trip.after).toEqual(trip.before);
   });
@@ -164,7 +164,7 @@ describe('SkipExercise and UnskipExercise', () => {
       workout_exercises: [makeWorkoutExercise({ status: 'done' })],
     });
     const done = makeCommand(K.SkipExercise, {
-      ...skip(null).payload,
+      ...skip().payload,
       workoutExerciseId: TEST_ID.Card,
     });
     expect(refusalOf(applyCommand(model, done, clock))).toBe(REFUSAL_REASON.WorkoutExerciseDone);

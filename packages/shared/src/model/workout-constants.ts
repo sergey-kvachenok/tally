@@ -17,9 +17,6 @@ export const WORKOUT_EXERCISE_STATUS = {
 export type WorkoutExerciseStatus =
   (typeof WORKOUT_EXERCISE_STATUS)[keyof typeof WORKOUT_EXERCISE_STATUS];
 
-export const SKIP_REASON = { Busy: 'busy', Pain: 'pain', NoTime: 'no_time' } as const;
-export type SkipReason = (typeof SKIP_REASON)[keyof typeof SKIP_REASON];
-
 /** Who reordered the cards: the drag handle, or the move on a card's first "✓". */
 export const REORDER_SOURCE = { Manual: 'manual', Auto: 'auto' } as const;
 export type ReorderSource = (typeof REORDER_SOURCE)[keyof typeof REORDER_SOURCE];

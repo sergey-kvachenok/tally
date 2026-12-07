@@ -24,7 +24,6 @@ const newCardFields = (exerciseId: string): CardFields => ({
   exerciseId,
   plannedPosition: null,
   status: WORKOUT_EXERCISE_STATUS.Pending,
-  skipReason: null,
   skippedAt: null,
   restSec: null,
   supersetGroupId: null,

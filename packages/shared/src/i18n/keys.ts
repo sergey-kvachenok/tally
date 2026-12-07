@@ -72,9 +72,6 @@ export const MESSAGE_KEY = {
   SearchPlaceholder: 'search.placeholder',
   SearchCreate: 'search.create',
   SearchNothing: 'search.nothing',
-  SkipReasonBusy: 'skipReason.busy',
-  SkipReasonPain: 'skipReason.pain',
-  SkipReasonNoTime: 'skipReason.noTime',
   // Toast after a command (the "Undo" toast and the toast after a voice command).
   ToastStartWorkout: 'toast.startWorkout',
   ToastDiscardWorkout: 'toast.discardWorkout',

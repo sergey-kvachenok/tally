@@ -7,7 +7,7 @@ import { findCardInWorkout } from './card-lookups';
 import { isRefusal } from './lookups';
 import { applied, refuse, updateRow } from './row-change-builders';
 
-/** "Bring back": a skipped card is pending again; undo skips it with the same reason. */
+/** "Bring back": a skipped card is pending again; undo skips it at the same time. */
 export const applyUnskipExercise: Applier<typeof COMMAND_KIND.UnskipExercise> = (
   model,
   command,
@@ -19,14 +19,10 @@ export const applyUnskipExercise: Applier<typeof COMMAND_KIND.UnskipExercise> = 
   if (card.status !== WORKOUT_EXERCISE_STATUS.Skipped) {
     return refuse(REFUSAL_REASON.WorkoutExerciseNotSkipped);
   }
-  const patch = { status: WORKOUT_EXERCISE_STATUS.Pending, skipReason: null, skippedAt: null };
+  const patch = { status: WORKOUT_EXERCISE_STATUS.Pending, skippedAt: null };
   return applied([updateRow(TABLE_NAME.WorkoutExercises, id, patch, command)], {
     kind: COMMAND_KIND.SkipExercise,
     // A card skipped by SkipExercise always has skippedAt; updatedAt is the fallback.
-    payload: {
-      workoutExerciseId: id,
-      reason: card.skipReason,
-      skippedAt: card.skippedAt ?? card.updatedAt,
-    },
+    payload: { workoutExerciseId: id, skippedAt: card.skippedAt ?? card.updatedAt },
   });
 };

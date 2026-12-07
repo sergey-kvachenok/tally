@@ -1,6 +1,6 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { REORDER_SOURCE, type SkipReason, WEIGHT_UNIT, type WeightUnit } from '@tally/shared/model';
+import { REORDER_SOURCE, WEIGHT_UNIT, type WeightUnit } from '@tally/shared/model';
 
 import { HAPTIC } from '@/lib/haptics/haptic-kind';
 import type { DispatchResult } from '@/lib/store/dispatch-types';
@@ -15,16 +15,12 @@ const K = COMMAND_KIND;
 /** Gestures on cards: add, replace, skip, bring back, remove, reorder, step and unit. */
 export const createCardActions = (deps: WorkoutActionDeps) => {
   const workout = () => deps.getState().workout;
-  const skip = (cardId: string, reason: SkipReason | null = null) =>
-    deps.dispatch(
-      {
-        kind: K.SkipExercise,
-        source: UI,
-        payload: ({ now }) => ({ workoutExerciseId: cardId, reason, skippedAt: now }),
-      },
-      // A reason picked from the toast's chips keeps the toast and its "Undo".
-      { undoable: reason === null },
-    );
+  const skip = (cardId: string) =>
+    deps.dispatch({
+      kind: K.SkipExercise,
+      source: UI,
+      payload: ({ now }) => ({ workoutExerciseId: cardId, skippedAt: now }),
+    });
   const addExercise = (choice: ExerciseChoice): DispatchResult | null => {
     const w = workout();
     const exerciseId = w === null ? null : exerciseIdOf(deps, choice);

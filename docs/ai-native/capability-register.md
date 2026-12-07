@@ -79,11 +79,10 @@ grammar templates and ru/en/pl fixtures in S12.
 | 47  | Lock-screen notification action "Start set"       | `StartSet` (source notification)                                          | `StartSet`                                | yes                | S2 · S7          |
 | 48  | Automatic warm-up after "✓" (three conditions)    | `SetSetType` (typeSource auto)                                            | — (no toast; the manual chip overrides)   | no (automatic)     | S3.2             |
 | 49  | First "✓" of a timed set (stopwatch)              | `StartSet`                                                                | `StartSet`                                | yes                | S2 · S3.2        |
-| 50  | Skip reason chip in the "Skipped" toast           | `SkipExercise` (reason, no new toast)                                     | `UnskipExercise` (the toast's)            | yes                | S3.1 · S3.2      |
-| 51  | "Replace" on a card with done sets (one gesture)  | `AddExercise` + `MarkSetsNotDone` (dispatchGroup)                         | `MarkSetsPending` + `RemoveExercise`      | no (two commands)  | S3.2             |
+| 50  | "Replace" on a card with done sets (one gesture)  | `AddExercise` + `MarkSetsNotDone` (dispatchGroup)                         | `MarkSetsPending` + `RemoveExercise`      | no (two commands)  | S3.2             |
 
 S3.2 wires the workout screen (rows marked S3.2): every gesture there is one command or, for
-row 51, one gesture group under one toast (`dispatchGroup`); moving the active row to another
+row 50, one gesture group under one toast (`dispatchGroup`); moving the active row to another
 card marks the pending rows left behind as not done (row 18, no toast). The accordion,
 sheets, step panel and RPE row are screen state. Row 41 includes `overtimeSignalSec`
 (user_settings; no settings screen yet, the screen reads it with its default of 10 s).

@@ -46,7 +46,7 @@ describe('describeCommand: feed, set flags, notes, library, active row', () => {
   });
 
   it('describes the card, note, library and draft kinds', () => {
-    const skip = { ...card, reason: null, skippedAt: testIsoAt(1) };
+    const skip = { ...card, skippedAt: testIsoAt(1) };
     const note = {
       noteId: TEST_ID.Note,
       workoutId: TEST_ID.Workout,

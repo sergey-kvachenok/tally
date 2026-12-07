@@ -11,23 +11,12 @@ type Props = {
   readonly testID: string;
   readonly selected?: boolean;
   readonly accessibilityLabel?: string;
-  /** On the dark toast: chips take the toast's colours. */
-  readonly onToast?: boolean;
 };
 
 /** A choice chip: a 48 dp touch zone around a compact pill; selected = accent fill. */
-export const Chip = ({
-  label,
-  onPress,
-  testID,
-  selected = false,
-  accessibilityLabel,
-  onToast,
-}: Props) => {
+export const Chip = ({ label, onPress, testID, selected = false, accessibilityLabel }: Props) => {
   const { theme } = useTheme();
   const c = theme.colors;
-  const toast = onToast === true;
-  const ground = selected ? (toast ? c.toastAction : c.accent) : toast ? c.toast : c.surfaceRaised;
   return (
     <TapArea
       testID={testID}
@@ -38,20 +27,15 @@ export const Chip = ({
     >
       <View
         style={{
-          backgroundColor: ground,
+          backgroundColor: selected ? c.accent : c.surfaceRaised,
           borderRadius: theme.radii.chip,
           borderWidth: theme.layout.hairline,
-          borderColor: toast ? c.onToast : c.line,
+          borderColor: c.line,
           paddingHorizontal: theme.spacing.md,
           paddingVertical: theme.spacing.xs,
         }}
       >
-        <UiText
-          size="label"
-          weight="semiBold"
-          tone={selected ? 'onAccent' : toast ? 'onToast' : 'text'}
-          style={selected && toast ? { color: c.toast } : undefined}
-        >
+        <UiText size="label" weight="semiBold" tone={selected ? 'onAccent' : 'text'}>
           {label}
         </UiText>
       </View>

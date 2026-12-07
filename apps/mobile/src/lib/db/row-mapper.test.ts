@@ -20,6 +20,15 @@ describe('row mapper', () => {
     expect(fromSqlRow(TABLE_NAME.UserSettings, sql)).toEqual(settings);
   });
 
+  it('round-trips the overtime signal, null included (off)', () => {
+    for (const overtimeSignalSec of [15, null]) {
+      const settings = makeSettings({ overtimeSignalSec });
+      const sql = toSqlRow(settings);
+      expect(sql.overtime_signal_sec).toBe(overtimeSignalSec);
+      expect(fromSqlRow(TABLE_NAME.UserSettings, sql)).toEqual(settings);
+    }
+  });
+
   it('round-trips a set row unchanged', () => {
     const set = makeSet({ weightKg: 102.5, reps: 8 });
     expect(fromSqlRow(TABLE_NAME.Sets, toSqlRow(set))).toEqual(set);

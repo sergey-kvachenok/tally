@@ -44,7 +44,14 @@ beforeAll(async () => {
 afterAll(() => base.db.close());
 
 const edit = (n: number) => c(K.EditSet, { ...setRef(P), reps: 3 }, at(n));
+const skip = (n: number) =>
+  c(K.SkipExercise, { workoutExerciseId: C, skippedAt: testIsoAt(n) }, at(n));
 const INVALID: Case[] = [
+  [
+    'SkipExercise with a reason (removed: a skip has none)',
+    (n) => withPayload(skip(n), { workoutExerciseId: C, reason: 'busy', skippedAt: testIsoAt(n) }),
+    'invalid_payload',
+  ],
   ['EditSet with an empty patch', (n) => withPayload(edit(n), setRef(P)), 'invalid_payload'],
   [
     'EditSet of a field it may not change (rpe)',

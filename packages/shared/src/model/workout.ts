@@ -10,7 +10,7 @@ import {
   uuidSchema,
 } from './row-fields';
 import { supersetFieldsSchema } from './template';
-import { FINISH_KIND, SKIP_REASON, WORKOUT_EXERCISE_STATUS } from './workout-constants';
+import { FINISH_KIND, WORKOUT_EXERCISE_STATUS } from './workout-constants';
 
 // Rows of the workout tables (0007, lifecycle_ts 0045). The active workout has finishedAt null;
 // deletedAt is the trash; position is the actual card order.
@@ -45,7 +45,6 @@ export const workoutExerciseSchema = ownedRowSchema.extend({
   position: positionSchema,
   plannedPosition: positionSchema.nullable(),
   status: z.enum(WORKOUT_EXERCISE_STATUS),
-  skipReason: z.enum(SKIP_REASON).nullable(),
   skippedAt: nullableTimestampSchema,
   restSec: positiveSecondsSchema.nullable(),
   supersetGroupId: uuidSchema.nullable(),

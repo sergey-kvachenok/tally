@@ -152,10 +152,10 @@ const MALFORMED: Case[] = [
   [
     'SkipExercise without a time',
     (n) =>
-      withPayload(
-        c(K.SkipExercise, { workoutExerciseId: C, reason: null, skippedAt: testIsoAt(n) }, at(n)),
-        { workoutExerciseId: C, reason: null, skippedAt: null },
-      ),
+      withPayload(c(K.SkipExercise, { workoutExerciseId: C, skippedAt: testIsoAt(n) }, at(n)), {
+        workoutExerciseId: C,
+        skippedAt: null,
+      }),
     'invalid_payload',
   ],
   [

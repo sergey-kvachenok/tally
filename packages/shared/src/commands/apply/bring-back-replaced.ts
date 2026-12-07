@@ -60,7 +60,6 @@ const newCard = (ctx: Ctx, workoutId: string, card: Card, position: number) => {
     position,
     plannedPosition: card.plannedPosition,
     status: card.status,
-    skipReason: card.skipReason,
     skippedAt: card.skippedAt,
     restSec: card.restSec,
     supersetGroupId: card.supersetGroupId,

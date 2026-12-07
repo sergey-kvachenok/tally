@@ -19,7 +19,6 @@ const compactCardSchema = skipFieldsConsistent(
       exerciseId: true,
       plannedPosition: true,
       status: true,
-      skipReason: true,
       skippedAt: true,
       restSec: true,
       supersetGroupId: true,
