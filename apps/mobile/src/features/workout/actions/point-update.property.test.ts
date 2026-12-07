@@ -7,6 +7,7 @@ import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
 import { type AppState, EMPTY_PROJECTION, type WorkoutProjection } from '@/lib/store/app-state';
 import { runInverses } from '@/lib/store/dispatch-group';
 import { projectModel } from '@/lib/store/project-model';
+import { SLOW_TEST_TIMEOUT_MS } from '@/testing/test-timeouts';
 
 import { createWorkoutFixture, type WorkoutFixture } from '../testing/workout-fixture';
 import { ROW_FIELD } from './row-values';
@@ -74,17 +75,21 @@ const fullProjection = (f: WorkoutFixture): WorkoutProjection =>
   projectModel(createSqliteReadModel(f.h.db, TEST_ID.User), EMPTY_PROJECTION);
 
 describe('point updates equal the full projection', () => {
-  it('after every step of random gestures, inverses and undos', { timeout: 120_000 }, () => {
-    const op = fc.tuple(fc.nat(OPS - 1), fc.nat(40), fc.nat(40));
-    fc.assert(
-      fc.property(fc.array(op, { minLength: 1, maxLength: 30 }), (ops) => {
-        const f = createWorkoutFixture({ cards: 3, sets: 3, history: 2 });
-        for (const o of ops) {
-          step(f, o);
-          expect(normalized(f.h.store.getState())).toEqual(normalized(fullProjection(f)));
-        }
-      }),
-      { numRuns: 60 },
-    );
-  });
+  it(
+    'after every step of random gestures, inverses and undos',
+    { timeout: SLOW_TEST_TIMEOUT_MS },
+    () => {
+      const op = fc.tuple(fc.nat(OPS - 1), fc.nat(40), fc.nat(40));
+      fc.assert(
+        fc.property(fc.array(op, { minLength: 1, maxLength: 30 }), (ops) => {
+          const f = createWorkoutFixture({ cards: 3, sets: 3, history: 2 });
+          for (const o of ops) {
+            step(f, o);
+            expect(normalized(f.h.store.getState())).toEqual(normalized(fullProjection(f)));
+          }
+        }),
+        { numRuns: 60 },
+      );
+    },
+  );
 });

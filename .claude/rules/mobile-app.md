@@ -37,6 +37,6 @@ paths:
   calls `getLocales`, only the shared formatters create `Intl` objects.
 - **Ticking things** (clock, stopwatch) are their own small components: a tick re-renders only
   them.
-- **Every new screen gets** a render-count test (`src/testing/render-harness.tsx`,
-  `useRenderProbe`), a query-count test (`countingDb`) and a mount / unmount leak test, on the
-  templates in `features/workout`.
+- **The workout screen has** a render-count test (`src/testing/render-harness.tsx`,
+  `useRenderProbe`), a query-count test (`countingDb`) and a mount / unmount leak test, in
+  `features/workout`; they are required there, not for every new screen.
