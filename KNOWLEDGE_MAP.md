@@ -39,7 +39,7 @@ this file only says which shard covers what. Do NOT read every shard.
 | `mobile-workout.md`     | `apps/mobile/src/features/workout` — workout screen: feed, set rows, active row, rules                                                   | workout, feed, card, set row, stepper, placeholder, warm-up, reorder, stopwatch           |
 | `mobile-sync.md`        | `apps/mobile/src/lib/sync`, `src/lib/runtime`, `src/lib/errors` — outbox sender, pull, Realtime, session, bootstrap, error sink + Sentry | outbox, apply_commands, pull, realtime, session, network, offline, runtime, sentry, error |
 | `supabase-schema.md`    | `supabase/migrations` — tables, functions, policies, views                                                                               | profiles, RLS, is_active_user, catalog, workouts, sets, views                             |
-| `supabase-functions.md` | `supabase/functions` — Edge Functions (thin routers over SQL)                                                                            | edge function, apply_commands, handler, Deno, batch cap                                   |
+| `supabase-functions.md` | `supabase/functions` — Edge Functions (thin routers over SQL)                                                                            | edge function, apply_commands, handler, Deno, batch cap, sentry                           |
 | `supabase-tests.md`     | `supabase/tests`, `supabase/seed` — PGlite harness, fixtures, catalog seed                                                               | harness, SchemaDb, fixtures, catalog.json, seed                                           |
 
 ## Decision topics (`docs/knowledge-map/decisions/`)
