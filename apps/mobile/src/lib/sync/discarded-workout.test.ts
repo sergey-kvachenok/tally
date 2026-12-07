@@ -30,8 +30,9 @@ import { asServerRow, createEngineHarness } from './testing/engine-harness';
 
 // This phone (A) taps "Start new" without done sets while phone B, offline, logged a set in the
 // old workout (decisions/commands.md). B's LogSet reaches A through Realtime, A's commands reach
-// the server after or before it: A ends with the server's rows and one active workout; when A
-// came first the old workout is in A's history, finished automatically, and never active.
+// the server after or before it: A ends with the server's rows, its new workout is the only
+// active one and the old workout is in A's history, finished automatically: brought back by
+// B's LogSet, or closed by A's start that replaces it when the discard was refused.
 
 const K = COMMAND_KIND;
 const W = TEST_ID.Workout;
@@ -101,7 +102,7 @@ describe.each([
       source: COMMAND_SOURCE.Ui,
       payload: { workoutId: W },
     });
-    const start = h.dispatch(startWorkoutInput());
+    const start = h.dispatch(startWorkoutInput(W));
     if (!discard.ok || !start.ok) throw new Error('this phone applies "Start new"');
     const mine = [discard.command, start.command];
     const W2 = start.command.kind === K.StartWorkout ? start.command.payload.workoutId : '';
@@ -123,9 +124,7 @@ describe.each([
       return [command.commandId, result.ok ? null : result.refusal] as const;
     });
     const refused = new Map(refusals.filter(([, r]) => r !== null));
-    expect([...refused.values()]).toEqual(
-      aFirst ? [] : [REFUSAL_REASON.WorkoutHasDoneSets, REFUSAL_REASON.ActiveWorkoutExists],
-    );
+    expect([...refused.values()]).toEqual(aFirst ? [] : [REFUSAL_REASON.WorkoutHasDoneSets]);
     server.answer = (command) => {
       const reason = refused.get(command.commandId);
       return reason === undefined
@@ -143,10 +142,10 @@ describe.each([
     const active = h.db.all(
       'select id from workouts where finished_at is null and deleted_at is null',
     );
-    expect(active).toEqual([{ id: aFirst ? W2 : W }]);
-    expect(h.store.getState().workout?.id).toBe(aFirst ? W2 : W);
+    expect(active).toEqual([{ id: W2 }]);
+    expect(h.store.getState().workout?.id).toBe(W2);
     const old = twin.rows(TABLE_NAME.Workouts).find((row) => row.id === W);
-    if (aFirst) expect(old).toMatchObject({ finishedAt: testIsoAt(60), finishKind: 'auto' });
+    expect(old).toMatchObject({ finishedAt: testIsoAt(60), finishKind: 'auto' });
     expect(twin.getSet(S1)?.status).toBe('done');
   });
 });

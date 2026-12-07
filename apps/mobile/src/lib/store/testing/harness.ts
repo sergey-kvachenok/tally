@@ -47,8 +47,10 @@ export const createHarness = (db: LocalDb = openMigratedNodeDb()): Harness => {
   return { db, store, toasts, dispatch, triggers: () => triggered, reported };
 };
 
-/** StartWorkout input with a dispatch-made workout id. */
-export const startWorkoutInput = (): DispatchInput<typeof COMMAND_KIND.StartWorkout> => ({
+/** StartWorkout input with a dispatch-made workout id; `replaces` for "Start new". */
+export const startWorkoutInput = (
+  replaces?: string,
+): DispatchInput<typeof COMMAND_KIND.StartWorkout> => ({
   kind: COMMAND_KIND.StartWorkout,
   source: COMMAND_SOURCE.Ui,
   payload: ({ newId, now }) => ({
@@ -59,5 +61,6 @@ export const startWorkoutInput = (): DispatchInput<typeof COMMAND_KIND.StartWork
     startedAt: now,
     defaultRestSec: 90,
     displayUnit: 'kg',
+    ...(replaces === undefined ? {} : { replaces }),
   }),
 });
