@@ -12,6 +12,10 @@ export const MESSAGE_KEY = {
   Offline: 'status.offline',
   SyncPending: 'status.syncPending',
   Undo: 'action.undo',
+  Retry: 'action.retry',
+  // Failure screens: a render that threw (ErrorBoundary), a runtime that did not start.
+  ErrorSomethingWrong: 'error.somethingWrong',
+  ErrorStartFailed: 'error.startFailed',
   ThemeChalk: 'theme.chalk',
   ThemeClay: 'theme.clay',
   ThemeSteel: 'theme.steel',

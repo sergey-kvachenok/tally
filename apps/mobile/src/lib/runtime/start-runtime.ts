@@ -81,12 +81,27 @@ const start = async (): Promise<RuntimeResult> => {
 };
 
 let started: Promise<RuntimeResult> | null = null;
+let failed = false;
 
 /** Starts the runtime once; later calls share the first start. Never rejects. */
 export const startRuntimeOnce = (): Promise<RuntimeResult> => {
-  started ??= start().catch((error: unknown) => ({
-    ok: false as const,
-    detail: error instanceof Error ? error.message : String(error),
-  }));
+  started ??= start()
+    .catch((error: unknown) => ({
+      ok: false as const,
+      detail: error instanceof Error ? error.message : String(error),
+    }))
+    .then((result) => {
+      failed = !result.ok;
+      return result;
+    });
   return started;
+};
+
+/** "Try again" after a failed start: starts anew; a running or pending start is shared. */
+export const retryRuntimeStart = (): Promise<RuntimeResult> => {
+  if (failed) {
+    started = null;
+    failed = false;
+  }
+  return startRuntimeOnce();
 };

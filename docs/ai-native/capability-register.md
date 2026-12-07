@@ -90,7 +90,10 @@ sheets, step panel and RPE row are screen state. Row 41 includes `overtimeSignal
 Row 43 is wired in S2: screen open / leave from the root layout's route, a tap from every
 `PrimaryButton` (element = its testID). The offline indicator (crossed-out cloud in the tab
 header) is state, not a gesture: it shows while the phone is offline or normal-priority
-commands wait in the outbox, and dispatches nothing.
+commands wait in the outbox, and dispatches nothing. The "Try again" of the failure screens
+("Something went wrong" after a render error, "Could not start" after a failed runtime start)
+is screen state too: it re-renders the route or starts the runtime again, writes nothing and
+dispatches no command; its tap is logged like every `PrimaryButton`.
 
 Row 6: the workout note is a notes row, so "note …" goes through row 32 (`AddNote` with no
 card); `EditWorkout` carries startedAt, finishedAt and displayUnit. Row 37 in S3.1: creating
