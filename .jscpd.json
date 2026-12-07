@@ -6,6 +6,7 @@
   "format": ["typescript", "tsx", "javascript", "sql"],
   "ignore": [
     "**/node_modules/**",
+    "**/.worktrees/**",
     "**/*.test.ts",
     "**/*.test.tsx",
     "**/android/**",

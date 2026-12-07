@@ -33,6 +33,9 @@ report/
 *.tsbuildinfo
 .eslintcache
 
+# git worktrees of parallel branches (Prettier and jscpd read this file; ESLint lists it too)
+.worktrees/
+
 # os / editors
 .DS_Store
 .idea/
