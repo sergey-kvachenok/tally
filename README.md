@@ -9,7 +9,7 @@ screen, programs and progress. React Native / Expo + Supabase, Android first.
 packages/shared/   contract: model, Zod schemas, command vocabulary, pure calculations, i18n keys (ru/en/pl)
 apps/mobile/       Expo app: expo-router (tabs Today · Program · Library · Progress),
                    themes Chalk / Clay / Steel / Night via tokens, env via Zod
-supabase/          migrations, RLS, Edge Functions, seed, pgTAP
+supabase/          migrations, RLS, Edge Functions, seed, schema tests (PGlite)
 docs/              setup.md (the author's manual steps), dependencies.md, acceptance.md, knowledge-map/, ai-native/
 .claude/rules/     invariants by area; CLAUDE.md — code rules
 .github/           CI on PR, deploy of dev (develop) and prod (main), Dependabot
@@ -24,7 +24,7 @@ project dev) and "Tally" (`app.tally`, channel `prod`, project prod). Branches: 
 ```bash
 pnpm install
 cp .env.example .env          # URL and anon key of the dev project
-pnpm check                    # typecheck + lint + test + dup + map:check + english:check + ids:check
+pnpm check                    # every repository check (the steps: package.json)
 pnpm mobile:start             # Metro for the dev build on the phone
 ```
 

@@ -1,6 +1,6 @@
 // pnpm map:check — verifies that KNOWLEDGE_MAP.md indexes exactly the decision files in
 // docs/knowledge-map/decisions/, that nothing else lives in docs/knowledge-map/, and that index
-// cells stay short (CLAUDE.md §7). Exit 1 on any problem.
+// cells stay short (CLAUDE.md, "Docs and the knowledge map"). Exit 1 on any problem.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

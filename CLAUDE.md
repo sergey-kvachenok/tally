@@ -1,42 +1,79 @@
 # Agent Instructions — Tally
 
-Read before every task. This file says HOW code is written; WHAT to build lives in the
-requirements and the development plan, acceptance per slice in `docs/acceptance.md`. Area
-rules in `.claude/rules/` load when you touch their files. Every rule lives in exactly one of
-these files; two files that disagree are a bug to report, never a choice.
+Read before every task. This file holds the global rules. `.claude/rules/` holds the procedure
+of one area and loads with its files; `docs/knowledge-map/decisions/` holds product and design
+decisions with their reasons; `.claude/agents/` holds the developer and reviewer procedure.
+WHAT to build lives in the requirements and the development plan (Claude Docs), acceptance per
+slice in `docs/acceptance.md`. A rule lives in exactly one of these files and the others link
+to it; two files that disagree are a bug to report, never a choice.
 
 Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo, expo-router),
-`supabase/` (migrations, RLS, views, Edge Functions). Branches: `develop` → dev environment,
-`main` → prod; work goes through PRs into `develop`.
+`supabase/` (migrations, RLS, views, Edge Functions). Branches and environments:
+`decisions/platform.md`.
 
 ## 1. One source of truth: the same behaviour is never copied
 
 **Every behaviour and every fact has exactly one hand-written owner.** Behaviour = logic, a
-rule, a calculation, a validation, an ordering, a default, a mapping. Fact = a literal, number,
-limit, list, enum, column set, type. Every other place calls the owner, imports it, is
-generated from it, or is deleted. This holds across every border: TS and SQL, phone and
-server, UI and command, screen and voice, production code and test helpers, code and docs.
-When something similar exists, extend or parameterise it; never copy, translate or
-re-implement it. **"A mirror plus a test that keeps the two equal" is forbidden by name.** The
-only twins allowed are listed with their reason in
-`docs/knowledge-map/decisions/deliberate-twins.md`; a new one needs the author's approval and
-a row there first.
+rule, a calculation, a validation, an ordering, a default, a mapping, a capability check, the
+composition of a user intent. Fact = a literal, number, limit, list, enum, column set, type.
+Every other place calls the owner, imports it, is generated from it, or is deleted: anything
+that repeats is one shared function, `as const` union or constant. This holds across every
+border: TS and SQL, phone and server, UI and command, screen and voice, production code and
+test helpers, code, config and docs. Never copy, translate or re-implement an owner. **"A
+mirror plus a test that keeps the two equal" is forbidden by name.** The only twins allowed are
+listed in `docs/knowledge-map/decisions/deliberate-twins.md`; a new one needs the author's
+approval and a row there first.
 
-Owners:
+### Who owns what
 
-- Command rules, field validation and order → `packages/shared` (Zod schemas and appliers),
-  run on the phone; the server writes the rows the phone computed.
+- Command semantics (rules, field validation, order) → the shared appliers and Zod schemas in
+  `packages/shared`, run on the phone.
+- Access control and persisted integrity → Postgres (`.claude/rules/supabase.md`). Shared
+  validation and SQL agree on common scalar and row-local domains; integrity only the database
+  can check (account ownership, uniqueness, cross-row rules) stays in SQL alone.
 - Statistics (e1RM, tonnage, rest overrun), entitlements and the trash purge → SQL; the phone
   shows their results and may show nothing offline.
-- Database constraints are a safety net and never stricter than Zod.
-- Docs and comments name the owner (file, constant, function) and never restate its value.
 
-Find the owner before writing anything: `rg` the concept with 2–4 synonyms, `packages/shared`
-first, and read the topic's decision file (`KNOWLEDGE_MAP.md`). If the closest match covers
-most of the need, call it, add a parameter, or extract the shared core, in that order. Code
-that only looks alike and has independent reasons to change may stay, with a one-line comment
-saying why. `pnpm dup` (jscpd, threshold 0) catches copied text in `apps` and `packages`; it
-cannot see a rule re-written in another language or layer — the reviewer question below can.
+### Finding the owner
+
+Before writing, for each decision or contract the change touches:
+
+1. Name the fact, where it is consumed, and one plausible edit that must reach every consumer.
+2. Search by existing symbols, domain synonyms, and a distinctive literal, field tuple or
+   predicate, in every place that can consume it: `packages`, `apps`, `supabase` (migrations,
+   functions, tests), `scripts`, `.github`, root config, docs, tests, fakes and the preview.
+3. Reuse the existing owner of the shared decision, even when it covers only part of the task:
+   call it, add a parameter, or extract the shared core.
+4. **Separation test.** Two implementations may stay separate only when you can name a valid
+   change to one that leaves the other correct. If you cannot, they are one decision with one
+   owner, whatever their wording, language or layer.
+
+**Owner record**, one entry per fact, for reused owners too: fact → queries run and the
+closest matches with paths → owner and consumers, or the change that passed the separation
+test. The developer writes it; the reviewer writes its own (`.claude/agents/`).
+
+**Placing an owner.** It sits at the narrowest boundary its actual consumers share; extract
+around a common reason to change, never around equal text. Equal values that pass the
+separation test are not duplicates: an independent protocol literal, a test example, a
+structural number, an unrelated policy that happens to have the same value.
+
+### Rules per kind of fact
+
+- **Membership, keys, ranges, subsets:** derive them from the owner. A subset whose membership
+  or order is a policy of its own is declared once in a typed registry; its consumers derive
+  from that.
+- **Literals and defaults:** import or derive an existing domain value even when an inline
+  literal type-checks. Equal numbers share an owner only when the policy is shared.
+- **Shapes and projections:** derive boundary types (`z.infer`), codecs, column lists and field
+  extractors from the owner. A narrower projection declares its selection once; its builders
+  and extractors share it.
+- **Across runtimes** (TS and SQL, the app and an Edge Function): first remove the extra
+  decision; then generate or derive it from the owner or the database catalog. A twin is asked
+  for only when behaviour must execute twice, naming both enforcement points, what repeats,
+  the proof and the removal trigger.
+- **Config and CI:** one selector per environment, every consumer derives from it; shared
+  checks run through the package script, never a re-typed list of steps.
+- Tests, fakes and the preview: §6. SQL: `.claude/rules/supabase.md`. Docs: §7.
 
 | What                                                                 | Home                                                                             |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -54,41 +91,47 @@ owner, and why is the other not imported, generated or deleted?"
 
 The user profile is one person with one phone; a second phone rarely, and online.
 
-- Weigh every review finding and every new mechanism by probability × harm for that profile.
-  Act now only on a likely case or on data loss on one phone; a rare case becomes a line in
-  "Known limitations" (the plan, "Simplification decisions"), not code.
-- A new mechanism for a rare case (a migration, a payload field, a decision rule) needs the
-  author's approval before any code.
-- No code, schema or table before the slice that uses it.
-- A test is written only if the bug it catches can come back in normal work.
-- At most 2 review rounds per step; a third only for a P1 finding.
+- Probability × harm for that profile decides whether a new mechanism is warranted. A likely
+  case or data loss on one phone is handled now; a rare case with small harm becomes a line in
+  "Known limitations" (the plan, "Simplification decisions"), not code; a rare case with severe
+  harm can still need protection. Before adding a mechanism for a rare sync scenario, reproduce
+  or measure it on a device when practical.
+- Proceed with reversible, in-scope implementation choices. Ask the author first before
+  changing acceptance, architecture, an approved exception or the migration / release
+  contract, and before a new mechanism for a rare case (a migration, a payload field, a
+  decision rule). Report unrelated existing debt and continue the independent work.
+- No code, schema or table before the slice that uses it; a shared owner that slice needs is
+  part of the slice.
+- A test is written only if the bug it catches can come back in normal work; the proof is
+  proportional to the change (the area rules name the proofs that apply).
+- Review priority: access isolation, single-phone data safety, build failure, new duplication.
+  At most 2 full review rounds per step; after the second, the orchestrator verifies focused
+  fixes of the open blockers itself; a third full round only for a P1 finding.
 
 ## 3. Invariants (violating one is a correctness bug)
 
-- **No `Math.random()` / `Date.now()` in domain logic, seeds or fixtures.** Ids come from
-  dispatch's `newId` (the device id once, at first start); the clock is a parameter
-  (`clock: () => Date`). All stored timestamps are UTC; `clientTs` orders commands and decides
-  last-write-wins, nothing else.
+- **No `Math.random()` / `Date.now()` in domain logic, seeds or fixtures.** New ids come from
+  the allocator injected into dispatch (`newId`; the device id once, at first start); the
+  clock is a parameter (`clock: () => Date`). All stored timestamps are UTC; `clientTs` orders
+  commands and decides last-write-wins, nothing else.
 - **Settle, don't hang:** every async path ends in success or an error-shaped value.
 - **The phone never deletes user data because of a server answer;** server errors retry, rule
   refusals quarantine until the user decides.
 - **Degradation is loud:** a cut capability asserts and reports; nothing silently clamps,
   guesses or falls back. Validation refuses, never clamps.
-- **Every data change goes through `dispatch(command)`** (`.claude/rules/state-model.md`,
-  `commands.md`); UI, notification and voice call the same command. The one exception: the
-  sync-queue gestures (Retry, Discard and its Undo, Sign in again), `decisions/offline.md`.
+- **User-initiated domain changes go through `dispatch(command)`:** UI, notification and voice
+  call the same command (vocabulary: `.claude/rules/commands.md`; mechanics:
+  `state-model.md`). System writers (pull, Realtime, the session gate, the sync-queue gestures
+  Retry, Discard and its Undo, Sign in again) never dispatch; `decisions/offline.md` owns them.
 - **No confirmation dialogs.** A destructive action applies at once and shows an "Undo" toast
   for `UNDO_WINDOW_MS` that dispatches the inverse command (a sync-queue Discard's Undo
   restores what it took instead). The only confirm round trip is `DeleteAccount`.
-- **Secrets never enter the repo or the app.** Only `EXPO_PUBLIC_SUPABASE_URL` and the anon key
-  ship; service-role and model keys live only in Edge Function secrets. A new variable goes to
-  `.env.example` and GitHub / EAS Secrets.
+- **Secrets never enter the repo or the app.** Only the public values listed in
+  `.env.example` ship; service-role and model keys live only in Edge Function secrets. A new
+  variable goes to `.env.example` and GitHub / EAS Secrets.
 - **Account identifiers never enter the repo:** Supabase refs and org id, the Sentry org and
   the EAS project id live only in the environment; docs use placeholders; `pnpm ids:check`
   refuses them in tracked files.
-- **Authorization is RLS only** (`.claude/rules/supabase.md`); no role matrix in code. Screens
-  never know plans or dates: from S10a the app asks one `can(feature)` over the entitlements
-  SQL computed (not built yet).
 - **Documentation and code comments are English;** user-facing strings live in the i18n
   catalogs. Russian appears only as data (catalogs, seed, fixtures, test inputs, quoted UI
   strings); `pnpm english:check` enforces it.
@@ -102,7 +145,7 @@ apps/mobile/
   src/features/<d>/    components/ hooks/ lib/ constants.ts index.ts
   src/lib/             app-wide non-domain code (store, db, sync, analytics, errors, i18n, theme, runtime, …)
   src/components/ui/   design-system components: no domain words
-  src/config/env.ts    the only reader of EXPO_PUBLIC_*
+  src/config/env.ts    the runtime reader of EXPO_PUBLIC_*
 supabase/              migrations/ functions/ seed/ tests/
 ```
 
@@ -111,49 +154,53 @@ supabase/              migrations/ functions/ seed/ tests/
 - Feature A imports feature B only through `features/b/index.ts`. Promote to `src/lib` or
   `packages/shared` when a second consumer exists, not before.
 - `@supabase/supabase-js` is imported only in `apps/mobile/src/lib/sync`.
-- No default exports except `apps/mobile/app/**` (expo-router needs them).
-- Lint enforces these (`eslint-plugin-boundaries`, `no-restricted-imports`,
-  `no-restricted-exports`); the supabase-js ban covers `app/`, `src/features/` and
-  `src/components/` only, so the rest of `src/lib` is checked by review.
+- No default exports except where a tool loads one (expo-router screens, `app.config.ts`).
+- What lint checks of this is `eslint.config.mjs`; the rest is the reviewer's.
 
 ## 5. Code shape
 
-- ≤200 lines per file, ≤40 lines per function. Crossing either means more than one
-  responsibility: split by responsibility (state → hook, pure calculation → `lib/`,
-  sub-sections → child components, constants and types out), never by line count. A
-  legitimately large file (vocabulary, generated code, theme) carries a one-line reason.
+- ≤200 lines per file and ≤40 per function are review prompts: crossing one asks whether the
+  unit has more than one reason to change. Split by responsibility (state → hook, pure
+  calculation → `lib/`, sub-sections → child components, constants and types out), never by
+  line count.
 - One new entity = one file: one exported component or hook per file.
 - No magic literals: name them (§1 table). `as const` objects + derived union, never TS `enum`.
 - Files and folders `kebab-case`; components and types `PascalCase` (no `I` prefix); hooks
   `useXxx`; constants `SCREAMING_SNAKE_CASE`; booleans read as predicates. No `utils.ts` /
   `helpers.ts`: capability-named modules.
-- TypeScript per `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`,
-  `exactOptionalPropertyTypes`, …). No `any`; `unknown` at boundaries, narrowed by a schema. No
-  non-null `!` without a comment proving the invariant. Explicit exported signatures;
+- TypeScript per `tsconfig.base.json`. No `any`; `unknown` at boundaries, narrowed by a schema.
+  No non-null `!` without a comment proving the invariant. Explicit exported signatures;
   discriminated unions over optional-field soup; typed errors or a `Result` union, never
   `throw 'string'`, never an empty `catch`, no floating promises.
 
 ## 6. Tests
 
-Behaviour, not implementation. `foo.ts` + `foo.test.ts` side by side (vitest). Reuse the
-production constants, schemas and factories; a test never keeps its own copy of a rule (§1).
-Area proofs: `.claude/rules/state-model.md`, `mobile-app.md`, `commands.md`.
+Behaviour, not implementation. `foo.ts` + `foo.test.ts` side by side (vitest). Tests reuse the
+production constants, schemas and factories. Expected results are independent examples, never
+computed with the implementation under test. Fakes replace I/O only and use the shared keys,
+builders and fixtures; the preview uses the production command builder and decision helpers.
+Wire-format and malformed-input tests may spell protocol values literally. Area proofs:
+`.claude/rules/state-model.md`, `mobile-app.md`, `commands.md`.
 
-## 7. Knowledge map
+## 7. Docs and the knowledge map
 
-`KNOWLEDGE_MAP.md` indexes the decision files in `docs/knowledge-map/decisions/` (topic → file
-→ binding rules → keywords); read the topic's file before changing behaviour in that area,
-never all of them. Decision files hold binding rules and their "why" only, never the story of
-a slice (git log is the history). A new, renamed or deleted decision file updates its index row
-and the index date in the same change; `pnpm map:check` fails when the index and the folder
-disagree or a cell exceeds 200 characters.
+- Binding prose owns intent, rationale and compatibility promises. Current values, lists and
+  implementation details are linked (file, constant, function), never restated; an acceptance
+  example is labelled as one; an exact contract table readers need is generated.
+- Global rules live here, area procedure in `.claude/rules/`, product and design decisions with
+  their reasons in `docs/knowledge-map/decisions/` (binding only, never the story of a slice:
+  git log is the history). Other files refer to a section of this file by its heading.
+- `KNOWLEDGE_MAP.md` indexes the decision files by topic, link and search terms only; read the
+  topic's file before changing behaviour in that area, never all of them. A new, renamed or
+  deleted decision file updates its index row and date in the same change (`pnpm map:check`).
 
 ## 8. Definition of done
 
-- The reviewer question (§1) has an honest answer for every change.
-- `pnpm check && pnpm format:check` green on every commit (`check` = typecheck, lint, test,
-  dup, map:check, english:check, ids:check); CI green (also gitleaks, osv-scanner, Semgrep).
+- The developer's owner record and the reviewer's independent record (§1) exist, one entry per
+  changed fact. The orchestrator merges only with both.
+- `pnpm check && pnpm format:check` green on every commit (the steps: `package.json`); CI
+  green (`.github/workflows/ci.yml`).
 - The slice's rows in `docs/acceptance.md` carry a date or a reason.
 - A schema change: a migration in `supabase/migrations` and, for a table the phone stores, a
   local SQLite migration.
-- A new dependency follows `decisions/platform.md` (dependency policy, `pnpm deps:check`).
+- A new dependency follows the policy in `docs/dependencies.md` (`pnpm deps:check`).
