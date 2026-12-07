@@ -30,6 +30,9 @@ export type DispatchInput<K extends ImplementedKind = ImplementedKind> = {
   readonly priority?: CommandPriority;
 };
 
+/** Any one kind's input (a distributive union): lists of inputs for dispatchGroup. */
+export type AnyDispatchInput = { [K in ImplementedKind]: DispatchInput<K> }[ImplementedKind];
+
 export type DispatchOptions = {
   /** false for the toast's own inverse: undoing an undo shows no second toast. */
   readonly undoable?: boolean;

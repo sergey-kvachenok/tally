@@ -1,6 +1,6 @@
 import type { WorkoutSet } from '../../model/set';
 import { TABLE_NAME } from '../../model/table-name';
-import type { WorkoutExercise } from '../../model/workout';
+import type { Workout, WorkoutExercise } from '../../model/workout';
 import { WORKOUT_EXERCISE_STATUS } from '../../model/workout-constants';
 import { restOverrunSec } from '../../stats/rest-overrun';
 import type { CommandOf } from '../command';
@@ -115,11 +115,18 @@ export const lostSetOf = (model: ReadModel, setId: string): LostSet | null => {
   const card = set === null ? null : model.getWorkoutExercise(set.workoutExerciseId);
   const workout = card === null ? null : model.getWorkout(card.workoutId);
   if (set === null || card === null || workout === null) return null;
-  return {
-    workoutId: card.workoutId,
-    workout: workoutStartOf(workout),
-    exerciseId: card.exerciseId,
-    position: card.position,
-    set: cardSetOf(set),
-  };
+  return lostSetFromRows(workout, card, set);
 };
+
+/** The same `restore` from rows the caller already holds (the screen's store). */
+export const lostSetFromRows = (
+  workout: Workout,
+  card: WorkoutExercise,
+  set: WorkoutSet,
+): LostSet => ({
+  workoutId: card.workoutId,
+  workout: workoutStartOf(workout),
+  exerciseId: card.exerciseId,
+  position: card.position,
+  set: cardSetOf(set),
+});
