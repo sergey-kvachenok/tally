@@ -29,8 +29,9 @@ paths:
 - Nothing keeps the screen awake and nothing loops in the background; lock-screen timers are
   scheduled notifications (S7).
 - Fonts are bundled through the `expo-font` config plugin (`app.config.ts`), never fetched.
-- A native module or config-plugin change changes the fingerprint: note it in
-  `docs/knowledge-map/decisions/platform.md`, which owns the build behaviour.
+- A change to the fingerprint policy or to the build requirements (a new development build,
+  a new profile) is recorded in `docs/knowledge-map/decisions/platform.md`; a native
+  dependency change by itself needs no entry.
 - **Lists:** every list item is `memo`, takes an id and subscribes to its own slice; props are
   primitives and stable callbacks only; no inline lambdas, objects or styles on the hot path.
 - **Frequent gestures** (drag, held ±, swipes) move through `Animated` values or component

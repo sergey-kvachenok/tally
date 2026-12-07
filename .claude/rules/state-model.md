@@ -10,12 +10,11 @@ paths:
 
 - **`dispatch(command)`** validates with Zod, takes new ids from the injected allocator
   (`newId`: the command id and the ids its payload builder asks for), applies the command to
-  SQLite and the store, pushes it to the outbox and shows the "Undo" toast with the inverse.
-  Who must call it: CLAUDE.md, "Invariants"; the system writers: `decisions/offline.md`.
+  SQLite and the store, pushes it to the outbox (unless local) and shows its toast. Who must
+  call it, and the Undo rule: CLAUDE.md, "Invariants"; the system writers:
+  `decisions/offline.md`.
 - **Writes at gesture frequency, never input-event frequency.** Stepper taps, drag positions
   and typing are UI state; one command per completed gesture.
-- **Local commands** (`local: true` in `COMMAND_SPECS`) pass through `dispatch` and never
-  enter the outbox (`decisions/commands.md`).
 - **The outbox is ordered by `clientTs`**, sent in batches to `apply_commands`; confirmed
   commands are removed. A server error keeps the command in place and the queue retries in
   order; a rule refusal quarantines it (kept, marked, its rows untouched, not pending) until
@@ -36,7 +35,8 @@ paths:
   statement per table). Sync (pull, Realtime, a discard) still runs the full projection with
   `history: true`. A property test
   (`features/workout/actions/point-update.property.test.ts`) holds point update = full
-  projection after every step (`decisions/deliberate-twins.md`). No command re-reads more than it changed.
+  projection after every step (`decisions/deliberate-twins.md`). No command re-reads more
+  than it changed.
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
   appliers read each row once (`readThrough`).
