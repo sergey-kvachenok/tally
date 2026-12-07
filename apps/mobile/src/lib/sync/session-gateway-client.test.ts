@@ -18,15 +18,20 @@ const ROW = { id: TEST_ID.Set };
 
 type Session = { user: { id: string }; access_token: string } | null;
 
-/** A thenable query builder: its data only when the explicit header names the user's token. */
-const builder = (data: unknown): unknown => {
+/**
+ * A thenable query builder: its data only when the explicit header names the user's token;
+ * the header it was sent with (or none) is logged per call, as `<call> <Authorization>`.
+ */
+const builder = (call: string, data: unknown, sentWith: string[]): unknown => {
   const headers = new Map<string, string>();
   const proxy: unknown = new Proxy(
     {},
     {
       get: (_target, prop) => {
         if (prop === 'then') {
-          const authorized = headers.get(AUTHORIZATION) === `Bearer ${TOKEN}`;
+          const authorization = headers.get(AUTHORIZATION) ?? 'none';
+          sentWith.push(`${call} ${authorization}`);
+          const authorized = authorization === `Bearer ${TOKEN}`;
           const answer = { data: authorized ? data : [], error: null };
           return (resolve: (v: unknown) => void) => {
             resolve(answer);
@@ -45,21 +50,24 @@ const builder = (data: unknown): unknown => {
 const fakeClient = (session: Session) => {
   const calls: string[] = [];
   const invoked: unknown[] = [];
+  const sentWith: string[] = [];
   const channel = { on: () => channel, subscribe: () => channel };
   const client = {
     auth: { getSession: () => Promise.resolve({ data: { session }, error: null }) },
     from: (table: string) => {
       calls.push(`from:${table}`);
-      return builder([ROW]);
+      return builder(`from:${table}`, [ROW], sentWith);
     },
     rpc: (name: string) => {
       calls.push(`rpc:${name}`);
-      return builder(TEST_NOW);
+      return builder(`rpc:${name}`, TEST_NOW, sentWith);
     },
     functions: {
       invoke: (name: string, options: unknown) => {
         calls.push(`invoke:${name}`);
         invoked.push(options);
+        const headers = (options as { headers?: Record<string, string> }).headers ?? {};
+        sentWith.push(`invoke:${name} ${headers[AUTHORIZATION] ?? 'none'}`);
         return Promise.resolve({ data: { results: [] }, error: null });
       },
     },
@@ -70,7 +78,7 @@ const fakeClient = (session: Session) => {
     removeChannel: () => Promise.resolve('ok'),
   };
   const gateway = createSessionGateway(client as unknown as SupabaseClient, TEST_ID.User);
-  return { gateway, calls, invoked };
+  return { gateway, calls, invoked, sentWith };
 };
 
 const window = { after: null, before: TEST_NOW, limit: 10 };
@@ -128,5 +136,20 @@ describe('the app gateway with the stored user session', () => {
     ]);
     await callAll(gateway);
     expect(calls).toContain(`channel:command_log:${TEST_ID.Device}`);
+  });
+
+  it('every call that reads or writes carries `Bearer <token>`', async () => {
+    const { gateway, sentWith } = fakeClient({ user: { id: TEST_ID.User }, access_token: TOKEN });
+    const { answers } = await callAll(gateway);
+    for (const answer of answers) expect(answer.ok).toBe(true);
+    const bearer = `Bearer ${TOKEN}`;
+    expect(sentWith).toEqual([
+      `from:sets ${bearer}`,
+      `from:sets ${bearer}`,
+      `from:command_log ${bearer}`,
+      `rpc:sync_pull_bound ${bearer}`,
+      `from:devices ${bearer}`,
+      `invoke:apply_commands ${bearer}`,
+    ]);
   });
 });

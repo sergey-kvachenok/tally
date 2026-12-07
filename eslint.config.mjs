@@ -10,6 +10,17 @@ import tseslint from 'typescript-eslint';
 const HEX_COLOUR = String.raw`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$`;
 const FONT_NAME = String.raw`\b(Onest|Manrope|IBM ?Plex|Golos ?Text|Unbounded)\b`;
 
+/** supabase-js is used only in src/lib/sync. */
+const SUPABASE_IN_SYNC = {
+  group: ['@supabase/*'],
+  message: 'supabase-js lives only in src/lib/sync.',
+};
+/** Features talk to each other only through their index.ts barrels. */
+const FEATURE_BARREL = {
+  group: ['@/features/*/*', '!@/features/*/index'],
+  message: 'Feature A imports feature B only through its index.ts barrel.',
+};
+
 /** Only src/lib/sync builds a gateway: everyone else gets the session-checked one. */
 const RAW_GATEWAY = {
   group: ['**/sync/supabase-gateway', '**/sync/supabase-gateway.ts'],
@@ -143,10 +154,7 @@ export default tseslint.config(
               group: ['@tally/shared/src/*', '**/packages/shared/src/*'],
               message: 'Import shared through its public entry points (@tally/shared/<domain>).',
             },
-            {
-              group: ['@/features/*/*', '!@/features/*/index'],
-              message: 'Feature A imports feature B only through its index.ts barrel.',
-            },
+            FEATURE_BARREL,
           ],
         },
       ],
@@ -223,15 +231,12 @@ export default tseslint.config(
         {
           patterns: [
             RAW_GATEWAY,
-            { group: ['@supabase/*'], message: 'supabase-js lives only in src/lib/sync.' },
+            SUPABASE_IN_SYNC,
             {
               group: ['zustand', 'zustand/*'],
               message: 'Screens read the app store through useAppStore / useAppStoreShallow only.',
             },
-            {
-              group: ['@/features/*/*', '!@/features/*/index'],
-              message: 'Feature A imports feature B only through its index.ts barrel.',
-            },
+            FEATURE_BARREL,
           ],
         },
       ],
@@ -264,6 +269,7 @@ export default tseslint.config(
         'error',
         {
           patterns: [
+            RAW_GATEWAY,
             {
               group: ['@tally/shared', '@tally/shared/*', '@supabase/*', '@/features/*'],
               message: 'components/ui is domain-free.',
@@ -275,8 +281,14 @@ export default tseslint.config(
   },
   {
     // A screen's own UI store (one per screen) is the only zustand store outside src/lib/store.
+    // It may import zustand; every other import rule of the features still holds.
     files: ['apps/mobile/src/features/*/hooks/*-ui-store.ts'],
-    rules: { 'no-restricted-imports': 'off' },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [RAW_GATEWAY, SUPABASE_IN_SYNC, FEATURE_BARREL] },
+      ],
+    },
   },
   {
     // expo-router discovers screens by their default export: the one sanctioned exception.

@@ -131,6 +131,25 @@ describe('SyncBanner', () => {
     vi.restoreAllMocks();
   });
 
+  it('gives the buttons back after an action that throws at once', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    registerSyncActions({
+      retryUnsaved: () => {
+        throw new Error('broken');
+      },
+      discardUnsaved: () => {
+        taps.push('discard');
+        return Promise.resolve();
+      },
+      signInAgain: () => Promise.resolve(),
+    });
+    sync({ quarantined: 2 });
+    await tap('retry');
+    await tap('discard');
+    expect(taps).toEqual(['discard']);
+    vi.restoreAllMocks();
+  });
+
   it('is not re-rendered by a change elsewhere in the store', () => {
     sync({ quarantined: 1 });
     m.reset();
