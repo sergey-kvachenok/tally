@@ -149,11 +149,16 @@ describe('apply_row_changes: another account', () => {
 });
 
 describe('apply_row_changes: envelope and idempotency', () => {
-  it('a kind without a server applier is kind_not_implemented', async () => {
-    const draft = { ...withChanges(stepCommand(30), []), kind: 'SetDraft' };
-    expect((await db.applyCommands(A, [draft])).results[0]?.refusalReason).toBe(
-      'kind_not_implemented',
-    );
+  it.each([
+    ['a kind without a SQL applier applies', 'HideExercise', undefined],
+    ['a kind that is not a PascalCase name is invalid_payload', 'log set', 'invalid_payload'],
+  ])('the kind is audit only: %s', async (_, kind, refusal) => {
+    const command = stepCommand(30);
+    const changes = [updateRow(T.UserSettings, A, { vibrationEnabled: false }, command)];
+    const [result] = (await db.applyCommands(A, [{ ...withChanges(command, changes), kind }]))
+      .results;
+    expect(result?.refusalReason).toBe(refusal);
+    await db.admin('delete from public.command_log where command_id = $1', [command.commandId]);
   });
 
   it('an unknown envelope key next to changes is invalid_payload', async () => {

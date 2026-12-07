@@ -13,11 +13,13 @@ import {
   LOCALE,
   MUSCLE_GROUP,
   MUSCLE_ROLE,
+  PHONE_ONLY_TABLES,
   ROUND_ITEM_STATUS,
   SET_STATUS,
   SET_TYPE,
   SET_TYPE_SOURCE,
   SET_WEIGHT_DECIMAL,
+  TABLE_NAME,
   THEME_MODE,
   THEME_NAME,
   TRIAL_GRANTED_ON,
@@ -125,5 +127,17 @@ describe('the envelope cap mirrors the shared constant', () => {
   it('cmd_max_envelope_bytes() = MAX_ENVELOPE_BYTES', async () => {
     const rows = await db.admin<{ n: number }>('select public.cmd_max_envelope_bytes() as n');
     expect(rows).toEqual([{ n: MAX_ENVELOPE_BYTES }]);
+  });
+});
+
+describe('the row-change allowlist mirrors the shared table names', () => {
+  // Deliberate twin: the allowlist is the server's security boundary and is never sent by
+  // the client, so it is kept in SQL (0051 cmd_row_change_tables) and compared here.
+  it('cmd_row_change_tables() = TABLE_NAME minus PHONE_ONLY_TABLES', async () => {
+    const rows = await db.admin<{ tbl: string }>(
+      'select tbl from public.cmd_row_change_tables() order by tbl',
+    );
+    const shared = Object.values(TABLE_NAME).filter((table) => !PHONE_ONLY_TABLES.has(table));
+    expect(rows.map((row) => row.tbl)).toEqual([...shared].sort());
   });
 });

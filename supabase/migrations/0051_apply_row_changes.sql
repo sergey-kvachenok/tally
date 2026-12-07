@@ -3,22 +3,37 @@
 -- rules live only in the shared appliers. An envelope that carries `changes` takes this path;
 -- any other envelope keeps the per-command apply_<kind> path (legacy until the client sends
 -- changes). Over 200 lines: whitelist, validation, merge, write and dispatch read as one unit.
+-- The envelope cap (cmd_max_envelope_bytes, 0043) measures the whole envelope, changes included.
 
--- The tables a change may write: the ops each accepts, its parent-first rank and its key.
--- Deletes run child-first, writes parent-first: the phone's SQLite has no foreign keys, so
--- its list order is not FK-safe. Phone-only tables (workout_drafts) are not listed.
+-- The tables a change may write, the ops each accepts and its key: a server-owned security
+-- allowlist, twin of TABLE_NAME minus PHONE_ONLY_TABLES (packages/shared model/table-name.ts;
+-- tests/constants.test.ts compares them), never taken from the client. rank is the table's
+-- depth in the foreign keys among these tables: deletes run child-first, writes parent-first,
+-- since the phone's SQLite has no foreign keys and its list order is not FK-safe.
 create or replace function public.cmd_row_change_tables()
 returns table (tbl text, ops text[], rank integer, pk text)
-language sql immutable
+language sql stable
 as $$
-  values
-    ('user_settings', '{upsert,update}'::text[], 0, 'user_id'),
-    ('ui_events', '{upsert}'::text[], 0, 'id'),
-    ('user_exercises', '{upsert,update,delete}'::text[], 1, 'id'),
-    ('workouts', '{upsert,update,delete}'::text[], 2, 'id'),
-    ('workout_exercises', '{upsert,update,delete}'::text[], 3, 'id'),
-    ('sets', '{upsert,update,delete}'::text[], 4, 'id'),
-    ('notes', '{upsert,update,delete}'::text[], 4, 'id');
+  with recursive listed (tbl, ops, pk) as (
+    values
+      ('user_settings', '{upsert,update}'::text[], 'user_id'),
+      ('ui_events', '{upsert}'::text[], 'id'),
+      ('user_exercises', '{upsert,update,delete}'::text[], 'id'),
+      ('workouts', '{upsert,update,delete}'::text[], 'id'),
+      ('workout_exercises', '{upsert,update,delete}'::text[], 'id'),
+      ('sets', '{upsert,update,delete}'::text[], 'id'),
+      ('notes', '{upsert,update,delete}'::text[], 'id')),
+  refs (child, parent) as (
+    select c.conrelid::regclass, c.confrelid::regclass from pg_constraint c
+    where c.contype = 'f' and c.conrelid <> c.confrelid),
+  depth (tbl, d) as (
+    select l.tbl, 0 from listed l
+    union all
+    select l.tbl, depth.d + 1 from depth
+    join refs r on r.parent = format('public.%I', depth.tbl)::regclass
+    join listed l on format('public.%I', l.tbl)::regclass = r.child)
+  select l.tbl, l.ops, (select max(d) from depth where depth.tbl = l.tbl)::integer, l.pk
+  from listed l;
 $$;
 
 -- The stored columns of a table and the scale of each numeric(p, s). created_at, updated_at
@@ -182,23 +197,29 @@ begin
 end;
 $$;
 
--- One statement per table: the folded rows in their order (ON CONFLICT DO UPDATE, never a
--- delete and insert, so nothing cascades); ui_events rows are inserted once, never updated.
+-- One statement per table: the folded rows in their list order (ORDER BY the position, so
+-- closing the old workout precedes inserting the new one under workouts_active_idx); ON
+-- CONFLICT DO UPDATE, never a delete and insert, so nothing cascades; ui_events rows are
+-- inserted once, never updated.
 create or replace function public.cmd_write_rows(p_table text, p_pk text, p_rows jsonb)
 returns void
 language plpgsql
 as $$
 declare
   v_cols text;
+  v_vals text;
   v_set text;
 begin
   select string_agg(format('%I', col), ', ' order by col),
+      string_agg(format('x.%I', col), ', ' order by col),
       string_agg(format('%1$I = excluded.%1$I', col), ', ' order by col) filter (where col <> p_pk)
-    into v_cols, v_set
+    into v_cols, v_vals, v_set
   from public.cmd_row_change_columns(p_table) where writable;
-  execute format('insert into public.%1$I (%2$s) select %2$s
-      from jsonb_populate_recordset(null::public.%1$I, $1) on conflict (%3$I) do %4$s',
-    p_table, v_cols, p_pk,
+  execute format('insert into public.%1$I (%2$s) select %3$s
+      from jsonb_array_elements($1) with ordinality e (r, n)
+      cross join lateral jsonb_populate_record(null::public.%1$I, e.r) x
+      order by e.n on conflict (%4$I) do %5$s',
+    p_table, v_cols, v_vals, p_pk,
     case when p_table <> 'ui_events' then 'update set ' || v_set else 'nothing' end)
   using p_rows;
 end;
@@ -264,8 +285,9 @@ $$;
 -- The per-command dispatcher of 0027, unchanged, under the name the follow-up drops.
 alter function public.cmd_apply_kind(uuid, jsonb) rename to cmd_apply_kind_legacy;
 
--- Unknown kind first, then the strict envelope (with the optional key changes), then the
--- row changes; an envelope without changes takes the legacy per-command path.
+-- An envelope without changes takes the legacy per-command path. With changes the kind is
+-- audit only (a PascalCase name, as command_log holds it): the strict envelope (with the key
+-- changes), then the row changes.
 create or replace function public.cmd_apply_kind(p_user_id uuid, c jsonb)
 returns text
 language plpgsql
@@ -276,10 +298,8 @@ begin
   if not c ? 'changes' then
     return public.cmd_apply_kind_legacy(p_user_id, c);
   end if;
-  if not (c ->> 'kind') = any (public.cmd_implemented_kinds()) then
-    return 'kind_not_implemented';
-  end if;
-  if not public.cmd_keys_valid(c, '{commandId,kind,clientTs,deviceId,source,priority,payload,changes}') then
+  if not (c ->> 'kind') ~ '^[A-Z][A-Za-z]{0,59}$'
+      or not public.cmd_keys_valid(c, '{commandId,kind,clientTs,deviceId,source,priority,payload,changes}') then
     return 'invalid_payload';
   end if;
   return public.apply_row_changes(p_user_id, (c ->> 'deviceId')::uuid,

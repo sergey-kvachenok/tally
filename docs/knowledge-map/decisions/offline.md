@@ -42,15 +42,20 @@ key)`, never by offset; table rows win. A row a pending command wrote is never
   with its final result, because Realtime announces inserts with insert-time values.
 - **Row changes.** An envelope carrying `changes` (the `RowChange[]` its shared applier wrote)
   is applied by `apply_row_changes`; one without takes the legacy per-command `apply_<kind>`.
-  Tables and ops: `workouts`, `workout_exercises`, `sets`, `notes`, `user_exercises`
-  upsert / update / delete; `user_settings` upsert / update of the caller's row; `ui_events`
-  insert once (an existing id is left as it is). Phone-only tables are never accepted. Keys are
-  camelCase columns of the table; `createdAt`, `updatedAt` and generated columns are ignored;
-  `userId` (and a ui event's `deviceId`) is the caller's; a named `id` equals the change's;
-  each change's `clientTs` is the command's. Every id is free or the caller's in any account; every reference is to a row of the caller's account (composite keys with `user_id`, enforced by the schema for every writer).
-  Rows merge exactly like `mergeRowChange` (no stricter gate). Per table one read, one delete
-  and one upsert; deletes run child-first, writes parent-first, list order within a table;
-  a row created by an upsert gets the column defaults under its fields. The command is atomic.
+  With `changes` the kind is audit only (a PascalCase name). Tables and ops (a server-owned
+  allowlist, compared with `TABLE_NAME` minus `PHONE_ONLY_TABLES` by a test): `workouts`,
+  `workout_exercises`, `sets`, `notes`, `user_exercises` upsert / update / delete;
+  `user_settings` upsert / update of the caller's row; `ui_events` insert once (an existing id
+  is left as it is). Keys are camelCase columns of the table; `createdAt`, `updatedAt` and
+  generated columns are ignored; `userId` (and a ui event's `deviceId`) is the caller's; a
+  named `id` equals the change's; each change's `clientTs` is the command's. Every id is free
+  or the caller's in any account, and every reference is to a row of the caller's account
+  (composite keys, enforced by the schema for every writer). Rows merge exactly like
+  `mergeRowChange` (no stricter gate). Per table one read, one delete and one upsert in list
+  order; deletes run child-first, writes parent-first by the tables' depth in the foreign
+  keys; a row created by an upsert gets the column defaults under its fields. The command is
+  atomic. The envelope cap (`cmd_max_envelope_bytes()`, shared `MAX_ENVELOPE_BYTES`) applies
+  to the whole envelope, `changes` included.
 - **Duplicates.** A `command_id` already logged for the same user with equal `kind` and
   `payload` (jsonb equality) answers its stored result with `duplicate: true` and writes
   nothing. Any other reuse is `command_id_reused` and is not logged. `changes` are stored with
@@ -59,8 +64,8 @@ key)`, never by offset; table rows win. A row a pending command wrote is never
   order. SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload` (logged).
   Temporary classes 40, 53 and 55P03 are raised again: the batch fails and the phone retries.
   Anything else is `apply_failed`, never logged, so a resend applies. An envelope
-  `command_log` cannot hold (over 16 KB, or `clientTs` other than the shared
-  `z.iso.datetime()`) is refused `invalid_payload`, unlogged.
+  `command_log` cannot hold (over `cmd_max_envelope_bytes()`, or `clientTs` other than the
+  shared `z.iso.datetime()`) is refused `invalid_payload`, unlogged.
   On the row-change path a malformed or not-listed change, another account's id and
   SQLSTATE 22/23 are `invalid_payload`, except a unique violation of `workouts_active_idx`:
   `active_workout_exists`.

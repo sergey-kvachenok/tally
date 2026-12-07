@@ -1,16 +1,24 @@
 // Equivalence of the row-change path (0051): the scripted single-phone session of the
-// convergence suite, each command sent with the changes the shared appliers wrote on the
-// phone, leaves Postgres in the memory model's domain state; a replay changes nothing.
-import { COMMAND_KIND, type RowChange } from '@tally/shared/commands';
-import { type MemoryModel, TEST_ID, makeCommand, testIsoAt } from '@tally/shared/testing';
+// convergence suite, and "Start new" with its Undo (bring-back) and a lost-set restore, each
+// command sent with the changes the shared appliers wrote on the phone, leave Postgres in the
+// memory model's domain state; a replay changes nothing.
+import { COMMAND_KIND, type Command, type RowChange } from '@tally/shared/commands';
+import {
+  type MemoryModel,
+  TEST_ID,
+  inverseOf,
+  makeCommand,
+  testIsoAt,
+} from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { addAccount, at } from './command-pair';
-import { startWorkoutPayload } from './command-payloads';
+import { CLOCK, addAccount, at } from './command-pair';
+import { logSetPayload, startWorkoutPayload } from './command-payloads';
 import { type Queue, SESSION_ID, recordSession, recorder } from './convergence-session';
 import { serverDomainState } from './domain-projection';
 import { type CommandResult, SchemaDb } from './harness';
 import { capturingChanges, withChanges } from './row-changes';
+import * as StartNew from './start-new-scenario';
 
 const ACCOUNT = {
   userId: TEST_ID.User,
@@ -58,5 +66,71 @@ describe('apply_row_changes: one phone session', () => {
     expect(await serverDomainState(db, ACCOUNT.userId)).toEqual(before);
     const log = await db.admin<{ n: number }>('select count(*)::int as n from public.command_log');
     expect(log[0]?.n).toBe(envelopes.length);
+  });
+});
+
+/** The phone applies each command (refusing none) and returns what it sends: envelopes with changes. */
+const phoneSends = (phone: MemoryModel, commands: Command[]) => {
+  const changes = new Map<string, readonly RowChange[]>();
+  const capture = capturingChanges(phone, changes);
+  return commands.map((command) => {
+    const result = capture.execute(command, CLOCK);
+    if (!result.ok) throw new Error(`the phone refused ${command.kind}: ${result.refusal}`);
+    return { result, envelope: withChanges(command, changes.get(command.commandId) ?? []) };
+  });
+};
+
+describe.each([
+  ['without a done set', []],
+  [
+    'with a done set',
+    [
+      makeCommand(
+        COMMAND_KIND.LogSet,
+        logSetPayload(StartNew.S1, testIsoAt(150)),
+        StartNew.on(StartNew.A, 150),
+      ),
+    ],
+  ],
+])('apply_row_changes: "Start new" and its Undo, %s', (_, online: Command[]) => {
+  it('bring-back and a lost-set restore end where the phone ends', async () => {
+    const db = await SchemaDb.create();
+    try {
+      const phone = await addAccount(db, StartNew.ACCOUNT);
+      const start = makeCommand(
+        COMMAND_KIND.StartWorkout,
+        { ...startWorkoutPayload(StartNew.W2, testIsoAt(201)), replaces: StartNew.W },
+        StartNew.on(StartNew.A, 201),
+      );
+      const sent = phoneSends(phone, [...StartNew.BASE, ...online]);
+      const [started] = phoneSends(phone, [start]);
+      const undo = started && inverseOf(started.result, StartNew.on(StartNew.A, 203));
+      if (!started || !undo) throw new Error('"Start new" applies and has an inverse');
+      sent.push(started);
+      sent.push(...phoneSends(phone, [undo]));
+      // A lost set: its snapshot is taken, the set deleted, then logged with the snapshot.
+      const restore = StartNew.restoreOn(phone, StartNew.S3);
+      const set = { setId: StartNew.S3, workoutExerciseId: StartNew.D };
+      sent.push(
+        ...phoneSends(phone, [
+          makeCommand(COMMAND_KIND.DeleteSet, set, StartNew.on(StartNew.A, 204)),
+          makeCommand(
+            COMMAND_KIND.LogSet,
+            { ...logSetPayload(StartNew.S3, testIsoAt(205)), ...set, restore },
+            StartNew.on(StartNew.A, 205),
+          ),
+        ]),
+      );
+      const { results: answers } = await db.applyCommands(
+        StartNew.ACCOUNT.userId,
+        sent.map((s) => s.envelope),
+      );
+      expect(answers.filter((r) => r.result !== 'applied')).toEqual([]);
+      expect(await serverDomainState(db, StartNew.ACCOUNT.userId)).toEqual(phone.domainState());
+      expect(phone.getWorkout(StartNew.W2)).toBeNull();
+      expect(phone.getSet(StartNew.S3)?.status).toBe('done');
+    } finally {
+      await db.close();
+    }
   });
 });
