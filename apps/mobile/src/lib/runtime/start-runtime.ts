@@ -23,7 +23,7 @@ import { refreshLocale } from '../i18n/use-messages';
 // before its first send). Runs once per process.
 
 export type RuntimeResult =
-  | { readonly ok: true; readonly stop: () => void }
+  | { readonly ok: true; readonly userId: string; readonly stop: () => void }
   | { readonly ok: false; readonly detail: string };
 
 const TIMERS = {
@@ -70,6 +70,7 @@ const start = async (): Promise<RuntimeResult> => {
   const stopFlush = watchBackground(uiEvents.flush);
   return {
     ok: true,
+    userId: session.userId,
     stop: () => {
       uiEvents.flush();
       stopFlush();

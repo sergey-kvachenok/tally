@@ -1,12 +1,11 @@
 import type { LocalDb } from '../db/local-db';
 import { healCorruptTouched } from '../db/outbox';
 import type { RowWriteIssue } from '../db/write-server-rows';
+import { reportError } from '../errors/error-sink';
 
-// The one sink of sync failures that nothing else surfaces (degradation is loud): a refused
-// repair, an unreadable server row, a failed send or pull, a device that cannot register,
-// a runtime that did not start. Tests inject their own; the app logs with a stable prefix.
-
-export const SYNC_ERROR_PREFIX = '[tally:sync]';
+// Sync failures that nothing else surfaces (degradation is loud): a refused repair, an
+// unreadable server row, a failed send or pull, a device that cannot register, a runtime
+// that did not start. Tests inject their own; the app hands them to the error sink.
 
 export const SYNC_ERROR_KIND = {
   Flush: 'flush',
@@ -27,9 +26,9 @@ export type SyncErrorKind = (typeof SYNC_ERROR_KIND)[keyof typeof SYNC_ERROR_KIN
 
 export type ReportSyncError = (kind: SyncErrorKind, detail: string) => void;
 
-/** The app's sink: console.error, which the dev client and crash logs keep. */
-export const consoleSyncErrorReporter: ReportSyncError = (kind, detail) => {
-  console.error(`${SYNC_ERROR_PREFIX} ${kind}: ${detail}`);
+/** The app's reporter: the error sink (console, and Sentry tagged with the kind when on). */
+export const appSyncErrorReporter: ReportSyncError = (kind, detail) => {
+  reportError(kind, detail);
 };
 
 /** Each row SQLite refused, reported once. */

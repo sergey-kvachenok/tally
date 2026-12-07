@@ -118,7 +118,7 @@ const devPlate = (px) => {
 
 const write = (name, px) => {
   writeFileSync(join(OUT, name), encodePng(px));
-  console.log(`wrote ${name}`);
+  process.stdout.write(`wrote ${name}\n`);
 };
 
 mkdirSync(OUT, { recursive: true });

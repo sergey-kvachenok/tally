@@ -21,7 +21,7 @@ import { readThrough } from '../db/read-through';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { touchedRowsOf } from '../db/touched-rows';
 import {
-  consoleSyncErrorReporter,
+  appSyncErrorReporter,
   type ReportSyncError,
   SYNC_ERROR_KIND,
 } from '../sync/report-sync-error';
@@ -147,7 +147,7 @@ const run = (
 
 /** The app's dispatch over one database, store and identity. Never throws. */
 export const createDispatcher = (deps: DispatchDeps): Dispatch => {
-  const report = deps.reportError ?? consoleSyncErrorReporter;
+  const report = deps.reportError ?? appSyncErrorReporter;
   const dispatch: Dispatch = (input, options = {}) => {
     try {
       const parsed = buildCommand(deps, input);

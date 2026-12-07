@@ -21,6 +21,6 @@ export type SyncEngineDeps = {
   readonly watchNetwork: (onChange: (online: boolean) => void) => () => void;
   readonly watchForeground: (onForeground: () => void) => () => void;
   readonly timers: Timers;
-  /** Sink of failures nothing else surfaces; defaults to console.error. */
+  /** Sink of failures nothing else surfaces; defaults to the error sink. */
   readonly reportSyncError?: ReportSyncError;
 };

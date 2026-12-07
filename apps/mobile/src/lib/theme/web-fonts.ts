@@ -1,5 +1,8 @@
 import { loadAsync } from 'expo-font';
 
+import { APP_ERROR_KIND } from '../errors/constants';
+import { reportError } from '../errors/error-sink';
+
 // Web previews only: the theme fonts by the names the themes use (native bundles them through
 // the expo-font config plugin in app.config.ts). Font names may live only in src/lib/theme.
 
@@ -29,5 +32,5 @@ const WEB_FONTS: Readonly<Record<string, number>> = {
 /** Loads every theme font; resolves when the browser has them (or settles on failure). */
 export const loadWebFonts = (): Promise<void> =>
   loadAsync(WEB_FONTS).catch((error: unknown) => {
-    console.error('web fonts', error);
+    reportError(APP_ERROR_KIND.WebFonts, 'theme fonts did not load', error);
   });

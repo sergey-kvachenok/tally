@@ -110,6 +110,9 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       '@typescript-eslint/no-floating-promises': 'error',
+      // Failures go through the one error sink (apps/mobile/src/lib/errors/error-sink.ts);
+      // scripts print with process.stdout / process.stderr.
+      'no-console': 'error',
       '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       'no-restricted-exports': [
@@ -251,6 +254,11 @@ export default tseslint.config(
     // expo-router discovers screens by their default export: the one sanctioned exception.
     files: ['apps/mobile/app/**/*.tsx'],
     rules: { 'no-restricted-exports': 'off' },
+  },
+  {
+    // The one error sink: the only console caller in the workspace.
+    files: ['apps/mobile/src/lib/errors/error-sink.ts'],
+    rules: { 'no-console': 'off' },
   },
   noDesignLiteralsOutsideTheme,
   {

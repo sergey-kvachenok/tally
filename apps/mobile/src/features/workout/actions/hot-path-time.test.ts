@@ -43,7 +43,7 @@ describe('hot path: time', () => {
         expect(large[op], op).toBeLessThan(BUDGET_MS[op] ?? Infinity);
         expect(large[op], op).toBeLessThanOrEqual((small[op] ?? 0) * RATIO + FLOOR_MS);
       }
-      console.info('hot path ms (median)', JSON.stringify({ small, large }));
+      process.stdout.write(`hot path ms (median) ${JSON.stringify({ small, large })}\n`);
     },
   );
 });

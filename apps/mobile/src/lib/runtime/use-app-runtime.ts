@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
-import { consoleSyncErrorReporter } from '../sync/report-sync-error';
+import { identifyUser } from '../errors/error-sink';
+import { appSyncErrorReporter } from '../sync/report-sync-error';
 import { reportRuntimeStart } from './report-runtime-start';
 import { startRuntimeOnce } from './start-runtime';
 
@@ -8,7 +9,8 @@ import { startRuntimeOnce } from './start-runtime';
 export const useAppRuntime = (): void => {
   useEffect(() => {
     void startRuntimeOnce().then((result) => {
-      reportRuntimeStart(result, consoleSyncErrorReporter);
+      reportRuntimeStart(result, appSyncErrorReporter);
+      if (result.ok) identifyUser(result.userId);
     });
   }, []);
 };
