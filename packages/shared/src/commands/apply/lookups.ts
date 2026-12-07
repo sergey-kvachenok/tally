@@ -1,6 +1,7 @@
 import type { Note } from '../../model/note';
 import type { WorkoutSet } from '../../model/set';
 import type { Workout, WorkoutExercise } from '../../model/workout';
+import { SET_STATUS } from '../../model/workout-constants';
 import { REFUSAL_REASON } from '../refusal';
 import type { ApplyRefusal } from './apply-result';
 import type { ReadModel } from './read-model';
@@ -36,12 +37,35 @@ export const findSet = (
   return set;
 };
 
-/** The workout of a set, through its card; neither in the trash. */
-export const findSetWorkout = (model: ReadModel, set: WorkoutSet): Workout | ApplyRefusal => {
+/**
+ * The workout of a set, through its card; not in the trash unless `inTrash` (a LogSet writes
+ * into a workout in the trash, so the set is there when it is restored).
+ */
+export const findSetWorkout = (
+  model: ReadModel,
+  set: WorkoutSet,
+  inTrash = false,
+): Workout | ApplyRefusal => {
   const card = findCard(model, set.workoutExerciseId);
   if (isRefusal(card)) return card;
-  return findWorkout(model, card.workoutId);
+  const workout = model.getWorkout(card.workoutId);
+  return workout !== null && inTrash ? workout : findWorkout(model, card.workoutId);
 };
+
+/** The latest doneAt of the workout's done sets, or null when none is done. */
+export const lastDoneAtOf = (model: ReadModel, workoutId: string): string | null =>
+  model
+    .getExercisesOfWorkout(workoutId)
+    .flatMap((card) => model.getSetsOfExercise(card.id))
+    .reduce<string | null>(
+      (last, set) =>
+        set.status !== SET_STATUS.Done || set.doneAt === null
+          ? last
+          : last === null || isLater(set.doneAt, last)
+            ? set.doneAt
+            : last,
+      null,
+    );
 
 /** The workout of a set must still be running for live gestures (Start set, the draft). */
 export const checkSetWorkoutOpen = (model: ReadModel, set: WorkoutSet): ApplyRefusal | null => {

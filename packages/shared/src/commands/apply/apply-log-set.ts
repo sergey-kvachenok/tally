@@ -25,7 +25,7 @@ export const applyLogSet: Applier<typeof COMMAND_KIND.LogSet> = (model, command,
   const { set, restored } = found;
   if (set.status === SET_STATUS.Done) return refuse(REFUSAL_REASON.SetAlreadyDone);
   // A set brought back was checked against its workout by findOrRestoreSet.
-  const workout = restored.length > 0 ? null : findSetWorkout(model, set);
+  const workout = restored.length > 0 ? null : findSetWorkout(model, set, true);
   if (workout !== null && isRefusal(workout)) return workout;
   const workoutId = workout?.id ?? restore?.workoutId ?? '';
   if (set.startedAt !== null && isLater(set.startedAt, doneAt)) {

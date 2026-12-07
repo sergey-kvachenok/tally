@@ -40,8 +40,9 @@ const bringBack = (
 };
 
 /**
- * The rows that ready the lost set's workout: none when it is there (running or finished),
- * the workout itself when a LogSet finds it discarded. EditSet never brings a workout back.
+ * The rows that ready the lost set's workout: none when it is there (running, finished, or
+ * in the trash for a LogSet), the workout itself when a LogSet finds it discarded. EditSet
+ * never brings a workout back.
  */
 export const workoutForLostSet = (
   model: ReadModel,
@@ -53,7 +54,10 @@ export const workoutForLostSet = (
   if (workout === null && command.kind === COMMAND_KIND.LogSet) {
     return bringBack(model, command, restore, clock);
   }
-  return workout?.deletedAt !== null ? refuse(REFUSAL_REASON.WorkoutNotFound) : [];
+  if (workout === null) return refuse(REFUSAL_REASON.WorkoutNotFound);
+  // A LogSet writes into a workout in the trash; EditSet does not.
+  const inTrash = workout.deletedAt !== null && command.kind !== COMMAND_KIND.LogSet;
+  return inTrash ? refuse(REFUSAL_REASON.WorkoutNotFound) : [];
 };
 
 /**

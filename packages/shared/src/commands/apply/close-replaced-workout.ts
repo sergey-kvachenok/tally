@@ -1,11 +1,12 @@
 import { TABLE_NAME } from '../../model/table-name';
 import type { Workout } from '../../model/workout';
-import { FINISH_KIND, SET_STATUS } from '../../model/workout-constants';
+import { FINISH_KIND } from '../../model/workout-constants';
 import type { Command } from '../command';
 import type { ReplacedWorkout } from '../payloads/replaced-workout';
 import { workoutStartOf } from '../payloads/fields';
 import { cardContentOf } from './card-rows';
 import { clearDraft } from './draft-rows';
+import { lastDoneAtOf } from './lookups';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
 
@@ -46,15 +47,9 @@ export const closeReplacedWorkout = (
   command: Command,
   workout: Workout,
 ): RowChange[] => {
-  const doneAts = model
-    .getExercisesOfWorkout(workout.id)
-    .flatMap((card) => model.getSetsOfExercise(card.id))
-    .flatMap((set) => (set.status === SET_STATUS.Done && set.doneAt !== null ? [set.doneAt] : []));
-  if (doneAts.length === 0) return workoutDeletion(model, command, workout.id);
-  const finishedAt = doneAts.reduce(
-    (last, at) => (isLater(at, last) ? at : last),
-    workout.startedAt,
-  );
+  const lastDone = lastDoneAtOf(model, workout.id);
+  if (lastDone === null) return workoutDeletion(model, command, workout.id);
+  const finishedAt = isLater(lastDone, workout.startedAt) ? lastDone : workout.startedAt;
   return [
     updateRow(
       TABLE_NAME.Workouts,

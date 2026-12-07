@@ -65,7 +65,14 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   doneAt), the finish kind stays. LogSet is a live gesture ("✓", notification, voice): the
   history screen fixes values with EditSet and adds rows with AddSet (no open check), so only a
   late offline "✓" reaches a finished workout. UnlogSet that empties such a workout leaves it
-  in history; the user deletes it there.
+  in history; the user deletes it there. A LogSet also writes into a workout in the trash (it
+  stays there; restored, it has the set); DeleteWorkout arrives with the trash (S3), until
+  then only the LogSet side exists. EditSet into the trash stays refused.
+- **A finish never ends before a done set.** FinishWorkout sets `finishedAt` = max(its
+  finishedAt, the last doneAt), so a finish and a set logged elsewhere commute. `finishedAt`
+  never moves back by itself (UnlogSet leaves it). Remaining race: UnlogSet of the last set ∥
+  FinishWorkout ends at that set's doneAt when the finish applies first, at the finish's own
+  time when the unlog does; both are history, nothing is lost.
 - **A set done in a discarded workout brings the workout back finished.** `restore.workout`
   carries the row's start fields (startedAt, template, version, program item, rest, unit).
   A LogSet that finds its workout gone ("Start new" on another phone) recreates it with

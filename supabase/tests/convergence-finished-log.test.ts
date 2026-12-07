@@ -2,7 +2,8 @@
 // (decisions/commands.md): LogSet into a finished workout is accepted whatever the finish kind
 // and whichever device holds it, and moves finishedAt to a later doneAt. Each scenario runs in
 // both delivery orders; the server ends where the shared appliers end.
-import { type Command, lostSetOf } from '@tally/shared/commands';
+import { type Command, ROW_CHANGE_OP, lostSetOf } from '@tally/shared/commands';
+import { TABLE_NAME } from '@tally/shared/model';
 import { type MemoryModel, makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -108,7 +109,11 @@ const SCENARIOS: [string, Scenario][] = [
       phoneA: [makeCommand(K.FinishWorkout, finishWorkoutPayload(W, testIsoAt(200)), on(A, 200))],
       phoneB: [(b) => logOnB(b, S1, 210)],
       expect: (twin) => {
-        expect(twin.getWorkout(W)?.finishKind).toBe('manual');
+        // finishedAt is never before a done set: the same in both orders.
+        expect(twin.getWorkout(W)).toMatchObject({
+          finishKind: 'manual',
+          finishedAt: testIsoAt(210),
+        });
         expect(twin.getSet(S1)?.status).toBe('done');
         expect(twin.getActiveWorkout(ACCOUNT.userId)).toBeNull();
       },
@@ -137,6 +142,39 @@ describe.each(SCENARIOS)('%s', (_, scenario) => {
       }
       expect(await serverDomainState(db, ACCOUNT.userId)).toEqual(twin.domainState());
       scenario.expect(twin);
+    } finally {
+      await db.close();
+    }
+  });
+});
+
+describe('a workout in the trash', () => {
+  it('takes a set logged on another phone and stays in the trash', async () => {
+    const db = await SchemaDb.create();
+    try {
+      await addAccount(db, ACCOUNT);
+      const [b, twin] = [accountTwin(ACCOUNT), accountTwin(ACCOUNT)];
+      for (const model of [b, twin]) replay(model, BASE);
+      await db.applyCommands(ACCOUNT.userId, BASE);
+      // No DeleteWorkout yet (it arrives with the trash): the row is marked on both sides.
+      const deletedAt = testIsoAt(205);
+      await db.admin('update public.workouts set deleted_at = $1 where id = $2', [deletedAt, W]);
+      twin.commit([
+        {
+          table: TABLE_NAME.Workouts,
+          op: ROW_CHANGE_OP.Update,
+          id: W,
+          patch: { deletedAt },
+          clientTs: deletedAt,
+        },
+      ]);
+      const batch = onB(b, [(m) => logOnB(m, S1, 210)]);
+      const { results } = await db.applyCommands(ACCOUNT.userId, batch);
+      expect(results.map(serverRefusal)).toEqual([null]);
+      expect(replay(twin, batch)).toEqual([null]);
+      expect(await serverDomainState(db, ACCOUNT.userId)).toEqual(twin.domainState());
+      expect(twin.getSet(S1)?.status).toBe('done');
+      expect(twin.getWorkout(W)?.deletedAt).toBe(deletedAt);
     } finally {
       await db.close();
     }
