@@ -19,7 +19,7 @@ import {
 } from './workout-constants';
 
 // Row of `sets` (0008). weightKg is the external weight only (bodyweight type: the add-on,
-// negative = assistance). Rest timing follows "Отдых не запускает подход сам".
+// negative = assistance). Rest timing follows the requirement "Rest does not start a set by itself".
 
 export const rpeSchema = z.number().min(RPE_MIN).max(RPE_MAX).multipleOf(RPE_STEP);
 

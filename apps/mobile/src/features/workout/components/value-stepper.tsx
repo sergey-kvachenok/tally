@@ -25,7 +25,7 @@ type Props = {
   readonly parse: (text: string) => number | null;
   /** One SetDraft per gesture: a released ±, a tapped placeholder, a typed or cleared value. */
   readonly onCommit: (value: number | null) => void;
-  /** Under the number: the unit ("кг", tap = step panel). */
+  /** Under the number: the unit ("кг" = kg, tap = step panel). */
   readonly label?: ReactNode;
 };
 

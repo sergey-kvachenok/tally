@@ -12,7 +12,7 @@ import { useWorkoutContext, useWorkoutUi } from '../hooks/workout-ui-store';
 import { selectCardMeta } from '../lib/feed-selectors';
 import { formatNumber } from '../lib/format-value';
 
-/** Tap on "кг": the weight step chips of the unit and kg / lb, kept in the exercise for good. */
+/** Tap on "кг" (kg): the weight step chips of the unit and kg / lb, kept in the exercise for good. */
 export const StepPanel = memo(function StepPanel({ cardId }: { readonly cardId: string }) {
   const { theme } = useTheme();
   const t = useMessages();

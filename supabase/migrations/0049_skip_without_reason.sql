@@ -1,4 +1,4 @@
--- 0049: a skip has no reason (decision of the author, requirements "Пропуск и замена"): the
+-- 0049: a skip has no reason (decision of the author, requirements "Skip and replace"): the
 -- reason chips are gone, so SkipExercise carries only the card and the time, and the column
 -- goes with its check (the constraint that tied it to the status is rebuilt on skipped_at).
 -- Every function that wrote or validated skip_reason / skipReason is redefined without it.

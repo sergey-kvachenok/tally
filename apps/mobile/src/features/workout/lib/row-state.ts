@@ -1,6 +1,6 @@
 import { SET_STATUS, type WorkoutSet } from '@tally/shared/model';
 
-/** The four looks of a row (requirements "Строка подхода"). */
+/** The four looks of a row (requirements "Set row"). */
 export const ROW_STATE = {
   Pending: 'pending',
   Active: 'active',

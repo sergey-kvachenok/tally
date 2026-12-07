@@ -1,5 +1,5 @@
--- 0048: the overtime signal of a timed set (requirements "Суперсеты, дропы, упражнения на
--- время", decision of 7 Dec 2026): past the target the phone signals every N seconds; null
+-- 0048: the overtime signal of a timed set (requirements "Supersets, drops, timed
+-- exercises", decision of 7 Dec 2026): past the target the phone signals every N seconds; null
 -- turns the repeat off. UpdateSettings learns the field; everything else is unchanged.
 
 alter table public.user_settings

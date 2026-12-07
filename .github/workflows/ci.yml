@@ -30,6 +30,7 @@ jobs:
       - run: pnpm test
       - run: pnpm dup
       - run: pnpm map:check
+      - run: pnpm english:check
       - run: pnpm deps:check
       - run: pnpm format:check
 

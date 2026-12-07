@@ -13,7 +13,7 @@ import { DEFAULT_NEW_CARD_SETS } from '../constants';
 import { pendingCardSets } from './card-sets';
 import { pendingSetsOf } from './feed-order';
 
-// The card commands of "+ exercise" and "Replace" (requirements "Пропуск и замена", decision of
+// The card commands of "+ exercise" and "Replace" (requirements "Skip and replace", decision of
 // 7 Dec 2026): done sets are never replaced; a card with done sets keeps them, its pending
 // sets are marked not done and the new card stands right after it, under one "Undo".
 

@@ -43,7 +43,7 @@ const SETS_WORD = {
   other: MESSAGE_KEY.SetsOther,
 } as const;
 
-/** "подход / подхода / подходов" for a count, by the locale's plural rules. */
+/** The sets word for a count ("подход / подхода / подходов" in ru), by the locale's plural rules. */
 export const setsWordKey = (locale: Locale, count: number): MessageKey => {
   const category = pluralRulesOf(locale).select(count);
   return category in SETS_WORD ? SETS_WORD[category as keyof typeof SETS_WORD] : SETS_WORD.other;
@@ -57,7 +57,7 @@ export type SummaryValues = {
   readonly seconds: number | null;
 };
 
-/** The folded card's line (requirements "Лента"): "3 подхода · 100 кг", "3 × 1:00" as time. */
+/** The folded card's line (requirements "Feed"): "3 подхода · 100 кг" (3 sets · 100 kg), "3 × 1:00" as time. */
 export const cardSummaryRef = (
   locale: Locale,
   summary: SummaryValues,

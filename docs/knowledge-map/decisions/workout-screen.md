@@ -1,6 +1,6 @@
 # Workout screen — binding rules (S3.2)
 
-Requirements "Экран тренировки" are the authority; these are the rules the code adds where
+Requirements "Workout screen" are the authority; these are the rules the code adds where
 they leave a choice open.
 
 - **Every data gesture is one command, or one gesture group.** "Replace" on a card with done

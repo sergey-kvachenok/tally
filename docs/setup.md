@@ -10,7 +10,7 @@ the local `.env`.
 corepack enable && corepack prepare pnpm@12.26.0 --activate   # or: npm i -g pnpm@12
 pnpm install
 cp .env.example .env            # fill in the dev project URL and anon key
-pnpm check                      # typecheck + lint + test + dup + map:check
+pnpm check                      # typecheck + lint + test + dup + map:check + english:check
 ```
 
 Node ≥ 22.13. Android Studio with an SDK and USB debugging on the phone (Expo Go does not

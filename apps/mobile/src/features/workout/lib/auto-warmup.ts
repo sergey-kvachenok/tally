@@ -8,7 +8,7 @@ import {
 
 import { WARMUP_WEIGHT_RATIO } from '../constants';
 
-// Automatic warm-up (requirements "Разминка"): a done set is a warm-up when it stands before
+// Automatic warm-up (requirements "Warm-up"): a done set is a warm-up when it stands before
 // the heaviest done set of the card, weighs under 80 % of it and has fewer reps. Recomputed after
 // every set; a manual or template type is never touched.
 

@@ -3,7 +3,7 @@ import { WEIGHT_UNIT, type WeightUnit } from '@tally/shared/model';
 import { KG_PER_LB, WEIGHT_FRACTION_DIGITS } from '../constants';
 
 // Weights are stored in kg to 0.01; the screen shows and steps in the display unit
-// (requirements "Единицы веса": the step belongs to the unit and is never converted).
+// (requirements "Weight units": the step belongs to the unit and is never converted).
 
 const SCALE = 10 ** WEIGHT_FRACTION_DIGITS;
 

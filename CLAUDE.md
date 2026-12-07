@@ -28,6 +28,9 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
    call the same vocabulary entry; a gesture that writes without a command is a defect. The
    register of every gesture, its command and its voice availability is
    `docs/ai-native/capability-register.md`, updated in the same change.
+9. **All documentation and code comments are in English; user-facing strings live in i18n
+   catalogs.** Russian appears only as data (catalogs, seed, grammar, fixtures, test inputs,
+   quoted UI strings); `pnpm english:check` (part of `pnpm check`) enforces it.
 
 ## 1. Project invariants (violating these is a correctness bug)
 

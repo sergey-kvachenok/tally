@@ -14,7 +14,7 @@ import {
 // Rows of `user_exercises` and `user_exercise_muscles` (0004): the library layer over the
 // catalog. null name / equipment / displayUnit = take the catalog or settings value.
 
-/** A weight step of one unit; never converted (requirements "Шаг веса"). */
+/** A weight step of one unit; never converted (requirements "Weight step"). */
 export const exerciseStepSchema = decimalSchema(EXERCISE_STEP_DECIMAL).positive();
 
 export const userExerciseSchema = ownedRowSchema.extend({

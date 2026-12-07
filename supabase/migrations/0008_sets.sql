@@ -1,6 +1,6 @@
 -- 0008: sets, notes, body weight. A set stores only external weight in kg (bodyweight type:
 -- the add-on, negative = assistance); body weight lives in its own journal. Rest timing
--- (requirements "Отдых не запускает подход сам"): start (optional), tick, planned and actual
+-- (requirements "Rest does not start a set by itself"): start (optional), tick, planned and actual
 -- rest, overrun. Drop sets exist in the schema only.
 
 create table public.sets (

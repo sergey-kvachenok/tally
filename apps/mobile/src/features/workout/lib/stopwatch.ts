@@ -1,4 +1,4 @@
-// The stopwatch of a timed set (requirements "Суперсеты, дропы, упражнения на время"): the
+// The stopwatch of a timed set (requirements "Supersets, drops, timed exercises"): the
 // first "✓" starts it, it counts up past the target, the second "✓" records the time. At the
 // target one signal, then one every `interval` seconds over it (null = no repeat).
 

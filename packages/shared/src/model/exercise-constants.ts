@@ -45,7 +45,7 @@ export type MuscleRole = (typeof MUSCLE_ROLE)[keyof typeof MUSCLE_ROLE];
 export const WEIGHT_STEPS_KG = [0.5, 1, 2, 2.5, 5] as const;
 export const WEIGHT_STEPS_LB = [1, 2.5, 5, 10] as const;
 
-/** Default step by equipment (requirements "Шаг веса"): barbell 2.5, dumbbell 2, machine 5, else 2.5. */
+/** Default step by equipment (requirements "Weight step"): barbell 2.5, dumbbell 2, machine 5, else 2.5. */
 export const DEFAULT_STEP_KG_BY_EQUIPMENT: Readonly<Record<Equipment, number>> = {
   barbell: 2.5,
   dumbbell: 2,

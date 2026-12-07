@@ -2,7 +2,7 @@ import type { WorkoutExercise } from '@tally/shared/model';
 
 import { hasDoneWork, type SetsByCard } from './feed-order';
 
-// The move on a card's first "✓" (requirements "Пропуск и замена"): the card rises to stand
+// The move on a card's first "✓" (requirements "Skip and replace"): the card rises to stand
 // right after the last card with done sets; the cards it passes keep their order. Only up,
 // only on the first work set; a warm-up is not a first "✓".
 

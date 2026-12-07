@@ -17,7 +17,7 @@ import { cardSummaryRef } from '../lib/format-value';
 import { cardTitle } from './card-title';
 import { DragHandle } from './drag-handle';
 
-/** A folded card: name and "3 подхода · 100 кг"; tap opens, swipe left offers "Skip". */
+/** A folded card: name and the "3 подхода · 100 кг" line (3 sets · 100 kg); tap opens, swipe left offers "Skip". */
 export const CollapsedCard = memo(function CollapsedCard({ cardId }: { readonly cardId: string }) {
   useRenderProbe(`CollapsedCard:${cardId}`);
   const { theme } = useTheme();

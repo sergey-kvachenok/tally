@@ -2,7 +2,7 @@ import { SET_STATUS, WORKOUT_EXERCISE_STATUS, type WorkoutExercise } from '@tall
 
 import type { SetsByCard } from './feed-order';
 
-// Where the active row goes after "✓" (requirements "Что делает «✓»"): the next pending row of
+// Where the active row goes after "✓" (requirements "What ✓ does"): the next pending row of
 // the card, else the first pending row of a later card in the feed; only forward, rows above
 // are reached by a tap.
 

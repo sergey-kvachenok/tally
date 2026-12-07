@@ -3,7 +3,7 @@ import { SET_TYPE, type WorkoutSet } from '@tally/shared/model';
 import { isDoneWork } from './feed-order';
 import type { SetValues } from './placeholders';
 
-// The one line of a folded card (requirements "Лента"): done work sets × the last weight, or
+// The one line of a folded card (requirements "Feed"): done work sets × the last weight, or
 // the planned work sets × the reps (or time) they offer.
 
 export type CardSummary = {

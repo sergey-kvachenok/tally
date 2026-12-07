@@ -21,7 +21,7 @@ import { type ActiveRow, activeRowNow } from './active-row';
 import { canLog } from './row-values';
 import { UI, type WorkoutActionDeps } from './action-deps';
 
-// "✓" (requirements "Что делает «✓»"): log the row (placeholders as fact), recompute the
+// "✓" (requirements "What ✓ does"): log the row (placeholders as fact), recompute the
 // automatic warm-up, lift the card on its first work set, move the active row forward. A
 // timed set's first "✓" starts its stopwatch; a done row's "✓" is "Save" (EditSet).
 

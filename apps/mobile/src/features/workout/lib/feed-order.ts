@@ -6,7 +6,7 @@ import {
   type WorkoutSet,
 } from '@tally/shared/model';
 
-// Order of the feed (requirements "Лента", "Пропуск"): cards by position, skipped ones grey at
+// Order of the feed (requirements "Feed", "Skip"): cards by position, skipped ones grey at
 // the end. Sorting is the screen's; the stored order is the card positions.
 
 export type SetsByCard = Readonly<Record<string, readonly WorkoutSet[]>>;

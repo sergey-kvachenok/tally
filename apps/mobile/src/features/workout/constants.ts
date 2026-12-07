@@ -1,12 +1,12 @@
-// Workout screen constants (requirements "Экран тренировки"). Sizes live in the theme tokens;
+// Workout screen constants (requirements "Workout screen"). Sizes live in the theme tokens;
 // these are behaviour numbers: timings, counts, ratios.
 
-/** Exact definition of the pound; the stored weight is always kg (requirements "Единицы веса"). */
+/** Exact definition of the pound; the stored weight is always kg (requirements "Weight units"). */
 export const KG_PER_LB = 0.45359237;
 /** Weights are stored and shown to 0.01 (sets.weight_kg numeric(7, 2)). */
 export const WEIGHT_FRACTION_DIGITS = 2;
 
-/** Auto warm-up: lighter than this share of the heaviest set (requirements "Разминка"). */
+/** Auto warm-up: lighter than this share of the heaviest set (requirements "Warm-up"). */
 export const WARMUP_WEIGHT_RATIO = 0.8;
 
 /** Reps change by one; a time set by 5 s on the stepper. */

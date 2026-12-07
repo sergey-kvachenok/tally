@@ -1,6 +1,6 @@
 import { SET_STATUS, SET_TYPE, type WorkoutSet } from '@tally/shared/model';
 
-// Placeholders "как в прошлый раз" (requirements "Строка подхода", "Откуда берётся история";
+// Placeholders "as last time" (requirements "Set row", "Where history comes from";
 // the full progression is S5). A row shows, in this order: the fact just done before it in this
 // card (after 100 × 8 the next row offers 100 × 8), the same set of last time (by number among
 // sets of its kind; a set last time lacked takes the last one), the plan, else nothing.

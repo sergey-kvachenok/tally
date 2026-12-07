@@ -3,8 +3,8 @@ import type { LocalizedName } from '@tally/shared/i18n';
 import type { TableName, UserExercise, WorkoutSet } from '@tally/shared/model';
 
 // What the phone's store reads beyond the appliers' ReadModel: batched reads (one statement
-// per table, never one per row) and the history the placeholders come from ("как в прошлый
-// раз", requirements "Откуда берётся история"; full progression S5).
+// per table, never one per row) and the history the placeholders come from ("as last
+// time", requirements "Where history comes from"; full progression S5).
 
 /** A card exercise as the store needs it: its live row, name and every id whose history counts. */
 export type ExerciseLookup = {

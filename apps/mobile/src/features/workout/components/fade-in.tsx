@@ -10,7 +10,7 @@ type Props = {
 };
 
 /**
- * Grey placeholder digits turning into the fact (requirements "«✓» на строке без значений"):
+ * Grey placeholder digits turning into the fact (requirements "✓ on a row without values"):
  * the content sits in a row; when `when` becomes true it fades from the placeholder's opacity to full. Off under
  * reduced motion.
  */

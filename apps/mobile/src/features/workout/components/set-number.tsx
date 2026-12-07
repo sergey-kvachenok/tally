@@ -13,7 +13,7 @@ import { useWorkoutContext } from '../hooks/workout-ui-store';
 
 type Props = { readonly cardId: string; readonly setId: string; readonly testID: string };
 
-/** The first column of a row: its number, or the grey "разм." chip; a tap toggles the type. */
+/** The first column of a row: its number, or the grey "разм." (warm-up) chip; a tap toggles the type. */
 export const SetNumber = memo(function SetNumber({ cardId, setId, testID }: Props) {
   const { theme } = useTheme();
   const t = useMessages();

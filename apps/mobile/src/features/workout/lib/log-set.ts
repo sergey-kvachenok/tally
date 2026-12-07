@@ -10,7 +10,7 @@ import type {
 import type { SetValues } from './placeholders';
 import { fromKg } from './weight-units';
 
-// "✓" (requirements "Что делает «✓»"): the draft as it is, and where the draft is empty the
+// "✓" (requirements "What ✓ does"): the draft as it is, and where the draft is empty the
 // placeholder becomes the fact. The unit typed is kept with the set; the rest before it runs
 // from the previous "✓" of the workout.
 
