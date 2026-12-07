@@ -89,7 +89,10 @@ an own exercise ("Create „…“") has no undo (not destructive; the card's un
 card; mistakes go to the archive in S9); an edit's undo restores the previous fields. Row
 22: a new card takes the old card's place; in a running workout a card with done sets is
 not replaced (the screen adds a card after it and marks its pending sets not done under one
-toast, S3.2); in history the old card's sets move to the new card. Voice `yes` rows of S3 get their grammar
+toast, S3.2); in history the old card's sets move to the new card. Rows 2 and 9: a set
+logged on another phone in a workout this phone discarded ("Start new") brings that workout
+back into history, finished automatically; the new workout stays active (LogSet carries the
+workout's start fields in `restore`). Voice `yes` rows of S3 get their grammar
 in S12 (no grammar exists yet).
 
 ## Table 2 — deliberately withheld from voice

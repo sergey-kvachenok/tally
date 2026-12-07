@@ -86,6 +86,7 @@ date. Verified on a dev build on the phone unless marked "CI".
 | A set logged or fixed on one phone survives the other phone's remove, replace or delete in either delivery order                                                                                                                                                              | `pnpm test` | 2026-12-07 (PGlite)              |
 | The search sheet offers live rows only (`merged_into` null, not archived, not hidden): `selectLiveExercises`                                                                                                                                                                  | `pnpm test` | 2026-12-07 (node:sqlite)         |
 | Two batches of one user never interleave (advisory lock); cards stay at 0..n-1                                                                                                                                                                                                | `pnpm test` | 2026-12-07 (PGlite)              |
+| A set logged on a phone in a workout the other phone discarded brings it back finished (auto); one active workout in either order                                                                                                                                             | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
 
 ## S4 — supersets (open items from S3)
 

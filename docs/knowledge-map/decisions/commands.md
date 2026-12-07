@@ -55,11 +55,22 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   no new table or pull scope is needed. Delivered after the delete: the card comes back with
   its own id and exercise at its old place (clamped, the cards after it move down; after a
   replace the new card stays below), or the set returns into its card (after the last set if
-  its number was taken); LogSet needs the running workout, EditSet may restore into history.
+  its number was taken); LogSet needs the running workout (but see the next rule), EditSet may
+  restore into history.
   Delivered before the delete: a delete never removes a row a later command wrote (clientTs)
   and is refused (`written_later`: RemoveExercise, DeleteSet, running ReplaceExercise,
-  DiscardWorkout); the deleting phone repairs from the server. A discarded workout is not
-  brought back: the LogSet is refused (`workout_not_found`) and that phone shows the refusal.
+  DiscardWorkout); the deleting phone repairs from the server.
+- **A set done in a discarded workout brings the workout back finished.** `restore.workout`
+  carries the row's start fields (startedAt, template, version, program item, rest, unit).
+  A LogSet that finds its workout gone ("Start new" on another phone) recreates it with
+  `finishedAt` = its doneAt and `finishKind` auto, held by the logging device, then its card
+  and set: the other phone's new workout stays the only active one, the old one is history.
+  Narrowly, a LogSet that restores a removed set into a finished workout is accepted only when
+  that workout is auto-finished and held by the same device (one brought back for it); it
+  moves `finishedAt` to a later doneAt. EditSet never recreates a workout (no done work in it:
+  `workout_not_found`), but restores into the one brought back like into any history. A
+  doneAt before startedAt is `finish_before_start`. LogSet first: the discard stays refused
+  (`workout_has_done_sets`), and so does the new StartWorkout (`active_workout_exists`).
 - **Offline work of a second device merges, never refused** (ClaimWorkout: the previous
   device's unsent commands still apply). AddExercise clamps its position to the end
   (`min(position, n)`), the other cards shift. ReorderExercise orders the cards it names that
