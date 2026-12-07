@@ -26,6 +26,24 @@ export type SelectByIds = (table: TableName, ids: readonly string[]) => Promise<
 
 export type GatewayResult = { readonly ok: true } | { readonly ok: false; readonly detail: string };
 
+/** A gateway call as the user: the same call with the access token it must send first. */
+type AsUser<F> = F extends (...args: infer A) => infer R
+  ? (bearer: string, ...args: A) => R
+  : never;
+
+/** Calls that read or write as the user; Realtime authenticates on its own socket. */
+type UserCalls = Exclude<keyof SyncGateway, 'subscribeForeignCommands'>;
+
+/**
+ * The raw gateway: every user call sends `Authorization: Bearer <bearer>` itself (supabase-js
+ * keeps an explicit header), so a session dropped after the check can never turn into the
+ * anon key and RLS's "no rows". Only session-gateway.ts wraps it into a SyncGateway.
+ */
+export type BearerGateway = { readonly [K in UserCalls]: AsUser<SyncGateway[K]> } & Pick<
+  SyncGateway,
+  'subscribeForeignCommands'
+>;
+
 export type SyncGateway = {
   readonly invoke: InvokeFunction;
   readonly pullBound: ReadPullBound;
@@ -56,18 +74,30 @@ const afterFilter = (clock: string, key: string, { at, key: last }: PullCursor):
 const answerOf = (data: Rows | null, error: { message: string } | null): SelectResult =>
   error ? { ok: false, detail: error.message } : { ok: true, rows: data ?? [] };
 
-export const createSupabaseGateway = (client: SupabaseClient): SyncGateway => ({
-  invoke: async (name, body) => client.functions.invoke(name, { body: body as object }),
-  pullBound: async () => {
-    const answer: { data: unknown; error: { message: string } | null } =
-      await client.rpc(PULL_BOUND_FUNCTION);
+const AUTHORIZATION = 'Authorization';
+const bearerOf = (token: string): string => `Bearer ${token}`;
+
+export const createSupabaseGateway = (client: SupabaseClient): BearerGateway => ({
+  invoke: async (bearer, name, body) =>
+    client.functions.invoke(name, {
+      body: body as object,
+      headers: { [AUTHORIZATION]: bearerOf(bearer) },
+    }),
+  pullBound: async (bearer) => {
+    const answer: { data: unknown; error: { message: string } | null } = await client
+      .rpc(PULL_BOUND_FUNCTION)
+      .setHeader(AUTHORIZATION, bearerOf(bearer));
     const { data, error } = answer;
     if (error) return { ok: false, detail: error.message };
     return typeof data === 'string' ? { ok: true, bound: data } : { ok: false, detail: 'no bound' };
   },
-  selectTablePage: async (table, { after, before, limit }) => {
+  selectTablePage: async (bearer, table, { after, before, limit }) => {
     const key = primaryKeyOf(table);
-    const query = client.from(table).select('*').lt(UPDATED_AT, before);
+    const query = client
+      .from(table)
+      .select('*')
+      .setHeader(AUTHORIZATION, bearerOf(bearer))
+      .lt(UPDATED_AT, before);
     const { data, error } = await (
       after === null ? query : query.or(afterFilter(UPDATED_AT, key, after))
     )
@@ -76,10 +106,11 @@ export const createSupabaseGateway = (client: SupabaseClient): SyncGateway => ({
       .limit(limit);
     return answerOf(data, error);
   },
-  selectForeignCommands: async (deviceId, { after, before, limit }) => {
+  selectForeignCommands: async (bearer, deviceId, { after, before, limit }) => {
     const query = client
       .from(COMMAND_LOG_TABLE)
       .select(`${COMMAND_ID}, ${DEVICE_ID}, ${RESULT}, ${APPLIED_AT}, payload`)
+      .setHeader(AUTHORIZATION, bearerOf(bearer))
       .neq(DEVICE_ID, deviceId)
       .eq(RESULT, COMMAND_RESULT.Applied)
       .lt(APPLIED_AT, before);
@@ -87,18 +118,25 @@ export const createSupabaseGateway = (client: SupabaseClient): SyncGateway => ({
     const { data, error } = await filtered.order(APPLIED_AT).order(COMMAND_ID).limit(limit);
     return answerOf(data, error);
   },
-  selectByIds: async (table, ids) => {
-    const { data, error } = await client.from(table).select('*').in(primaryKeyOf(table), ids);
+  selectByIds: async (bearer, table, ids) => {
+    const { data, error } = await client
+      .from(table)
+      .select('*')
+      .setHeader(AUTHORIZATION, bearerOf(bearer))
+      .in(primaryKeyOf(table), ids);
     return answerOf(data, error);
   },
-  upsertDevice: async (device) => {
-    const { error } = await client.from(DEVICES_TABLE).upsert({
-      id: device.id,
-      user_id: device.userId,
-      platform: device.platform,
-      app_version: device.appVersion,
-      last_seen_at: device.lastSeenAt,
-    });
+  upsertDevice: async (bearer, device) => {
+    const { error } = await client
+      .from(DEVICES_TABLE)
+      .upsert({
+        id: device.id,
+        user_id: device.userId,
+        platform: device.platform,
+        app_version: device.appVersion,
+        last_seen_at: device.lastSeenAt,
+      })
+      .setHeader(AUTHORIZATION, bearerOf(bearer));
     return error ? { ok: false, detail: error.message } : { ok: true };
   },
   subscribeForeignCommands: (deviceId, onRecord) => {

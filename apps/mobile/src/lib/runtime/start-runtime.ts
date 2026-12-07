@@ -8,12 +8,12 @@ import { createGestureRunner } from '../store/gesture';
 import { registerDispatcher } from '../store/dispatcher-registry';
 import { newUuid } from '../store/new-uuid';
 import { toastStore } from '../store/toast-store';
-import { checkSession, ensureSession, isSessionOf, watchSignedOut } from '../sync/session';
-import { requireSession } from '../sync/session-gateway';
+import { checkSession, ensureSession, watchSignedOut } from '../sync/session';
+import { createSessionGateway } from '../sync/session-gateway';
 import { getSupabase } from '../sync/supabase-client';
-import { createSupabaseGateway } from '../sync/supabase-gateway';
 import { registerSyncActions } from '../sync/sync-actions';
 import { startSyncEngine, type SyncEngine } from '../sync/sync-engine';
+import { SYSTEM_TIMERS } from '../sync/system-timers';
 import { watchNetwork } from '../sync/watch-network';
 import { readInstallInfo } from './install-info';
 import { systemClock } from './system-clock';
@@ -28,13 +28,6 @@ import { refreshLocale } from '../i18n/use-messages';
 export type RuntimeResult =
   | { readonly ok: true; readonly userId: string; readonly stop: () => void }
   | { readonly ok: false; readonly detail: string };
-
-const TIMERS = {
-  set: (run: () => void, ms: number): unknown => setTimeout(run, ms),
-  clear: (handle: unknown): void => {
-    clearTimeout(handle as ReturnType<typeof setTimeout>);
-  },
-};
 
 const start = async (): Promise<RuntimeResult> => {
   const db = openLocalDb();
@@ -57,9 +50,7 @@ const start = async (): Promise<RuntimeResult> => {
   engine = startSyncEngine({
     ...base,
     clock: systemClock,
-    gateway: requireSession(createSupabaseGateway(client), () =>
-      isSessionOf(client.auth, session.userId),
-    ),
+    gateway: createSessionGateway(client, session.userId),
     install: readInstallInfo(),
     session: {
       initial: session.state,
@@ -73,7 +64,7 @@ const start = async (): Promise<RuntimeResult> => {
         refreshLocale();
         onForeground();
       }),
-    timers: TIMERS,
+    timers: SYSTEM_TIMERS,
   });
   const running = engine;
   registerSyncActions(running);

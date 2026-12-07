@@ -10,6 +10,12 @@ import tseslint from 'typescript-eslint';
 const HEX_COLOUR = String.raw`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$`;
 const FONT_NAME = String.raw`\b(Onest|Manrope|IBM ?Plex|Golos ?Text|Unbounded)\b`;
 
+/** Only src/lib/sync builds a gateway: everyone else gets the session-checked one. */
+const RAW_GATEWAY = {
+  group: ['**/sync/supabase-gateway', '**/sync/supabase-gateway.ts'],
+  message: 'The raw gateway lives inside src/lib/sync; use createSessionGateway.',
+};
+
 const noDesignLiteralsOutsideTheme = {
   files: ['apps/mobile/**/*.{ts,tsx}'],
   ignores: ['apps/mobile/src/lib/theme/**', 'apps/mobile/app.config.ts'],
@@ -216,6 +222,7 @@ export default tseslint.config(
         'error',
         {
           patterns: [
+            RAW_GATEWAY,
             { group: ['@supabase/*'], message: 'supabase-js lives only in src/lib/sync.' },
             {
               group: ['zustand', 'zustand/*'],
@@ -224,6 +231,25 @@ export default tseslint.config(
             {
               group: ['@/features/*/*', '!@/features/*/index'],
               message: 'Feature A imports feature B only through its index.ts barrel.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The rest of src/lib (runtime, store, …) never reaches the raw gateway either.
+    files: ['apps/mobile/src/lib/**/*.{ts,tsx}'],
+    ignores: ['apps/mobile/src/lib/sync/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            RAW_GATEWAY,
+            {
+              group: ['@tally/shared/src/*', '**/packages/shared/src/*'],
+              message: 'Import shared through its public entry points (@tally/shared/<domain>).',
             },
           ],
         },

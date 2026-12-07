@@ -23,7 +23,8 @@ import { writeRowChanges } from '../db/write-row-changes';
 import { SYNC_ERROR_KIND } from './report-sync-error';
 import { retryDeferred } from './retry-deferred';
 import { asServerRow, createEngineHarness } from './testing/engine-harness';
-import { createFakeServer, fakeGateway } from './testing/fakes';
+import { createFakeServer } from './testing/fakes';
+import { fakeGateway } from './testing/fake-gateway';
 
 const Y = testUuid(402);
 

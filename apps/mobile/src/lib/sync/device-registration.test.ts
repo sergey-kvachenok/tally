@@ -7,7 +7,8 @@ import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { createDeviceRegistrar, flushAsRegistered, type InstallInfo } from './device-registration';
 import { type FlushResult, SENDER_FAILURE } from './outbox-sender';
-import { createFakeServer, fakeGateway, TEST_INSTALL } from './testing/fakes';
+import { createFakeServer, TEST_INSTALL } from './testing/fakes';
+import { fakeGateway } from './testing/fake-gateway';
 
 const setup = (install: InstallInfo = TEST_INSTALL) => {
   const db = openMigratedNodeDb();

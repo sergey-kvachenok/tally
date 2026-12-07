@@ -7,7 +7,8 @@ import { createAppStore } from '../../store/app-store';
 import { PULL_PAGE_SIZE } from '../constants';
 import { pullChanges } from '../pull';
 import type { SyncErrorKind } from '../report-sync-error';
-import { createFakeServer, fakeGateway } from './fakes';
+import { createFakeServer } from './fakes';
+import { fakeGateway } from './fake-gateway';
 
 // pullChanges over a fresh database and the fake server (online); reports kept by kind.
 

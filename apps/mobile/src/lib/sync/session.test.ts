@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest';
 
 import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
-import { type AuthApi, ensureSession, isSessionOf, SESSION_STATE, watchSignedOut } from './session';
+import {
+  type AuthApi,
+  ensureSession,
+  SESSION_STATE,
+  sessionTokenOf,
+  watchSignedOut,
+} from './session';
 
 type FakeAuth = AuthApi & { signIns: number; emit: (event: string) => void };
 
@@ -18,7 +24,11 @@ const auth = (
     signIns: 0,
     getSession: () =>
       Promise.resolve({
-        data: { session: sessionUser ? { user: { id: sessionUser } } : null },
+        data: {
+          session: sessionUser
+            ? { user: { id: sessionUser }, access_token: `token-${sessionUser}` }
+            : null,
+        },
         error: sessionError,
       }),
     signInAnonymously: () => {
@@ -105,11 +115,12 @@ describe('ensureSession with a stored user id', () => {
   });
 });
 
-describe('isSessionOf (checked before every call to the server)', () => {
-  it("is true only for the stored user's own session", async () => {
-    expect(await isSessionOf(auth(TEST_ID.User, null), TEST_ID.User)).toBe(true);
-    expect(await isSessionOf(auth(TEST_ID.OtherUser, null), TEST_ID.User)).toBe(false);
-    expect(await isSessionOf(auth(null, null), TEST_ID.User)).toBe(false);
+describe('sessionTokenOf (taken before every call to the server)', () => {
+  it("gives the access token of the stored user's own session only", async () => {
+    const userId = TEST_ID.User;
+    expect(await sessionTokenOf(auth(userId, null), userId)).toBe(`token-${userId}`);
+    expect(await sessionTokenOf(auth(TEST_ID.OtherUser, null), userId)).toBeNull();
+    expect(await sessionTokenOf(auth(null, null), userId)).toBeNull();
   });
 });
 

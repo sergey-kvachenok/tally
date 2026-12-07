@@ -12,7 +12,7 @@ import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 /** The part of supabase.auth the session needs (mocked in tests). */
 export type AuthApi = {
   getSession(): Promise<{
-    data: { session: { user: { id: string } } | null };
+    data: { session: { user: { id: string }; access_token: string } | null };
     error?: unknown;
   }>;
   signInAnonymously(): Promise<{ data: { user: { id: string } | null }; error: unknown }>;
@@ -54,9 +54,18 @@ export const checkSession = async (auth: AuthApi, userId: string): Promise<Sessi
   }
 };
 
-/** The persisted session is the stored user's (the gateway's check before every call). */
-export const isSessionOf = async (auth: AuthApi, userId: string): Promise<boolean> =>
-  (await checkSession(auth, userId)) === SESSION_STATE.Active;
+/**
+ * The access token of the persisted session when it is the stored user's, else null: the
+ * gateway takes it before every call and sends it itself (session-gateway.ts). Never rejects.
+ */
+export const sessionTokenOf = async (auth: AuthApi, userId: string): Promise<string | null> => {
+  try {
+    const { data } = await auth.getSession();
+    return data.session?.user.id === userId ? data.session.access_token : null;
+  } catch {
+    return null; // an unreadable session is no session: the call fails and is retried
+  }
+};
 
 const persistedUserId = async (auth: AuthApi): Promise<string | null> => {
   try {

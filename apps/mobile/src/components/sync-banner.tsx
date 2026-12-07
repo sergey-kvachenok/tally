@@ -19,6 +19,7 @@ import {
   type SyncBanner as BannerKind,
 } from '@/lib/store/sync-banner';
 import { useAppStore } from '@/lib/store/use-app-store';
+import { appSyncErrorReporter, SYNC_ERROR_KIND } from '@/lib/sync/report-sync-error';
 import { syncActions } from '@/lib/sync/sync-actions';
 
 // The app shell's sync banner (decisions/offline.md): signed out with "Sign in again", the
@@ -70,9 +71,15 @@ export const SyncBanner = () => {
   const run = useCallback<Run>(
     (action) => () => {
       setBusy(true);
-      void Promise.resolve(action()).finally(() => {
-        setBusy(false);
-      });
+      // The buttons come back on every path, a throwing or rejecting action included.
+      void Promise.resolve()
+        .then(action)
+        .catch((error: unknown) => {
+          appSyncErrorReporter(SYNC_ERROR_KIND.BannerAction, String(error));
+        })
+        .finally(() => {
+          setBusy(false);
+        });
     },
     [],
   );

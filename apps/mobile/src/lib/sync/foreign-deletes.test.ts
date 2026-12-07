@@ -20,7 +20,8 @@ import { writeRowChanges } from '../db/write-row-changes';
 import { createAppStore } from '../store/app-store';
 import { applyForeignCommand, FOREIGN_OUTCOME } from './foreign-command';
 import { retryDeferred } from './retry-deferred';
-import { createFakeServer, fakeGateway } from './testing/fakes';
+import { createFakeServer } from './testing/fakes';
+import { fakeGateway } from './testing/fake-gateway';
 
 // Phone B cannot apply phone A's RemoveExercise (its copy of the workout never arrived), and B
 // has its own unsent command on one of the card's sets. The card's rows are fetched again by

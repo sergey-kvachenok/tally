@@ -16,6 +16,8 @@ export const SYNC_ERROR_KIND = {
   DroppedRefusal: 'dropped_refusal',
   /** "Retry" or "Discard" of the not-saved commands, or its "Undo", failed. */
   Quarantine: 'quarantine',
+  /** A banner button's action threw or rejected (they never should); the buttons come back. */
+  BannerAction: 'banner_action',
   /** The stored user's session is gone: sync stopped (never a new anonymous sign-in). */
   SignedOut: 'signed_out',
   Pull: 'pull',

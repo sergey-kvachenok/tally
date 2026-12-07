@@ -1,18 +1,11 @@
 import type { Command } from '@tally/shared/commands';
-import {
-  COMMAND_RESULT,
-  DEVICE_PLATFORM,
-  PHONE_ONLY_TABLES,
-  type TableName,
-} from '@tally/shared/model';
+import { COMMAND_RESULT, DEVICE_PLATFORM } from '@tally/shared/model';
+import type { PageWindow } from '../pull-pages';
 import { isoAfter, TEST_NOW } from '@tally/shared/testing';
 
-import { primaryKeyOf } from '../../db/table-schemas';
 import type { CommandOutcome, InvokeFunction } from '../apply-commands-transport';
-import { COMMAND_LOG_TABLE } from '../constants';
-import type { PageWindow, SelectResult } from '../pull-pages';
 import type { InstallInfo } from '../device-registration';
-import type { DeviceRegistration, ForeignCommandListener, SyncGateway } from '../supabase-gateway';
+import type { DeviceRegistration, ForeignCommandListener } from '../supabase-gateway';
 import type { Timers } from '../sync-scheduler';
 
 // Test doubles at the supabase-js boundary: a gateway whose network can be switched off,
@@ -87,79 +80,6 @@ export const fakeInvoke =
     server.received.push(...commands);
     return Promise.resolve({ data: { results: commands.map(server.answer) }, error: null });
   };
-
-type ServerRow = Readonly<Record<string, unknown>>;
-
-/** Rows with (clock, key) > after and clock < before, ordered by (clock, key), limited. */
-const page = (
-  server: FakeServer,
-  scope: string,
-  window: PageWindow,
-  rows: readonly ServerRow[],
-  clock: string,
-): SelectResult => {
-  server.pages.push({ scope, window });
-  if (!server.online || server.selectsFail) return { ok: false, detail: 'offline' };
-  if (server.anonymous) return { ok: true, rows: [] };
-  const at = (row: ServerRow): string => String(row[clock]);
-  const keyOf = (row: ServerRow): string => String(row.id ?? row.user_id ?? row.command_id);
-  const { after, before, limit } = window;
-  const isAfter = (row: ServerRow): boolean =>
-    after === null || at(row) > after.at || (at(row) === after.at && keyOf(row) > after.key);
-  const inWindow = rows
-    .filter((row) => isAfter(row) && at(row) < before)
-    .sort((a, b) => at(a).localeCompare(at(b)) || keyOf(a).localeCompare(keyOf(b)));
-  const answer: SelectResult = { ok: true, rows: inWindow.slice(0, limit) };
-  server.afterPage(scope);
-  return answer;
-};
-
-/** What PostgREST answers for a table the server does not have (a phone-only table). */
-const missingTable = (table: TableName): SelectResult => ({
-  ok: false,
-  detail: `PGRST205: Could not find the table 'public.${table}' in the schema cache`,
-});
-
-export const fakeGateway = (server: FakeServer): SyncGateway => ({
-  invoke: fakeInvoke(server),
-  pullBound: () =>
-    Promise.resolve(
-      server.online && !server.selectsFail
-        ? { ok: true, bound: server.bound }
-        : { ok: false, detail: 'offline' },
-    ),
-  selectTablePage: (table, window) =>
-    Promise.resolve(
-      PHONE_ONLY_TABLES.has(table)
-        ? missingTable(table)
-        : page(server, table, window, server.rows[table] ?? [], 'updated_at'),
-    ),
-  selectForeignCommands: (deviceId, window) => {
-    const log = (server.rows[COMMAND_LOG_TABLE] ?? []).filter(
-      (row) => row.device_id !== deviceId && row.result === COMMAND_RESULT.Applied,
-    );
-    return Promise.resolve(page(server, COMMAND_LOG_TABLE, window, log, 'applied_at'));
-  },
-  selectByIds: (table, ids) => {
-    if (PHONE_ONLY_TABLES.has(table)) return Promise.resolve(missingTable(table));
-    const key = primaryKeyOf(table);
-    const rows = (server.rows[table] ?? []).filter((row) => ids.includes(String(row[key])));
-    const answer: SelectResult = { ok: true, rows: server.anonymous ? [] : rows };
-    const offline: SelectResult = { ok: false, detail: 'offline' };
-    return Promise.resolve(server.online && !server.selectsFail ? answer : offline);
-  },
-  upsertDevice: (device) => {
-    if (!server.online) return Promise.resolve({ ok: false, detail: 'offline' });
-    server.devices.push(device);
-    return Promise.resolve({ ok: true });
-  },
-  subscribeForeignCommands: (_deviceId, onRecord) => {
-    server.listener = onRecord;
-    return () => {
-      server.listener = null;
-    };
-  },
-});
 
 export type ManualTimers = Timers & {
   readonly pending: () => readonly number[];

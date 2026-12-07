@@ -60,11 +60,16 @@
   be refreshed for lack of network is not a loss: it is checked again before the next send.
 - **Every server call carries the stored user's session.** Without it supabase-js would send
   the anon key and RLS would answer "no rows", which a discard or the deferred retry would
-  read as "the server has none". So the gateway (`requireSession`) checks before every call
-  (send, pull, select by id, device upsert) that the persisted session is the stored user's;
-  without it the call fails like an unreachable server (retried), never an empty success.
-  Realtime is subscribed only with that session, stops when it is lost and starts again
-  when it is back; a record arriving without it is ignored.
+  read as "the server has none". So the app's only gateway (`createSessionGateway`; lint keeps
+  the raw one inside `lib/sync`) takes, before every call (send, pull, select by id, device
+  upsert), the access token of the persisted session when it is the stored user's, and
+  sends it itself as `Authorization` (supabase-js keeps an explicit header, so a session
+  dropped after the check gives 401, never the anon key). Without that token the call fails
+  like an unreachable server (retried), never an empty success. Realtime is subscribed only
+  with it, stops when the session is lost and starts again when it is back.
+- **Every request settles.** The Supabase client's fetch aborts a request after
+  `REQUEST_TIMEOUT_MS` (PostgREST, Edge Functions and the auth refresh alike); a timeout is a
+  network failure (Retry), so a dead link never hangs a flush, a discard or the banner.
 - **Conflicts.** Last write wins by `clientTs`; an older command changes only its own fields.
 - **Two devices.** Each pulls changes on open and via a Realtime subscription on the user's
   `command_log` (filter `device_id <> own`). A pull reads `sync_pull_bound()` once (the

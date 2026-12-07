@@ -3,8 +3,12 @@ import { Storage } from 'expo-sqlite/kv-store';
 
 import { getEnv } from '@/config/env';
 
+import { withRequestTimeout } from './request-timeout';
+import { SYSTEM_TIMERS } from './system-timers';
+
 // The app's one Supabase client. The session persists in expo-sqlite's key-value store, so
-// the anonymous user survives restarts (a new sign-in would be a new, empty account).
+// the anonymous user survives restarts (a new sign-in would be a new, empty account). Every
+// request times out (request-timeout.ts).
 
 let client: SupabaseClient | null = null;
 
@@ -18,6 +22,8 @@ export const getSupabase = (): SupabaseClient => {
       autoRefreshToken: true,
       detectSessionInUrl: false,
     },
+    // Every request settles: PostgREST, Edge Functions and the auth refresh time out alike.
+    global: { fetch: withRequestTimeout(fetch, SYSTEM_TIMERS) },
   });
   return client;
 };

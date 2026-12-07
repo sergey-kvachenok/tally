@@ -8,16 +8,10 @@ import { createHarness, type Harness } from '../../store/testing/harness';
 import type { InstallInfo } from '../device-registration';
 import type { SyncErrorKind } from '../report-sync-error';
 import { SESSION_STATE } from '../session';
-import { requireSession } from '../session-gateway';
+import type { SyncGateway } from '../supabase-gateway';
 import { type SyncEngine, startSyncEngine } from '../sync-engine';
-import {
-  createFakeServer,
-  type FakeServer,
-  fakeGateway,
-  manualTimers,
-  settle,
-  TEST_INSTALL,
-} from './fakes';
+import { createFakeServer, type FakeServer, manualTimers, settle, TEST_INSTALL } from './fakes';
+import { FAKE_ACCESS_TOKEN, fakeGateway } from './fake-gateway';
 import { type FakeSession, fakeSession } from './fake-session';
 
 // A dispatcher harness with a sync engine over the fake server, offline until goOnline.
@@ -38,12 +32,15 @@ export type EngineHarnessOptions = {
   /** A database an earlier engine used (a restart). */
   readonly db?: LocalDb;
   readonly session?: FakeSession;
+  /** Another gateway than the fake server's (a client whose requests never answer). */
+  readonly gateway?: SyncGateway;
 };
 
 export const createEngineHarness = ({
   install = TEST_INSTALL,
   db,
   session = fakeSession(),
+  gateway,
 }: EngineHarnessOptions = {}): EngineHarness => {
   const h = createHarness(db);
   const server = createFakeServer();
@@ -57,9 +54,11 @@ export const createEngineHarness = ({
     userId: TEST_ID.User,
     deviceId: TEST_ID.Device,
     clock: fixedClock(),
-    gateway: requireSession(fakeGateway(server), () =>
-      Promise.resolve(session.state === SESSION_STATE.Active),
-    ),
+    gateway:
+      gateway ??
+      fakeGateway(server, () =>
+        Promise.resolve(session.state === SESSION_STATE.Active ? FAKE_ACCESS_TOKEN : null),
+      ),
     install,
     session,
     watchNetwork: (onChange) => {

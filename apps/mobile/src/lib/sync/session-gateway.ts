@@ -1,14 +1,17 @@
-import type { SyncGateway } from './supabase-gateway';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
-// Every call that reads or writes as the user goes out only with a session of the STORED
-// user (sync_meta.user_id). Without one, supabase-js would send the anon key: RLS would answer
-// "no rows", which a discard or the deferred retry would read as "the server has none" and
-// delete local rows, and Realtime could deliver another account's commands. So each call
-// first checks the session and, without it, fails like an unreachable server (retried later),
-// never an empty success; Realtime is not subscribed.
+import { sessionTokenOf } from './session';
+import { type BearerGateway, createSupabaseGateway, type SyncGateway } from './supabase-gateway';
 
-/** Whether the persisted session belongs to the stored user (session.ts). */
-export type HasSession = () => Promise<boolean>;
+// Every call that reads or writes as the user goes out only with the access token of the
+// STORED user's session (sync_meta.user_id), sent explicitly. Without one, supabase-js would
+// send the anon key: RLS would answer "no rows", which a discard or the deferred retry would
+// read as "the server has none" and delete local rows, and Realtime could deliver another
+// account's commands. So each call first takes that token and, without it, fails like an
+// unreachable server (retried later), never an empty success; Realtime is not subscribed.
+
+/** The stored user's current access token, or null (no session, or another user's). */
+export type SessionToken = () => Promise<string | null>;
 
 export const NO_SESSION_DETAIL = 'no session of the stored user';
 
@@ -16,33 +19,48 @@ export const NO_SESSION_DETAIL = 'no session of the stored user';
 const noSessionError = (): Error =>
   Object.assign(new Error(NO_SESSION_DETAIL), { name: 'NoSessionError' });
 
-const gated =
-  <A extends readonly unknown[], R>(
-    hasSession: HasSession,
-    call: (...args: A) => Promise<R>,
-    refused: () => R,
-  ) =>
-  async (...args: A): Promise<R> =>
-    (await hasSession()) ? call(...args) : refused();
-
 const failed = () => ({ ok: false as const, detail: NO_SESSION_DETAIL });
 
-export const requireSession = (gateway: SyncGateway, hasSession: HasSession): SyncGateway => ({
-  invoke: gated(hasSession, gateway.invoke, () => ({ data: null, error: noSessionError() })),
-  pullBound: gated(hasSession, gateway.pullBound, failed),
-  selectTablePage: gated(hasSession, gateway.selectTablePage, failed),
-  selectForeignCommands: gated(hasSession, gateway.selectForeignCommands, failed),
-  selectByIds: gated(hasSession, gateway.selectByIds, failed),
-  upsertDevice: gated(hasSession, gateway.upsertDevice, failed),
-  subscribeForeignCommands: (deviceId, onRecord) => {
-    let stop: (() => void) | null = null;
+const asUser =
+  <A extends readonly unknown[], R>(
+    token: SessionToken,
+    call: (bearer: string, ...args: A) => Promise<R>,
+    refused: () => R,
+  ) =>
+  async (...args: A): Promise<R> => {
+    const bearer = await token();
+    return bearer === null ? refused() : call(bearer, ...args);
+  };
+
+/** Realtime only with the stored user's session; a failed check subscribes nothing. */
+const subscribeAsUser =
+  (token: SessionToken, gateway: BearerGateway): SyncGateway['subscribeForeignCommands'] =>
+  (deviceId, onRecord) => {
+    let unsubscribe: (() => void) | null = null;
     let stopped = false;
-    void hasSession().then((ok) => {
-      if (ok && !stopped) stop = gateway.subscribeForeignCommands(deviceId, onRecord);
-    });
+    void token()
+      .then((bearer) => {
+        if (bearer !== null && !stopped) {
+          unsubscribe = gateway.subscribeForeignCommands(deviceId, onRecord);
+        }
+      })
+      .catch(() => null);
     return () => {
       stopped = true;
-      stop?.();
+      unsubscribe?.();
     };
-  },
+  };
+
+export const requireSession = (gateway: BearerGateway, token: SessionToken): SyncGateway => ({
+  invoke: asUser(token, gateway.invoke, () => ({ data: null, error: noSessionError() })),
+  pullBound: asUser(token, gateway.pullBound, failed),
+  selectTablePage: asUser(token, gateway.selectTablePage, failed),
+  selectForeignCommands: asUser(token, gateway.selectForeignCommands, failed),
+  selectByIds: asUser(token, gateway.selectByIds, failed),
+  upsertDevice: asUser(token, gateway.upsertDevice, failed),
+  subscribeForeignCommands: subscribeAsUser(token, gateway),
 });
+
+/** The app's gateway: supabase-js, every call as the stored user `userId` or not at all. */
+export const createSessionGateway = (client: SupabaseClient, userId: string): SyncGateway =>
+  requireSession(createSupabaseGateway(client), () => sessionTokenOf(client.auth, userId));

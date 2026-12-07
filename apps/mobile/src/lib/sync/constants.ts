@@ -7,6 +7,11 @@ export const OUTBOX_BATCH_SIZE = 50;
 export const SYNC_DEBOUNCE_MS = 1_500;
 /** First retry after a failed send; doubles per consecutive failure. */
 export const RETRY_BASE_MS = 2_000;
+/**
+ * Longest wait for one request of the Supabase client (a batch of 256 KiB on a slow mobile
+ * link included); then it is aborted and retried like a network failure.
+ */
+export const REQUEST_TIMEOUT_MS = 30_000;
 /** Ceiling of the retry backoff. */
 export const RETRY_MAX_MS = 300_000;
 /**

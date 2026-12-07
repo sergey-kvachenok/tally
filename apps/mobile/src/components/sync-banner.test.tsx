@@ -1,10 +1,11 @@
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { INITIAL_APP_STATE, type SyncStatus } from '@/lib/store/app-state';
 import { appStore } from '@/lib/store/app-store';
 import { patchSync } from '@/lib/store/store-writes';
 import { registerSyncActions } from '@/lib/sync/sync-actions';
+import { settle } from '@/lib/sync/testing/fakes';
 import { mount, type Mounted } from '@/testing/render-harness';
 
 import { SYNC_BANNER_TEST_ID, SyncBanner } from './sync-banner';
@@ -53,7 +54,7 @@ const tap = async (name: string) => {
     byTestId(`${SYNC_BANNER_TEST_ID}-${name}`)?.dispatchEvent(
       new MouseEvent('click', { bubbles: true }),
     );
-    await Promise.resolve();
+    await settle();
   });
 };
 
@@ -110,10 +111,24 @@ describe('SyncBanner', () => {
     expect(taps).toEqual(['discard']);
     await act(async () => {
       finish();
-      await Promise.resolve();
+      await settle();
     });
     await tap('retry');
     expect(taps).toEqual(['discard', 'retry']);
+  });
+
+  it('gives the buttons back after an action that fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    registerSyncActions({
+      retryUnsaved: () => taps.push('retry'),
+      discardUnsaved: () => Promise.reject(new Error('broken')),
+      signInAgain: () => Promise.resolve(),
+    });
+    sync({ quarantined: 2 });
+    await tap('discard');
+    await tap('retry');
+    expect(taps).toEqual(['retry']);
+    vi.restoreAllMocks();
   });
 
   it('is not re-rendered by a change elsewhere in the store', () => {
