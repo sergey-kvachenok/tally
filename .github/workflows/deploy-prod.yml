@@ -51,6 +51,9 @@ jobs:
     needs: database
     env:
       EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
@@ -75,6 +78,10 @@ jobs:
       - name: Publish JS update
         working-directory: apps/mobile
         run: eas update --channel "$EAS_UPDATE_CHANNEL" --environment "$EAS_ENVIRONMENT" --auto --non-interactive
+      - name: Upload the update's source maps to Sentry (skipped without SENTRY_AUTH_TOKEN)
+        if: env.SENTRY_AUTH_TOKEN != ''
+        working-directory: apps/mobile
+        run: npx sentry-expo-upload-sourcemaps dist
       - name: Write Play service account key
         if: steps.fingerprint.outputs.fingerprint-diff != '[]'
         working-directory: apps/mobile

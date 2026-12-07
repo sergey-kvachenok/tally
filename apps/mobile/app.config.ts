@@ -8,6 +8,16 @@ const IS_DEV = APP_ENV === 'dev';
 // Filled once by `eas init` (docs/setup.md). Empty until then; EAS Update needs it.
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? '';
 
+// Sentry: the config plugin wires source-map upload into EAS Build. Org, project and the auth
+// token come only from the build environment (EAS environment variables, GitHub Secrets):
+// SENTRY_ORG, SENTRY_PROJECT, SENTRY_AUTH_TOKEN. Without the token the upload is skipped.
+const SENTRY_PLUGIN = {
+  url: 'https://sentry.io/',
+  ...(process.env.SENTRY_ORG ? { organization: process.env.SENTRY_ORG } : {}),
+  ...(process.env.SENTRY_PROJECT ? { project: process.env.SENTRY_PROJECT } : {}),
+  disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN,
+};
+
 const APP = {
   dev: { name: 'Tally Dev', applicationId: 'app.tally.dev', scheme: 'tally-dev', channel: 'dev' },
   prod: { name: 'Tally', applicationId: 'app.tally', scheme: 'tally', channel: 'prod' },
@@ -82,6 +92,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       { image: ICON, imageWidth: 160, resizeMode: 'contain', backgroundColor: '#FFFFFF' },
     ],
     ['expo-font', { fonts: FONTS }],
+    ['@sentry/react-native/expo', SENTRY_PLUGIN],
   ],
   // Web is only the screen preview target (scripts/screenshots.mjs): one page, any path.
   web: { output: 'single', bundler: 'metro' },
