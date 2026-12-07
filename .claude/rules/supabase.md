@@ -27,7 +27,8 @@ paths:
   `changes` (the `RowChange[]` its shared applier wrote on the phone) is applied by
   `apply_row_changes` (0051): whitelisted tables and ops, columns of the table, ids and
   references of the caller's account, `mergeRowChange` clocks. The per-command `apply_<kind>`
-  functions are legacy until the client sends `changes`; no new one is written.
+  functions are legacy: until the client sends `changes`, a new command still gets its SQL
+  `apply_<kind>`, none after the client switch (rule: `.claude/rules/commands.md`).
 - **Idempotency:** `command_log(command_id)` is kept forever; a repeated `command_id` (same
   kind and payload) answers its stored result with `duplicate: true` and writes nothing; a
   repeat with a different kind or payload refuses with `command_id_reused`. `changes` are

@@ -30,8 +30,10 @@ that changes data. Before writing it, run
   command;
 - `voice: true` → grammar templates in `grammar/{ru,en,pl}.ts` and fixtures in
   `grammar/fixtures/*.json` for all three languages;
-- no SQL function: the server applies the command's row changes (`apply_row_changes`); the
-  existing per-command `apply_<kind>` functions are legacy until the client sends `changes`.
+- the server side (this bullet is the one owner of the rule): until the client sends
+  `changes` (the client-switch task), a new command still needs its SQL `apply_<kind>`; after
+  that switch none is written, the server applies the command's row changes
+  (`apply_row_changes`).
 
 **Rules.**
 

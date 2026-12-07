@@ -160,6 +160,8 @@ Live-model runs are recorded (`docs/ai-native/eval-prompts.md`), never asserted 
 - [ ] No magic literals; boundary types inferred from Zod; no hex or font name outside theme
 - [ ] Invariants (§1 and the area rule file) untouched
 - [ ] Every new UI operation is a vocabulary command: kind, apply, inverse, describe, voice flag;
+      until the client sends `changes`, its SQL `apply_<kind>` too, none after the client switch
+      (rule: `.claude/rules/commands.md`);
       voice-enabled → grammar + fixtures in three languages
 - [ ] Convergence and idempotency tests pass; every destructive action has "Undo"
 - [ ] Strings through i18n keys (ru/en/pl); no abbreviations in the UI
