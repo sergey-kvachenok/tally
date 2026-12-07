@@ -57,6 +57,72 @@ work: the app uses native modules).
 'member');` is `true` (it is on Supabase). If it were `false`, every pull fails with
    "the owner is not a member of pg_read_all_stats" until the role is granted.
 
+### After the first deployment: security checks
+
+Run each query in the SQL editor of both projects after the first `db push` (as `postgres`,
+the migration role) and again after any migration that creates tables or changes grants.
+Items 1 and 3 cannot be verified in the test database (PGlite has none of Supabase's default
+grants or roles): they must be run on Supabase, locally after `supabase db reset` and on the
+hosted projects.
+
+1. Default privileges: for role `postgres` (schema `public` and global), type `r` gives `anon`
+   and `authenticated` no write privilege (no `a`, `w`, `d`, `D`, `x`, `t` in their entries).
+
+   ```sql
+   select pg_get_userbyid(defaclrole), defaclnamespace::regnamespace, defaclobjtype, defaclacl
+   from pg_default_acl order by 1, 2, 3;
+   ```
+
+2. Client write grants: exactly two rows, `devices` / `authenticated` / `INSERT` and `UPDATE`.
+
+   ```sql
+   select c.relname, r, p from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   cross join unnest(array['anon', 'authenticated']) r
+   cross join unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
+   where n.nspname = 'public' and c.relkind in ('r', 'v', 'm', 'p', 'f')
+     and has_table_privilege(r, c.oid, p);
+   ```
+
+3. A table created later gets no client write: both values `false`.
+
+   ```sql
+   begin;
+   create table public.zz_probe (id int);
+   select has_table_privilege('authenticated', 'public.zz_probe', 'INSERT'),
+     has_table_privilege('anon', 'public.zz_probe', 'INSERT');
+   rollback;
+   ```
+
+4. Every table and view is owned by `postgres` (the role the default privileges belong to):
+   no rows.
+
+   ```sql
+   select relname, pg_get_userbyid(relowner) from pg_class
+   where relnamespace = 'public'::regnamespace and relkind in ('r', 'v')
+     and pg_get_userbyid(relowner) <> 'postgres';
+   ```
+
+5. Security definer functions clients may call: only `apply_commands`, `sync_pull_bound`,
+   `is_active_user`, `is_admin`.
+
+   ```sql
+   select p.oid::regprocedure from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.prosecdef
+     and (has_function_privilege('anon', p.oid, 'EXECUTE')
+       or has_function_privilege('authenticated', p.oid, 'EXECUTE'));
+   ```
+
+6. `show server_version;` is 15 or later (`on delete set null (column)` of 0052), and every
+   table has RLS on: no rows.
+
+   ```sql
+   select relname from pg_class
+   where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity;
+   ```
+
+7. Smoke test on a phone: a fresh install upserts its device, the first StartWorkout applies,
+   a full pull reads every table.
+
 ## 4. Sentry: projects, DSN, token, where they go
 
 Errors of the app and of the Edge Function go to Sentry. Without a DSN nothing is initialised
