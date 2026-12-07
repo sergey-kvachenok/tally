@@ -39,3 +39,6 @@ report/
 .vscode/*
 !.vscode/extensions.json
 google-play-service-account.json
+
+# screen previews (pnpm screenshots)
+docs/screenshots/

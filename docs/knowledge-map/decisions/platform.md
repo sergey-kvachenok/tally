@@ -33,3 +33,16 @@
 - **Local database.** One `tally.db` opened with expo-sqlite's synchronous API (appliers read
   synchronously); WAL journal; foreign keys stay off because pull and Realtime deliver rows in
   any order. Migrations run on start, versioned by `PRAGMA user_version`.
+- **Haptics.** `expo-haptics` is a native module (S3.2): it changes the fingerprint; a new
+  development build is needed before the workout screen's haptics reach a phone. Web previews
+  and tests play none (`src/lib/haptics`, the gestures take `haptic` as a dependency).
+- **Web is a preview target only.** `react-native-web`, `react-dom` and `@expo/metro-runtime`
+  exist for screenshots of the screens (`pnpm screenshots`, `web.output: 'single'`); no user
+  runs the web build. On web there is no SQLite, session or sync:
+  `src/lib/runtime/use-app-runtime.web.ts` fills the store from `src/lib/preview` (a fixture
+  on the shared memory model, picked by `?s=<scenario>&theme=&mode=`) and dispatch runs on
+  that model. Production logic never branches on the platform; only `.web.ts` files differ.
+  Hermes bytecode is not built in the screenshot path.
+- **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script writes
+  4 themes × 2 modes × 9 scenarios at 390×844. Playwright's Chromium is installed separately
+  (`npx playwright install chromium`) or taken from `PLAYWRIGHT_BROWSERS_PATH`.

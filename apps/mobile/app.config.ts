@@ -83,6 +83,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     ['expo-font', { fonts: FONTS }],
   ],
+  // Web is only the screen preview target (scripts/screenshots.mjs): one page, any path.
+  web: { output: 'single', bundler: 'metro' },
   experiments: { typedRoutes: true },
   extra: {
     appEnv: APP_ENV,
