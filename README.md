@@ -24,7 +24,7 @@ project dev) and "Tally" (`app.tally`, channel `prod`, project prod). Branches: 
 ```bash
 pnpm install
 cp .env.example .env          # URL and anon key of the dev project
-pnpm check                    # typecheck + lint + test + dup + map:check + english:check
+pnpm check                    # typecheck + lint + test + dup + map:check + english:check + ids:check
 pnpm mobile:start             # Metro for the dev build on the phone
 ```
 

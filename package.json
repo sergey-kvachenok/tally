@@ -16,10 +16,11 @@
     "map:check": "node scripts/check-knowledge-map.mjs",
     "english:check": "node scripts/check-english.mjs",
     "deps:check": "node scripts/check-dependencies.mjs",
+    "ids:check": "node scripts/check-account-ids.mjs",
     "icons": "node scripts/make-app-icons.mjs",
     "seed:catalog": "node scripts/seed-catalog.mjs",
     "mobile:start": "pnpm --filter @tally/mobile start",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm dup && pnpm map:check && pnpm english:check",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm dup && pnpm map:check && pnpm english:check && pnpm ids:check",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {

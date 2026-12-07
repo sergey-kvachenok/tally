@@ -34,7 +34,9 @@ paths:
   repeat with a different kind or payload refuses with `command_id_reused`. `changes` are
   stored with the envelope but not compared.
 - **Secrets:** service-role key and the model key exist only as function secrets. The anon
-  key is public by design. Project refs appear only in CI workflows as identifiers.
+  key is public by design. Account and project identifiers (Supabase refs and org id, Sentry
+  org, EAS project id) never appear in tracked files; workflows read them from repository
+  variables, docs use placeholders.
 - **Stats formulas** (e1RM, tonnage) use the same constants as `packages/shared/src/stats`;
   a test proves equality.
 - **Tests:** `tests/*.test.ts` run every migration on an embedded Postgres (PGlite) in

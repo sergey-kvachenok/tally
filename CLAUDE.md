@@ -44,6 +44,9 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
 - **Secrets never enter the repo or the app.** Only `EXPO_PUBLIC_SUPABASE_URL` and the anon key
   ship; service-role and model keys live only in Edge Functions. New variable → `.env.example`
   - GitHub Secrets / EAS Secrets. `process.env` is read only in `apps/mobile/src/config/env.ts`.
+- **Account identifiers never enter the repo:** Supabase refs and org id, the Sentry org and
+  the EAS project id live only in the environment (repository variables, EAS, local env), docs
+  use placeholders, and `pnpm ids:check` (part of `pnpm check`) refuses them in tracked files.
 - **RLS is the only authorization.** No role matrix in code; feature rights are `can(feature)`
   in `packages/shared/src/entitlements` (S10a). Screens never know plans or dates.
 

@@ -4,13 +4,33 @@ Everything below is a one-time step outside the repository. Names of secrets are
 and used in `.github/workflows/*`; their values exist only in GitHub Secrets, EAS Secrets and
 the local `.env`.
 
+## Identifiers
+
+Account and project identifiers are not secrets (the Supabase URL ships in the app), but they
+never appear in tracked files (`pnpm ids:check` refuses them). Each lives in the environment;
+the commands below read it from the shell:
+
+| Variable                    | What                                   | Lives in                                                        |
+| --------------------------- | -------------------------------------- | --------------------------------------------------------------- |
+| `SUPABASE_PROJECT_REF_DEV`  | ref of the dev Supabase project        | GitHub repository variable; your local env file                 |
+| `SUPABASE_PROJECT_REF_PROD` | ref of the prod Supabase project       | GitHub repository variable; your local env file                 |
+| `SENTRY_ORG`                | slug of the Sentry organization        | GitHub secret; EAS `preview`, `production`; your local env file |
+| `EAS_PROJECT_ID`            | EAS project id (`eas init`, §2 step 3) | GitHub secret; EAS environment; `.env`                          |
+
+Load them into the shell before running any command below from your local, git-ignored env
+file (`NAME=value` lines; keep it outside the repository or in a git-ignored path):
+
+```bash
+set -a; . /path/to/your-local-ids.env; set +a
+```
+
 ## 1. Local tools
 
 ```bash
 corepack enable && corepack prepare pnpm@12.26.0 --activate   # or: npm i -g pnpm@12
 pnpm install
 cp .env.example .env            # fill in the dev project URL and anon key
-pnpm check                      # typecheck + lint + test + dup + map:check + english:check
+pnpm check                      # typecheck + lint + test + dup + map:check + english:check + ids:check
 ```
 
 Node ≥ 22.13. Android Studio with an SDK and USB debugging on the phone (Expo Go does not
@@ -23,10 +43,10 @@ work: the app uses native modules).
 3. Put the id into the environment of every build and CI run: `EAS_PROJECT_ID=<id>`
    (`app.config.ts` reads it; add it to `.env` locally and as an **EAS environment variable**
    plus a GitHub secret).
-4. `eas secret:create --scope project --name EXPO_PUBLIC_SUPABASE_URL --value https://<supabase-dev-ref>.supabase.co --type string`
+4. `eas secret:create --scope project --name EXPO_PUBLIC_SUPABASE_URL --value "https://$SUPABASE_PROJECT_REF_DEV.supabase.co" --type string`
    and the same for `EXPO_PUBLIC_SUPABASE_ANON_KEY` — per build profile use EAS environments:
    `development` / `preview` → dev values, `production` → prod values
-   (`https://<supabase-prod-ref>.supabase.co`).
+   (`https://$SUPABASE_PROJECT_REF_PROD.supabase.co`).
 5. Create a personal access token at expo.dev → `EXPO_TOKEN` (GitHub secret).
 6. First builds, installed on your own phone:
    `eas build --profile development --platform android` (dev client, "Tally Dev")
@@ -37,17 +57,17 @@ work: the app uses native modules).
 ## 3. Supabase
 
 1. `npm i -g supabase`, `supabase login` → an access token: `SUPABASE_ACCESS_TOKEN`.
-2. Two projects exist: dev `<supabase-dev-ref>`, prod `<supabase-prod-ref>`. In each
-   project's settings → Database copy the password: `SUPABASE_DB_PASSWORD_DEV`,
+2. Two projects exist: dev `$SUPABASE_PROJECT_REF_DEV`, prod `$SUPABASE_PROJECT_REF_PROD`.
+   In each project's settings → Database copy the password: `SUPABASE_DB_PASSWORD_DEV`,
    `SUPABASE_DB_PASSWORD_PROD`.
 3. Enable anonymous sign-ins (Authentication → Providers) in both projects.
-4. Locally: `supabase link --project-ref <supabase-dev-ref>`, then
+4. Locally: `supabase link --project-ref "$SUPABASE_PROJECT_REF_DEV"`, then
    `supabase db push` applies `supabase/migrations` to dev (CI does this on every merge to
    `develop`).
 5. Edge Functions: CI runs `supabase functions deploy` after `db push`; by hand:
-   `supabase functions deploy apply_commands --project-ref <ref>`. Keep "Verify JWT" on (the
-   default): the function forwards the caller's token and needs no secret of its own
-   (`SUPABASE_URL` / `SUPABASE_ANON_KEY` are injected by the platform).
+   `supabase functions deploy apply_commands --project-ref "$SUPABASE_PROJECT_REF_DEV"`. Keep
+   "Verify JWT" on (the default): the function forwards the caller's token and needs no secret
+   of its own (`SUPABASE_URL` / `SUPABASE_ANON_KEY` are injected by the platform).
 6. Realtime: migration 0020 adds `public.command_log` to the `supabase_realtime`
    publication. Check Database → Publications → `supabase_realtime` lists `command_log` in
    both projects; if the publication did not exist when 0020 ran, add the table there by hand.
@@ -128,28 +148,29 @@ hosted projects.
 Errors of the app and of the Edge Function go to Sentry. Without a DSN nothing is initialised
 and nothing fails (local dev, tests, web previews), so this step can wait.
 
-Organization `<sentry-org>` (`https://<sentry-org>.sentry.io`, data stored in the EU), team `tally`.
-Sentry CLI: `curl -fsSL https://cli.sentry.dev/install | bash`, then `sentry auth login`.
+Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the EU), team
+`tally`. Sentry CLI: `curl -fsSL https://cli.sentry.dev/install | bash`, then `sentry auth login`.
 
 1. Projects (they exist; on a new organization create them the same way):
 
    ```bash
-   sentry project create <sentry-org>/tally-mobile:react-native <sentry-org>/tally-edge:deno --team tally
-   sentry api projects/<sentry-org>/tally-mobile/ -X PUT -F scrubIPAddresses=true
-   sentry api projects/<sentry-org>/tally-edge/ -X PUT -F scrubIPAddresses=true
+   sentry project create $SENTRY_ORG/tally-mobile:react-native $SENTRY_ORG/tally-edge:deno --team tally
+   sentry api projects/$SENTRY_ORG/tally-mobile/ -X PUT -F scrubIPAddresses=true
+   sentry api projects/$SENTRY_ORG/tally-edge/ -X PUT -F scrubIPAddresses=true
    ```
 
    `tally-mobile` is the phone app, `tally-edge` the Edge Function `apply_commands`. The two
    `PUT`s turn on **Prevent Storing of IP Addresses** (Project Settings → Security & Privacy);
    **Data Scrubber** stays on (the default). The code already sends no PII (only the anonymous
    user id); this makes the server side match. Check:
-   `sentry api projects/<sentry-org>/tally-edge/ | jq '{scrubIPAddresses, dataScrubber}'` → both
+   `sentry api projects/$SENTRY_ORG/tally-edge/ | jq '{scrubIPAddresses, dataScrubber}'` → both
    `true`, and the same for `tally-mobile`.
 
-2. DSNs: `sentry dsn list <sentry-org>/tally-mobile` and `sentry dsn list <sentry-org>/tally-edge`. A
-   DSN is public (it ships in the app) but stays out of the repository.
+2. DSNs: `sentry dsn list $SENTRY_ORG/tally-mobile` and
+   `sentry dsn list $SENTRY_ORG/tally-edge`. A DSN is public (it ships in the app) but stays out
+   of the repository.
 3. Auth token for source maps: an **organization token** — Organization Settings → Developer
-   Settings → Organization Tokens (`https://<sentry-org>.sentry.io/settings/auth-tokens/`) →
+   Settings → Organization Tokens (`https://$SENTRY_ORG.sentry.io/settings/auth-tokens/`) →
    Create New Token. Its permissions are fixed and made for CI (releases, source-map upload);
    there are no scopes to pick. It is shown once. Not a personal token: that one stops working
    when its user leaves the organization. Never put the token in a file of the repository —
@@ -161,7 +182,7 @@ Sentry CLI: `curl -fsSL https://cli.sentry.dev/install | bash`, then `sentry aut
    | ------------------------ | --------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------- |
    | `EXPO_PUBLIC_SENTRY_DSN` | DSN of `tally-mobile` | `src/config/env.ts` (inlined into the JS bundle at build / `eas update` time) | EAS `development`, `preview`, `production` (plain text); `.env` |
    | `SENTRY_AUTH_TOKEN`      | the token from step 3 | `app.config.ts` (upload on/off), sentry-cli in EAS Build and deploy workflows | EAS `preview`, `production` (sensitive); GitHub secret          |
-   | `SENTRY_ORG`             | `<sentry-org>`            | `app.config.ts`, sentry-cli in EAS Build and deploy workflows                 | EAS `preview`, `production` (plain text); GitHub secret         |
+   | `SENTRY_ORG`             | organization slug     | `app.config.ts`, sentry-cli in EAS Build and deploy workflows                 | EAS `preview`, `production` (plain text); GitHub secret         |
    | `SENTRY_PROJECT`         | `tally-mobile`        | `app.config.ts`, sentry-cli in EAS Build and deploy workflows                 | EAS `preview`, `production` (plain text); GitHub secret         |
    | `SENTRY_DSN`             | DSN of `tally-edge`   | `supabase/functions/apply_commands/index.ts`                                  | Supabase function secret in **both** projects                   |
 
@@ -177,7 +198,7 @@ Sentry CLI: `curl -fsSL https://cli.sentry.dev/install | bash`, then `sentry aut
 
    ```bash
    eas env:set --name EXPO_PUBLIC_SENTRY_DSN --value '<tally-mobile DSN>' --environment development --environment preview --environment production --visibility plaintext --non-interactive
-   eas env:set --name SENTRY_ORG --value <sentry-org> --environment preview --environment production --visibility plaintext --non-interactive
+   eas env:set --name SENTRY_ORG --value "$SENTRY_ORG" --environment preview --environment production --visibility plaintext --non-interactive
    eas env:set --name SENTRY_PROJECT --value tally-mobile --environment preview --environment production --visibility plaintext --non-interactive
    eas env:set --name SENTRY_AUTH_TOKEN --value '<organization token>' --environment preview --environment production --visibility sensitive --non-interactive
    eas env:list production
@@ -188,15 +209,15 @@ Sentry CLI: `curl -fsSL https://cli.sentry.dev/install | bash`, then `sentry aut
 
    ```bash
    gh secret set SENTRY_AUTH_TOKEN
-   gh secret set SENTRY_ORG --body <sentry-org>
+   gh secret set SENTRY_ORG --body "$SENTRY_ORG"
    gh secret set SENTRY_PROJECT --body tally-mobile
    ```
 
    Supabase (logged in with the account that owns both projects):
 
    ```bash
-   supabase secrets set SENTRY_DSN='<tally-edge DSN>' --project-ref <supabase-dev-ref>
-   supabase secrets set SENTRY_DSN='<tally-edge DSN>' --project-ref <supabase-prod-ref>
+   supabase secrets set SENTRY_DSN='<tally-edge DSN>' --project-ref "$SUPABASE_PROJECT_REF_DEV"
+   supabase secrets set SENTRY_DSN='<tally-edge DSN>' --project-ref "$SUPABASE_PROJECT_REF_PROD"
    ```
 
    To separate dev and prod in Sentry, nothing else is needed: the app sends `environment`
@@ -213,15 +234,15 @@ Sentry CLI: `curl -fsSL https://cli.sentry.dev/install | bash`, then `sentry aut
 1. App: with the DSN in `.env`, start the dev client, make a render throw (a temporary
    `throw new Error('sentry verify')` in a screen, not committed) — the app shows "Something
    went wrong" with "Try again". Then
-   `sentry issue list <sentry-org>/tally-mobile --query "kind:render environment:dev" --period 1h`
+   `sentry issue list $SENTRY_ORG/tally-mobile --query "kind:render environment:dev" --period 1h`
    lists the issue; `sentry issue view <short id>` shows a user with only `id` and no IP
    address.
 2. Source maps: after the first `deploy-dev` run with the token, an error thrown by the OTA
    update shows `apps/mobile` file names and lines in its stack trace, not
    `index.android.bundle`.
-3. Edge Function: `supabase secrets list --project-ref <supabase-dev-ref>` lists
+3. Edge Function: `supabase secrets list --project-ref "$SUPABASE_PROJECT_REF_DEV"` lists
    `SENTRY_DSN`; the first 5xx of `apply_commands` appears in
-   `sentry issue list <sentry-org>/tally-edge --period 1h`.
+   `sentry issue list $SENTRY_ORG/tally-edge --period 1h`.
 
 ## 5. GitHub
 
@@ -241,6 +262,19 @@ Create the repository, push `main` and `develop`, then:
   | `SENTRY_AUTH_TOKEN`                | deploy-dev, deploy-prod (source maps after `eas update`; optional)       |
   | `SENTRY_ORG`                       | deploy-dev, deploy-prod (organization slug)                              |
   | `SENTRY_PROJECT`                   | deploy-dev, deploy-prod (`tally-mobile`)                                 |
+
+- Settings → Secrets and variables → Actions → **Variables** — add (see "Identifiers"; without
+  its variable a deploy workflow stops with an error before touching anything):
+
+  | Variable                    | Used by     |
+  | --------------------------- | ----------- |
+  | `SUPABASE_PROJECT_REF_DEV`  | deploy-dev  |
+  | `SUPABASE_PROJECT_REF_PROD` | deploy-prod |
+
+  ```bash
+  gh variable set SUPABASE_PROJECT_REF_DEV --body "$SUPABASE_PROJECT_REF_DEV"
+  gh variable set SUPABASE_PROJECT_REF_PROD --body "$SUPABASE_PROJECT_REF_PROD"
+  ```
 
 - Branch protection on `develop` and `main`: require the `ci` checks, no direct pushes.
 - Security → enable Dependabot alerts (the config in `.github/dependabot.yml` opens weekly PRs).

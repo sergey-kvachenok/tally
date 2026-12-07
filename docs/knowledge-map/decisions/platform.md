@@ -5,8 +5,8 @@
   the free tier; Android first, iOS after the gym test.
 - **Two environments on one phone.** `APP_ENV` (dev / prod) selects `app.tally.dev` / `app.tally`,
   the name "Tally Dev" / "Tally", the icon with the DEV plate, and the EAS Update channel
-  `dev` / `prod`. Supabase projects: dev `<supabase-dev-ref>`, prod `<supabase-prod-ref>`
-  (identifiers only; keys live in GitHub / EAS Secrets).
+  `dev` / `prod`. One Supabase project per environment; its ref comes from the environment,
+  never the repository (CLAUDE.md §1); keys live in GitHub / EAS Secrets.
 - **Runtime version policy `fingerprint`.** An OTA update never reaches an incompatible
   native build. CI compares the fingerprint and runs EAS Build only when it changed.
 - **pnpm with `nodeLinker: hoisted`.** Metro expects a flat `node_modules`; the workspace
