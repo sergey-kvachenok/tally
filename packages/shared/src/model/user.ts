@@ -28,6 +28,8 @@ export const userSettingsSchema = z.object({
   progressionEnabled: z.boolean(),
   soundEnabled: z.boolean(),
   vibrationEnabled: z.boolean(),
+  /** A timed set past its target signals every this many seconds; null = no repeat (0048). */
+  overtimeSignalSec: positiveSecondsSchema.nullable(),
   locale: z.enum(LOCALES).nullable(),
   theme: z.enum(THEME_NAME),
   themeMode: z.enum(THEME_MODE),

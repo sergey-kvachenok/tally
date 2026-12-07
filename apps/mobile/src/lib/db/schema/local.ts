@@ -112,3 +112,8 @@ export const LOCAL_TABLES_V7: readonly string[] = [
   input_value REAL`,
   ),
 ];
+
+// Migration 9: the overtime signal of a timed set (server 0048); null = no repeat.
+export const LOCAL_TABLES_V9: readonly string[] = [
+  'ALTER TABLE user_settings ADD COLUMN overtime_signal_sec INTEGER DEFAULT 10;',
+];

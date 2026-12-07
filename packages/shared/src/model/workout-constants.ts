@@ -42,3 +42,6 @@ export const TRASH_RETENTION_DAYS = 30;
 export const WORKOUT_AUTO_FINISH_HOURS = 2;
 /** Body weight counts for bodyweight statistics only when logged within this window. */
 export const BODY_WEIGHT_WINDOW_DAYS = 14;
+
+/** A timed set past its target signals every this many seconds (user_settings default). */
+export const DEFAULT_OVERTIME_SIGNAL_SEC = 10;

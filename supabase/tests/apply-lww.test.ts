@@ -1,7 +1,7 @@
 // Last write wins by clientTs on the server exactly as mergeRowChange does on the phone: a
 // command older than the row writes its own fields only and never moves the clock back.
 import { COMMAND_KIND, type Command } from '@tally/shared/commands';
-import { LOCALE, THEME_NAME, WEIGHT_UNIT } from '@tally/shared/model';
+import { DEFAULT_OVERTIME_SIGNAL_SEC, LOCALE, THEME_NAME, WEIGHT_UNIT } from '@tally/shared/model';
 import {
   type MemoryModel,
   TEST_ID,
@@ -138,6 +138,21 @@ describe('LWW on user_settings (client_ts from 0014)', () => {
     );
     expect(rows).toEqual([{ theme: 'night', locale: 'en', display_unit: 'lb' }]);
     expect(await isoOf('user_settings', 'user_id', A)).toBe(testIsoAt(400));
+  });
+
+  it('the overtime signal starts at its default, turns off (null) and back on', async () => {
+    const read = async () =>
+      (
+        await db.admin<{ overtime_signal_sec: number | null }>(
+          'select overtime_signal_sec from public.user_settings where user_id = $1',
+          [A],
+        )
+      )[0]?.overtime_signal_sec;
+    expect(await read()).toBe(DEFAULT_OVERTIME_SIGNAL_SEC);
+    await apply(makeCommand(K.UpdateSettings, { overtimeSignalSec: null }, at(410)));
+    expect(await read()).toBeNull();
+    await apply(makeCommand(K.UpdateSettings, { overtimeSignalSec: 15 }, at(420)));
+    expect(await read()).toBe(15);
   });
 
   it('the server and the phone agree after the out-of-order commands', async () => {

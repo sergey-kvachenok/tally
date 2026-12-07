@@ -37,6 +37,7 @@ describe('userSettingsRowSchema', () => {
     progressionEnabled: true,
     soundEnabled: true,
     vibrationEnabled: true,
+    overtimeSignalSec: 10,
     locale: null,
     theme: 'chalk',
     themeMode: 'system',

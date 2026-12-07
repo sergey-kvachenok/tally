@@ -8,6 +8,7 @@ import {
   LOCAL_TABLES_V5,
   LOCAL_TABLES_V6,
   LOCAL_TABLES_V7,
+  LOCAL_TABLES_V9,
 } from './schema/local';
 import { PROGRAM_TABLES } from './schema/programs';
 import { TEMPLATE_TABLES } from './schema/templates';
@@ -40,6 +41,7 @@ export const LOCAL_MIGRATIONS: readonly LocalMigration[] = [
   { version: 6, statements: LOCAL_TABLES_V6 },
   { version: 7, statements: LOCAL_TABLES_V7 },
   { version: 8, statements: WORKOUT_TABLES_V8 },
+  { version: 9, statements: LOCAL_TABLES_V9 },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]?.version ?? 0;

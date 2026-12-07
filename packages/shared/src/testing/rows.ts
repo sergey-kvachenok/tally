@@ -6,6 +6,7 @@ import type { UserSettings } from '../model/user';
 import type { UserExercise } from '../model/user-exercise';
 import type { Workout, WorkoutExercise } from '../model/workout';
 import {
+  DEFAULT_OVERTIME_SIGNAL_SEC,
   SET_STATUS,
   SET_TYPE,
   SET_TYPE_SOURCE,
@@ -91,6 +92,7 @@ export const makeSettings = (overrides: Partial<UserSettings> = {}): UserSetting
   progressionEnabled: true,
   soundEnabled: true,
   vibrationEnabled: true,
+  overtimeSignalSec: DEFAULT_OVERTIME_SIGNAL_SEC,
   locale: null,
   theme: THEME_NAME.Chalk,
   themeMode: THEME_MODE.System,
