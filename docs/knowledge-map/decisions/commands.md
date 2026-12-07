@@ -69,8 +69,20 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   that workout is auto-finished and held by the same device (one brought back for it); it
   moves `finishedAt` to a later doneAt. EditSet never recreates a workout (no done work in it:
   `workout_not_found`), but restores into the one brought back like into any history. A
-  doneAt before startedAt is `finish_before_start`. LogSet first: the discard stays refused
-  (`workout_has_done_sets`), and so does the new StartWorkout (`active_workout_exists`).
+  doneAt before startedAt is `finish_before_start`. The rule also takes a set into a workout
+  another device auto-closed while this device held it (accepted: the set is not lost).
+- **"Start new" closes the old workout.** StartWorkout carries `replaces` (the workout the phone
+  discarded). If that workout still runs on the server (its DiscardWorkout was refused:
+  `workout_has_done_sets` or `written_later`, another phone wrote in it), the start closes it
+  instead of refusing: with a done set it is finished automatically (`finishedAt` = its last
+  doneAt, never before startedAt; `finishKind` auto), without one it is deleted like a discard
+  (a set logged there later brings it back, rule above). Without `replaces`, or when another
+  workout runs, StartWorkout is refused `active_workout_exists` (voice "start" while running).
+  So no set of either phone is lost and exactly one workout is active: the new one.
+- **Undo of "Start new" leaves no running workout.** The inverse of StartWorkout stays
+  DiscardWorkout of the new workout; it never reopens the old one (the phone discarded it and
+  DiscardWorkout has no inverse; the server may have finished it). Never two active, the old
+  workout stays as the start left it (history or gone).
 - **Offline work of a second device merges, never refused** (ClaimWorkout: the previous
   device's unsent commands still apply). AddExercise clamps its position to the end
   (`min(position, n)`), the other cards shift. ReorderExercise orders the cards it names that

@@ -92,7 +92,9 @@ not replaced (the screen adds a card after it and marks its pending sets not don
 toast, S3.2); in history the old card's sets move to the new card. Rows 2 and 9: a set
 logged on another phone in a workout this phone discarded ("Start new") brings that workout
 back into history, finished automatically; the new workout stays active (LogSet carries the
-workout's start fields in `restore`). Voice `yes` rows of S3 get their grammar
+workout's start fields in `restore`). "Start new" sends StartWorkout with `replaces`: if the old
+workout still runs on the server it is finished automatically (done sets) or deleted; undo
+discards the new workout and leaves none running. Voice `yes` rows of S3 get their grammar
 in S12 (no grammar exists yet).
 
 ## Table 2 — deliberately withheld from voice
