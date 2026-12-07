@@ -1,3 +1,5 @@
+import { selectExerciseOptions } from '../db/exercise-options';
+import { registerExerciseOptions } from '../library/exercise-option';
 import { openLocalDb } from '../db/open-local-db';
 import { ensureSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
 import { appStore } from '../store/app-store';
@@ -35,6 +37,7 @@ const start = async (): Promise<RuntimeResult> => {
   const session = await ensureSession(client.auth, db);
   if (!session.ok) return session;
   const base = { db, store: appStore, toasts: toastStore, userId: session.userId, deviceId };
+  registerExerciseOptions(() => selectExerciseOptions(db, session.userId));
   let engine: SyncEngine | null = null;
   registerDispatcher(
     createDispatcher({

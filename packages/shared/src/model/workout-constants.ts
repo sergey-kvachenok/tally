@@ -45,3 +45,6 @@ export const BODY_WEIGHT_WINDOW_DAYS = 14;
 
 /** A timed set past its target signals every this many seconds (user_settings default). */
 export const DEFAULT_OVERTIME_SIGNAL_SEC = 10;
+
+/** Rest between sets when nothing else says (user_settings.default_rest_sec default, 0001). */
+export const DEFAULT_REST_SEC = 90;

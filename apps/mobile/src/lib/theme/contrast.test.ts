@@ -27,6 +27,10 @@ describe('theme palettes', () => {
         expect(contrastRatio(p.success, p.background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
         expect(contrastRatio(p.warning, p.background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
       });
+      it(`${theme.name}/${scheme}: the toast's text and action read on the toast`, () => {
+        expect(contrastRatio(p.onToast, p.toast)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+        expect(contrastRatio(p.toastAction, p.toast)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      });
     }
   }
 });

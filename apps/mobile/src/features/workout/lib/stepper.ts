@@ -1,4 +1,3 @@
-import { STEPPER_REPEAT } from '../constants';
 import { roundWeight } from './weight-units';
 
 // One mechanic for every number (UI principles): ± by the number's step; the first press on a
@@ -13,12 +12,3 @@ export const nudge = (
   step: number,
   direction: NudgeDirection,
 ): number => roundWeight(Math.max(0, (value ?? placeholder ?? 0) + direction * step));
-
-/** Delay before the n-th automatic repeat of a held ± (n from 0): accelerates to minMs. */
-export const repeatDelayMs = (n: number): number =>
-  n === 0
-    ? STEPPER_REPEAT.delayMs
-    : Math.max(
-        STEPPER_REPEAT.minMs,
-        Math.round(STEPPER_REPEAT.intervalMs * STEPPER_REPEAT.acceleration ** (n - 1)),
-      );

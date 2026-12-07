@@ -15,6 +15,12 @@ export type Palette = {
   readonly success: string;
   readonly warning: string;
   readonly line: string;
+  /** The "Undo" toast: its ground, its text and its action (an inverse surface). */
+  readonly toast: string;
+  readonly onToast: string;
+  readonly toastAction: string;
+  /** Dims the screen under a bottom sheet (with alpha). */
+  readonly scrim: string;
 };
 
 export type FontFamilies = {
@@ -46,18 +52,38 @@ export type Theme = {
   readonly spacing: typeof SPACING;
   readonly type: typeof TYPE_SCALE;
   readonly touch: typeof TOUCH;
+  readonly layout: typeof LAYOUT;
+  readonly opacity: typeof OPACITY;
 };
 
 // Numeric design values live here and nowhere else.
-export const TOUCH = { minDp: 48, actionDp: 56 } as const;
+export const TOUCH = { minDp: 48, actionDp: 56, stepperDp: 52 } as const;
 export const SPACING = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 export const TYPE_SCALE = {
   display: 44,
   number: 36,
+  /** A long number (102,5 · 220,46) in the same place. */
+  numberCompact: 28,
   title: 24,
   body: 18,
   label: 15,
   caption: 13,
 } as const;
+/** Fixed sizes of layout pieces (dp). */
+export const LAYOUT = {
+  hairline: 1,
+  focusLine: 2,
+  rowHeight: 48,
+  setNumberWidth: 44,
+  checkWidth: 64,
+  sheetGrip: { width: 40, height: 4 },
+  sheetMaxShare: 0.9,
+  dragHandleWidth: 40,
+  swipeActionWidth: 120,
+  cloud: { width: 26, height: 18, stroke: 2 },
+  checkMark: { width: 22, height: 12, stroke: 3 },
+} as const;
+/** Opacity of pressed controls, skipped cards and dimmed values. */
+export const OPACITY = { pressed: 0.85, skipped: 0.6 } as const;
 /** WCAG AA for text; every palette is tested against it (contrast.test.ts). */
 export const MIN_TEXT_CONTRAST = 4.5;

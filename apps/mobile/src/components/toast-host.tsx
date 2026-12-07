@@ -4,10 +4,17 @@ import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
 import { UndoToast } from '@/components/ui';
+import { SkipReasonAccessory } from '@/features/workout';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { undoToast } from '@/lib/store/dispatcher-registry';
-import { dismissToast, selectToast, TOAST_KIND, toastStore } from '@/lib/store/toast-store';
+import {
+  dismissToast,
+  selectToast,
+  TOAST_ACCESSORY,
+  TOAST_KIND,
+  toastStore,
+} from '@/lib/store/toast-store';
 
 /** Shows the current toast for UNDO_WINDOW_MS; "Undo" dispatches the inverse. */
 export const ToastHost = () => {
@@ -31,11 +38,20 @@ export const ToastHost = () => {
           undoToast(toast);
         }
       : undefined;
+  const accessory = toast.kind === TOAST_KIND.Undo ? toast.accessory : undefined;
   return (
     <UndoToast
       testID="toast"
       message={format(toast.message)}
       {...(onUndo ? { action: { label: t(MESSAGE_KEY.Undo), onPress: onUndo } } : {})}
-    />
+    >
+      {accessory?.kind === TOAST_ACCESSORY.SkipReason ? (
+        <SkipReasonAccessory
+          toastId={toast.id}
+          workoutExerciseId={accessory.workoutExerciseId}
+          reason={accessory.reason}
+        />
+      ) : null}
+    </UndoToast>
   );
 };

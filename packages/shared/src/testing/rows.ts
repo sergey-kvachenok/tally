@@ -7,6 +7,7 @@ import type { UserExercise } from '../model/user-exercise';
 import type { Workout, WorkoutExercise } from '../model/workout';
 import {
   DEFAULT_OVERTIME_SIGNAL_SEC,
+  DEFAULT_REST_SEC,
   SET_STATUS,
   SET_TYPE,
   SET_TYPE_SOURCE,
@@ -17,8 +18,6 @@ import { TEST_ID } from './ids';
 
 // Row factories: a valid row of each table with deterministic ids and clocks; a test
 // overrides only what it is about.
-
-const DEFAULT_REST_SEC = 90;
 
 const clocks = { createdAt: TEST_NOW, updatedAt: TEST_NOW, clientTs: TEST_NOW };
 

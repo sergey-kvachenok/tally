@@ -1,17 +1,28 @@
-import { Pressable, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/lib/theme/use-theme';
+
+import { TapArea } from './tap-area';
+import { UiText } from './ui-text';
 
 type Props = {
   readonly message: string;
   readonly testID: string;
   /** The action ("Undo"); omitted for a toast that only informs. */
   readonly action?: { readonly label: string; readonly onPress: () => void };
+  /** A second line of controls under the message (skip reason chips). */
+  readonly children?: ReactNode;
 };
 
-/** Bottom toast with an optional action; the host owns its lifetime. S3 restyles it. */
-export const UndoToast = ({ message, testID, action }: Props) => {
+/**
+ * The bottom toast: an inverse surface above everything, the message and "Undo" on one line,
+ * optional chips under it. The host owns its 5-second lifetime.
+ */
+export const UndoToast = ({ message, testID, action, children }: Props) => {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <View
       testID={testID}
@@ -20,49 +31,32 @@ export const UndoToast = ({ message, testID, action }: Props) => {
         position: 'absolute',
         left: theme.spacing.md,
         right: theme.spacing.md,
-        bottom: theme.spacing.xl,
-        minHeight: theme.touch.minDp,
+        bottom: insets.bottom + theme.spacing.md,
         borderRadius: theme.radii.card,
-        backgroundColor: theme.colors.surfaceRaised,
-        flexDirection: 'row',
-        alignItems: 'center',
+        backgroundColor: theme.colors.toast,
         paddingLeft: theme.spacing.md,
+        paddingVertical: theme.spacing.xs,
+        gap: theme.spacing.xs,
       }}
     >
-      <Text
-        style={{
-          flex: 1,
-          color: theme.colors.text,
-          fontFamily: theme.fonts.regular,
-          fontSize: theme.type.label,
-        }}
-      >
-        {message}
-      </Text>
-      {action ? (
-        <Pressable
-          testID={`${testID}-action`}
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          onPress={action.onPress}
-          style={{
-            minHeight: theme.touch.minDp,
-            minWidth: theme.touch.minDp,
-            justifyContent: 'center',
-            paddingHorizontal: theme.spacing.md,
-          }}
-        >
-          <Text
-            style={{
-              color: theme.colors.accent,
-              fontFamily: theme.fonts.semiBold,
-              fontSize: theme.type.label,
-            }}
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: theme.touch.minDp }}>
+        <UiText size="label" weight="medium" tone="onToast" style={{ flex: 1 }}>
+          {message}
+        </UiText>
+        {action ? (
+          <TapArea
+            testID={`${testID}-action`}
+            accessibilityLabel={action.label}
+            onPress={action.onPress}
+            style={{ paddingHorizontal: theme.spacing.md }}
           >
-            {action.label}
-          </Text>
-        </Pressable>
-      ) : null}
+            <UiText size="label" weight="bold" tone="toastAction">
+              {action.label}
+            </UiText>
+          </TapArea>
+        ) : null}
+      </View>
+      {children}
     </View>
   );
 };

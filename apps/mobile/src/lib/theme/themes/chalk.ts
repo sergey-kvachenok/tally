@@ -18,6 +18,10 @@ export const chalk: ThemeTokens = {
       success: '#2E7D32',
       warning: '#C8321E',
       line: '#DADAD5',
+      toast: '#0B0B0B',
+      onToast: '#FFFFFF',
+      toastAction: '#D4FF3F',
+      scrim: '#0B0B0B59',
     },
     dark: {
       background: '#0B0B0B',
@@ -31,6 +35,10 @@ export const chalk: ThemeTokens = {
       success: '#7BD389',
       warning: '#FF7A66',
       line: '#33332F',
+      toast: '#2E2E2B',
+      onToast: '#F4F4F1',
+      toastAction: '#D4FF3F',
+      scrim: '#00000099',
     },
   },
   fonts: {

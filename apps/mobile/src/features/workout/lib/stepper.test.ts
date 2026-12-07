@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { STEPPER_REPEAT } from '../constants';
-import { nudge, repeatDelayMs } from './stepper';
+import { nudge } from './stepper';
 import { fromKg, toKg } from './weight-units';
 
 describe('nudge', () => {
@@ -14,15 +13,6 @@ describe('nudge', () => {
     expect(nudge(0.5, 100, 2.5, -1)).toBe(0);
     expect(nudge(62.5, null, 0.5, 1)).toBe(63);
     expect(nudge(null, null, 5, 1)).toBe(5);
-  });
-});
-
-describe('repeatDelayMs', () => {
-  it('waits before the first repeat, then accelerates down to the floor', () => {
-    expect(repeatDelayMs(0)).toBe(STEPPER_REPEAT.delayMs);
-    expect(repeatDelayMs(1)).toBe(STEPPER_REPEAT.intervalMs);
-    expect(repeatDelayMs(3)).toBeLessThan(repeatDelayMs(2));
-    expect(repeatDelayMs(100)).toBe(STEPPER_REPEAT.minMs);
   });
 });
 

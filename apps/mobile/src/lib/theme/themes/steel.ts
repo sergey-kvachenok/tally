@@ -18,6 +18,10 @@ export const steel: ThemeTokens = {
       success: '#1F7A4D',
       warning: '#B4321E',
       line: '#C9D1DC',
+      toast: '#0F1729',
+      onToast: '#FFFFFF',
+      toastAction: '#9DB8FF',
+      scrim: '#0F172959',
     },
     dark: {
       background: '#0C1220',
@@ -31,6 +35,10 @@ export const steel: ThemeTokens = {
       success: '#5FD39A',
       warning: '#FF8A74',
       line: '#2A3447',
+      toast: '#2A3550',
+      onToast: '#E6EBF3',
+      toastAction: '#B9CBFF',
+      scrim: '#00000099',
     },
   },
   fonts: {

@@ -19,6 +19,10 @@ export const night: ThemeTokens = {
       success: '#1B7A4E',
       warning: '#C8432F',
       line: '#CCD3DF',
+      toast: '#0B0E14',
+      onToast: '#FFFFFF',
+      toastAction: '#8FB6FF',
+      scrim: '#0B0E1459',
     },
     dark: {
       background: '#0B0E14',
@@ -32,6 +36,10 @@ export const night: ThemeTokens = {
       success: '#4FD6A0',
       warning: '#FF7A66',
       line: '#2C3443',
+      toast: '#27303F',
+      onToast: '#F2F5FA',
+      toastAction: '#A9C6FF',
+      scrim: '#00000099',
     },
   },
   fonts: {

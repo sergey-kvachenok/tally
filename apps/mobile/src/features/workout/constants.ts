@@ -15,14 +15,6 @@ export const WARMUP_WEIGHT_RATIO = 0.8;
 export const REPS_STEP = 1;
 export const SECONDS_STEP = 5;
 
-/** Long press on ±: first repeat after delayMs, then every intervalMs shrinking to minMs. */
-export const STEPPER_REPEAT = {
-  delayMs: 400,
-  intervalMs: 160,
-  minMs: 40,
-  acceleration: 0.85,
-} as const;
-
 /** A card a new exercise brings when nothing says otherwise (prototype: three sets). */
 export const DEFAULT_NEW_CARD_SETS = 3;
 

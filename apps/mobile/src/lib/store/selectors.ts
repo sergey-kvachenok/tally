@@ -25,3 +25,7 @@ export const selectIsOfflineIndicatorOn = (state: AppState): boolean =>
 
 /** True when the indicator is on because the network is down (not just pending sends). */
 export const selectIsOffline = (state: AppState): boolean => !state.sync.online;
+
+export const selectNotes = (state: AppState) => state.notes;
+export const selectExerciseInfo = (state: AppState) => state.exerciseInfo;
+export const selectSetsByCard = (state: AppState) => state.setsByCard;

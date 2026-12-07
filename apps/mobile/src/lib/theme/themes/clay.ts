@@ -18,6 +18,10 @@ export const clay: ThemeTokens = {
       success: '#3F6B4E',
       warning: '#9A3B1B',
       line: '#DCD2BF',
+      toast: '#201A12',
+      onToast: '#FAF6EE',
+      toastAction: '#F2B36B',
+      scrim: '#201A1259',
     },
     dark: {
       background: '#17120D',
@@ -31,6 +35,10 @@ export const clay: ThemeTokens = {
       success: '#8FC4A1',
       warning: '#F08A6A',
       line: '#3A3023',
+      toast: '#3A2F22',
+      onToast: '#F3ECE0',
+      toastAction: '#F2B36B',
+      scrim: '#00000099',
     },
   },
   fonts: {

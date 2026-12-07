@@ -13,7 +13,7 @@ date. Verified on a dev build on the phone unless marked "CI".
 | Switching theme in settings changes colours and fonts of every component without restart | phone            | pending (settings screen S11; provider ready) |
 | A new theme is one new token file; the type refuses a missing field                      | code             | 2026-12-06                                    |
 | Every palette passes 4.5:1 text contrast in 4 themes × 2 modes                           | `pnpm test`      | 2026-12-06                                    |
-| Stepper: long press accelerates, tap on number opens keyboard, dot and comma equal       | phone            | pending (UI kit, S3)                          |
+| Stepper: long press accelerates, tap on number opens keyboard, dot and comma equal       | phone            | pending (built in S3.2, dev build)            |
 | Interface strings exist in ru/en/pl through keys                                         | `pnpm typecheck` | 2026-12-06                                    |
 | `pnpm typecheck`, `lint`, `test`, `dup`, `map:check` green                               | CI               | 2026-12-06 (local)                            |
 
@@ -93,6 +93,28 @@ date. Verified on a dev build on the phone unless marked "CI".
 | Every command and every offered "Undo" fits one envelope (checked in dispatch before the local apply); a large "Start new" shows no "Undo" and is reported                                                                                                                    | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
 | Finish, edits, claim, "Start new" + undo and reopen of one workout end alike in every delivery order (lifecycle clock)                                                                                                                                                        | `pnpm test` | 2026-12-07 (PGlite)              |
 | The outbox sends at most 50 commands / 256 KiB per request and halves a batch the server cannot take; text with NUL or a lone surrogate is refused                                                                                                                            | `pnpm test` | 2026-12-07 (node:sqlite)         |
+
+## S3.2 — workout screen: feed and sets
+
+| Criterion                                                                                                            | Where       | Verified                           |
+| -------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------- |
+| A set as last time is logged with one "✓" (placeholders as fact); the active row moves on                            | `pnpm test` | 2026-12-07 (node:sqlite)           |
+| The first ± starts from the placeholder; typed values (dot or comma) go through SetDraft and survive a restart       | `pnpm test` | 2026-12-07 (node:sqlite)           |
+| A set with another weight takes at most 3 taps (± and "✓")                                                           | phone       | pending (dev build)                |
+| Auto warm-up by the three conditions; the manual chip wins; warm-up never moves a card                               | `pnpm test` | 2026-12-07                         |
+| The first work "✓" lifts the card after the last card with done sets; toast "«Name» moved up · Undo"                 | `pnpm test` | 2026-12-07 (node:sqlite)           |
+| "Replace" on a card with done sets keeps them, marks its pending rows not done, adds the new card after it, one Undo | `pnpm test` | 2026-12-07 (node:sqlite)           |
+| Leaving a card with done work for another card marks its pending rows not done                                       | `pnpm test` | 2026-12-07 (node:sqlite)           |
+| Timed set: first "✓" starts the stopwatch, it runs past the target, second "✓" records the time                      | `pnpm test` | 2026-12-07 (node:sqlite)           |
+| Overtime signal interval in user_settings (server, shared, SQLite, UpdateSettings); null = once                      | `pnpm test` | 2026-12-07 (PGlite)                |
+| Search sheet: live library + untouched catalog, ru/en/pl names and synonyms; Create „…“                              | `pnpm test` | 2026-12-07 (node:sqlite)           |
+| Stepper: long press accelerates, tap on the number opens the decimal keyboard, dot and comma equal                   | phone       | pending (dev build)                |
+| Haptics: light on ±, medium on "✓", vibration at the timed set's target and every N s                                | phone       | pending (dev build, native module) |
+| Swipe left on a card → Skip (tap), on a row → Delete; open button closes after 3 s; drag by ⋮⋮ reorders              | phone       | pending (dev build)                |
+| No confirmation anywhere on the screen; every destructive action has a 5-second Undo                                 | phone       | pending (dev build)                |
+| Buttons ≥ 56 dp, steppers 52 dp, values readable at arm's length; 200 % font scale does not break rows               | phone       | pending (dev build)                |
+| Force-close mid-workout: the feed and the active-row draft come back                                                 | phone       | pending (dev build)                |
+| Offline cloud and the Undo toast restyled (inverse surface, contrast ≥ 4.5:1 tested per palette)                     | `pnpm test` | 2026-12-07                         |
 
 ## S4 — supersets (open items from S3)
 
