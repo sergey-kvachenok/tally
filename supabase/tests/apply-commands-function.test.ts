@@ -1,6 +1,6 @@
 // The Edge Function's handler with its RPC wired to PGlite: the bearer token stands in for
 // the JWT whose sub becomes auth.uid().
-import { COMMAND_KIND } from '@tally/shared/commands';
+import { COMMAND_KIND, MAX_BATCH_BODY_BYTES } from '@tally/shared/commands';
 import { TEST_ID, makeCommand } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -111,5 +111,11 @@ describe('apply_commands Edge Function', () => {
       status: 502,
       body: { error: 'rpc_failed', message: 'network down' },
     });
+  });
+});
+
+describe('the body cap', () => {
+  it('equals the shared MAX_BATCH_BODY_BYTES the phone sizes its batches by', () => {
+    expect(MAX_BODY_BYTES).toBe(MAX_BATCH_BODY_BYTES);
   });
 });

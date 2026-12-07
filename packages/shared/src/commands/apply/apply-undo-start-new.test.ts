@@ -138,7 +138,7 @@ describe('the undo of "Start new"', () => {
   it('a large deleted workout makes an undo too large for one envelope', () => {
     const model = createMemoryModel({ user_exercises: [makeUserExercise()] });
     model.execute(makeCommand(K.StartWorkout, PLAIN_START), clock);
-    const big = largeWorkout(W, { cards: 10, sets: 5, noteLength: NOTE_TEXT_MAX_LENGTH });
+    const big = largeWorkout(W, { cards: 20, sets: 5, noteLength: NOTE_TEXT_MAX_LENGTH });
     for (const card of big.cards)
       expect(model.execute(makeCommand(K.AddExercise, card), clock).ok).toBe(true);
     const undo = undoOf(model);

@@ -1,10 +1,16 @@
-// How much an envelope weighs (decisions/commands.md): the server stores an envelope up to
-// MAX_ENVELOPE_BYTES (jsonb, pg_column_size; SQL cmd_max_envelope_bytes) and refuses a larger
-// one. The phone measures UTF-8 JSON, which jsonb stores at about 1.15×, so it lets a command
-// (and an "Undo") weigh at most ENVELOPE_BUDGET_BYTES: three quarters of the cap.
+// How much an envelope weighs (decisions/commands.md). The phone and the server measure the
+// same thing: the UTF-8 bytes of the envelope as Postgres prints jsonb (`octet_length(c::text)`:
+// ", " between members and items, ": " after keys), so whatever the phone accepts the server
+// accepts by size. The server stores an envelope up to MAX_ENVELOPE_BYTES (SQL
+// cmd_max_envelope_bytes); the phone lets a command or an "Undo" weigh at most
+// ENVELOPE_BUDGET_BYTES: the cap less a fixed margin for an undo's own envelope (its source
+// and priority may be longer than the command's: "notification", "normal").
 
-export const MAX_ENVELOPE_BYTES = 16_384;
-export const ENVELOPE_BUDGET_BYTES = 12_288;
+export const MAX_ENVELOPE_BYTES = 65_536;
+export const ENVELOPE_MARGIN_BYTES = 64;
+export const ENVELOPE_BUDGET_BYTES = MAX_ENVELOPE_BYTES - ENVELOPE_MARGIN_BYTES;
+/** Largest apply_commands request body: a full outbox batch of the largest envelopes fits. */
+export const MAX_BATCH_BODY_BYTES = 4_000_000;
 
 const ONE_BYTE_BELOW = 0x80;
 const TWO_BYTES_BELOW = 0x800;
@@ -21,8 +27,24 @@ export const utf8Length = (text: string): number => {
   return bytes;
 };
 
-/** Bytes of an envelope as JSON. */
-export const envelopeBytes = (envelope: unknown): number => utf8Length(JSON.stringify(envelope));
+/**
+ * A JSON value as Postgres prints jsonb, up to the order of object keys (which never changes
+ * the length). Numbers print as JSON.stringify prints them: the payload schemas allow no value
+ * that JavaScript writes with an exponent.
+ */
+export const jsonbText = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(jsonbText).join(', ')}]`;
+  if (value !== null && typeof value === 'object') {
+    const members = Object.entries(value)
+      .filter(([, v]) => v !== undefined)
+      .map(([key, v]) => `${JSON.stringify(key)}: ${jsonbText(v)}`);
+    return `{${members.join(', ')}}`;
+  }
+  return JSON.stringify(value);
+};
+
+/** Bytes of an envelope as the server measures it. */
+export const envelopeBytes = (envelope: unknown): number => utf8Length(jsonbText(envelope));
 
 /** Whether an envelope stays within the phone's budget, so the server never refuses its size. */
 export const fitsEnvelope = (envelope: unknown): boolean =>

@@ -1,4 +1,10 @@
-import { type Command, COMMAND_KIND, COMMAND_PRIORITY } from '@tally/shared/commands';
+import {
+  type Command,
+  COMMAND_KIND,
+  COMMAND_PRIORITY,
+  MAX_BATCH_BODY_BYTES,
+  MAX_ENVELOPE_BYTES,
+} from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
 import { makeCommand, TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
@@ -116,5 +122,16 @@ describe('outbox sender', () => {
     const [a, b] = await Promise.all([sender.flush(), sender.flush()]);
     expect(a).toBe(b);
     expect(server.calls).toBe(1);
+  });
+});
+
+describe('batch size', () => {
+  it('a full batch of the largest envelopes fits the request body cap', () => {
+    // Each envelope (compact JSON, never longer than its jsonb text) plus its comma, and the
+    // request object around the array.
+    const OBJECT_OVERHEAD_BYTES = 64;
+    expect(
+      OUTBOX_BATCH_SIZE * (MAX_ENVELOPE_BYTES + 1) + OBJECT_OVERHEAD_BYTES,
+    ).toBeLessThanOrEqual(MAX_BATCH_BODY_BYTES);
   });
 });

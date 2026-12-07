@@ -91,8 +91,11 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
 - **"Undo" of "Start new" brings the old workout back.** The inverse is DiscardWorkout of the
   new workout with `replaced`, sized for one envelope. The start finished the old workout (it
   had a done set; the server has it): `{kind: reopen, workoutId}`, the undo reopens it and
-  writes nothing else, so rows deleted in its history stay deleted and the result does not
-  depend on delivery order. The start deleted it (no done set): `{kind: restore, ...}`, a
+  writes nothing else, so rows deleted in its history stay deleted. The reopen obeys last
+  write wins on the workout row: it yields to a later write there (another phone's finish or
+  edit: the undo still discards the new workout, the old one stays as that write left it), so
+  finish, "Start new" and its undo end alike in every delivery order and the later intent
+  wins. Not refused (`written_later`): a refusal would keep the new workout in one order only. The start deleted it (no done set): `{kind: restore, ...}`, a
   compact snapshot (start fields; cards' own fields in order; pending sets as id, number, type,
   unit and plan; notes as they are; the phone's draft, which the server ignores). The workout
   is made again, or reopened when another phone's set brought it back; what it lacks returns
@@ -105,14 +108,24 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   parse: `replaced` is not the discarded workout, ids repeat nowhere, one workout note. Chosen
   over a new kind: DiscardWorkout is already the inverse of StartWorkout, and the restore
   follows RemoveExercise ↔ AddExercise (the inverse carries the content). An undo has no
-  expiry: arriving after another phone finished the old workout by hand, it still reopens it
-  (the later intent).
-- **One envelope, never refused for its size.** The server stores an envelope up to
-  `MAX_ENVELOPE_BYTES` (16 KiB jsonb, `cmd_max_envelope_bytes`); the phone lets a command weigh
-  at most `ENVELOPE_BUDGET_BYTES` (3/4 of it, as UTF-8 JSON) and checks it in dispatch before
-  the local apply: a larger command is refused (`too_large`) and reported; an "Undo" that does
-  not fit is not offered (the toast shows the message without it) and reported. So an undo is
-  never applied on the phone and refused by the server for its size.
+  expiry; against another phone's finish the later clientTs wins (above). Known race: when a
+  restore comes after another phone's set brought the workout back, the order of the cards
+  depends on the delivery order (positions stay 0..n-1, no set is lost).
+- **Last write wins on the workout's lifecycle.** FinishWorkout older than the row's last
+  write (claim, edit, reopen, "Start new") is refused `written_later`; one newer than an
+  automatic close finishes the workout again (no undo: it was finished before). A set logged
+  into a finished workout moves `finishedAt` without moving the row's clock: it is not a write
+  to the lifecycle, so it never decides between a finish and an undo. A consequence: a unit
+  toggle on one phone beats an older offline finish on another (refused, repaired).
+- **One envelope, never refused for its size.** Both sides weigh an envelope alike: the
+  UTF-8 bytes of its jsonb text (`octet_length(c::text)`; the phone prints JSON the same way,
+  `jsonbText`). The server stores an envelope up to `MAX_ENVELOPE_BYTES` (64 KiB,
+  `cmd_max_envelope_bytes`); the phone lets a command or an "Undo" weigh at most
+  `ENVELOPE_BUDGET_BYTES` (the cap less 64 bytes for an undo's own source and priority) and
+  checks it in dispatch before the local apply: a larger command is refused (`too_large`) and
+  reported; an "Undo" that does not fit is not offered (the toast shows the message without
+  it) and reported. So whatever the phone accepts the server accepts by size. A request body
+  holds a full outbox batch of the largest envelopes (`MAX_BATCH_BODY_BYTES`, 4 MB).
 - **Offline work of a second device merges, never refused** (ClaimWorkout: the previous
   device's unsent commands still apply). AddExercise clamps its position to the end
   (`min(position, n)`), the other cards shift. ReorderExercise orders the cards it names that

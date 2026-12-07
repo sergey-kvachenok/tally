@@ -9,11 +9,14 @@ import {
   makeUserExercise,
   makeWorkout,
   makeWorkoutExercise,
+  refusalOf,
   TEST_ID,
   TEST_SET_REF as ref,
   testIsoAt,
 } from '../../testing';
+import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
+import { applyCommand } from './apply-command';
 
 // A finish and a set logged elsewhere commute: finishedAt is never before a done set; a set
 // logged into a workout in the trash is written there (decisions/commands.md).
@@ -75,5 +78,29 @@ describe('FinishWorkout and LogSet', () => {
     expect(m.execute(log, clock).ok).toBe(true);
     expect(m.getSet(TEST_ID.Set)?.status).toBe('done');
     expect(m.getWorkout(TEST_ID.Workout)?.deletedAt).toBe(testIsoAt(30));
+  });
+
+  it('last write wins on the workout row', () => {
+    const later = { clientTs: testIsoAt(100) };
+    const claimed = model();
+    claimed.execute(
+      makeCommand(
+        K.ClaimWorkout,
+        { workoutId: TEST_ID.Workout, activeDeviceId: TEST_ID.OtherDevice },
+        later,
+      ),
+      clock,
+    );
+    expect(refusalOf(applyCommand(claimed, finish, clock))).toBe(REFUSAL_REASON.WrittenLater);
+    const auto = createMemoryModel({
+      workouts: [
+        makeWorkout({ finishedAt: testIsoAt(50), finishKind: 'auto', clientTs: testIsoAt(50) }),
+      ],
+      user_exercises: [makeUserExercise()],
+    });
+    expect(refusalOf(applyCommand(auto, finish, clock))).toBe(REFUSAL_REASON.WorkoutFinished);
+    const again = applyCommand(auto, makeCommand(K.FinishWorkout, finish.payload, later), clock);
+    expect(again).toMatchObject({ ok: true });
+    expect(again.ok && again.inverse).toBeUndefined();
   });
 });

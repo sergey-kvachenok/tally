@@ -92,8 +92,8 @@ describe('the undo of "Start new" refused', () => {
     }
   });
 
-  it('too large for one envelope (10 × 5 with full notes): the server refuses it', async () => {
-    const { db, undo } = await startedNew(bigBase(10, NOTE_TEXT_MAX_LENGTH));
+  it('too large for one envelope (20 × 5 with full notes): the server refuses it', async () => {
+    const { db, undo } = await startedNew(bigBase(20, NOTE_TEXT_MAX_LENGTH));
     try {
       expect(fitsEnvelope(undo)).toBe(false);
       const { results } = await db.applyCommands(ACCOUNT.userId, [undo]);

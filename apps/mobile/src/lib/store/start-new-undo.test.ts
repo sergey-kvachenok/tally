@@ -95,7 +95,7 @@ describe('envelope size', () => {
 
   it('"Start new" of a large workout applies; its toast has no "Undo" and it is reported', () => {
     const h = seedRunning();
-    const big = largeWorkout(W, { cards: 10, sets: 5, noteLength: NOTE_TEXT_MAX_LENGTH });
+    const big = largeWorkout(W, { cards: 20, sets: 5, noteLength: NOTE_TEXT_MAX_LENGTH });
     for (const payload of big.cards) {
       expect(
         h.dispatch({ kind: COMMAND_KIND.AddExercise, source: COMMAND_SOURCE.Ui, payload }).ok,
@@ -109,7 +109,7 @@ describe('envelope size', () => {
 
   it('a command too large for one envelope is refused before it applies, and reported', () => {
     const h = seedRunning();
-    const [card] = largeWorkout(W, { cards: 1, sets: 40, noteLength: NOTE_TEXT_MAX_LENGTH }).cards;
+    const [card] = largeWorkout(W, { cards: 1, sets: 250, noteLength: NOTE_TEXT_MAX_LENGTH }).cards;
     if (card === undefined) throw new Error('one card');
     const result = h.dispatch({
       kind: COMMAND_KIND.AddExercise,

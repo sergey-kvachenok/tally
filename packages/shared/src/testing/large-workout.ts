@@ -7,7 +7,6 @@ import { testUuid } from './ids';
 // `sets` pending sets, each card with a note of `noteLength` characters. Ids from 2000 up.
 
 const FIRST_ID = 2000;
-const IDS_PER_CARD = 16;
 
 export type LargeWorkout = {
   readonly cards: readonly PayloadOf<typeof COMMAND_KIND.AddExercise>[];
@@ -18,7 +17,8 @@ export const largeWorkout = (
   shape: { readonly cards: number; readonly sets: number; readonly noteLength?: number },
 ): LargeWorkout => ({
   cards: Array.from({ length: shape.cards }, (_, c) => {
-    const base = FIRST_ID + c * IDS_PER_CARD;
+    // Each card takes its own id, its note's and one per set.
+    const base = FIRST_ID + c * (shape.sets + 2);
     const sets = Array.from({ length: shape.sets }, (__, s) =>
       makeCardSet({ id: testUuid(base + 2 + s), setNo: s + 1 }),
     );

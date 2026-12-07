@@ -98,12 +98,13 @@ date. Verified on a dev build on the phone unless marked "CI".
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------ |
 | AddExercise: replace the `superset_group_not_found` refusal by a check that the group exists in this workout; the inverse of RemoveExercise of a grouped card applies | `pnpm test` | pending (S4) |
 
-## S6 — templates (open items from S3)
+## S5 / S6 — programs and templates (open items from S3)
 
-| Criterion                                                                             | Where       | Verified     |
-| ------------------------------------------------------------------------------------- | ----------- | ------------ |
-| EditWorkout accepts `templateId` (the template is the caller's), shared and SQL alike | `pnpm test` | pending (S6) |
-| Template exercises naming a merged library row point at its live row                  | `pnpm test` | pending (S6) |
+| Criterion                                                                                                                                                                                          | Where       | Verified     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------ |
+| EditWorkout accepts `templateId` (the template is the caller's), shared and SQL alike                                                                                                              | `pnpm test` | pending (S6) |
+| Template exercises naming a merged library row point at its live row                                                                                                                               | `pnpm test` | pending (S6) |
+| Shared mirrors the owner and existence check of template, version and round item (StartWorkout, LogSet `restore`, the undo snapshot); a deleted one is `template_not_found`, not `invalid_payload` | `pnpm test` | pending (S6) |
 
 ## S9 — library (open items from S3)
 

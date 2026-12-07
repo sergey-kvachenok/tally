@@ -1,6 +1,11 @@
 // The envelope checks of cmd_apply_one (0021): clientTs read like the shared schema, the
 // stored size cap, and the sending device. Each refusal is answered without a log row.
-import { COMMAND_KIND, type Command, REFUSAL_REASON } from '@tally/shared/commands';
+import {
+  COMMAND_KIND,
+  type Command,
+  MAX_ENVELOPE_BYTES,
+  REFUSAL_REASON,
+} from '@tally/shared/commands';
 import { TEST_ID, makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -12,7 +17,7 @@ const A = TEST_ID.User;
 const B = TEST_ID.OtherUser;
 const B_DEVICE = testUuid(5);
 /** Bytes over the envelope cap (cmd_max_envelope_bytes). */
-const OVERSIZE = 20_000;
+const OVERSIZE = MAX_ENVELOPE_BYTES + 1;
 
 let db: SchemaDb;
 beforeAll(async () => {

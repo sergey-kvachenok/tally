@@ -4,8 +4,11 @@
 /** Commands per request; the outbox sends larger queues in several batches. */
 export const MAX_COMMANDS_PER_BATCH = 500;
 
-/** Request body cap in bytes, checked before parsing (a RestoreSet is under 2 KB). */
-export const MAX_BODY_BYTES = 1_000_000;
+/**
+ * Request body cap in bytes, checked before parsing: a full outbox batch of the largest
+ * envelopes fits (shared MAX_BATCH_BODY_BYTES; supabase/tests asserts the two are equal).
+ */
+export const MAX_BODY_BYTES = 4_000_000;
 
 export const HTTP_STATUS = {
   Ok: 200,

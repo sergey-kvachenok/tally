@@ -14,7 +14,7 @@ import { isRefusal } from './lookups';
 import { pendingSetRow } from './pending-set';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
-import { newRowClocks, refuse, updateRow, upsertRow } from './row-change-builders';
+import { isLater, newRowClocks, refuse, updateRow, upsertRow } from './row-change-builders';
 
 // "Undo" of "Start new" (decisions/commands.md): the replaced workout runs again on the
 // undoing device. Reopen: it is reopened, nothing else is written. Restore: it is made again
@@ -90,13 +90,20 @@ const cardChanges = (ctx: Ctx, workoutId: string, card: Card, position: number) 
   };
 };
 
-/** The workout row: made again from the snapshot, or reopened on this device. */
+/** The workout row: made again from the snapshot, or reopened on this device unless newer. */
 const workoutChanges = (ctx: Ctx, replaced: ReplacedWorkout): RowChange[] => {
   const { model, command, clock } = ctx;
-  if (replaced.kind === REPLACED_UNDO.Reopen || model.getWorkout(replaced.workoutId) !== null) {
+  const current = model.getWorkout(replaced.workoutId);
+  if (current !== null) {
+    // A reopen yields to a later write on the row (another phone's finish or edit): the undo
+    // still discards the new workout, the old one stays as that write left it.
+    const yields =
+      replaced.kind === REPLACED_UNDO.Reopen && isLater(current.clientTs, command.clientTs);
     const reopen = { finishedAt: null, finishKind: null, activeDeviceId: command.deviceId };
-    return [updateRow(TABLE_NAME.Workouts, replaced.workoutId, reopen, command)];
+    return yields ? [] : [updateRow(TABLE_NAME.Workouts, replaced.workoutId, reopen, command)];
   }
+  // A reopen of a missing workout was refused before (bringBackReplaced).
+  if (replaced.kind === REPLACED_UNDO.Reopen) return [];
   const row: Workout = {
     id: replaced.workoutId,
     userId: model.userId,
@@ -154,8 +161,8 @@ const cardsChanges = (ctx: Ctx, replaced: ReplacedRestore): RowChange[] | ApplyR
 
 /**
  * The rows that make the replaced workout run again, or why not: another running workout
- * (`active_workout_exists`, never two), the workout gone (reopen) or in the trash, a card of it
- * now in another workout, an exercise gone. The discarded workout is not counted as running.
+ * (`active_workout_exists`, never two), the workout gone (reopen) or in the trash, a card of
+ * it now in another workout, an exercise gone. The discarded workout is not counted as running.
  */
 export const bringBackReplaced = (
   model: ReadModel,
@@ -172,6 +179,7 @@ export const bringBackReplaced = (
   if (gone || (current !== null && current.deletedAt !== null)) {
     return refuse(REFUSAL_REASON.WorkoutNotFound);
   }
+
   const ctx = { model, command, clock };
   const workout = workoutChanges(ctx, replaced);
   if (replaced.kind === REPLACED_UNDO.Reopen) return workout;
