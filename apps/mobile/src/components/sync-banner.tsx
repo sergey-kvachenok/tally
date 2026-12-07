@@ -6,6 +6,8 @@ import {
   pluralWordKey,
 } from '@tally/shared/i18n';
 
+import { useCallback, useState } from 'react';
+
 import { type BannerAction, StatusBanner } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { detectLocale, type Translate, useMessages } from '@/lib/i18n/use-messages';
@@ -39,20 +41,22 @@ const messageOf = (kind: BannerKind, count: number): MessageRef => {
   return { key: MESSAGE_KEY.SyncNotSaved, params: { count, actions } };
 };
 
-const action = (t: Translate, key: MessageKey, name: string, run: () => void): BannerAction => ({
-  label: t(key),
-  onPress: run,
-  testID: `${SYNC_BANNER_TEST_ID}-${name}`,
-});
+/** A tap that runs an action; the banner's buttons stay disabled until it settles. */
+type Run = (action: () => Promise<void> | void) => () => void;
 
-const actionsOf = (kind: BannerKind, t: Translate): readonly BannerAction[] => {
+const actionsOf = (kind: BannerKind, t: Translate, run: Run): readonly BannerAction[] => {
+  const action = (key: MessageKey, name: string, does: () => Promise<void> | void) => ({
+    label: t(key),
+    onPress: run(does),
+    testID: `${SYNC_BANNER_TEST_ID}-${name}`,
+  });
   if (kind === SYNC_BANNER.SignedOut) {
-    return [action(t, MESSAGE_KEY.SignInAgain, 'sign-in', () => void syncActions.signInAgain())];
+    return [action(MESSAGE_KEY.SignInAgain, 'sign-in', syncActions.signInAgain)];
   }
   if (kind === SYNC_BANNER.Retrying) return [];
   return [
-    action(t, MESSAGE_KEY.Retry, 'retry', syncActions.retryUnsaved),
-    action(t, MESSAGE_KEY.Discard, 'discard', () => void syncActions.discardUnsaved()),
+    action(MESSAGE_KEY.Retry, 'retry', syncActions.retryUnsaved),
+    action(MESSAGE_KEY.Discard, 'discard', syncActions.discardUnsaved),
   ];
 };
 
@@ -62,12 +66,23 @@ export const SyncBanner = () => {
   const count = useAppStore(selectQuarantined);
   const t = useMessages();
   const format = useFormatMessage();
+  const [busy, setBusy] = useState(false);
+  const run = useCallback<Run>(
+    (action) => () => {
+      setBusy(true);
+      void Promise.resolve(action()).finally(() => {
+        setBusy(false);
+      });
+    },
+    [],
+  );
   if (kind === null) return null;
   return (
     <StatusBanner
       testID={SYNC_BANNER_TEST_ID}
       message={format(messageOf(kind, count))}
-      actions={actionsOf(kind, t)}
+      actions={actionsOf(kind, t, run)}
+      disabled={busy}
     />
   );
 };

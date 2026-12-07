@@ -9,6 +9,10 @@ import { parseTouched, touchedKey, type TouchedRow } from './touched-rows';
 // order and keeps holding the rows it wrote until the user retries or discards it
 // (outbox-quarantine.ts); nothing removes it on a server answer alone.
 
+/** The one spelling of "this outbox row is quarantined" (a rule refused it) and its opposite. */
+export const QUARANTINED_SQL = 'refusal_reason IS NOT NULL';
+export const SENDABLE_SQL = 'refusal_reason IS NULL';
+
 export type OutboxEntry = {
   readonly commandId: string;
   readonly kind: string;
@@ -47,7 +51,7 @@ export const readOutboxBatch = (db: LocalDb, size: number): readonly OutboxEntry
   db
     .all(
       `SELECT command_id, kind, priority, envelope, attempts FROM outbox
-       WHERE refusal_reason IS NULL
+       WHERE ${SENDABLE_SQL}
        ORDER BY CASE priority WHEN ? THEN 0 ELSE 1 END, client_ts, command_id LIMIT ?`,
       [COMMAND_PRIORITY.Normal, size],
     )
@@ -81,7 +85,7 @@ export const bumpOutboxAttempts = (db: LocalDb, commandIds: readonly string[]): 
 /** Sendable entries per priority and quarantined ones (one statement). */
 export const countOutbox = (db: LocalDb): OutboxCounts => {
   const rows = db.all(
-    `SELECT priority, refusal_reason IS NOT NULL AS quarantined, COUNT(*) AS n FROM outbox
+    `SELECT priority, ${QUARANTINED_SQL} AS quarantined, COUNT(*) AS n FROM outbox
      GROUP BY priority, quarantined`,
   );
   const sum = (match: (row: SqlRow) => boolean): number =>
@@ -111,8 +115,8 @@ export type HeldBy = (typeof HELD_BY)[keyof typeof HELD_BY];
 
 const HELD_WHERE: Readonly<Record<HeldBy, string>> = {
   [HELD_BY.Outbox]: '',
-  [HELD_BY.Sendable]: ' WHERE refusal_reason IS NULL',
-  [HELD_BY.Quarantined]: ' WHERE refusal_reason IS NOT NULL',
+  [HELD_BY.Sendable]: ` WHERE ${SENDABLE_SQL}`,
+  [HELD_BY.Quarantined]: ` WHERE ${QUARANTINED_SQL}`,
 };
 
 /**

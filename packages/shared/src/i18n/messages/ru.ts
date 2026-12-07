@@ -128,5 +128,5 @@ export const ru: Messages = {
   [MESSAGE_KEY.ToastGestureFailed]: 'Не получилось, ничего не изменено',
   [MESSAGE_KEY.ToastUndoFailed]: 'Отменить не получилось',
   [MESSAGE_KEY.ToastUnsavedDiscarded]: 'Несохранённые действия отброшены',
-  [MESSAGE_KEY.ToastDiscardFailed]: 'Не получилось отбросить: нет связи с сервером',
+  [MESSAGE_KEY.ToastDiscardFailed]: 'Сейчас не получилось отбросить',
 };

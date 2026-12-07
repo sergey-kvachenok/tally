@@ -128,5 +128,5 @@ export const en: Messages = {
   [MESSAGE_KEY.ToastGestureFailed]: 'That did not work; nothing changed',
   [MESSAGE_KEY.ToastUndoFailed]: 'Could not undo',
   [MESSAGE_KEY.ToastUnsavedDiscarded]: 'Unsaved actions discarded',
-  [MESSAGE_KEY.ToastDiscardFailed]: 'Could not discard: no connection to the server',
+  [MESSAGE_KEY.ToastDiscardFailed]: 'Could not discard right now',
 };

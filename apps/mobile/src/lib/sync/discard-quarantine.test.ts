@@ -104,6 +104,20 @@ describe('"Discard" of the not-saved commands', () => {
     expect(h.store.getState().setsById[S]?.weightKg).toBe(60);
   });
 
+  it('a "Retry" tapped while a discard runs is ignored', async () => {
+    const harness = setup([]);
+    const { h, server, engine } = harness;
+    h.dispatch(addSet);
+    await sendRefused(harness);
+    const discarding = engine.discardUnsaved();
+    engine.retryUnsaved();
+    await discarding;
+    await engine.refresh();
+    expect(server.received).toHaveLength(1);
+    expect(countOutbox(h.db)).toEqual({ normal: 0, low: 0, quarantined: 0 });
+    expect(h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Restore });
+  });
+
   it('without the server nothing changes; the failure is reported and said', async () => {
     const harness = setup([]);
     const { h, server, engine, reported } = harness;

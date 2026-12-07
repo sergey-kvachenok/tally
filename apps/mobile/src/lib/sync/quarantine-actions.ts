@@ -41,6 +41,30 @@ const restoreOf =
     showToast(deps.toasts, { id: 'discard-undo-failed', kind: TOAST_KIND.Refusal, message });
   };
 
+/** One discard: the server's copies, or nothing and a toast that says so. Never rejects. */
+const discardWithUndo = async (
+  deps: SyncEngineDeps,
+  report: ReportSyncError,
+  hasSession: () => Promise<boolean>,
+): Promise<void> => {
+  const { db } = deps;
+  const result = (await hasSession())
+    ? await discardQuarantine({ db, selectByIds: deps.gateway.selectByIds, report })
+    : { ok: false as const, detail: 'no session for the stored user' };
+  if (!result.ok) {
+    report(SYNC_ERROR_KIND.Quarantine, `discard: ${result.detail}`);
+    const message = { key: MESSAGE_KEY.ToastDiscardFailed };
+    showToast(deps.toasts, { id: 'discard-failed', kind: TOAST_KIND.Info, message });
+    return;
+  }
+  if (result.discarded === 0) return;
+  reproject(deps);
+  const id = `discard:${String(result.snapshot.outbox[0]?.command_id)}`;
+  const restore = restoreOf(deps, report, result.snapshot);
+  const message = { key: MESSAGE_KEY.ToastUnsavedDiscarded };
+  showToast(deps.toasts, { id, kind: TOAST_KIND.Restore, message, restore });
+};
+
 export const createQuarantineActions = (
   deps: SyncEngineDeps,
   report: ReportSyncError,
@@ -48,7 +72,10 @@ export const createQuarantineActions = (
   /** Whether the stored user's session is there (without it the server shows no rows). */
   hasSession: () => Promise<boolean>,
 ): QuarantineActions => {
+  // A "Retry" while a discard runs would send what the discard is about to remove.
+  let discarding = false;
   const retry = (): void => {
+    if (discarding) return;
     try {
       releaseQuarantine(deps.db);
       refreshPending(deps.store, deps.db);
@@ -58,22 +85,12 @@ export const createQuarantineActions = (
     }
   };
   const discard = joinRunning(async (): Promise<void> => {
-    const { db } = deps;
-    const result = (await hasSession())
-      ? await discardQuarantine({ db, selectByIds: deps.gateway.selectByIds, report })
-      : { ok: false as const, detail: 'no session for the stored user' };
-    if (!result.ok) {
-      report(SYNC_ERROR_KIND.Quarantine, `discard: ${result.detail}`);
-      const message = { key: MESSAGE_KEY.ToastDiscardFailed };
-      showToast(deps.toasts, { id: 'discard-failed', kind: TOAST_KIND.Info, message });
-      return;
+    discarding = true;
+    try {
+      await discardWithUndo(deps, report, hasSession);
+    } finally {
+      discarding = false;
     }
-    if (result.discarded === 0) return;
-    reproject(deps);
-    const id = `discard:${String(result.snapshot.outbox[0]?.command_id)}`;
-    const restore = restoreOf(deps, report, result.snapshot);
-    const message = { key: MESSAGE_KEY.ToastUnsavedDiscarded };
-    showToast(deps.toasts, { id, kind: TOAST_KIND.Restore, message, restore });
   });
   return { retry, discard };
 };

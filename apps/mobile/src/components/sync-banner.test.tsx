@@ -47,11 +47,13 @@ const sync = (patch: Partial<SyncStatus>) => {
   });
 };
 
-const tap = (name: string) => {
-  act(() => {
+/** A tap, then the action's promise settles (the buttons come back). */
+const tap = async (name: string) => {
+  await act(async () => {
     byTestId(`${SYNC_BANNER_TEST_ID}-${name}`)?.dispatchEvent(
       new MouseEvent('click', { bubbles: true }),
     );
+    await Promise.resolve();
   });
 };
 
@@ -60,13 +62,13 @@ describe('SyncBanner', () => {
     expect(byTestId(SYNC_BANNER_TEST_ID)).toBeNull();
   });
 
-  it('counts the not saved actions and offers "Try again" and "Discard"', () => {
+  it('counts the not saved actions and offers "Try again" and "Discard"', async () => {
     sync({ quarantined: 3 });
     expect(byTestId(`${SYNC_BANNER_TEST_ID}-message`)?.textContent).toBe(
       'Не сохранено: 3 действия',
     );
-    tap('retry');
-    tap('discard');
+    await tap('retry');
+    await tap('discard');
     expect(taps).toEqual(['retry', 'discard']);
     sync({ quarantined: 5 });
     expect(byTestId(`${SYNC_BANNER_TEST_ID}-message`)?.textContent).toBe(
@@ -82,14 +84,36 @@ describe('SyncBanner', () => {
     expect(byTestId(`${SYNC_BANNER_TEST_ID}-retry`)).toBeNull();
   });
 
-  it('a lost session comes first and offers "Sign in again"', () => {
+  it('a lost session comes first and offers "Sign in again"', async () => {
     sync({ quarantined: 1, retrying: true, signedOut: true });
     expect(byTestId(`${SYNC_BANNER_TEST_ID}-message`)?.textContent).toContain(
       'Данные в безопасности',
     );
-    tap('sign-in');
+    await tap('sign-in');
     expect(taps).toEqual(['sign-in']);
     expect(byTestId(`${SYNC_BANNER_TEST_ID}-discard`)).toBeNull();
+  });
+
+  it('disables its buttons while an action runs', async () => {
+    let finish: () => void = () => undefined;
+    registerSyncActions({
+      retryUnsaved: () => taps.push('retry'),
+      discardUnsaved: () => {
+        taps.push('discard');
+        return new Promise((resolve) => (finish = resolve));
+      },
+      signInAgain: () => Promise.resolve(),
+    });
+    sync({ quarantined: 2 });
+    await tap('discard');
+    await tap('retry');
+    expect(taps).toEqual(['discard']);
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+    await tap('retry');
+    expect(taps).toEqual(['discard', 'retry']);
   });
 
   it('is not re-rendered by a change elsewhere in the store', () => {

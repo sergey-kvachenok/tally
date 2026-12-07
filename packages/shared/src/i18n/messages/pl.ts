@@ -128,5 +128,5 @@ export const pl: Messages = {
   [MESSAGE_KEY.ToastGestureFailed]: 'Nie udało się, nic nie zmieniono',
   [MESSAGE_KEY.ToastUndoFailed]: 'Nie udało się cofnąć',
   [MESSAGE_KEY.ToastUnsavedDiscarded]: 'Niezapisane akcje odrzucone',
-  [MESSAGE_KEY.ToastDiscardFailed]: 'Nie udało się odrzucić: brak połączenia z serwerem',
+  [MESSAGE_KEY.ToastDiscardFailed]: 'Nie udało się teraz odrzucić',
 };

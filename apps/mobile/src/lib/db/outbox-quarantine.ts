@@ -1,4 +1,5 @@
 import type { LocalDb, SqlRow } from './local-db';
+import { QUARANTINED_SQL } from './outbox';
 import { chunked, sqlList, sqlTuples } from './sql-list';
 import { parseTouched, type TouchedRow } from './touched-rows';
 
@@ -34,7 +35,7 @@ export const readQuarantined = (db: LocalDb): readonly QuarantinedEntry[] =>
   db
     .all(
       `SELECT command_id, client_ts, refusal_reason, touched FROM outbox
-       WHERE refusal_reason IS NOT NULL ORDER BY client_ts, command_id`,
+       WHERE ${QUARANTINED_SQL} ORDER BY client_ts, command_id`,
     )
     .map((row) => ({
       commandId: String(row.command_id),
@@ -45,7 +46,7 @@ export const readQuarantined = (db: LocalDb): readonly QuarantinedEntry[] =>
 
 /** "Retry": every quarantined command is sendable again, its attempts counted afresh. */
 export const releaseQuarantine = (db: LocalDb): void => {
-  db.run('UPDATE outbox SET refusal_reason = NULL, attempts = 0 WHERE refusal_reason IS NOT NULL');
+  db.run(`UPDATE outbox SET refusal_reason = NULL, attempts = 0 WHERE ${QUARANTINED_SQL}`);
 };
 
 /** The full outbox rows of these commands (for the "Undo" of a discard). */

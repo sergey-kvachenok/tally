@@ -37,7 +37,8 @@
   quarantined data stays safe on the phone either way. "Discard" replaces the quarantined commands' server
   rows by the server's copies (deleted when the server has none; rows a pending command wrote
   are deferred) and removes the commands in one transaction; its 5-second "Undo" restores the
-  rows and the outbox rows exactly. Phone-only rows (the active-row draft) are never asked of
+  rows and the outbox rows exactly. While either runs the banner's buttons are disabled, and
+  the engine ignores a "Retry" during a discard. Phone-only rows (the active-row draft) are never asked of
   the server: Discard keeps the draft while its set is there (it goes with a set the discard
   deletes) and its "Undo" brings back a draft the discard took along; a newer draft stays. Without the server's copies nothing changes and a toast
   says so.

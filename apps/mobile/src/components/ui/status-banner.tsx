@@ -17,13 +17,15 @@ type Props = {
   readonly testID: string;
   /** Buttons under the message, in order; none for a banner that only informs. */
   readonly actions: readonly BannerAction[];
+  /** While an action runs: the buttons are dimmed and do nothing. */
+  readonly disabled?: boolean;
 };
 
 /**
  * A persistent bar at the bottom of the app (not a toast: it stays until its cause is gone),
  * on the inverse surface of the toast. The message wraps; each action is a 56 dp button.
  */
-export const StatusBanner = ({ message, testID, actions }: Props) => {
+export const StatusBanner = ({ message, testID, actions, disabled = false }: Props) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -48,8 +50,13 @@ export const StatusBanner = ({ message, testID, actions }: Props) => {
               key={action.testID}
               testID={action.testID}
               accessibilityLabel={action.label}
-              onPress={action.onPress}
-              style={{ minHeight: theme.touch.actionDp, paddingHorizontal: theme.spacing.md }}
+              accessibilityState={{ disabled }}
+              {...(disabled ? {} : { onPress: action.onPress })}
+              style={{
+                minHeight: theme.touch.actionDp,
+                paddingHorizontal: theme.spacing.md,
+                opacity: disabled ? theme.opacity.skipped : 1,
+              }}
             >
               <UiText size="body" weight="bold" tone="toastAction">
                 {action.label}
