@@ -5,7 +5,6 @@ paths:
   - 'apps/mobile/src/lib/voice/**'
   - 'apps/mobile/src/lib/notifications/**'
   - 'supabase/functions/**'
-  - 'docs/ai-native/**'
 ---
 
 # Commands — one vocabulary for UI, notification and voice
@@ -18,7 +17,7 @@ content"); the same Zod schema is the model's JSON output format.
 
 **Trigger.** Any new or changed gesture, button, menu item, notification action or voice phrase
 that changes data. Before writing it, run
-`rg -n "<concept>" packages/shared/src/commands docs/ai-native/capability-register.md`.
+`rg -n "<concept>" packages/shared/src/commands`.
 
 **Add a command** (same change, all of it):
 
@@ -31,8 +30,7 @@ that changes data. Before writing it, run
   command;
 - `voice: true` → grammar templates in `grammar/{ru,en,pl}.ts` and fixtures in
   `grammar/fixtures/*.json` for all three languages;
-- the SQL `apply_<kind>` function and its pgTAP test;
-- a row in `docs/ai-native/capability-register.md` (table 1 reachable, table 2 withheld).
+- the SQL `apply_<kind>` function and its pgTAP test.
 
 **Rules.**
 
@@ -47,7 +45,7 @@ that changes data. Before writing it, run
   first; a field is removed only after no client sends it and no outbox can still hold it
   (strict keys would refuse such a command). Never drop a field in the same release that
   stops sending it.
-- Remove a capability → remove its command, applier, grammar, SQL function and register row in
-  the same change. Never keep a command "for compatibility".
+- Remove a capability → remove its command, applier, grammar and SQL function in the same
+  change. Never keep a command "for compatibility".
 - Live-model accuracy on the grammar fixtures is recorded in `docs/ai-native/eval-prompts.md`,
   never asserted in CI; the grammar itself is asserted.

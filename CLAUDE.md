@@ -25,9 +25,7 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
 7. **Keep `KNOWLEDGE_MAP.md` current** — every new/renamed/deleted decision file is indexed in
    the same change (§3).
 8. **Every data change is a command** (`.claude/rules/commands.md`). UI, notification and voice
-   call the same vocabulary entry; a gesture that writes without a command is a defect. The
-   register of every gesture, its command and its voice availability is
-   `docs/ai-native/capability-register.md`, updated in the same change.
+   call the same vocabulary entry; a gesture that writes without a command is a defect.
 9. **All documentation and code comments are in English; user-facing strings live in i18n
    catalogs.** Russian appears only as data (catalogs, seed, grammar, fixtures, test inputs,
    quoted UI strings); `pnpm english:check` (part of `pnpm check`) enforces it.
@@ -49,12 +47,12 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
 - **RLS is the only authorization.** No role matrix in code; feature rights are `can(feature)`
   in `packages/shared/src/entitlements` (S10a). Screens never know plans or dates.
 
-| Rule file        | Covers                                                                                     | Loads for                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `mobile-app.md`  | thin screens, expo-router only, tokens only, data via hooks, supabase-js only in sync      | `apps/mobile/**`                                                                      |
-| `supabase.md`    | normalized schema, RLS-only authorization, thin Edge Functions, SQL holds invariants       | `supabase/**`                                                                         |
-| `state-model.md` | `dispatch(command)` is the one mutation point, gesture-frequency writes, convergence       | `packages/shared/src/commands/**`, `apps/mobile/src/lib/store/**`                     |
-| `commands.md`    | one vocabulary for UI, notification and voice; inverse, describe, voice flag, register row | `packages/shared/src/commands/**`, `apps/mobile/src/features/**`, `docs/ai-native/**` |
+| Rule file        | Covers                                                                                | Loads for                                                         |
+| ---------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `mobile-app.md`  | thin screens, expo-router only, tokens only, data via hooks, supabase-js only in sync | `apps/mobile/**`                                                  |
+| `supabase.md`    | normalized schema, RLS-only authorization, thin Edge Functions, SQL holds invariants  | `supabase/**`                                                     |
+| `state-model.md` | `dispatch(command)` is the one mutation point, gesture-frequency writes, convergence  | `packages/shared/src/commands/**`, `apps/mobile/src/lib/store/**` |
+| `commands.md`    | one vocabulary for UI, notification and voice; inverse, describe, voice flag          | `packages/shared/src/commands/**`, `apps/mobile/src/features/**`  |
 
 ## 2. Reuse-first protocol (run before writing any new code)
 
@@ -162,7 +160,7 @@ Live-model runs are recorded (`docs/ai-native/eval-prompts.md`), never asserted 
 - [ ] No magic literals; boundary types inferred from Zod; no hex or font name outside theme
 - [ ] Invariants (§1 and the area rule file) untouched
 - [ ] Every new UI operation is a vocabulary command: kind, apply, inverse, describe, SQL apply,
-      voice flag, register row; voice-enabled → grammar + fixtures in three languages
+      voice flag; voice-enabled → grammar + fixtures in three languages
 - [ ] Convergence and idempotency tests pass; every destructive action has "Undo"
 - [ ] Strings through i18n keys (ru/en/pl); no abbreviations in the UI
 - [ ] Interactive elements: `testID`, ≥48 dp (actions ≥56 dp), TalkBack label, `trackTap`
@@ -178,18 +176,17 @@ Live-model runs are recorded (`docs/ai-native/eval-prompts.md`), never asserted 
 
 ## 11. Anti-patterns (reject on sight)
 
-| Anti-pattern                                                    | Instead                                          |
-| --------------------------------------------------------------- | ------------------------------------------------ |
-| Copy a component, edit two lines                                | Extract, parameterise via props                  |
-| Growing `utils.ts`                                              | Capability-named `lib/` modules                  |
-| Inline `'active'` string checks                                 | Domain constants union                           |
-| Business logic in a screen file or an Edge Function             | `packages/shared`; the function is a thin router |
-| Direct store / SQLite write outside `dispatch`                  | A vocabulary command                             |
-| A "Are you sure?" dialog                                        | Apply + 5-second "Undo"                          |
-| Hex colour or font name in a component                          | `useTheme()` tokens                              |
-| Hand-written type duplicating a Zod schema                      | `z.infer`                                        |
-| Second supabase client / logger / clock                         | The existing one                                 |
-| Deep import into another feature                                | Barrel import, or promote                        |
-| New helper written before searching the code                    | `rg` with synonyms, `packages/shared` first (§2) |
-| A gesture the voice cannot reach and no register row saying why | Register row (reachable or withheld)             |
-| Slice chronicle in a decision file                              | Git log                                          |
+| Anti-pattern                                        | Instead                                          |
+| --------------------------------------------------- | ------------------------------------------------ |
+| Copy a component, edit two lines                    | Extract, parameterise via props                  |
+| Growing `utils.ts`                                  | Capability-named `lib/` modules                  |
+| Inline `'active'` string checks                     | Domain constants union                           |
+| Business logic in a screen file or an Edge Function | `packages/shared`; the function is a thin router |
+| Direct store / SQLite write outside `dispatch`      | A vocabulary command                             |
+| A "Are you sure?" dialog                            | Apply + 5-second "Undo"                          |
+| Hex colour or font name in a component              | `useTheme()` tokens                              |
+| Hand-written type duplicating a Zod schema          | `z.infer`                                        |
+| Second supabase client / logger / clock             | The existing one                                 |
+| Deep import into another feature                    | Barrel import, or promote                        |
+| New helper written before searching the code        | `rg` with synonyms, `packages/shared` first (§2) |
+| Slice chronicle in a decision file                  | Git log                                          |
