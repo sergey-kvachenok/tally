@@ -23,7 +23,8 @@ import { createWorkoutActions, type WorkoutActions } from '../actions/workout-ac
 
 // Tests only: a running workout over node:sqlite with `cards` weight × reps cards of `sets`
 // rows (the last card timed when `timed`), and `history` finished workouts of the same
-// exercises (the placeholders' source). Ids: exercise 6000+i, card 7000+i, set 8000+i*20+n.
+// exercises (the placeholders' source). Ids: exercise 6000+i, card 7000+i, set
+// 8000+i*SET_ID_STRIDE+n.
 
 export type WorkoutFixture = {
   readonly h: Harness;
@@ -44,6 +45,8 @@ type Size = {
 
 const exerciseId = (i: number) => testUuid(6000 + i);
 const HISTORY_BASE = 100000;
+/** Set ids per card: a card holds fewer sets, or its ids would be another card's. */
+const SET_ID_STRIDE = 100;
 
 const historySeed = (cards: number, workouts: number): MemorySeed => {
   const rows = Array.from({ length: workouts }, (_, w) => {
@@ -79,6 +82,30 @@ const historySeed = (cards: number, workouts: number): MemorySeed => {
   };
 };
 
+const cardId = (i: number) => testUuid(7000 + i);
+const setId = (i: number, n: number) => testUuid(8000 + i * SET_ID_STRIDE + n);
+
+/** `cards` cards of `sets` pending rows each; a refused card fails the fixture loudly. */
+const addCards = (h: Harness, workoutId: string, cards: number, sets: number): void => {
+  if (sets >= SET_ID_STRIDE) throw new Error(`at most ${String(SET_ID_STRIDE - 1)} sets per card`);
+  for (let i = 0; i < cards; i += 1) {
+    const rows = Array.from({ length: sets }, (_, n) =>
+      makeCardSet({ id: setId(i, n), setNo: n + 1, plannedWeightKg: null, plannedReps: null }),
+    );
+    const payload = addExercisePayload(cardId(i), i, {
+      workoutId,
+      exerciseId: exerciseId(i),
+      sets: rows,
+    });
+    const added = h.dispatch({
+      kind: COMMAND_KIND.AddExercise,
+      source: COMMAND_SOURCE.Ui,
+      payload,
+    });
+    if (!added.ok) throw new Error(`card ${String(i)} was not added: ${added.reason}`);
+  }
+};
+
 export const createWorkoutFixture = (
   size: Size = {},
   db: LocalDb = openMigratedNodeDb(),
@@ -101,19 +128,7 @@ export const createWorkoutFixture = (
   const start = h.dispatch(startWorkoutInput());
   if (!start.ok) throw new Error('expected a running workout');
   const workoutId = (start.command.payload as { workoutId: string }).workoutId;
-  const cardId = (i: number) => testUuid(7000 + i);
-  const setId = (i: number, n: number) => testUuid(8000 + i * 20 + n);
-  for (let i = 0; i < cards; i += 1) {
-    const rows = Array.from({ length: sets }, (_, n) =>
-      makeCardSet({ id: setId(i, n), setNo: n + 1, plannedWeightKg: null, plannedReps: null }),
-    );
-    const payload = addExercisePayload(cardId(i), i, {
-      workoutId,
-      exerciseId: exerciseId(i),
-      sets: rows,
-    });
-    h.dispatch({ kind: COMMAND_KIND.AddExercise, source: COMMAND_SOURCE.Ui, payload });
-  }
+  addCards(h, workoutId, cards, sets);
   h.toasts.setState({ current: null });
   const played: string[] = [];
   const actions = createWorkoutActions({
