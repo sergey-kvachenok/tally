@@ -122,3 +122,8 @@ export const LOCAL_TABLES_V9: readonly string[] = [
 export const LOCAL_TABLES_V10: readonly string[] = [
   'ALTER TABLE workout_exercises DROP COLUMN skip_reason;',
 ];
+
+// Migration 11: notes of a workout by its id (the projection reads them when a workout opens).
+export const LOCAL_TABLES_V11: readonly string[] = [
+  'CREATE INDEX IF NOT EXISTS notes_workout_idx ON notes (workout_id);',
+];

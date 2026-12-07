@@ -12,13 +12,8 @@ const build = <T>(payload: T | ((c: typeof context) => T)): T =>
   typeof payload === 'function' ? (payload as (c: typeof context) => T)(context) : payload;
 
 describe('replaceInputs', () => {
-  it('without done work: one ReplaceExercise with as many fresh rows', () => {
-    const inputs = replaceInputs(
-      card,
-      [set(1, 'done', 'warmup'), set(2, 'pending')],
-      testUuid(9),
-      'kg',
-    );
+  it('without done sets: one ReplaceExercise with as many fresh rows', () => {
+    const inputs = replaceInputs(card, [set(1, 'pending'), set(2, 'pending')], testUuid(9), 'kg');
     expect(inputs.map((i) => i.kind)).toEqual(['ReplaceExercise']);
     const payload = build(inputs[0]!.payload) as { card: { sets: unknown[]; exerciseId: string } };
     expect(payload.card.exerciseId).toBe(testUuid(9));
@@ -46,8 +41,19 @@ describe('replaceInputs', () => {
     });
   });
 
-  it('a finished card gets only the new card after it', () => {
+  it('a finished card gets only the new card after it, with one row', () => {
     const inputs = replaceInputs(card, [set(1, 'done')], testUuid(9), 'kg');
     expect(inputs.map((i) => i.kind)).toEqual(['AddExercise']);
+    expect((build(inputs[0]!.payload) as { sets: unknown[] }).sets).toHaveLength(1);
+  });
+
+  it('a done warm-up alone already keeps the card (never replaced)', () => {
+    const inputs = replaceInputs(
+      card,
+      [set(1, 'done', 'warmup'), set(2, 'pending')],
+      testUuid(9),
+      'kg',
+    );
+    expect(inputs.map((i) => i.kind)).toEqual(['AddExercise', 'MarkSetsNotDone']);
   });
 });

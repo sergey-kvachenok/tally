@@ -12,7 +12,7 @@ import { useColorScheme } from 'react-native';
 import { selectSettings } from '../store/selectors';
 import { useAppStore } from '../store/use-app-store';
 import { THEMES } from './themes';
-import { LAYOUT, OPACITY, SPACING, type Theme, TOUCH, TYPE_SCALE } from './tokens';
+import { GESTURE, LAYOUT, MOTION, OPACITY, SPACING, type Theme, TOUCH, TYPE_SCALE } from './tokens';
 
 export type ThemeSelection = { readonly theme: ThemeName; readonly mode: ThemeMode };
 
@@ -41,6 +41,8 @@ export const resolveTheme = (selection: ThemeSelection, system: ColorScheme): Th
     touch: TOUCH,
     layout: LAYOUT,
     opacity: OPACITY,
+    motion: MOTION,
+    gesture: GESTURE,
   };
 };
 

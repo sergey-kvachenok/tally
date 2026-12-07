@@ -16,7 +16,7 @@ import { PREVIEW_SCENARIO, type PreviewParams } from './preview-params';
 
 /** The skip the "toast" scenario shows: a real SkipExercise and its "Undo" toast. */
 const skipSecondCard = (dispatch: ReturnType<typeof createPreviewDispatch>): void => {
-  const cardId = appStore.getState().exercises[1]?.id;
+  const cardId = appStore.getState().cardIds[1];
   if (cardId === undefined) return;
   dispatch({
     kind: COMMAND_KIND.SkipExercise,
@@ -36,7 +36,7 @@ export const startPreview = (params: PreviewParams): void => {
     newId: newUuid,
     deviceId: TEST_ID.Device,
   });
-  registerDispatcher(dispatch);
+  registerDispatcher(dispatch, (fn) => appStore.batch(fn));
   registerExerciseOptions(previewOptions);
   projectInto(appStore, model);
   const offline = params.scenario === PREVIEW_SCENARIO.Offline;

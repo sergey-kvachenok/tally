@@ -79,7 +79,9 @@ describe("projection of the cards' exercises", () => {
     const first = projectModel(model, EMPTY_PROJECTION);
     const second = projectModel(model, first);
     expect(second.exerciseInfo).toBe(first.exerciseInfo);
-    expect(second.notes).toBe(first.notes);
+    expect(second.notesById).toBe(first.notesById);
+    expect(second.setsById).toBe(first.setsById);
+    expect(second.cardIds).toBe(first.cardIds);
   });
 
   it('skips the workout it is asked from; no history is an empty list', () => {

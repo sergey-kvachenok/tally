@@ -1,53 +1,53 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { EXERCISE_TYPE } from '@tally/shared/model';
+import { memo, useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 
-import { SwipeRow, TapArea, UiText } from '@/components/ui';
+import { CheckMark, SwipeRow, TapArea, UiText } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { detectLocale, useMessages } from '@/lib/i18n/use-messages';
+import { useRenderProbe } from '@/lib/perf/render-probe';
+import { useAppStoreShallow } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { SWIPE_AUTO_CLOSE_MS, SWIPE_OPEN_DP } from '../constants';
-import { cardSummaryOf } from '../lib/card-summary';
-import type { CardView } from '../lib/feed-view';
-import { rowColumns } from '../lib/format-value';
+import { setUi, useWorkoutContext } from '../hooks/workout-ui-store';
+import { selectCardMeta, selectCardSummary } from '../lib/feed-selectors';
+import { cardSummaryRef } from '../lib/format-value';
+import { cardTitle } from './card-title';
 import { DragHandle } from './drag-handle';
-import type { FeedUi } from './feed-ui';
 
-export type DragProps = {
-  readonly onMove: (dy: number) => void;
-  readonly onDrop: (dy: number) => void;
-  readonly onStepMove: (direction: 1 | -1) => void;
-};
-
-type Props = { readonly view: CardView; readonly ui: FeedUi; readonly drag: DragProps };
-
-/** A folded card: name and one summary line; tap opens it, swipe left offers "Skip". */
-export const CollapsedCard = ({ view, ui, drag }: Props) => {
+/** A folded card: name and "3 подхода · 100 кг"; tap opens, swipe left offers "Skip". */
+export const CollapsedCard = memo(function CollapsedCard({ cardId }: { readonly cardId: string }) {
+  useRenderProbe(`CollapsedCard:${cardId}`);
   const { theme } = useTheme();
   const t = useMessages();
   const format = useFormatMessage();
-  const summary = cardSummaryOf(view.rows);
-  const timed = view.type === EXERCISE_TYPE.Time;
-  const [weight, reps] = rowColumns(detectLocale(), summary.values, view.unit, timed);
-  const value = timed || summary.done ? weight : reps;
-  const id = view.card.id;
-  const line = format({
-    key: MESSAGE_KEY.CardSummary,
-    params: { count: summary.count, value: value === '' ? '—' : value },
-  });
+  const { actions, ui } = useWorkoutContext();
+  const meta = useAppStoreShallow(useMemo(() => selectCardMeta(cardId), [cardId]));
+  const summary = useAppStoreShallow(useMemo(() => selectCardSummary(cardId), [cardId]));
+  const open = useCallback(() => {
+    setUi(ui, { expandedCardId: cardId });
+  }, [ui, cardId]);
+  const menu = useCallback(() => {
+    setUi(ui, { sheet: { kind: 'card', cardId } });
+  }, [ui, cardId]);
+  const skip = useCallback(() => actions.skip(cardId), [actions, cardId]);
+  if (meta === null) return null;
+  const title = cardTitle(meta);
+  const line = format(
+    cardSummaryRef(detectLocale(), summary, meta.unit, meta.type === EXERCISE_TYPE.Time),
+  );
   return (
     <SwipeRow
       actionLabel={t(MESSAGE_KEY.Skip)}
-      onAction={() => {
-        ui.skip(id);
-      }}
-      testID={`card-swipe-${id}`}
+      onAction={skip}
+      testID={`card-swipe-${cardId}`}
       autoCloseMs={SWIPE_AUTO_CLOSE_MS}
       openDistance={SWIPE_OPEN_DP}
     >
       <View
-        testID={`card-${id}`}
+        testID={`card-${cardId}`}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -58,14 +58,10 @@ export const CollapsedCard = ({ view, ui, drag }: Props) => {
         }}
       >
         <TapArea
-          testID={`card-open-${id}`}
-          accessibilityLabel={`${view.title}, ${line}`}
-          onPress={() => {
-            ui.expand(id);
-          }}
-          onLongPress={() => {
-            ui.openCardMenu(view);
-          }}
+          testID={`card-open-${cardId}`}
+          accessibilityLabel={`${title}, ${line}`}
+          onPress={open}
+          onLongPress={menu}
           style={{
             flex: 1,
             flexDirection: 'row',
@@ -79,16 +75,18 @@ export const CollapsedCard = ({ view, ui, drag }: Props) => {
             weight="semiBold"
             lines={1}
             tone={summary.done ? 'textSecondary' : 'text'}
-            style={{ flex: 1 }}
+            style={{ flexShrink: 1 }}
           >
-            {summary.done ? `${view.title} ✓` : view.title}
+            {title}
           </UiText>
-          <UiText size="label" tone="textSecondary">
+          {summary.done ? <CheckMark small color={theme.colors.textSecondary} /> : null}
+          <View style={{ flex: 1 }} />
+          <UiText size="label" tone="textSecondary" lines={1}>
             {line}
           </UiText>
         </TapArea>
-        <DragHandle title={view.title} testID={`card-drag-${id}`} {...drag} />
+        <DragHandle cardId={cardId} title={title} />
       </View>
     </SwipeRow>
   );
-};
+});

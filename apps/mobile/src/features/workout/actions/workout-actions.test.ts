@@ -1,185 +1,109 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import {
-  addExercisePayload,
-  makeCardSet,
-  makeSet,
-  makeUserExercise,
-  makeWorkout,
-  makeWorkoutExercise,
-  testIsoAt,
-  testUuid,
-} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { seedChanges } from '@/lib/db/testing/seed';
-import { writeRowChanges } from '@/lib/db/write-row-changes';
-import { createDispatchGroup } from '@/lib/store/dispatch-group';
-import { createHarness, startWorkoutInput } from '@/lib/store/testing/harness';
+import { cardsOf, notesOf, setsOf } from '@/lib/store/views';
 
+import { createWorkoutFixture } from '../testing/workout-fixture';
 import { activeRowNow } from './active-row';
-import { ROW_FIELD } from './row-actions';
-import { createWorkoutActions } from './workout-actions';
+import { ROW_FIELD } from './row-values';
 
 const K = COMMAND_KIND;
-const [BENCH, PLANK] = [testUuid(61), testUuid(62)];
-const [A, B] = [testUuid(21), testUuid(22)];
-const OLD_W = testUuid(11);
 
-/** A running workout with cards A (bench, 3 sets) and B (plank, timed, 2 sets); bench history. */
-const running = () => {
-  const h = createHarness();
-  writeRowChanges(
-    h.db,
-    seedChanges({
-      user_exercises: [
-        makeUserExercise({ id: BENCH, name: 'Bench' }),
-        makeUserExercise({ id: PLANK, name: 'Plank', type: 'time' }),
-      ],
-      workouts: [
-        makeWorkout({
-          id: OLD_W,
-          startedAt: testIsoAt(-9000),
-          finishedAt: testIsoAt(-8000),
-          finishKind: 'manual',
-        }),
-      ],
-      workout_exercises: [
-        makeWorkoutExercise({ id: testUuid(31), workoutId: OLD_W, exerciseId: BENCH }),
-      ],
-      sets: [1, 2, 3].map((n) =>
-        makeSet({
-          id: testUuid(40 + n),
-          workoutExerciseId: testUuid(31),
-          setNo: n,
-          status: 'done',
-          weightKg: 100,
-          reps: 10,
-        }),
-      ),
-    }),
-  );
-  const start = h.dispatch(startWorkoutInput());
-  if (!start.ok) throw new Error('expected a running workout');
-  const workoutId = (start.command.payload as { workoutId: string }).workoutId;
-  const sets = (card: string, n: number) =>
-    Array.from({ length: n }, (_, i) =>
-      makeCardSet({
-        id: testUuid(card === A ? 100 + i : 200 + i),
-        setNo: i + 1,
-        plannedWeightKg: null,
-        plannedReps: null,
-      }),
-    );
-  h.dispatch({
-    kind: K.AddExercise,
-    source: COMMAND_SOURCE.Ui,
-    payload: addExercisePayload(A, 0, { workoutId, exerciseId: BENCH, sets: sets(A, 3) }),
-  });
-  h.dispatch({
-    kind: K.AddExercise,
-    source: COMMAND_SOURCE.Ui,
-    payload: addExercisePayload(B, 1, { workoutId, exerciseId: PLANK, sets: sets(B, 2) }),
-  });
-  const played: string[] = [];
-  const actions = createWorkoutActions({
-    dispatch: h.dispatch,
-    group: createDispatchGroup(h.dispatch, h.toasts),
-    getState: h.store.getState,
-    haptic: (kind) => played.push(kind),
-  });
-  return { h, actions, played };
+const setup = (size = {}) => {
+  const f = createWorkoutFixture(size);
+  const state = () => f.h.store.getState();
+  const sets = (i: number) => setsOf(state(), f.cardId(i));
+  const active = () => activeRowNow(state())?.set.id;
+  return { ...f, state, sets, active };
 };
-
-const setsOf = (h: ReturnType<typeof running>['h'], card: string) =>
-  h.store.getState().setsByCard[card] ?? [];
 
 describe('workout gestures over dispatch', () => {
   it('"✓" on an empty row records last time as the fact in one touch and moves on', () => {
-    const { h, actions, played } = running();
-    expect(actions.check()?.ok).toBe(true);
-    expect(setsOf(h, A)[0]).toMatchObject({
+    const f = setup();
+    expect(f.actions.check()?.ok).toBe(true);
+    expect(f.sets(0)[0]).toMatchObject({
       status: 'done',
       weightKg: 100,
       reps: 10,
       inputUnit: 'kg',
     });
-    expect(activeRowNow(h.store.getState())?.set.id).toBe(testUuid(101));
-    expect(played).toContain('medium');
+    expect(f.active()).toBe(f.setId(0, 1));
+    expect(f.played).toContain('medium');
   });
 
-  it('the first ± starts from the placeholder; a typed comma value goes through SetDraft', () => {
-    const { h, actions } = running();
-    actions.step(ROW_FIELD.Weight, 1);
-    expect(h.store.getState().draft).toMatchObject({ weightKg: 102.5, inputValue: 102.5 });
-    actions.type(ROW_FIELD.Reps, 8);
-    actions.check();
-    expect(setsOf(h, A)[0]).toMatchObject({ weightKg: 102.5, reps: 8 });
-    expect(activeRowNow(h.store.getState())?.placeholder).toMatchObject({
-      weightKg: 102.5,
-      reps: 8,
-    });
+  it('a typed value goes through SetDraft; null brings the placeholder back', () => {
+    const f = setup();
+    f.actions.setValue(ROW_FIELD.Weight, 102.5);
+    f.actions.setValue(ROW_FIELD.Reps, 8);
+    expect(f.state().draft).toMatchObject({ weightKg: 102.5, inputValue: 102.5, reps: 8 });
+    f.actions.setValue(ROW_FIELD.Reps, null);
+    expect(f.state().draft).toMatchObject({ reps: null });
+    f.actions.setValue(ROW_FIELD.Reps, 8);
+    f.actions.check();
+    expect(f.sets(0)[0]).toMatchObject({ weightKg: 102.5, reps: 8 });
+    expect(activeRowNow(f.state())?.placeholder).toMatchObject({ weightKg: 102.5, reps: 8 });
+  });
+
+  it('"✓" refuses a row with nothing to record (no value, no placeholder)', () => {
+    const f = setup({ history: 0 });
+    expect(f.actions.check()).toBeNull();
+    expect(f.sets(0)[0]?.status).toBe('pending');
   });
 
   it('the first work "✓" in a later card lifts it and names it in the toast', () => {
-    const { h, actions } = running();
-    actions.activate({ cardId: B, setId: testUuid(200) });
-    actions.check();
-    actions.check();
-    expect(h.store.getState().exercises.map((c) => c.id)).toEqual([B, A]);
-    const toast = h.toasts.getState().current;
-    expect(toast?.message).toMatchObject({ key: MESSAGE_KEY.ToastReorderExerciseAutoNamed });
-    expect(setsOf(h, B)[0]).toMatchObject({ status: 'done' });
-    expect(setsOf(h, B)[0]?.seconds).toBeGreaterThanOrEqual(1);
+    const f = setup({ cards: 3 });
+    f.actions.activate({ cardId: f.cardId(2), setId: f.setId(2, 0) });
+    f.actions.check();
+    expect(f.state().cardIds).toEqual([f.cardId(2), f.cardId(0), f.cardId(1)]);
+    expect(f.h.toasts.getState().current?.message).toMatchObject({
+      key: MESSAGE_KEY.ToastReorderExerciseAutoNamed,
+    });
   });
 
   it('a timed set: the first "✓" starts the stopwatch, the second records the time', () => {
-    const { h, actions } = running();
-    actions.activate({ cardId: B, setId: testUuid(200) });
-    actions.check();
-    expect(setsOf(h, B)[0]).toMatchObject({ status: 'pending' });
-    expect(setsOf(h, B)[0]?.startedAt).not.toBeNull();
-    actions.check();
-    expect(setsOf(h, B)[0]?.status).toBe('done');
+    const f = setup({ timed: true });
+    f.actions.activate({ cardId: f.cardId(1), setId: f.setId(1, 0) });
+    f.actions.check();
+    expect(f.sets(1)[0]?.status).toBe('pending');
+    expect(f.sets(1)[0]?.startedAt).not.toBeNull();
+    f.actions.check();
+    expect(f.sets(1)[0]?.status).toBe('done');
+    expect(f.sets(1)[0]?.seconds).toBeGreaterThanOrEqual(1);
   });
 
   it('light, short sets before the heaviest become warm-ups automatically', () => {
-    const { h, actions } = running();
-    actions.type(ROW_FIELD.Weight, 60);
-    actions.type(ROW_FIELD.Reps, 5);
-    actions.check();
-    actions.check();
-    expect(setsOf(h, A).map((s) => [s.weightKg, s.setType])).toEqual([
-      [60, 'work'],
-      [60, 'work'],
-      [null, 'work'],
-    ]);
-    actions.type(ROW_FIELD.Weight, 100);
-    actions.type(ROW_FIELD.Reps, 8);
-    actions.check();
-    expect(setsOf(h, A).map((s) => s.setType)).toEqual(['warmup', 'warmup', 'work']);
+    const f = setup();
+    f.actions.setValue(ROW_FIELD.Weight, 60);
+    f.actions.setValue(ROW_FIELD.Reps, 5);
+    f.actions.check();
+    f.actions.check();
+    f.actions.setValue(ROW_FIELD.Weight, 100);
+    f.actions.setValue(ROW_FIELD.Reps, 8);
+    f.actions.check();
+    expect(f.sets(0).map((s) => s.setType)).toEqual(['warmup', 'warmup', 'work']);
   });
 
-  it('moving to another card marks the pending rows left behind as not done', () => {
-    const { h, actions } = running();
-    actions.check();
-    actions.activate({ cardId: B, setId: testUuid(200) });
-    expect(setsOf(h, A).map((s) => s.status)).toEqual(['done', 'not_done', 'not_done']);
+  it('leaving a card marks nothing; fixing a done set elsewhere returns to the row left', () => {
+    const f = setup();
+    f.actions.check();
+    f.actions.activate({ cardId: f.cardId(1), setId: f.setId(1, 0) });
+    expect(f.sets(0).map((s) => s.status)).toEqual(['done', 'pending', 'pending']);
+    f.actions.activate({ cardId: f.cardId(0), setId: f.setId(0, 0) });
+    f.actions.setValue(ROW_FIELD.Reps, 9);
+    expect(f.actions.check()?.ok).toBe(true);
+    expect(f.sets(0)[0]?.reps).toBe(9);
+    expect(f.active()).toBe(f.setId(1, 0));
   });
 
   it('"Replace" on a card with done sets keeps them and offers one undo of both commands', () => {
-    const { h, actions } = running();
-    actions.check();
-    const card = { card: h.store.getState().exercises[0]!, unit: 'kg' } as Parameters<
-      typeof actions.replace
-    >[0];
-    const results = actions.replace(card, { kind: 'create', name: 'Dips' });
+    const f = setup();
+    f.actions.check();
+    const results = f.actions.replace(f.cardId(0), { kind: 'create', name: 'Dips' });
     expect(results.map((r) => r.ok)).toEqual([true, true]);
-    const cards = h.store.getState().exercises;
-    expect(cards.map((c) => c.id)[0]).toBe(A);
-    expect(cards).toHaveLength(3);
-    expect(setsOf(h, A).map((s) => s.status)).toEqual(['done', 'not_done', 'not_done']);
-    const toast = h.toasts.getState().current;
+    expect(cardsOf(f.state())).toHaveLength(3);
+    expect(f.sets(0).map((s) => s.status)).toEqual(['done', 'not_done', 'not_done']);
+    const toast = f.h.toasts.getState().current;
     expect(toast?.kind === 'undo' && toast.inverses.map((i) => i.kind)).toEqual([
       K.MarkSetsPending,
       K.RemoveExercise,
@@ -187,11 +111,11 @@ describe('workout gestures over dispatch', () => {
   });
 
   it('a note is added, edited and deleted from the same text field', () => {
-    const { h, actions } = running();
-    actions.saveNote(A, 'Seat 4');
-    actions.saveNote(A, 'Seat 5');
-    expect(h.store.getState().notes.map((n) => n.text)).toEqual(['Seat 5']);
-    actions.saveNote(A, '  ');
-    expect(h.store.getState().notes).toEqual([]);
+    const f = setup();
+    f.actions.saveNote(f.cardId(0), 'Seat 4');
+    f.actions.saveNote(f.cardId(0), 'Seat 5');
+    expect(notesOf(f.state()).map((n) => n.text)).toEqual(['Seat 5']);
+    f.actions.saveNote(f.cardId(0), '  ');
+    expect(notesOf(f.state())).toEqual([]);
   });
 });

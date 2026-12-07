@@ -14,3 +14,4 @@ export { MenuList, type MenuItem } from './menu-list';
 export { SwipeRow } from './swipe-row';
 export { useReducedMotion } from './use-reduced-motion';
 export { CheckMark } from './check-mark';
+export { GripIcon } from './grip-icon';

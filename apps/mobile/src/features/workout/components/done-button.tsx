@@ -8,7 +8,13 @@ import { useTheme } from '@/lib/theme/use-theme';
 export const CHECK_MODE = { Log: 'log', Start: 'start', Running: 'running', Save: 'save' } as const;
 export type CheckMode = (typeof CHECK_MODE)[keyof typeof CHECK_MODE];
 
-type Props = { readonly mode: CheckMode; readonly testID: string; readonly onPress: () => void };
+type Props = {
+  readonly mode: CheckMode;
+  readonly testID: string;
+  readonly onPress: () => void;
+  /** Nothing to record yet (no value, no placeholder): shown, not pressable. */
+  readonly disabled: boolean;
+};
 
 const LABEL = {
   [CHECK_MODE.Log]: MESSAGE_KEY.SetCheck,
@@ -18,15 +24,26 @@ const LABEL = {
 } as const;
 
 /** The one big "✓" of the active row, the height of both lines (≥ 56 dp); "Save" on a done row. */
-export const DoneButton = ({ mode, testID, onPress }: Props) => {
+export const DoneButton = ({ mode, testID, onPress, disabled }: Props) => {
   const { theme } = useTheme();
   const t = useMessages();
   const running = mode === CHECK_MODE.Running;
+  const ground = disabled
+    ? theme.colors.surfaceRaised
+    : running
+      ? theme.colors.text
+      : theme.colors.accent;
+  const mark = disabled
+    ? theme.colors.textSecondary
+    : running
+      ? theme.colors.background
+      : theme.colors.onAccent;
   return (
     <TapArea
       testID={testID}
       accessibilityLabel={t(LABEL[mode])}
-      onPress={onPress}
+      accessibilityState={{ disabled }}
+      {...(disabled ? {} : { onPress })}
       style={{ alignSelf: 'stretch' }}
     >
       <View
@@ -35,7 +52,7 @@ export const DoneButton = ({ mode, testID, onPress }: Props) => {
           minHeight: theme.touch.actionDp,
           width: theme.layout.checkWidth,
           borderRadius: theme.radii.button,
-          backgroundColor: running ? theme.colors.text : theme.colors.accent,
+          backgroundColor: ground,
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -45,7 +62,7 @@ export const DoneButton = ({ mode, testID, onPress }: Props) => {
             {t(MESSAGE_KEY.SetSave)}
           </UiText>
         ) : (
-          <CheckMark color={running ? theme.colors.background : theme.colors.onAccent} />
+          <CheckMark color={mark} />
         )}
       </View>
     </TapArea>

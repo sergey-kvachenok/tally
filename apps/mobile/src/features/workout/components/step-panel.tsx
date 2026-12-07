@@ -1,26 +1,29 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { WEIGHT_STEPS_KG, WEIGHT_STEPS_LB, WEIGHT_UNIT } from '@tally/shared/model';
+import { memo, useMemo } from 'react';
 import { View } from 'react-native';
 
 import { Chip, UiText } from '@/components/ui';
 import { detectLocale, useMessages } from '@/lib/i18n/use-messages';
+import { useAppStoreShallow } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import type { WorkoutActions } from '../actions/workout-actions';
-import type { CardView } from '../lib/feed-view';
+import { useWorkoutContext, useWorkoutUi } from '../hooks/workout-ui-store';
+import { selectCardMeta } from '../lib/feed-selectors';
 import { formatNumber } from '../lib/format-value';
 
-type Props = { readonly card: CardView; readonly actions: WorkoutActions; readonly testID: string };
-
 /** Tap on "кг": the weight step chips of the unit and kg / lb, kept in the exercise for good. */
-export const StepPanel = ({ card, actions, testID }: Props) => {
+export const StepPanel = memo(function StepPanel({ cardId }: { readonly cardId: string }) {
   const { theme } = useTheme();
   const t = useMessages();
-  const locale = detectLocale();
-  const steps = card.unit === WEIGHT_UNIT.Kg ? WEIGHT_STEPS_KG : WEIGHT_STEPS_LB;
+  const { actions } = useWorkoutContext();
+  const open = useWorkoutUi((s) => s.stepPanelOpen);
+  const meta = useAppStoreShallow(useMemo(() => selectCardMeta(cardId), [cardId]));
+  if (!open || meta === null) return null;
+  const steps = meta.unit === WEIGHT_UNIT.Kg ? WEIGHT_STEPS_KG : WEIGHT_STEPS_LB;
   return (
     <View
-      testID={testID}
+      testID="step-panel"
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
@@ -37,22 +40,22 @@ export const StepPanel = ({ card, actions, testID }: Props) => {
       {steps.map((step) => (
         <Chip
           key={step}
-          testID={`${testID}-step-${String(step)}`}
-          label={formatNumber(locale, step)}
-          selected={card.step === step}
-          onPress={() => actions.setStep(card, step)}
+          testID={`step-panel-step-${String(step)}`}
+          label={formatNumber(detectLocale(), step)}
+          selected={meta.step === step}
+          onPress={() => actions.setStep(cardId, step)}
         />
       ))}
       <View style={{ flex: 1 }} />
       {[WEIGHT_UNIT.Kg, WEIGHT_UNIT.Lb].map((unit) => (
         <Chip
           key={unit}
-          testID={`${testID}-unit-${unit}`}
+          testID={`step-panel-unit-${unit}`}
           label={t(unit === WEIGHT_UNIT.Kg ? MESSAGE_KEY.UnitKg : MESSAGE_KEY.UnitLb)}
-          selected={card.unit === unit}
-          onPress={() => actions.setExerciseUnit(card, unit)}
+          selected={meta.unit === unit}
+          onPress={() => actions.setExerciseUnit(cardId, unit)}
         />
       ))}
     </View>
   );
-};
+});

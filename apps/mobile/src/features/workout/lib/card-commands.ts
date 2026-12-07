@@ -1,5 +1,6 @@
 import { COMMAND_KIND, COMMAND_SOURCE, type PayloadOf } from '@tally/shared/commands';
 import {
+  SET_STATUS,
   WORKOUT_EXERCISE_STATUS,
   type WeightUnit,
   type WorkoutExercise,
@@ -10,7 +11,7 @@ import type { AnyDispatchInput, DispatchInput } from '@/lib/store/dispatch-types
 
 import { DEFAULT_NEW_CARD_SETS } from '../constants';
 import { pendingCardSets } from './card-sets';
-import { hasDoneWork, pendingSetsOf } from './feed-order';
+import { pendingSetsOf } from './feed-order';
 
 // The card commands of "+ exercise" and "Replace" (requirements "Пропуск и замена", decision of
 // 7 Dec 2026): done sets are never replaced; a card with done sets keeps them, its pending
@@ -58,8 +59,10 @@ export const replaceInputs = (
   exerciseId: string,
   unit: WeightUnit,
 ): readonly AnyDispatchInput[] => {
-  const count = Math.max(1, sets.filter((set) => !hasDoneWork([set])).length);
-  if (!hasDoneWork(sets)) {
+  // Any done set (a warm-up too) is never replaced; the new card gets the rows left (min. one).
+  const pending = pendingSetsOf(sets);
+  const count = Math.max(1, pending.length);
+  if (!sets.some((set) => set.status === SET_STATUS.Done)) {
     const replace: DispatchInput<typeof K.ReplaceExercise> = {
       kind: K.ReplaceExercise,
       source: ui,
@@ -74,13 +77,12 @@ export const replaceInputs = (
     };
     return [replace];
   }
-  const pending = pendingSetsOf(sets);
   const add = addCardInput({
     workoutId: card.workoutId,
     exerciseId,
     position: card.position + 1,
     unit,
-    count: pending.length > 0 ? pending.length : DEFAULT_NEW_CARD_SETS,
+    count,
     replacedFrom: card.exerciseId,
   });
   if (pending.length === 0) return [add];

@@ -17,7 +17,11 @@ export type TapAreaProps = {
   readonly onPressIn?: () => void;
   readonly onPressOut?: () => void;
   readonly accessibilityRole?: 'button' | 'checkbox' | 'tab' | 'adjustable';
-  readonly accessibilityState?: { readonly selected?: boolean; readonly checked?: boolean };
+  readonly accessibilityState?: {
+    readonly selected?: boolean;
+    readonly checked?: boolean;
+    readonly disabled?: boolean;
+  };
   readonly accessibilityActions?: readonly { readonly name: string; readonly label: string }[];
   readonly onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
   readonly style?: StyleProp<ViewStyle>;

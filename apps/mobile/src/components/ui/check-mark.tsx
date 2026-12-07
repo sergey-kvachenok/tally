@@ -2,12 +2,12 @@ import { View } from 'react-native';
 
 import { useTheme } from '@/lib/theme/use-theme';
 
-type Props = { readonly color: string };
+type Props = { readonly color: string; readonly small?: boolean };
 
 /** A check mark drawn from two strokes: the same in every font (a ✓ glyph is not). */
-export const CheckMark = ({ color }: Props) => {
+export const CheckMark = ({ color, small = false }: Props) => {
   const { theme } = useTheme();
-  const { width, height, stroke } = theme.layout.checkMark;
+  const { width, height, stroke } = small ? theme.layout.checkMarkSmall : theme.layout.checkMark;
   return (
     <View
       accessible={false}

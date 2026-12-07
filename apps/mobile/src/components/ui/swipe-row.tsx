@@ -1,10 +1,11 @@
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, View } from 'react-native';
 
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
+import { useReducedMotion } from './use-reduced-motion';
 
 type Props = {
   readonly children: ReactNode;
@@ -28,15 +29,20 @@ export const SwipeRow = ({
   openDistance,
 }: Props) => {
   const { theme } = useTheme();
+  const reduced = useReducedMotion();
+  const { slop, horizontalRatio } = theme.gesture;
   const width = theme.layout.swipeActionWidth;
   const [shift] = useState(() => new Animated.Value(0));
   const [open, setOpen] = useState(false);
+  const at = useRef(0);
   useEffect(() => {
-    Animated.timing(shift, {
-      toValue: open ? -width : 0,
-      duration: 150,
-      useNativeDriver: false,
-    }).start();
+    const target = open ? -width : 0;
+    // Already there (every closed row on mount): no animation started.
+    if (at.current !== target) {
+      at.current = target;
+      const duration = reduced ? 0 : theme.motion.quickMs;
+      Animated.timing(shift, { toValue: target, duration, useNativeDriver: true }).start();
+    }
     if (!open) return undefined;
     const timer = setTimeout(() => {
       setOpen(false);
@@ -44,12 +50,12 @@ export const SwipeRow = ({
     return () => {
       clearTimeout(timer);
     };
-  }, [open, shift, width, autoCloseMs]);
+  }, [open, shift, width, autoCloseMs, reduced, theme.motion.quickMs]);
   const responder = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_e, g) =>
-          Math.abs(g.dx) > Math.abs(g.dy) * 2 && Math.abs(g.dx) > 8,
+          Math.abs(g.dx) > Math.abs(g.dy) * horizontalRatio && Math.abs(g.dx) > slop,
         onPanResponderRelease: (_e, g) => {
           setOpen(g.dx < -openDistance);
         },
@@ -57,7 +63,7 @@ export const SwipeRow = ({
           setOpen(false);
         },
       }),
-    [openDistance],
+    [openDistance, slop, horizontalRatio],
   );
   return (
     <View style={{ borderRadius: theme.radii.card, overflow: 'hidden' }}>

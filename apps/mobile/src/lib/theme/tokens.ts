@@ -54,6 +54,8 @@ export type Theme = {
   readonly touch: typeof TOUCH;
   readonly layout: typeof LAYOUT;
   readonly opacity: typeof OPACITY;
+  readonly motion: typeof MOTION;
+  readonly gesture: typeof GESTURE;
 };
 
 // Numeric design values live here and nowhere else.
@@ -82,8 +84,14 @@ export const LAYOUT = {
   swipeActionWidth: 120,
   cloud: { width: 26, height: 18, stroke: 2 },
   checkMark: { width: 22, height: 12, stroke: 3 },
+  checkMarkSmall: { width: 12, height: 6, stroke: 2 },
+  grip: { dot: 4, gap: 4 },
 } as const;
+/** Durations of the few movements (0 under reduced motion). */
+export const MOTION = { quickMs: 150, settleMs: 250 } as const;
+/** Gesture thresholds: a horizontal swipe starts past `slop` and twice as wide as tall. */
+export const GESTURE = { slop: 8, horizontalRatio: 2 } as const;
 /** Opacity of pressed controls, skipped cards and dimmed values. */
-export const OPACITY = { pressed: 0.85, skipped: 0.6 } as const;
+export const OPACITY = { pressed: 0.85, skipped: 0.6, placeholder: 0.45 } as const;
 /** WCAG AA for text; every palette is tested against it (contrast.test.ts). */
 export const MIN_TEXT_CONTRAST = 4.5;

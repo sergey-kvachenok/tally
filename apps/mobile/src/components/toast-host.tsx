@@ -1,17 +1,19 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { UNDO_WINDOW_MS } from '@tally/shared/model';
 import { useEffect } from 'react';
-import { useStore } from 'zustand';
 
 import { UndoToast } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
+import { useRenderProbe } from '@/lib/perf/render-probe';
 import { undoToast } from '@/lib/store/dispatcher-registry';
-import { dismissToast, selectToast, TOAST_KIND, toastStore } from '@/lib/store/toast-store';
+import { dismissToast, TOAST_KIND, toastStore } from '@/lib/store/toast-store';
+import { useToast } from '@/lib/store/use-app-store';
 
 /** Shows the current toast for UNDO_WINDOW_MS; "Undo" dispatches the inverse. */
 export const ToastHost = () => {
-  const toast = useStore(toastStore, selectToast);
+  useRenderProbe('ToastHost');
+  const toast = useToast();
   const t = useMessages();
   const format = useFormatMessage();
   useEffect(() => {

@@ -1,7 +1,6 @@
 import { SET_TYPE, type WorkoutSet } from '@tally/shared/model';
 
 import { isDoneWork } from './feed-order';
-import type { SetRowView } from './feed-view';
 import type { SetValues } from './placeholders';
 
 // The one line of a folded card (requirements "Лента"): done work sets × the last weight, or
@@ -14,7 +13,9 @@ export type CardSummary = {
   readonly done: boolean;
 };
 
-export const cardSummaryOf = (rows: readonly SetRowView[]): CardSummary => {
+export const cardSummaryOf = (
+  rows: readonly { readonly set: WorkoutSet; readonly placeholder: SetValues | null }[],
+): CardSummary => {
   const work = rows.filter((row) => row.set.setType !== SET_TYPE.Warmup);
   const done = work.filter((row) => isDoneWork(row.set));
   const last: WorkoutSet | undefined = done.at(-1)?.set;

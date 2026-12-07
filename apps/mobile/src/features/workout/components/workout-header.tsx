@@ -1,16 +1,15 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
+import { memo } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OfflineIndicator } from '@/components/offline-indicator';
 import { TextButton, UiText } from '@/components/ui';
-import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
+import { useRenderProbe } from '@/lib/perf/render-probe';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { CLOCK_TICK_MS } from '../constants';
-import { useNow } from '../hooks/use-now';
-import { elapsedSec, formatDuration } from '../lib/stopwatch';
+import { ElapsedClock } from './elapsed-clock';
 
 type Props = {
   readonly title: string;
@@ -20,12 +19,16 @@ type Props = {
 };
 
 /** "‹", the workout's name, its running time, the offline cloud and "⋯" (no tab bar). */
-export const WorkoutHeader = ({ title, startedAt, onBack, onMenu }: Props) => {
+export const WorkoutHeader = memo(function WorkoutHeader({
+  title,
+  startedAt,
+  onBack,
+  onMenu,
+}: Props) {
+  useRenderProbe('WorkoutHeader');
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const t = useMessages();
-  const format = useFormatMessage();
-  const time = formatDuration(elapsedSec(startedAt, useNow(CLOCK_TICK_MS)));
   return (
     <View
       testID="workout-header"
@@ -49,15 +52,7 @@ export const WorkoutHeader = ({ title, startedAt, onBack, onMenu }: Props) => {
         {title}
       </UiText>
       <OfflineIndicator />
-      <View
-        accessible
-        accessibilityLabel={format({ key: MESSAGE_KEY.WorkoutElapsed, params: { time } })}
-        style={{ paddingHorizontal: theme.spacing.xs }}
-      >
-        <UiText size="body" weight="semiBold" tone="textSecondary" testID="workout-elapsed">
-          {time}
-        </UiText>
-      </View>
+      <ElapsedClock startedAt={startedAt} />
       <TextButton
         label="⋯"
         glyph
@@ -68,4 +63,4 @@ export const WorkoutHeader = ({ title, startedAt, onBack, onMenu }: Props) => {
       />
     </View>
   );
-};
+});

@@ -7,7 +7,7 @@ import {
 
 import type { AppStore } from '../store/app-store';
 import { type Dispatch, DISPATCH_FAILURE, type DispatchResult } from '../store/dispatch-types';
-import { projectInto } from '../store/store-writes';
+import { applyTouchedRows, rowsOfChanges } from '../store/store-writes';
 import { showToast, TOAST_KIND, type ToastStore } from '../store/toast-store';
 import type { PreviewModel } from './preview-model';
 
@@ -44,7 +44,7 @@ export const createPreviewDispatch =
     const described = describeCommand(parsed.command, deps.model);
     const result = deps.model.execute(parsed.command, () => now);
     if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
-    projectInto(deps.store, deps.model);
+    applyTouchedRows(deps.store, deps.model, rowsOfChanges(result.changes));
     const inverse = result.inverse ?? null;
     if (inverse !== null && described.ok && (options.undoable ?? true)) {
       showToast(deps.toasts, {

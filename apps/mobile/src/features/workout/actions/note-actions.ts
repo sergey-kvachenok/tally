@@ -1,4 +1,5 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
+import { notesOf } from '@/lib/store/views';
 
 import { UI, type WorkoutActionDeps } from './action-deps';
 
@@ -13,7 +14,7 @@ export const createNoteActions = (deps: WorkoutActionDeps) => ({
     const state = deps.getState();
     const workout = state.workout;
     if (workout === null) return null;
-    const note = state.notes.find((n) => n.workoutExerciseId === cardId) ?? null;
+    const note = notesOf(state).find((n) => n.workoutExerciseId === cardId) ?? null;
     const trimmed = text.trim();
     if (note === null) {
       if (trimmed === '') return null;

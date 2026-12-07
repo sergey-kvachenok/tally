@@ -1,18 +1,45 @@
 import type { LocalDb } from '../db/local-db';
+import type { RowChange } from '@tally/shared/commands';
+
 import type { PhoneReadModel } from '../db/phone-read-model';
+import type { TouchedRow } from '../db/touched-rows';
 import { countPending } from '../db/outbox';
-import type { SyncStatus } from './app-state';
+import type { SyncStatus, WorkoutProjection } from './app-state';
 import type { AppStore } from './app-store';
+import { applyTouched } from './apply-touched';
 import { projectModel } from './project-model';
 
 // The only writers of the app store; called by dispatch and by sync, never by screens.
 
-/** Re-projects the model into the store; unchanged slices keep their identity. */
+/** The full projection: a workout opens, or a repair rewrote rows. Unchanged slices keep identity. */
 export const projectInto = (store: AppStore, model: PhoneReadModel): void => {
+  setChanged(store, projectModel(model, store.getState()));
+};
+
+/** Point update after rows were written (a command, a Realtime record, a pull). */
+export const applyTouchedRows = (
+  store: AppStore,
+  model: PhoneReadModel,
+  rows: readonly TouchedRow[],
+): void => {
+  if (rows.length === 0) return;
+  const next = applyTouched(model, store.getState(), rows);
+  if (next === 'reproject') projectInto(store, model);
+  else setChanged(store, next);
+};
+
+/** The distinct rows a list of changes wrote, phone-only tables included. */
+export const rowsOfChanges = (changes: readonly RowChange[]): readonly TouchedRow[] => {
+  const rows = new Map<string, TouchedRow>();
+  for (const { table, id } of changes) rows.set(`${table}:${id}`, { table, id });
+  return [...rows.values()];
+};
+
+const setChanged = (store: AppStore, next: WorkoutProjection): void => {
   const state = store.getState();
-  const next = projectModel(model, state);
-  const keys = Object.keys(next) as (keyof typeof next)[];
-  if (keys.some((key) => next[key] !== state[key])) store.setState(next);
+  const keys = Object.keys(next) as (keyof WorkoutProjection)[];
+  const changed = keys.filter((key) => next[key] !== state[key]);
+  if (changed.length > 0) store.setState(Object.fromEntries(changed.map((k) => [k, next[k]])));
 };
 
 /** Merges a sync status change; a no-op change keeps the same object. */

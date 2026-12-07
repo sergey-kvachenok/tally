@@ -1,20 +1,26 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
+import { memo, useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 
 import { TextButton, UiText } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
+import { useAppStoreShallow } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import type { CardView } from '../lib/feed-view';
-import type { FeedUi } from './feed-ui';
+import { useWorkoutContext } from '../hooks/workout-ui-store';
+import { selectCardMeta } from '../lib/feed-selectors';
+import { cardTitle } from './card-title';
 
 /** A skipped card: grey, at the end of the feed, with "Bring back". */
-export const SkippedCard = ({ view, ui }: { readonly view: CardView; readonly ui: FeedUi }) => {
+export const SkippedCard = memo(function SkippedCard({ cardId }: { readonly cardId: string }) {
   const { theme } = useTheme();
   const t = useMessages();
+  const { actions } = useWorkoutContext();
+  const meta = useAppStoreShallow(useMemo(() => selectCardMeta(cardId), [cardId]));
+  const unskip = useCallback(() => actions.unskip(cardId), [actions, cardId]);
   return (
     <View
-      testID={`card-${view.card.id}`}
+      testID={`card-${cardId}`}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -27,14 +33,14 @@ export const SkippedCard = ({ view, ui }: { readonly view: CardView; readonly ui
       }}
     >
       <UiText size="body" weight="medium" tone="textSecondary" style={{ flex: 1 }}>
-        {view.title}
+        {cardTitle(meta)}
       </UiText>
       <TextButton
         label={t(MESSAGE_KEY.BringBack)}
         tone="text"
-        testID={`card-unskip-${view.card.id}`}
-        onPress={() => ui.actions.unskip(view)}
+        testID={`card-unskip-${cardId}`}
+        onPress={unskip}
       />
     </View>
   );
-};
+});

@@ -1,5 +1,6 @@
 import {
   type Command,
+  COMMAND_PRIORITY,
   COMMAND_SPECS,
   describeCommand,
   envelopeBytes,
@@ -7,6 +8,7 @@ import {
   type ImplementedKind,
   type InverseCommand,
   type ParseResult,
+  type RowChange,
   parseCommand,
   withEnvelope,
 } from '@tally/shared/commands';
@@ -30,7 +32,7 @@ import {
   type DispatchInput,
   type DispatchResult,
 } from './dispatch-types';
-import { projectInto, refreshPending } from './store-writes';
+import { applyTouchedRows, patchSync, refreshPending, rowsOfChanges } from './store-writes';
 import { showToast, TOAST_KIND, type ToastRequest } from './toast-store';
 
 // dispatch: the single mutation point (state-model.md). Envelope → Zod → describe → apply on
@@ -85,13 +87,22 @@ const showApplied = (
   command: Command,
   applied: {
     model: PhoneReadModel;
+    changes: readonly RowChange[];
+    enqueued: boolean;
     inverse: InverseCommand | undefined;
     message: MessageRef | null;
   },
   report: ReportSyncError,
 ): void => {
-  projectInto(deps.store, applied.model);
-  refreshPending(deps.store, deps.db);
+  if (command.priority === COMMAND_PRIORITY.Low) {
+    // Telemetry touches nothing the screens read: no projection, no outbox count query.
+    patchSync(deps.store, { pendingLow: deps.store.getState().sync.pendingLow + 1 });
+    return;
+  }
+  deps.store.batch(() => {
+    applyTouchedRows(deps.store, applied.model, rowsOfChanges(applied.changes));
+    if (applied.enqueued) refreshPending(deps.store, deps.db);
+  });
   if (applied.inverse !== undefined && applied.message !== null) {
     showToast(deps.toasts, toastOf(command, applied.inverse, applied.message, report));
   }
@@ -104,17 +115,25 @@ const run = (
   report: ReportSyncError,
 ): DispatchResult => {
   const model = createSqliteReadModel(deps.db, deps.userId);
-  // Describe before apply: the toast names what the command is about to change.
-  const description = describeCommand(command, model);
   const enqueue = isOutboxKind(command.kind);
+  // Describe before apply (the toast names what is about to change), only for a toast.
+  const toasted = undoable && enqueue && command.priority !== COMMAND_PRIORITY.Low;
+  const description = toasted ? describeCommand(command, model) : null;
   const result = applyLocally(deps.db, model, command, deps.clock, (changes) => {
     if (enqueue) enqueueCommand(deps.db, command, touchedRowsOf(changes));
   });
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
   // Committed from here on: a failure to show it is reported, the answer stays applied.
   try {
-    const message = undoable && description.ok ? description.message : null;
-    showApplied(deps, command, { model, inverse: result.inverse, message }, report);
+    const message = description?.ok === true ? description.message : null;
+    const shown = {
+      model,
+      changes: result.changes,
+      enqueued: enqueue,
+      inverse: result.inverse,
+      message,
+    };
+    showApplied(deps, command, shown, report);
   } catch (error) {
     report(SYNC_ERROR_KIND.LocalApply, `${command.kind} applied, not shown: ${messageOf(error)}`);
   }

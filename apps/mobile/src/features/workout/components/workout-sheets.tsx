@@ -1,40 +1,61 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { WEIGHT_UNIT, type Workout } from '@tally/shared/model';
+import { WEIGHT_UNIT } from '@tally/shared/model';
+import { useCallback } from 'react';
 
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
+import { appStore } from '@/lib/store/app-store';
+import { useAppStore } from '@/lib/store/use-app-store';
 
-import type { WorkoutActions } from '../actions/workout-actions';
-import type { WorkoutSheet } from '../hooks/use-workout-ui';
-import type { FeedView } from '../lib/feed-view';
+import type { ExerciseChoice } from '../actions/exercise-choice';
+import {
+  setUi,
+  useWorkoutContext,
+  useWorkoutUi,
+  type WorkoutSheet,
+} from '../hooks/workout-ui-store';
+import { selectCardMeta, selectNoteText } from '../lib/feed-selectors';
+import { cardTitle } from './card-title';
 import { ExerciseSearchSheet } from './exercise-search-sheet';
-import type { FeedUi } from './feed-ui';
 import { MenuSheet } from './menu-sheet';
 import { NoteSheet } from './note-sheet';
 
-type Props = {
-  readonly sheet: WorkoutSheet | null;
-  readonly feed: FeedView;
-  readonly workout: Workout;
-  readonly ui: FeedUi;
-  readonly actions: WorkoutActions;
-  readonly open: (sheet: WorkoutSheet | null) => void;
-  readonly initialQuery?: string;
-};
+const titleOf = (cardId: string) => cardTitle(selectCardMeta(cardId)(appStore.getState()));
 
 /** The sheet open over the feed: search, a card's or a row's menu, a note, the workout menu. */
-export const WorkoutSheets = ({ sheet, feed, workout, ui, actions, open, initialQuery }: Props) => {
+export const WorkoutSheets = () => {
   const t = useMessages();
   const format = useFormatMessage();
-  const close = () => {
-    open(null);
-  };
-  const other = workout.displayUnit === WEIGHT_UNIT.Kg ? WEIGHT_UNIT.Lb : WEIGHT_UNIT.Kg;
+  const { actions, ui } = useWorkoutContext();
+  const sheet = useWorkoutUi((s) => s.sheet);
+  const query = useWorkoutUi((s) => s.query);
+  const unit = useAppStore((s) => s.workout?.displayUnit ?? WEIGHT_UNIT.Kg);
+  const open = useCallback(
+    (next: WorkoutSheet | null) => {
+      setUi(ui, { sheet: next });
+    },
+    [ui],
+  );
+  const close = useCallback(() => {
+    setUi(ui, { sheet: null, query: '' });
+  }, [ui]);
+  const choose = useCallback(
+    (choice: ExerciseChoice) => {
+      const current = ui.getState().sheet;
+      close();
+      if (current?.kind !== 'search') return;
+      if (current.replaceCardId === null) actions.addExercise(choice);
+      else actions.replace(current.replaceCardId, choice);
+    },
+    [ui, close, actions],
+  );
+  const other = unit === WEIGHT_UNIT.Kg ? WEIGHT_UNIT.Lb : WEIGHT_UNIT.Kg;
   switch (sheet?.kind) {
-    case 'card':
+    case 'card': {
+      const { cardId } = sheet;
       return (
         <MenuSheet
-          title={sheet.card.title}
+          title={titleOf(cardId)}
           testID="card-menu"
           onClose={close}
           items={[
@@ -42,36 +63,33 @@ export const WorkoutSheets = ({ sheet, feed, workout, ui, actions, open, initial
               key: 'replace',
               label: t(MESSAGE_KEY.Replace),
               onPress: () => {
-                open({ kind: 'search', replace: sheet.card });
+                open({ kind: 'search', replaceCardId: cardId });
               },
             },
-            {
-              key: 'skip',
-              label: t(MESSAGE_KEY.Skip),
-              onPress: () => {
-                ui.skip(sheet.card.card.id);
-              },
-            },
+            { key: 'skip', label: t(MESSAGE_KEY.Skip), onPress: () => actions.skip(cardId) },
             {
               key: 'note',
               label: t(MESSAGE_KEY.Note),
               onPress: () => {
-                open({ kind: 'note', cardId: sheet.card.card.id });
+                open({ kind: 'note', cardId });
               },
             },
             {
               key: 'delete',
               label: t(MESSAGE_KEY.Delete),
               destructive: true,
-              onPress: () => actions.remove(sheet.card),
+              onPress: () => actions.remove(cardId),
             },
           ]}
         />
       );
-    case 'row':
+    }
+    case 'row': {
+      const { cardId, setId } = sheet;
+      const setNo = appStore.getState().setsById[setId]?.setNo ?? 0;
       return (
         <MenuSheet
-          title={format({ key: MESSAGE_KEY.SetActions, params: { setNo: sheet.set.setNo } })}
+          title={format({ key: MESSAGE_KEY.SetActions, params: { setNo } })}
           testID="row-menu"
           onClose={close}
           items={[
@@ -79,11 +97,12 @@ export const WorkoutSheets = ({ sheet, feed, workout, ui, actions, open, initial
               key: 'delete',
               label: t(MESSAGE_KEY.Delete),
               destructive: true,
-              onPress: () => actions.deleteSet(sheet.card, sheet.set),
+              onPress: () => actions.deleteSet(cardId, setId),
             },
           ]}
         />
       );
+    }
     case 'workout':
       return (
         <MenuSheet
@@ -95,7 +114,7 @@ export const WorkoutSheets = ({ sheet, feed, workout, ui, actions, open, initial
               key: 'add',
               label: t(MESSAGE_KEY.AddExercise),
               onPress: () => {
-                open({ kind: 'search', replace: null });
+                open({ kind: 'search', replaceCardId: null });
               },
             },
             {
@@ -119,33 +138,21 @@ export const WorkoutSheets = ({ sheet, feed, workout, ui, actions, open, initial
         />
       );
     case 'note': {
-      const card = feed.cards.find((c) => c.card.id === sheet.cardId) ?? null;
-      const text = (sheet.cardId === null ? feed.workoutNote : card?.note)?.text ?? '';
+      const { cardId } = sheet;
       return (
         <NoteSheet
-          title={card?.title ?? t(MESSAGE_KEY.WorkoutNote)}
-          text={text}
+          title={cardId === null ? t(MESSAGE_KEY.WorkoutNote) : titleOf(cardId)}
+          text={selectNoteText(cardId)(appStore.getState())}
           placeholder={t(
-            sheet.cardId === null ? MESSAGE_KEY.WorkoutNote : MESSAGE_KEY.CardNotePlaceholder,
+            cardId === null ? MESSAGE_KEY.WorkoutNote : MESSAGE_KEY.CardNotePlaceholder,
           )}
           onClose={close}
-          onSave={(next) => actions.saveNote(sheet.cardId, next)}
+          onSave={(next) => actions.saveNote(cardId, next)}
         />
       );
     }
     case 'search':
-      return (
-        <ExerciseSearchSheet
-          visible
-          onClose={close}
-          {...(initialQuery === undefined ? {} : { initialQuery })}
-          onChoose={(choice) => {
-            close();
-            if (sheet.replace === null) actions.addExercise(choice);
-            else actions.replace(sheet.replace, choice);
-          }}
-        />
-      );
+      return <ExerciseSearchSheet visible onClose={close} onChoose={choose} initialQuery={query} />;
     case undefined:
       return null;
   }

@@ -134,8 +134,9 @@ describe('dispatch', () => {
     h.dispatch(uiEventInput);
     const after = h.store.getState();
     expect(after.workout).toBe(before.workout);
-    expect(after.exercises).toBe(before.exercises);
-    expect(after.setsByCard).toBe(before.setsByCard);
+    expect(after.cardIds).toBe(before.cardIds);
+    expect(after.setsById).toBe(before.setsById);
+    expect(after.setIdsByCard).toBe(before.setIdsByCard);
   });
 
   it('never throws: a failing local apply writes nothing, answers and reports once', () => {

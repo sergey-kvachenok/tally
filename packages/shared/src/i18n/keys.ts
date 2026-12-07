@@ -68,6 +68,13 @@ export const MESSAGE_KEY = {
   CardMoveUp: 'card.moveUp',
   CardMoveDown: 'card.moveDown',
   CardSummary: 'card.summary',
+  CardSummaryCount: 'card.summaryCount',
+  UnitValue: 'value.unit',
+  RepsValue: 'value.reps',
+  SetsOne: 'plural.sets.one',
+  SetsFew: 'plural.sets.few',
+  SetsMany: 'plural.sets.many',
+  SetsOther: 'plural.sets.other',
   CardNotePlaceholder: 'card.notePlaceholder',
   SearchPlaceholder: 'search.placeholder',
   SearchCreate: 'search.create',
@@ -112,6 +119,8 @@ export const MESSAGE_KEY = {
   ToastActivateRow: 'toast.activateRow',
   // Shown once when the server refuses a command the phone already applied.
   ToastCommandRefused: 'toast.commandRefused',
+  ToastGestureFailed: 'toast.gestureFailed',
+  ToastUndoFailed: 'toast.undoFailed',
 } as const;
 export type MessageKey = (typeof MESSAGE_KEY)[keyof typeof MESSAGE_KEY];
 

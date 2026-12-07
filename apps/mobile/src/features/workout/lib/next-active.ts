@@ -1,4 +1,4 @@
-import { SET_STATUS, type WorkoutExercise } from '@tally/shared/model';
+import { SET_STATUS, WORKOUT_EXERCISE_STATUS, type WorkoutExercise } from '@tally/shared/model';
 
 import type { SetsByCard } from './feed-order';
 
@@ -21,6 +21,19 @@ export const nextActiveRow = (
       (set) => set.status === SET_STATUS.Pending && (index > at || set.setNo > setNo),
     );
     if (next !== undefined) return { cardId: card.id, setId: next.id };
+  }
+  return null;
+};
+
+/** The first pending row of a live card in feed order (where work resumes). */
+export const firstPendingRow = (
+  feed: readonly WorkoutExercise[],
+  setsByCard: SetsByCard,
+): RowRef | null => {
+  for (const card of feed) {
+    if (card.status === WORKOUT_EXERCISE_STATUS.Skipped) continue;
+    const pending = setsByCard[card.id]?.find((set) => set.status === SET_STATUS.Pending);
+    if (pending !== undefined) return { cardId: card.id, setId: pending.id };
   }
   return null;
 };

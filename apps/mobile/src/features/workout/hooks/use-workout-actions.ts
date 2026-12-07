@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { haptic } from '@/lib/haptics/haptics';
 import { appStore } from '@/lib/store/app-store';
-import { dispatchCommand, dispatchGroup } from '@/lib/store/dispatcher-registry';
+import { dispatchCommand, dispatchGroup, runGesture } from '@/lib/store/dispatcher-registry';
 
 import { createWorkoutActions, type WorkoutActions } from '../actions/workout-actions';
 
@@ -15,6 +15,7 @@ export const useWorkoutActions = (): WorkoutActions =>
         group: dispatchGroup,
         getState: appStore.getState,
         haptic,
+        gesture: runGesture,
       }),
     [],
   );

@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest';
 
 import { seedChanges } from '../db/testing/seed';
 import { writeRowChanges } from '../db/write-row-changes';
-import { createDispatchGroup } from './dispatch-group';
+import { createDispatchGroup, runInverses } from './dispatch-group';
 import { createHarness, startWorkoutInput } from './testing/harness';
+import { setsOf } from './views';
 
 const K = COMMAND_KIND;
 const ui = COMMAND_SOURCE.Ui;
@@ -29,7 +30,7 @@ const running = () => {
 };
 
 const statuses = (h: ReturnType<typeof running>['h']) =>
-  h.store.getState().setsByCard[OLD]?.map((set) => set.status);
+  setsOf(h.store.getState(), OLD).map((set) => set.status);
 
 describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
   it('applies every command and offers one undo of all of them, newest first', () => {
@@ -61,22 +62,37 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
     for (const inverse of toast.inverses) {
       expect(h.dispatch({ ...inverse, source: ui }, { undoable: false }).ok).toBe(true);
     }
-    expect(h.store.getState().exercises.map((card) => card.id)).toEqual([OLD]);
+    expect(h.store.getState().cardIds).toEqual([OLD]);
     expect(statuses(h)).toEqual([SET_STATUS.Pending, SET_STATUS.Pending]);
   });
 
-  it('stops at the first refusal and keeps the applied ones undoable', () => {
+  it('a refusal undoes the commands already applied and says the gesture failed', () => {
     const { h, workoutId, group } = running();
     const results = group(
       [
         { kind: K.AddExercise, source: ui, payload: addExercisePayload(NEW, 1, { workoutId }) },
         { kind: K.MarkSetsNotDone, source: ui, payload: { workoutExerciseId: NEW, setIds: [S1] } },
-        { kind: K.RemoveExercise, source: ui, payload: { workoutExerciseId: OLD } },
       ],
       { key: MESSAGE_KEY.ToastReplaceExercise },
     );
     expect(results.map((r) => r.ok)).toEqual([true, false]);
-    const toast = h.toasts.getState().current;
-    expect(toast?.kind === 'undo' && toast.inverses.map((i) => i.kind)).toEqual([K.RemoveExercise]);
+    expect(h.store.getState().cardIds).toEqual([OLD]);
+    expect(h.toasts.getState().current).toMatchObject({
+      kind: 'refusal',
+      message: { key: MESSAGE_KEY.ToastGestureFailed },
+    });
+  });
+
+  it('undo stops at the first inverse that is refused', () => {
+    const { h, workoutId } = running();
+    const remove = { kind: K.RemoveExercise, payload: { workoutExerciseId: NEW } } as const;
+    h.dispatch({
+      kind: K.AddExercise,
+      source: ui,
+      payload: addExercisePayload(NEW, 1, { workoutId }),
+    });
+    const gone = { kind: K.RemoveExercise, payload: { workoutExerciseId: testUuid(99) } } as const;
+    expect(runInverses(h.dispatch, [gone, remove], ui)).toBe(false);
+    expect(h.store.getState().cardIds).toEqual([OLD, NEW]);
   });
 });

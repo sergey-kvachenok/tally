@@ -53,8 +53,8 @@ describe('dispatch of the S3 feed commands', () => {
   it('writes a card with its sets and note, projects it and records the touched rows', () => {
     const { h, workoutId } = started();
     expect(addCard(h, workoutId).ok).toBe(true);
-    expect(h.store.getState().exercises.map((card) => card.id)).toEqual([CARD]);
-    expect(h.store.getState().setsByCard[CARD]?.map((set) => set.id)).toEqual([SET]);
+    expect(h.store.getState().cardIds).toEqual([CARD]);
+    expect(h.store.getState().setIdsByCard[CARD]).toEqual([SET]);
     const model = createSqliteReadModel(h.db, TEST_ID.User);
     expect(model.getNotesOfWorkout(workoutId).map((note) => note.text)).toEqual(['Seat on 4']);
     const touched = h.db.all("select touched from outbox where kind = 'AddExercise'")[0]?.touched;
@@ -71,7 +71,7 @@ describe('dispatch of the S3 feed commands', () => {
     const model = createSqliteReadModel(h.db, TEST_ID.User);
     const before = [model.getWorkoutExercise(CARD), model.getSet(SET), model.getNote(NOTE)];
     h.dispatch({ kind: K.RemoveExercise, source: ui, payload: { workoutExerciseId: CARD } });
-    expect(h.store.getState().exercises).toEqual([]);
+    expect(h.store.getState().cardIds).toEqual([]);
     expect(model.getNote(NOTE)).toBeNull();
     expect(undoLast(h).ok).toBe(true);
     const after = [model.getWorkoutExercise(CARD), model.getSet(SET), model.getNote(NOTE)];

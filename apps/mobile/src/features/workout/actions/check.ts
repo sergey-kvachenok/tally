@@ -6,6 +6,7 @@ import {
   SET_TYPE,
   SET_TYPE_SOURCE,
 } from '@tally/shared/model';
+import { cardsOf, setsByCardOf } from '@/lib/store/views';
 
 import { HAPTIC } from '@/lib/haptics/haptic-kind';
 import type { DispatchResult } from '@/lib/store/dispatch-types';
@@ -13,11 +14,11 @@ import type { DispatchResult } from '@/lib/store/dispatch-types';
 import { orderAfterFirstCheck } from '../lib/auto-reorder';
 import { autoTypeChanges } from '../lib/auto-warmup';
 import { feedOrder } from '../lib/feed-order';
-import { activeRowOf } from '../lib/feed-view';
 import { lastDoneAt, logSetPayloadOf } from '../lib/log-set';
-import { nextActiveRow, type RowRef } from '../lib/next-active';
+import { firstPendingRow, nextActiveRow, type RowRef } from '../lib/next-active';
 import { elapsedSec } from '../lib/stopwatch';
 import { type ActiveRow, activeRowNow } from './active-row';
+import { canLog } from './row-values';
 import { UI, type WorkoutActionDeps } from './action-deps';
 
 // "✓" (requirements "Что делает «✓»"): log the row (placeholders as fact), recompute the
@@ -36,7 +37,7 @@ const activateRow = (deps: WorkoutActionDeps, target: RowRef | null): void => {
 };
 
 const retypeWarmups = (deps: WorkoutActionDeps, cardId: string): void => {
-  for (const change of autoTypeChanges(deps.getState().setsByCard[cardId] ?? [])) {
+  for (const change of autoTypeChanges(setsByCardOf(deps.getState())[cardId] ?? [])) {
     const payload = {
       setId: change.setId,
       workoutExerciseId: cardId,
@@ -53,11 +54,11 @@ const afterLog = (
   before: ReturnType<WorkoutActionDeps['getState']>,
 ): void => {
   if (row.view.type === EXERCISE_TYPE.WeightReps) retypeWarmups(deps, row.card.id);
-  const logged = deps.getState().setsByCard[row.card.id]?.find((set) => set.id === row.set.id);
+  const logged = setsByCardOf(deps.getState())[row.card.id]?.find((set) => set.id === row.set.id);
   const order =
     logged?.setType === SET_TYPE.Warmup
       ? null
-      : orderAfterFirstCheck(before.exercises, before.setsByCard, row.card.id);
+      : orderAfterFirstCheck(cardsOf(before), setsByCardOf(before), row.card.id);
   if (order !== null) {
     const payload = { workoutId: row.workout.id, order: [...order], source: REORDER_SOURCE.Auto };
     deps.dispatch({ kind: K.ReorderExercise, source: UI, payload });
@@ -65,14 +66,18 @@ const afterLog = (
   const after = deps.getState();
   activateRow(
     deps,
-    nextActiveRow(feedOrder(after.exercises), after.setsByCard, {
+    nextActiveRow(feedOrder(cardsOf(after)), setsByCardOf(after), {
       cardId: row.card.id,
       setId: row.set.id,
     }),
   );
 };
 
-const saveEdit = (deps: WorkoutActionDeps, row: ActiveRow): DispatchResult | null => {
+const saveEdit = (
+  deps: WorkoutActionDeps,
+  row: ActiveRow,
+  resume: RowRef | null,
+): DispatchResult | null => {
   const { draft } = row;
   const fields =
     draft === null
@@ -92,15 +97,25 @@ const saveEdit = (deps: WorkoutActionDeps, row: ActiveRow): DispatchResult | nul
         });
   deps.haptic(HAPTIC.Medium);
   const state = deps.getState();
-  activateRow(deps, activeRowOf(feedOrder(state.exercises), state.setsByCard, null));
+  const back = resume !== null && state.setsById[resume.setId]?.status === SET_STATUS.Pending;
+  activateRow(
+    deps,
+    back ? resume : firstPendingRow(feedOrder(cardsOf(state)), setsByCardOf(state)),
+  );
   return result;
 };
 
-export const checkActiveRow = (deps: WorkoutActionDeps): DispatchResult | null => {
+/** `resume`: the row to go back to after "Save" on a done row (the one the user left). */
+export const checkActiveRow = (
+  deps: WorkoutActionDeps,
+  resume: RowRef | null = null,
+): DispatchResult | null => {
   const before = deps.getState();
   const row = activeRowNow(before);
   if (row === null) return null;
-  if (row.set.status === SET_STATUS.Done) return saveEdit(deps, row);
+  if (row.set.status === SET_STATUS.Done) return saveEdit(deps, row, resume);
+  // Nothing to record (no value, no placeholder): refused, never guessed.
+  if (!canLog(row.view.type, row.draft, row.placeholder)) return null;
   const { startedAt } = row.set;
   if (row.view.type === EXERCISE_TYPE.Time && startedAt === null) {
     deps.haptic(HAPTIC.Medium);
@@ -111,7 +126,7 @@ export const checkActiveRow = (deps: WorkoutActionDeps): DispatchResult | null =
       payload: ({ now }) => ({ ...ref, startedAt: now }),
     });
   }
-  const source = { ...row, unit: row.view.unit, previousDoneAt: lastDoneAt(before.setsByCard) };
+  const source = { ...row, unit: row.view.unit, previousDoneAt: lastDoneAt(setsByCardOf(before)) };
   const result = deps.dispatch({
     kind: K.LogSet,
     source: UI,

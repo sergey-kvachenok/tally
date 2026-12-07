@@ -4,6 +4,7 @@ import { openLocalDb } from '../db/open-local-db';
 import { ensureSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
 import { appStore } from '../store/app-store';
 import { createDispatcher } from '../store/dispatch';
+import { createGestureRunner } from '../store/gesture';
 import { registerDispatcher } from '../store/dispatcher-registry';
 import { newUuid } from '../store/new-uuid';
 import { toastStore } from '../store/toast-store';
@@ -15,6 +16,7 @@ import { watchNetwork } from '../sync/watch-network';
 import { readInstallInfo } from './install-info';
 import { systemClock } from './system-clock';
 import { watchForeground } from './watch-foreground';
+import { refreshLocale } from '../i18n/use-messages';
 
 // App bootstrap: database, device id, session, dispatcher, sync (which registers the device
 // before its first send). Runs once per process.
@@ -46,6 +48,7 @@ const start = async (): Promise<RuntimeResult> => {
       newId: newUuid,
       onEnqueued: () => engine?.requestSend(),
     }),
+    createGestureRunner(db, appStore),
   );
   engine = startSyncEngine({
     ...base,
@@ -53,7 +56,12 @@ const start = async (): Promise<RuntimeResult> => {
     gateway: createSupabaseGateway(client),
     install: readInstallInfo(),
     watchNetwork,
-    watchForeground,
+    // The language is read again when the app returns (settings may have changed meanwhile).
+    watchForeground: (onForeground) =>
+      watchForeground(() => {
+        refreshLocale();
+        onForeground();
+      }),
     timers: TIMERS,
   });
   const running = engine;

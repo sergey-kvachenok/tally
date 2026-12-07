@@ -1,30 +1,33 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
+import { SET_TYPE } from '@tally/shared/model';
+import { memo, useCallback } from 'react';
 import { View } from 'react-native';
 
 import { TapArea, UiText } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
+import { useAppStore } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
-type Props = {
-  readonly setNo: number;
-  readonly isWarmup: boolean;
-  readonly testID: string;
-  /** A tap toggles work ↔ warm-up by hand (requirements "Разминка"). */
-  readonly onToggle: () => void;
-};
+import { useWorkoutContext } from '../hooks/workout-ui-store';
 
-/** The first column of a row: its number, or the grey "разм." chip of a warm-up. */
-export const SetNumber = ({ setNo, isWarmup, testID, onToggle }: Props) => {
+type Props = { readonly cardId: string; readonly setId: string; readonly testID: string };
+
+/** The first column of a row: its number, or the grey "разм." chip; a tap toggles the type. */
+export const SetNumber = memo(function SetNumber({ cardId, setId, testID }: Props) {
   const { theme } = useTheme();
   const t = useMessages();
   const format = useFormatMessage();
+  const { actions } = useWorkoutContext();
+  const setNo = useAppStore((s) => s.setsById[setId]?.setNo ?? 0);
+  const isWarmup = useAppStore((s) => s.setsById[setId]?.setType === SET_TYPE.Warmup);
+  const toggle = useCallback(() => actions.toggleWarmup(cardId, setId), [actions, cardId, setId]);
   const label = `${format({ key: MESSAGE_KEY.SetNumber, params: { setNo } })}${isWarmup ? `, ${t(MESSAGE_KEY.SetWarmupChip)}` : ''}`;
   return (
     <TapArea
       testID={testID}
       accessibilityLabel={label}
-      onPress={onToggle}
+      onPress={toggle}
       style={{ width: theme.layout.setNumberWidth, alignItems: 'center' }}
     >
       {isWarmup ? (
@@ -46,4 +49,4 @@ export const SetNumber = ({ setNo, isWarmup, testID, onToggle }: Props) => {
       )}
     </TapArea>
   );
-};
+});

@@ -11,11 +11,22 @@ type Props = {
   readonly glyph: string;
   readonly accessibilityLabel: string;
   readonly testID: string;
+  /** Each step: on press and on every repeat while held (the caller keeps the number). */
   readonly onStep: () => void;
+  /** Press began (one haptic) and ended (one commit of the number). */
+  readonly onPressStart?: () => void;
+  readonly onRelease: () => void;
 };
 
-/** A ± of the stepper: 52 dp, acts on press, repeats faster while held (UI principles). */
-export const StepperButton = ({ glyph, accessibilityLabel, testID, onStep }: Props) => {
+/** A ± of the stepper: 52 dp, acts on press and repeats faster while held (UI principles). */
+export const StepperButton = ({
+  glyph,
+  accessibilityLabel,
+  testID,
+  onStep,
+  onPressStart,
+  onRelease,
+}: Props) => {
   const { theme } = useTheme();
   const press = useRepeatPress(onStep);
   const size = theme.touch.stepperDp;
@@ -25,9 +36,13 @@ export const StepperButton = ({ glyph, accessibilityLabel, testID, onStep }: Pro
       accessibilityLabel={accessibilityLabel}
       onPressIn={() => {
         trackTap(testID);
+        onPressStart?.();
         press.onPressIn();
       }}
-      onPressOut={press.onPressOut}
+      onPressOut={() => {
+        press.onPressOut();
+        onRelease();
+      }}
     >
       <View
         style={{

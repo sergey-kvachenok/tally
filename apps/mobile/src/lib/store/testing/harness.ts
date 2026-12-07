@@ -6,6 +6,7 @@ import { openMigratedNodeDb } from '../../db/testing/node-local-db';
 import { type AppStore, createAppStore } from '../app-store';
 import { createDispatcher } from '../dispatch';
 import type { Dispatch, DispatchInput } from '../dispatch-types';
+import { createGestureRunner, type GestureRunner } from '../gesture';
 import { createToastStore, type ToastStore } from '../toast-store';
 
 // A dispatcher over an in-memory database for tests: sequential ids from 1000, a clock that
@@ -16,6 +17,8 @@ export type Harness = {
   readonly store: AppStore;
   readonly toasts: ToastStore;
   readonly dispatch: Dispatch;
+  /** One gesture: one transaction, one store notification. */
+  readonly gesture: GestureRunner;
   readonly triggers: () => number;
   /** Every report of the dispatcher's error sink. */
   readonly reported: string[];
@@ -24,8 +27,10 @@ export type Harness = {
 const FIRST_ID = 1000;
 const MS_PER_TICK = 1000;
 
-export const createHarness = (db: LocalDb = openMigratedNodeDb()): Harness => {
-  const store = createAppStore();
+export const createHarness = (
+  db: LocalDb = openMigratedNodeDb(),
+  store: AppStore = createAppStore(),
+): Harness => {
   const toasts = createToastStore();
   let ids = FIRST_ID;
   let ticks = 0;
@@ -44,7 +49,8 @@ export const createHarness = (db: LocalDb = openMigratedNodeDb()): Harness => {
     },
     reportError: (kind) => reported.push(kind),
   });
-  return { db, store, toasts, dispatch, triggers: () => triggered, reported };
+  const gesture = createGestureRunner(db, store);
+  return { db, store, toasts, dispatch, gesture, triggers: () => triggered, reported };
 };
 
 /** StartWorkout input with a dispatch-made workout id; `replaces` for "Start new". */

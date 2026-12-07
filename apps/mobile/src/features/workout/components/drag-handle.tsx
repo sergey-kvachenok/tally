@@ -1,46 +1,52 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { useMemo } from 'react';
-import { PanResponder, View } from 'react-native';
+import { memo, useRef } from 'react';
+import { type AccessibilityActionEvent, PanResponder, View } from 'react-native';
 
-import { UiText } from '@/components/ui';
+import { GripIcon } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
-type Props = {
-  readonly title: string;
-  readonly testID: string;
-  readonly onMove: (dy: number) => void;
-  readonly onDrop: (dy: number) => void;
-  /** TalkBack: one place up or down (every gesture has a non-drag path). */
-  readonly onStepMove: (direction: 1 | -1) => void;
-};
+import { type DragController, useWorkoutContext } from '../hooks/workout-ui-store';
 
-/** The ⋮⋮ handle on the right of a card: drag to reorder (manual ReorderExercise on drop). */
-export const DragHandle = ({ title, testID, onMove, onDrop, onStepMove }: Props) => {
+const responderOf = (cardId: string, drag: DragController) =>
+  PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: () => {
+      drag.start(cardId);
+    },
+    onPanResponderMove: (_e, g) => {
+      drag.move(g.dy);
+    },
+    onPanResponderRelease: (_e, g) => {
+      drag.drop(cardId, g.dy);
+    },
+    onPanResponderTerminate: () => {
+      drag.drop(cardId, 0);
+    },
+  });
+
+/** The grip on the right of a card: drag to reorder (one ReorderExercise on drop). */
+export const DragHandle = memo(function DragHandle({
+  cardId,
+  title,
+}: {
+  readonly cardId: string;
+  readonly title: string;
+}) {
   const { theme } = useTheme();
   const t = useMessages();
   const format = useFormatMessage();
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderMove: (_e, g) => {
-          onMove(g.dy);
-        },
-        onPanResponderRelease: (_e, g) => {
-          onDrop(g.dy);
-        },
-        onPanResponderTerminate: () => {
-          onDrop(0);
-        },
-      }),
-    [onMove, onDrop],
-  );
+  const { drag } = useWorkoutContext();
+  // Created once: a re-render during a drag never replaces the responder handling it.
+  const responder = useRef(responderOf(cardId, drag)).current;
+  const onAction = (event: AccessibilityActionEvent) => {
+    drag.step(cardId, event.nativeEvent.actionName === 'increment' ? 1 : -1);
+  };
   return (
     <View
-      testID={testID}
+      testID={`card-drag-${cardId}`}
       {...responder.panHandlers}
       accessible
       accessibilityRole="adjustable"
@@ -49,9 +55,7 @@ export const DragHandle = ({ title, testID, onMove, onDrop, onStepMove }: Props)
         { name: 'decrement', label: t(MESSAGE_KEY.CardMoveUp) },
         { name: 'increment', label: t(MESSAGE_KEY.CardMoveDown) },
       ]}
-      onAccessibilityAction={(event) => {
-        onStepMove(event.nativeEvent.actionName === 'increment' ? 1 : -1);
-      }}
+      onAccessibilityAction={onAction}
       style={{
         width: theme.layout.dragHandleWidth,
         minHeight: theme.touch.minDp,
@@ -59,9 +63,7 @@ export const DragHandle = ({ title, testID, onMove, onDrop, onStepMove }: Props)
         justifyContent: 'center',
       }}
     >
-      <UiText size="title" tone="textSecondary">
-        ⋮⋮
-      </UiText>
+      <GripIcon color={theme.colors.textSecondary} />
     </View>
   );
-};
+});
