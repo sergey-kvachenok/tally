@@ -32,14 +32,20 @@ describe('hot path: statements', () => {
     expect(base.tap?.byOp).toEqual({});
   });
 
-  it('runs the same statements with 20 and 40 cards, 1000 workouts of history, 30k outbox rows', () => {
-    for (const size of [
-      { cards: 20, history: 10, outbox: 0 },
-      { cards: 40, history: 1000, outbox: 30_000 },
-    ]) {
-      expect(statementsOf(size)).toEqual(base);
-    }
-  });
+  // Counts statements, not time: building the 30k-row fixture alone can pass 5 s on a busy
+  // machine, so it gets the same timeout as hot-path-time.test.ts over the same fixture.
+  it(
+    'runs the same statements with 20 and 40 cards, 1000 workouts of history, 30k outbox rows',
+    { timeout: 120_000 },
+    () => {
+      for (const size of [
+        { cards: 20, history: 10, outbox: 0 },
+        { cards: 40, history: 1000, outbox: 30_000 },
+      ]) {
+        expect(statementsOf(size)).toEqual(base);
+      }
+    },
+  );
 
   it('pins the statements of every operation', () => {
     expect(base).toMatchSnapshot();
