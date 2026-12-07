@@ -16,15 +16,18 @@ import { reportRowIssues, type ReportSyncError } from './report-sync-error';
 // What a "Discard" of the quarantine takes away, taken right before it is written: the
 // quarantined outbox rows as stored, the server rows they hold, as changes that put each row
 // back exactly (delete, then upsert: clocks included) or delete one the phone did not have,
-// and the phone-only active-row drafts. Its "Undo" writes the rows back, puts back a draft
-// the discard took along (restoreDrafts), then queues the outbox rows again, all in one
-// transaction; a row a newer pending command holds keeps its value.
+// and the phone-only active-row drafts. Its "Undo" writes the rows back, keeps the drafts of
+// now (newer) and puts back a draft the discard took along only where none is (restoreDrafts),
+// then queues the outbox rows again, all in one transaction; a row a newer pending command
+// holds keeps its value.
 
 export type QuarantineSnapshot = {
   readonly outbox: readonly OutboxRow[];
   readonly rows: readonly RowChange[];
   /** Every active-row draft before the discard, as upserts. */
   readonly drafts: readonly RowChange[];
+  /** The latest quarantined command's clientTs: the clock of the restored drafts. */
+  readonly clientTs: string;
 };
 
 export type RestoreResult = { readonly ok: true } | { readonly ok: false; readonly detail: string };
@@ -67,6 +70,15 @@ const storedChanges = (
   return changes;
 };
 
+/** Every active-row draft as it is now, as upserts. */
+const readDrafts = (db: LocalDb, clientTs: string): RowChange[] =>
+  storedChanges(
+    db,
+    TABLE_NAME.WorkoutDrafts,
+    new Map(readDraftIds(db).map((id) => [id, clientTs])),
+    false,
+  );
+
 /** The local rows, drafts and outbox rows of `entries`, as they are now. */
 export const takeSnapshot = (
   db: LocalDb,
@@ -76,13 +88,11 @@ export const takeSnapshot = (
   const rows = [...heldRowsOf(entries)].flatMap(([table, ids]) =>
     storedChanges(db, table, ids, true),
   );
-  const draftIds = new Map(readDraftIds(db).map((id) => [id, clientTs]));
-  const drafts = storedChanges(db, TABLE_NAME.WorkoutDrafts, draftIds, false);
   const outbox = readOutboxRows(
     db,
     entries.map((e) => e.commandId),
   );
-  return { outbox, rows, drafts };
+  return { outbox, rows, drafts: readDrafts(db, clientTs), clientTs };
 };
 
 const setIdOf = (draft: RowChange): string =>
@@ -111,8 +121,11 @@ export const restoreSnapshot = (
 ): RestoreResult => {
   try {
     const issues = db.transaction(() => {
+      // The drafts of now are newer than the snapshot's: they win, the snapshot's fill gaps.
+      const newer = readDrafts(db, snapshot.clientTs);
       // Before the outbox rows return, so they do not hold their own rows against the write.
       const refused = writeServerRows(db, snapshot.rows);
+      restoreDrafts(db, newer);
       restoreDrafts(db, snapshot.drafts);
       restoreOutboxRows(db, snapshot.outbox);
       return refused;

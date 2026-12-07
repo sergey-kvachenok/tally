@@ -12,7 +12,7 @@ export const SYNC_ERROR_KIND = {
   Flush: 'flush',
   /** The head command failed SAVE_RETRY_ALERT_ATTEMPTS sends: reported once, still retried. */
   SaveStuck: 'save_stuck',
-  /** A rule refused a low-priority (telemetry) command: it left the outbox. */
+  /** A rule refused a telemetry kind (vocabulary flag): it left the outbox. */
   DroppedRefusal: 'dropped_refusal',
   /** "Retry" or "Discard" of the not-saved commands, or its "Undo", failed. */
   Quarantine: 'quarantine',

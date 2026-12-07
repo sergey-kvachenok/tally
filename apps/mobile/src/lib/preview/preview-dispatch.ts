@@ -6,6 +6,7 @@ import {
 } from '@tally/shared/commands';
 
 import type { AppStore } from '../store/app-store';
+import { defaultPriorityOf } from '../store/command-priority';
 import { type Dispatch, DISPATCH_FAILURE, type DispatchResult } from '../store/dispatch-types';
 import { applyTouchedRows, rowsOfChanges } from '../store/store-writes';
 import { showToast, TOAST_KIND, type ToastStore } from '../store/toast-store';
@@ -37,7 +38,7 @@ export const createPreviewDispatch =
         clientTs: now.toISOString(),
         deviceId: deps.deviceId,
         source: input.source,
-        priority: input.priority ?? 'normal',
+        priority: defaultPriorityOf(input.kind),
       }),
     );
     if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };

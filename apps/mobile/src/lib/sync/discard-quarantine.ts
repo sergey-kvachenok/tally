@@ -39,7 +39,7 @@ export type DiscardResult =
   | { readonly ok: true; readonly discarded: number; readonly snapshot: QuarantineSnapshot }
   | { readonly ok: false; readonly detail: string };
 
-const EMPTY: QuarantineSnapshot = { outbox: [], rows: [], drafts: [] };
+const EMPTY: QuarantineSnapshot = { outbox: [], rows: [], drafts: [], clientTs: '' };
 
 /** Discards every quarantined command. Never rejects. */
 export const discardQuarantine = async (deps: DiscardDeps): Promise<DiscardResult> => {

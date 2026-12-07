@@ -44,6 +44,12 @@ const logSet = {
   },
 };
 
+const typeReps = (reps: number) => ({
+  kind: COMMAND_KIND.SetDraft,
+  source: COMMAND_SOURCE.Ui,
+  payload: { ...TEST_SET_REF, reps },
+});
+
 const editSet = {
   kind: COMMAND_KIND.EditSet,
   source: COMMAND_SOURCE.Ui,
@@ -94,5 +100,18 @@ describe('"Discard" and the active-row draft', () => {
     toast.restore();
     expect(drafts(harness)).toEqual([{ set_id: TEST_ID.Set }]);
     expect(harness.h.db.all('select weight_kg from sets')).toEqual([{ weight_kg: 60 }]);
+  });
+
+  it('Undo keeps a draft typed after the discard (it is newer)', async () => {
+    const harness = setup();
+    harness.h.dispatch(typeReps(3));
+    harness.h.dispatch(editSet);
+    await harness.goOnline();
+    await harness.engine.discardUnsaved();
+    const toast = harness.h.toasts.getState().current;
+    harness.h.dispatch(typeReps(9));
+    if (toast?.kind !== TOAST_KIND.Restore) throw new Error('a discard offers its Undo');
+    toast.restore();
+    expect(harness.h.db.all('select reps from workout_drafts')).toEqual([{ reps: 9 }]);
   });
 });

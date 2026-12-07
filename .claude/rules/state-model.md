@@ -20,8 +20,9 @@ paths:
   commands are removed. A server error keeps the command in place and the queue retries in
   order; a rule refusal quarantines it (kept, marked, its rows untouched, not pending) until
   the user taps "Retry" or "Discard" (`classifyOutcome`, decisions/offline.md). The phone
-  never deletes user data on a server answer alone. `priority: low` commands go after normal
-  ones and never keep the offline indicator on.
+  never deletes user data on a server answer alone. Telemetry kinds (vocabulary flag
+  `telemetry`, the one owner; the envelope's `priority: low` is derived from it) go after
+  normal ones and never keep the offline indicator on.
 - **Last write wins by `clientTs`**; a command older than a row's `updated_at` changes only its
   own fields and never rolls back newer ones.
 - **Ephemeral state** (expanded card, accordion, rest countdown derived from `doneAt + restSec`)
@@ -48,7 +49,7 @@ paths:
   rolls it back with an error, never compensating commands in the outbox. On the server a
   group's commands are ordered so any prefix is valid.
 - **Telemetry never wakes the screen.** Taps are buffered in memory and written in one
-  transaction (20 events, 30 s, or going to the background); low-priority commands touch no
+  transaction (20 events, 30 s, or going to the background); telemetry kinds touch no
   store. The pending count is counted up by dispatch, not queried per command.
 - **Subscriptions by slice.** Components read through `useAppStore` / `useAppStoreShallow`
   with a selector of their own slice; never the whole store or a whole collection, never a

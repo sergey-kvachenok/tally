@@ -62,7 +62,7 @@ export type SenderDeps = {
   readonly onOutboxChanged: () => void;
   /** A refusal the caller can cure (and then send again); the command stays queued. */
   readonly shouldResend?: (outcome: CommandOutcome) => boolean;
-  /** A refused low-priority command left the outbox (report it). */
+  /** A refused telemetry kind (vocabulary flag) left the outbox (report it). */
   readonly onDropped?: (entry: OutboxEntry, reason: string) => void;
 };
 

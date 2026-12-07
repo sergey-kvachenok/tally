@@ -1,12 +1,12 @@
 import {
   type Command,
-  COMMAND_PRIORITY,
   COMMAND_SPECS,
   describeCommand,
   envelopeBytes,
   fitsEnvelope,
   type ImplementedKind,
   type InverseCommand,
+  isTelemetryKind,
   type ParseResult,
   type RowChange,
   parseCommand,
@@ -52,7 +52,8 @@ const buildCommand = <K extends ImplementedKind>(
     clientTs: now,
     deviceId: deps.deviceId,
     source: input.source,
-    priority: input.priority ?? defaultPriorityOf(input.kind),
+    // The kind's own telemetry flag decides it; no caller can override it.
+    priority: defaultPriorityOf(input.kind),
   };
   // kind + payload are re-validated by parseCommand; the cast only joins the union.
   return parseCommand(withEnvelope({ kind: input.kind, payload } as InverseCommand, envelope));
@@ -96,7 +97,7 @@ const showApplied = (
   report: ReportSyncError,
 ): void => {
   // Telemetry touches nothing the screens read: no projection, no count, no notification.
-  if (command.priority === COMMAND_PRIORITY.Low) return;
+  if (isTelemetryKind(command.kind)) return;
   deps.store.batch(() => {
     applyTouchedRows(deps.store, applied.model, rowsOfChanges(applied.changes));
     // One more pending command: counted, not queried (the outbox may hold thousands).
@@ -121,7 +122,7 @@ const run = (
   const reads = readThrough(model);
   const enqueue = isOutboxKind(command.kind);
   // Describe before apply (the toast names what is about to change), only for a toast.
-  const toasted = undoable && enqueue && command.priority !== COMMAND_PRIORITY.Low;
+  const toasted = undoable && enqueue && !isTelemetryKind(command.kind);
   const description = toasted ? describeCommand(command, reads) : null;
   const result = applyLocally(deps.db, reads, command, deps.clock, (changes) => {
     if (enqueue) enqueueCommand(deps.db, command, touchedRowsOf(changes));

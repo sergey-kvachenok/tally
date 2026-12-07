@@ -1,7 +1,6 @@
 import type {
   Clock,
   Command,
-  CommandPriority,
   CommandSource,
   ImplementedKind,
   InverseCommand,
@@ -26,8 +25,6 @@ export type DispatchInput<K extends ImplementedKind = ImplementedKind> = {
   readonly kind: K;
   readonly payload: PayloadInput<K>;
   readonly source: CommandSource;
-  /** Defaults per kind (defaultPriorityOf). */
-  readonly priority?: CommandPriority;
 };
 
 /** Any one kind's input (a distributive union): lists of inputs for dispatchGroup. */
