@@ -1,4 +1,5 @@
 import type { ReadModel, TableRow } from '@tally/shared/commands';
+import type { LocalizedNames } from '@tally/shared/i18n';
 import { TABLE_NAME, type TableName } from '@tally/shared/model';
 
 import type { LocalDb, SqlValue } from './local-db';
@@ -24,6 +25,14 @@ const oneOf = <T extends TableName>(
   params: readonly SqlValue[],
 ): TableRow[T] | null => rowsOf(db, table, `${where} LIMIT 1`, params)[0] ?? null;
 
+/** Names of a catalog exercise per locale, from the catalog mirror. */
+const catalogNamesOf = (db: LocalDb, catalogId: string): LocalizedNames =>
+  Object.fromEntries(
+    db
+      .all('SELECT locale, name FROM catalog_exercise_names WHERE exercise_id = ?', [catalogId])
+      .map((row) => [String(row.locale), String(row.name)]),
+  );
+
 export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel => ({
   userId,
   getWorkout: (id) => oneOf(db, TABLE_NAME.Workouts, 'id = ?', [id]),
@@ -48,6 +57,7 @@ export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel =>
     ]),
   hasCatalogExercise: (catalogId) =>
     db.all('SELECT 1 FROM catalog_exercises WHERE id = ? LIMIT 1', [catalogId]).length > 0,
+  getCatalogNames: (catalogId) => catalogNamesOf(db, catalogId),
   getNote: (id) => oneOf(db, TABLE_NAME.Notes, 'id = ?', [id]),
   getNotesOfWorkout: (workoutId) =>
     rowsOf(db, TABLE_NAME.Notes, 'workout_id = ? ORDER BY id', [workoutId]),

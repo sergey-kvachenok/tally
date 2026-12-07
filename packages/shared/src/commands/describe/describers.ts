@@ -5,6 +5,7 @@ import type { ReadModel } from '../apply/read-model';
 import type { ImplementedKind } from '../payloads';
 import { COMMAND_KIND } from '../vocabulary';
 import { type Describer, type Description, say, sayAboutSet } from './description';
+import { exerciseNameOf, liftedCardOf } from './exercise-name';
 
 const M = MESSAGE_KEY;
 const K = COMMAND_KIND;
@@ -33,6 +34,20 @@ const describeLogSet: Describer<typeof K.LogSet> = ({ payload: p }, model) =>
       reps: p.reps,
     });
   });
+
+/** "<Exercise> moved up": the card the first "✓" lifted, by name when it has one. */
+const describeAutoReorder = (
+  model: ReadModel,
+  workoutId: string,
+  order: readonly string[],
+): Description => {
+  const lifted = liftedCardOf(model, workoutId, order);
+  const card = lifted === null ? null : model.getWorkoutExercise(lifted);
+  const exercise = card === null ? null : exerciseNameOf(model, card.exerciseId);
+  return exercise === null
+    ? say(M.ToastReorderExerciseAuto)
+    : say(M.ToastReorderExerciseAutoNamed, { exercise });
+};
 
 /** describeCommand row per implemented kind; the mapped type refuses a missing one. */
 export const DESCRIBERS: { readonly [Kind in ImplementedKind]: Describer<Kind> } = {
@@ -73,10 +88,10 @@ export const DESCRIBERS: { readonly [Kind in ImplementedKind]: Describer<Kind> }
   [K.ReplaceExercise]: () => say(M.ToastReplaceExercise),
   [K.SkipExercise]: () => say(M.ToastSkipExercise),
   [K.UnskipExercise]: () => say(M.ToastUnskipExercise),
-  [K.ReorderExercise]: ({ payload }) =>
-    say(
-      payload.source === REORDER_SOURCE.Auto ? M.ToastReorderExerciseAuto : M.ToastReorderExercise,
-    ),
+  [K.ReorderExercise]: ({ payload }, model) =>
+    payload.source === REORDER_SOURCE.Auto
+      ? describeAutoReorder(model, payload.workoutId, payload.order)
+      : say(M.ToastReorderExercise),
   [K.AddNote]: () => say(M.ToastAddNote),
   [K.EditNote]: () => say(M.ToastEditNote),
   [K.DeleteNote]: () => say(M.ToastDeleteNote),

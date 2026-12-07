@@ -97,4 +97,27 @@ describe('createSqliteReadModel', () => {
     expect(model.getSet(testUuid(999))).toBeNull();
     expect(model.getActiveWorkout(TEST_ID.OtherUser)).toBeNull();
   });
+
+  it('names a catalog exercise per locale from the catalog mirror', () => {
+    const db = openMigratedNodeDb();
+    const catalogId = testUuid(70);
+    db.run(
+      `INSERT INTO catalog_exercises (id, slug, type, equipment, default_step_kg, default_step_lb,
+       catalog_version) VALUES (?, 'squat', 'weight_reps', 'barbell', 2.5, 5, 1)`,
+      [catalogId],
+    );
+    for (const [locale, name] of [
+      ['ru', 'Присед'],
+      ['en', 'Squat'],
+    ] as const) {
+      db.run('INSERT INTO catalog_exercise_names (exercise_id, locale, name) VALUES (?, ?, ?)', [
+        catalogId,
+        locale,
+        name,
+      ]);
+    }
+    const model = createSqliteReadModel(db, TEST_ID.User);
+    expect(model.getCatalogNames(catalogId)).toEqual({ ru: 'Присед', en: 'Squat' });
+    expect(model.getCatalogNames(testUuid(71))).toEqual({});
+  });
 });

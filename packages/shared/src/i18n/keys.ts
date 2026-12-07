@@ -55,6 +55,7 @@ export const MESSAGE_KEY = {
   ToastUnskipExercise: 'toast.unskipExercise',
   ToastReorderExercise: 'toast.reorderExercise',
   ToastReorderExerciseAuto: 'toast.reorderExerciseAuto',
+  ToastReorderExerciseAutoNamed: 'toast.reorderExerciseAutoNamed',
   ToastAddNote: 'toast.addNote',
   ToastEditNote: 'toast.editNote',
   ToastDeleteNote: 'toast.deleteNote',

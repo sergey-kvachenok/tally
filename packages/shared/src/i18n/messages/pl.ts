@@ -52,6 +52,7 @@ export const pl: Messages = {
   [MESSAGE_KEY.ToastUnskipExercise]: 'Ćwiczenie przywrócone',
   [MESSAGE_KEY.ToastReorderExercise]: 'Kolejność ćwiczeń zmieniona',
   [MESSAGE_KEY.ToastReorderExerciseAuto]: 'Ćwiczenie przeniesione wyżej',
+  [MESSAGE_KEY.ToastReorderExerciseAutoNamed]: 'Ćwiczenie „{exercise}” przeniesione wyżej',
   [MESSAGE_KEY.ToastAddNote]: 'Notatka dodana',
   [MESSAGE_KEY.ToastEditNote]: 'Notatka zmieniona',
   [MESSAGE_KEY.ToastDeleteNote]: 'Notatka usunięta',

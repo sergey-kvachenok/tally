@@ -52,6 +52,7 @@ export const ru: Messages = {
   [MESSAGE_KEY.ToastUnskipExercise]: 'Упражнение возвращено',
   [MESSAGE_KEY.ToastReorderExercise]: 'Порядок упражнений изменён',
   [MESSAGE_KEY.ToastReorderExerciseAuto]: 'Упражнение перенесено выше',
+  [MESSAGE_KEY.ToastReorderExerciseAutoNamed]: 'Упражнение «{exercise}» перенесено выше',
   [MESSAGE_KEY.ToastAddNote]: 'Заметка добавлена',
   [MESSAGE_KEY.ToastEditNote]: 'Заметка изменена',
   [MESSAGE_KEY.ToastDeleteNote]: 'Заметка удалена',

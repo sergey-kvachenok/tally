@@ -52,6 +52,7 @@ export const en: Messages = {
   [MESSAGE_KEY.ToastUnskipExercise]: 'Exercise brought back',
   [MESSAGE_KEY.ToastReorderExercise]: 'Exercise order changed',
   [MESSAGE_KEY.ToastReorderExerciseAuto]: 'Exercise moved up',
+  [MESSAGE_KEY.ToastReorderExerciseAutoNamed]: '{exercise} moved up',
   [MESSAGE_KEY.ToastAddNote]: 'Note added',
   [MESSAGE_KEY.ToastEditNote]: 'Note updated',
   [MESSAGE_KEY.ToastDeleteNote]: 'Note deleted',

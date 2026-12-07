@@ -2,6 +2,7 @@ import { applyCommand } from '../commands/apply/apply-command';
 import type { ApplyResult, Clock } from '../commands/apply/apply-result';
 import type { ReadModel } from '../commands/apply/read-model';
 import type { Command } from '../commands/command';
+import type { LocalizedNames } from '../i18n/localized-name';
 import { TABLE_NAME } from '../model/table-name';
 import { TEST_ID } from './ids';
 import { createMemoryStore, type MemorySeed, type MemoryStore } from './memory-store';
@@ -20,11 +21,15 @@ export type MemoryModel = ReadModel &
 const byId = (a: { readonly id: string }, b: { readonly id: string }): number =>
   a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
-/** catalogIds: the shared catalog exercises the model knows (hasCatalogExercise). */
+/**
+ * catalogIds: the shared catalog exercises the model knows (hasCatalogExercise); catalogNames:
+ * their names per locale (getCatalogNames).
+ */
 export const createMemoryModel = (
   seed: MemorySeed = {},
   userId: string = TEST_ID.User,
   catalogIds: readonly string[] = [],
+  catalogNames: Readonly<Record<string, LocalizedNames>> = {},
 ): MemoryModel => {
   const store = createMemoryStore(seed);
   const model: MemoryModel = {
@@ -55,6 +60,7 @@ export const createMemoryModel = (
         .filter((e) => e.catalogId === catalogId && e.mergedInto === null)
         .sort(byId)[0] ?? null,
     hasCatalogExercise: (catalogId) => catalogIds.includes(catalogId),
+    getCatalogNames: (catalogId) => catalogNames[catalogId] ?? {},
     getNote: (id) => store.one(TABLE_NAME.Notes, id),
     getNotesOfWorkout: (workoutId) =>
       store

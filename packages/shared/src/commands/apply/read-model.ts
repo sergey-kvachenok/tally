@@ -1,3 +1,4 @@
+import type { LocalizedNames } from '../../i18n/localized-name';
 import type { Note } from '../../model/note';
 import type { WorkoutSet } from '../../model/set';
 import type { UiEvent } from '../../model/ui-event';
@@ -30,6 +31,8 @@ export type ReadModel = {
   getExerciseByCatalogId(catalogId: string): UserExercise | null;
   /** Whether the shared catalog has this exercise (retired ones included). */
   hasCatalogExercise(catalogId: string): boolean;
+  /** Names of a catalog exercise per locale ({} when unknown): toasts that name a card. */
+  getCatalogNames(catalogId: string): LocalizedNames;
   getNote(id: string): Note | null;
   /** Notes of a workout (the workout note and every card note), in id order. */
   getNotesOfWorkout(workoutId: string): readonly Note[];
