@@ -4,11 +4,17 @@
   `updated_at`, `client_ts` (`user_settings`: keyed by `user_id`, no `created_at`). `updated_at` is the server clock (trigger) and only drives sync
   pulls; `client_ts` is the device clock of the last write and decides last-write-wins. A
   command whose `clientTs` is older than the row's `client_ts` changes only its own fields.
-- **RLS templates, nothing else.** `add_owner_policies` (owner CRUD), `add_append_only_policies`
-  (logs), `add_reference_policies` (catalog, plans). Every policy goes through
-  `is_active_user`: a blocked or deleted account reads and writes nothing. `command_log`,
-  `voice_quota`, `entitlements`, `promo_redemptions` are read-only for clients; `admin_users`
-  and `promo_codes` have no policy at all (server functions only).
+- **RLS templates, nothing else.** `add_owner_policies` (the active owner reads own rows),
+  `add_reference_policies` (catalog, plans). Every policy goes through `is_active_user`: a
+  blocked or deleted account reads and writes nothing. `admin_users` and `promo_codes` have no
+  policy at all (server functions only).
+- **One write path.** Clients write no table directly: state changes only through
+  `apply_commands` (0053 revoked insert, update, delete and truncate from `anon` and
+  `authenticated`, for later tables too by default privileges). The one direct write is the
+  device upsert before the first send (`devices`: insert and update, owner policies).
+- **References stay inside one account.** Every key between two user-owned tables is
+  composite, `(ref, user_id)` → `parent (id, user_id)` (0052), keeping its ON DELETE rule
+  (SET NULL clears only the reference); `same-account-references.test.ts` finds a plain one.
 - **Function grants are explicit.** New functions are executable by no client by default
   (default privileges revoked for PUBLIC, `anon`, `authenticated`); a migration grants the
   ones clients call (`apply_commands`, `sync_pull_bound`) and every helper an RLS policy or
@@ -45,8 +51,8 @@ exercise_id, workout_id)` + `sets(workout_exercise_id, set_no)`.
 - **Schema tests run on PGlite** (`pnpm test`): migrations from scratch, RLS, views, seed.
   pgTAP is added when a local Supabase runs in CI.
 - **Command functions bypass RLS** (`apply_<kind>` are security definer, callable only inside
-  `apply_commands`): every read and write filters by the caller's id, and every id a payload
-  references must be the caller's own row (`cmd_is_owned`). Numeric payload values with more
+  `apply_commands`): every read and write filters by the caller's id; a reference to another
+  account's row is refused by the composite keys. Numeric payload values with more
   decimals than the column stores, or beyond its range, are refused, never rounded; the Zod
   bounds come from the shared `DecimalColumn` constants of each numeric(p, s) column.
 - **plpgsql `apply_<kind>` functions** follow the shared applier's check order in one body;

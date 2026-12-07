@@ -1,3 +1,5 @@
+import { COMMAND_KIND } from '@tally/shared/commands';
+import { makeCommand } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { SchemaDb } from './harness';
@@ -41,6 +43,10 @@ const count = async (userId: string, table: string): Promise<number> => {
   return rows[0]!.n;
 };
 
+const appVersion = async (deviceId: string): Promise<unknown> =>
+  (await db.admin('select app_version from public.devices where id = $1', [deviceId]))[0]
+    ?.app_version;
+
 describe('RLS: everyone sees and changes only their own rows', () => {
   it('the owner reads own workouts and sets', async () => {
     expect(await count(USER_A, 'workouts')).toBe(1);
@@ -55,50 +61,73 @@ describe('RLS: everyone sees and changes only their own rows', () => {
     expect(await count(USER_B, 'user_exercises')).toBe(0);
   });
 
-  it('a stranger cannot insert a row owned by someone else', async () => {
+  it('the owner registers its device directly; a stranger cannot write it', async () => {
+    const device = `insert into public.devices (id, user_id, platform, app_version, last_seen_at)
+       values ($1, $2, 'android', '0.1.0', $3)`;
+    await db.as(USER_A, device, [DEVICE_A, USER_A, T0]);
+    await expect(db.as(USER_B, device, [id(11), USER_A, T0])).rejects.toThrow(/row-level security/);
+    await db.as(USER_B, "update public.devices set app_version = '9' where id = $1", [DEVICE_A]);
     await expect(
-      db.as(
-        USER_B,
-        `insert into public.workouts (id, user_id, started_at, default_rest_sec, display_unit,
-           lifecycle_ts, client_ts)
-         values ($1, $2, $3, 90, 'kg', $3, $3)`,
-        [id(201), USER_A, T0],
-      ),
-    ).rejects.toThrow(/row-level security/);
+      db.as(USER_B, 'delete from public.devices where id = $1', [DEVICE_A]),
+    ).rejects.toThrow(/permission denied/);
+    expect(await appVersion(DEVICE_A)).toBe('0.1.0');
   });
 
-  it("a stranger cannot update or delete another user's set (zero rows affected)", async () => {
-    await db.as(USER_B, 'update public.sets set reps = 1 where id = $1', [SET_A]);
-    await db.as(USER_B, 'delete from public.sets where id = $1', [SET_A]);
-    const rows = await db.admin<{ reps: number }>('select reps from public.sets where id = $1', [
-      SET_A,
-    ]);
-    expect(rows[0]?.reps).toBe(5);
-  });
-
-  it('the owner can write own rows', async () => {
-    await db.as(
-      USER_A,
-      `insert into public.devices (id, user_id, platform, app_version, last_seen_at)
-       values ($1, $2, 'android', '0.1.0', $3)`,
-      [DEVICE_A, USER_A, T0],
+  it('no client writes a state table directly; apply_commands does', async () => {
+    for (const sql of [
+      'update public.sets set reps = 6 where id = $1',
+      'delete from public.sets where id = $1',
+    ]) {
+      await expect(db.as(USER_A, sql, [SET_A])).rejects.toThrow(/permission denied/);
+    }
+    const settings = makeCommand(
+      COMMAND_KIND.UpdateSettings,
+      { soundEnabled: false },
+      {
+        commandId: id(600),
+        clientTs: T0,
+        deviceId: DEVICE_A,
+      },
     );
-    await db.as(USER_A, 'update public.sets set reps = 6 where id = $1', [SET_A]);
-    const rows = await db.admin<{ reps: number }>('select reps from public.sets where id = $1', [
-      SET_A,
+    const { results } = await db.applyCommands(USER_A, [settings]);
+    expect(results[0]?.result).toBe('applied');
+  });
+
+  it('only the device upsert is granted to clients, on every table', async () => {
+    const writes = await db.admin<{ grant: string }>(`
+      select c.relname || ' ' || r.role || ' ' || op as grant
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      cross join unnest(array['anon', 'authenticated']) r (role)
+      cross join unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) op
+      where n.nspname = 'public' and c.relkind = 'r' and has_table_privilege(r.role, c.oid, op)
+      order by 1`);
+    expect(writes.map((w) => w.grant)).toEqual([
+      'devices authenticated INSERT',
+      'devices authenticated UPDATE',
     ]);
-    expect(rows[0]?.reps).toBe(6);
+    const policies = await db.admin<{ name: string }>(`
+      select c.relname || ': ' || pol.polcmd::text as name from pg_policy pol
+      join pg_class c on c.oid = pol.polrelid where pol.polcmd <> 'r' order by 1`);
+    expect(policies.map((p) => p.name)).toEqual(['devices: a', 'devices: w']);
+  });
+
+  it('a table the owner template sets up is readable, not writable', async () => {
+    await db.admin('create table public.template_probe (id uuid primary key, user_id uuid)');
+    await db.admin("select public.add_owner_policies('template_probe')");
+    const [row] = await db.admin<{ reads: boolean; writes: boolean }>(`
+      select has_table_privilege('authenticated', 'public.template_probe', 'SELECT') as reads,
+        has_table_privilege('authenticated', 'public.template_probe', 'INSERT, UPDATE, DELETE')
+          as writes`);
+    expect(row).toEqual({ reads: true, writes: false });
+    await db.admin('drop table public.template_probe');
   });
 
   it('a blocked user reads and writes nothing', async () => {
     await db.admin("update public.profiles set status = 'blocked' where id = $1", [USER_A]);
     expect(await count(USER_A, 'workouts')).toBe(0);
     expect(await count(USER_A, 'sets')).toBe(0);
-    await db.as(USER_A, 'update public.sets set reps = 9 where id = $1', [SET_A]);
-    const rows = await db.admin<{ reps: number }>('select reps from public.sets where id = $1', [
-      SET_A,
-    ]);
-    expect(rows[0]?.reps).toBe(6);
+    await db.as(USER_A, "update public.devices set app_version = '9' where id = $1", [DEVICE_A]);
+    expect(await appVersion(DEVICE_A)).toBe('0.1.0');
     await db.admin("update public.profiles set status = 'active' where id = $1", [USER_A]);
     expect(await count(USER_A, 'workouts')).toBe(1);
   });

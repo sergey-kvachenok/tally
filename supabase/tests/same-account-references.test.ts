@@ -126,10 +126,10 @@ describe('same-account references: direct writes', () => {
   const note = `insert into public.notes (id, user_id, workout_id, workout_exercise_id, text,
     client_ts) values ($1, $2, $3, $4, 'x', $5)`;
 
-  it("account B cannot insert a row under A's workout through the API", async () => {
+  it("the API refuses account B's insert under A's workout outright", async () => {
     await expect(
       db.as(B, note, [testUuid(220), B, WORKOUT_A, CARD_A, testIsoAt(30)]),
-    ).rejects.toThrow(/foreign key/);
+    ).rejects.toThrow(/permission denied/);
   });
 
   it('even a writer that bypasses RLS cannot reference another account', async () => {

@@ -10,6 +10,9 @@ paths:
   Edge Function code, no role matrix anywhere. A row references only rows of its own
   account: every key between two user-owned tables is composite, `(ref, user_id)` →
   `parent (id, user_id)` (0052); a meta-test finds a plain one.
+- **One write path.** State tables are written only through `apply_commands`: clients have no
+  insert, update, delete or truncate grant on any table (default privileges included); the
+  device upsert is the one direct write. The owner template grants reads only.
 - **Schema is normalized:** one table per entity, snake_case, explicit columns with check
   constraints; no JSON columns in place of fields. `command_log.payload` is the single
   documented exception (audit, not state).
@@ -34,7 +37,7 @@ paths:
 - **Stats formulas** (e1RM, tonnage) use the same constants as `packages/shared/src/stats`;
   a test proves equality.
 - **Tests:** `tests/*.test.ts` run every migration on an embedded Postgres (PGlite) in
-  `pnpm test`: every policy (owner reads, stranger denied, blocked user cannot write), every
-  view and SQL function, the seed. pgTAP on a local Supabase is added in CI when the CLI runs.
+  `pnpm test`: every policy (owner reads, stranger denied, blocked user cannot write), no
+  client write grant but the device upsert, every view and SQL function, the seed. pgTAP on a local Supabase is added in CI when the CLI runs.
 - Timestamps are `timestamptz` in UTC. No `now()` in domain functions that take a client
   time; `applied_at` is the only server clock.

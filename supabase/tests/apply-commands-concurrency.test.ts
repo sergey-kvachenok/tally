@@ -65,27 +65,26 @@ describe('batches of one user', () => {
 });
 
 describe('merged_into', () => {
-  it('a client cannot write it directly; other fields stay writable', async () => {
+  it('a client cannot write it, nor any library field, directly', async () => {
     const other = testUuid(36);
     await db.admin(
       `insert into public.user_exercises (id, user_id, name, type, step_kg, step_lb, client_ts)
        values ($1, $2, 'Row', 'weight_reps', 2.5, 5, $3)`,
       [other, U, testIsoAt(0)],
     );
-    await expect(
-      db.as(U, 'update public.user_exercises set merged_into = $2 where id = $1', [
-        other,
-        TEST_ID.Exercise,
-      ]),
-    ).rejects.toThrow(/merged_into/);
-    await expect(
-      db.as(
-        U,
+    for (const [sql, params] of [
+      [
+        'update public.user_exercises set merged_into = $2 where id = $1',
+        [other, TEST_ID.Exercise],
+      ],
+      [
         `insert into public.user_exercises (id, user_id, name, type, step_kg, step_lb, merged_into, client_ts)
          values ($1, $2, 'Dup', 'weight_reps', 2.5, 5, $3, $4)`,
         [testUuid(37), U, other, testIsoAt(0)],
-      ),
-    ).rejects.toThrow(/merged_into/);
-    await db.as(U, 'update public.user_exercises set step_kg = 1 where id = $1', [other]);
+      ],
+      ['update public.user_exercises set step_kg = 1 where id = $1', [other]],
+    ] as const) {
+      await expect(db.as(U, sql, [...params])).rejects.toThrow(/permission denied/);
+    }
   });
 });

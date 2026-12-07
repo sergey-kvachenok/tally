@@ -10,7 +10,6 @@ const SCHEMA_HELPERS = [
   'set_updated_at',
   'add_updated_at_trigger',
   'add_owner_policies',
-  'add_append_only_policies',
   'add_reference_policies',
 ];
 
