@@ -8,10 +8,13 @@
   `add_reference_policies` (catalog, plans). Every policy goes through `is_active_user`: a
   blocked or deleted account reads and writes nothing. `admin_users` and `promo_codes` have no
   policy at all (server functions only).
-- **One write path.** Clients write no table directly: state changes only through
-  `apply_commands` (0053 revoked insert, update, delete and truncate from `anon` and
-  `authenticated`, for later tables too by default privileges). The one direct write is the
-  device upsert before the first send (`devices`: insert and update, owner policies).
+- **One write path.** Clients write no table, view or sequence directly: state changes only
+  through `apply_commands` (0053 revoked every write privilege from `anon` and
+  `authenticated`, for later objects too by default privileges; `admin_users` and
+  `promo_codes` are not even readable). The one direct write is the device upsert before the
+  first send (`devices`: insert and update, owner policies). The test harness grants like
+  Supabase's defaults, so a missing revoke fails `client-grants.test.ts`; the hosted project
+  is checked after deployment (`docs/setup.md`).
 - **References stay inside one account.** Every key between two user-owned tables is
   composite, `(ref, user_id)` → `parent (id, user_id)` (0052), keeping its ON DELETE rule
   (SET NULL clears only the reference); `same-account-references.test.ts` finds a plain one.

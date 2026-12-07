@@ -73,6 +73,19 @@ describe('RLS: everyone sees and changes only their own rows', () => {
     expect(await appVersion(DEVICE_A)).toBe('0.1.0');
   });
 
+  it('a device cannot be handed to another account', async () => {
+    const own = `insert into public.devices (id, user_id, platform, app_version, last_seen_at)
+       values ($1, $2, 'android', '0.1.0', $3)`;
+    await db.as(USER_B, own, [id(12), USER_B, T0]);
+    // No WHERE clause: only the update policy's WITH CHECK guards the new row, not the read
+    // policy a filtered update also applies to it.
+    await expect(db.as(USER_B, 'update public.devices set user_id = $1', [USER_A])).rejects.toThrow(
+      /row-level security/,
+    );
+    const [row] = await db.admin('select user_id from public.devices where id = $1', [id(12)]);
+    expect(row?.user_id).toBe(USER_B);
+  });
+
   it('no client writes a state table directly; apply_commands does', async () => {
     for (const sql of [
       'update public.sets set reps = 6 where id = $1',
@@ -91,35 +104,6 @@ describe('RLS: everyone sees and changes only their own rows', () => {
     );
     const { results } = await db.applyCommands(USER_A, [settings]);
     expect(results[0]?.result).toBe('applied');
-  });
-
-  it('only the device upsert is granted to clients, on every table', async () => {
-    const writes = await db.admin<{ grant: string }>(`
-      select c.relname || ' ' || r.role || ' ' || op as grant
-      from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      cross join unnest(array['anon', 'authenticated']) r (role)
-      cross join unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) op
-      where n.nspname = 'public' and c.relkind = 'r' and has_table_privilege(r.role, c.oid, op)
-      order by 1`);
-    expect(writes.map((w) => w.grant)).toEqual([
-      'devices authenticated INSERT',
-      'devices authenticated UPDATE',
-    ]);
-    const policies = await db.admin<{ name: string }>(`
-      select c.relname || ': ' || pol.polcmd::text as name from pg_policy pol
-      join pg_class c on c.oid = pol.polrelid where pol.polcmd <> 'r' order by 1`);
-    expect(policies.map((p) => p.name)).toEqual(['devices: a', 'devices: w']);
-  });
-
-  it('a table the owner template sets up is readable, not writable', async () => {
-    await db.admin('create table public.template_probe (id uuid primary key, user_id uuid)');
-    await db.admin("select public.add_owner_policies('template_probe')");
-    const [row] = await db.admin<{ reads: boolean; writes: boolean }>(`
-      select has_table_privilege('authenticated', 'public.template_probe', 'SELECT') as reads,
-        has_table_privilege('authenticated', 'public.template_probe', 'INSERT, UPDATE, DELETE')
-          as writes`);
-    expect(row).toEqual({ reads: true, writes: false });
-    await db.admin('drop table public.template_probe');
   });
 
   it('a blocked user reads and writes nothing', async () => {

@@ -30,6 +30,11 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 create role anon nologin;
 create role ${AUTHENTICATED_ROLE} nologin;
+-- Supabase's defaults: every object the migration role creates in public is granted to the
+-- API roles; migrations must revoke what clients may not do (0021 functions, 0053 tables).
+alter default privileges in schema public grant all on tables to anon, ${AUTHENTICATED_ROLE};
+alter default privileges in schema public grant all on sequences to anon, ${AUTHENTICATED_ROLE};
+alter default privileges in schema public grant all on functions to anon, ${AUTHENTICATED_ROLE};
 `;
 
 export const migrationFiles = (): string[] =>

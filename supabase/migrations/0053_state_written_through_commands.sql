@@ -9,9 +9,16 @@ revoke insert, update, delete, truncate, references, trigger
   on all tables in schema public from anon, authenticated;
 grant insert, update on public.devices to authenticated;
 
--- Tables a later migration creates start without client writes as well.
+-- Server-only tables (no policy) are not even readable through the API: Supabase's default
+-- grants would otherwise answer an empty result instead of permission denied.
+revoke all on public.admin_users, public.promo_codes from anon, authenticated;
+
+-- Tables, views and sequences a later migration creates start without client writes as well.
+-- Functions already start without execute for clients (0021 revoked those defaults).
 alter default privileges in schema public
   revoke insert, update, delete, truncate, references, trigger on tables from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
 
 -- A write policy no grant reaches would read as a permission: only the device ones remain.
 do $$
