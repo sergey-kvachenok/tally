@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SUPABASE_PROJECT_REF: <supabase-prod-ref>
+  SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF_PROD }}
   APP_ENV: prod
   EAS_UPDATE_CHANNEL: prod
   EAS_ENVIRONMENT: production
@@ -23,6 +23,12 @@ jobs:
     name: supabase db push (prod)
     runs-on: ubuntu-latest
     steps:
+      - name: Require the Supabase project ref (repository variable SUPABASE_PROJECT_REF_PROD)
+        run: |
+          if [ -z "$SUPABASE_PROJECT_REF" ]; then
+            echo "::error::Repository variable SUPABASE_PROJECT_REF_PROD is not set (Settings → Secrets and variables → Actions → Variables; docs/setup.md, GitHub). Nothing was deployed."
+            exit 1
+          fi
       - uses: actions/checkout@v6
       - uses: supabase/setup-cli@v1
         with:
