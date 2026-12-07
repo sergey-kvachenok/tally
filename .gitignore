@@ -36,6 +36,9 @@ report/
 # git worktrees of parallel branches (Prettier and jscpd read this file; ESLint lists it too)
 .worktrees/
 
+# local working notes kept outside the repository
+.handoff/
+
 # os / editors
 .DS_Store
 .idea/
