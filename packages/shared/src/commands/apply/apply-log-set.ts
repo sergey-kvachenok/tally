@@ -18,7 +18,7 @@ import { logValuesOf } from './set-log-values';
 export const applyLogSet: Applier<typeof COMMAND_KIND.LogSet> = (model, command, clock) => {
   const { setId, workoutExerciseId, doneAt } = command.payload;
   const values = logValuesOf(command.payload);
-  const found = findOrRestoreSet(model, command, clock, true);
+  const found = findOrRestoreSet(model, command, clock);
   if (isRefusal(found)) return found;
   const { set, restored } = found;
   if (set.status === SET_STATUS.Done) return refuse(REFUSAL_REASON.SetAlreadyDone);

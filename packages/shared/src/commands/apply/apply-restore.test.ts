@@ -115,7 +115,7 @@ describe('a set logged on another phone brings its card back', () => {
     expect(server.getSet(S)?.reps).toBe(7);
   });
 
-  it('without restore, or in a discarded workout, the set stays lost', () => {
+  it('without restore the set stays lost', () => {
     const [b, server] = [feed(), feed()];
     server.execute(makeCommand(K.RemoveExercise, { workoutExerciseId: C }), clock);
     const { restore, ...bare } = logOnB(b, S).payload;
@@ -123,9 +123,6 @@ describe('a set logged on another phone brings its card back', () => {
     expect(refusalOf(applyCommand(server, makeCommand(K.LogSet, bare), clock))).toBe(
       REFUSAL_REASON.SetNotFound,
     );
-    const gone = feed();
-    gone.execute(makeCommand(K.DiscardWorkout, { workoutId: TEST_ID.Workout }), clock);
-    expect(refusalOf(applyCommand(gone, logOnB(b, S), clock))).toBe(REFUSAL_REASON.WorkoutNotFound);
   });
 });
 

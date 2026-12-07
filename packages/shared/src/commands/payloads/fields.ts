@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { setSchema } from '../../model/set';
+import { workoutSchema } from '../../model/workout';
 
 // Field groups the payload schemas share. Every field is picked from the row schema, so a
 // payload validates exactly like the column it writes (0008 is the authority).
@@ -28,6 +29,16 @@ export const setEditableShape = setSchema.pick({
   inputValue: true,
   plannedRestSec: true,
   actualRestSec: true,
+}).shape;
+
+/** What a workout row starts with: StartWorkout, and a lost set's `restore` (its workout). */
+export const workoutStartShape = workoutSchema.pick({
+  templateId: true,
+  templateVersionId: true,
+  programRoundItemId: true,
+  startedAt: true,
+  defaultRestSec: true,
+  displayUnit: true,
 }).shape;
 
 /** Identifies a set and the card it belongs to; a mismatch is refused, never guessed. */

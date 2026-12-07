@@ -14,7 +14,7 @@ import { applied, previousValues, updateRow } from './row-change-builders';
 export const applyEditSet: Applier<typeof COMMAND_KIND.EditSet> = (model, command, clock) => {
   const { setId, workoutExerciseId } = command.payload;
   const fields = editedFieldsOf(command.payload);
-  const found = findOrRestoreSet(model, command, clock, false);
+  const found = findOrRestoreSet(model, command, clock);
   if (isRefusal(found)) return found;
   const { set, restored } = found;
   const next = { ...set, ...fields };

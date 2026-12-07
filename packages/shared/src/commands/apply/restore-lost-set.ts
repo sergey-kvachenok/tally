@@ -10,14 +10,16 @@ import type { COMMAND_KIND } from '../vocabulary';
 import type { ApplyRefusal, Clock } from './apply-result';
 import { liveExerciseId } from './card-lookups';
 import { cardSetOf, shiftCards } from './card-rows';
-import { findSet, findWorkout, isRefusal } from './lookups';
+import { findSet, isRefusal } from './lookups';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
 import { newRowClocks, refuse, upsertRow } from './row-change-builders';
+import { workoutForLostSet } from './restore-lost-workout';
 
 // A set another device removed comes back with the LogSet / EditSet that carries it
 // (decisions/commands.md): into its card if the card is still there, else the card returns
-// first, with its own id and exercise, at its old position (clamped to the end).
+// first, with its own id and exercise, at its old position (clamped to the end); a discarded
+// workout comes back first for a LogSet (restore-lost-workout.ts).
 
 type SetCommand = CommandOf<typeof COMMAND_KIND.LogSet | typeof COMMAND_KIND.EditSet>;
 
@@ -71,24 +73,22 @@ const returningCard = (
 };
 
 /**
- * The set the command names, or the set brought back from its `restore`. LogSet needs a
- * running workout (`requireOpen`); EditSet may bring a set back into history too. A set
- * number taken meanwhile on the card moves the set after the last one.
+ * The set the command names, or the set brought back from its `restore`, with its card and,
+ * for a LogSet, its workout (workoutForLostSet). A set number taken meanwhile on the card
+ * moves the set after the last one.
  */
 export const findOrRestoreSet = (
   model: ReadModel,
   command: SetCommand,
   clock: Clock,
-  requireOpen: boolean,
 ): FoundSet | ApplyRefusal => {
   const found = findSet(model, command.payload);
   if (!isRefusal(found)) return { set: found, restored: [] };
   const { restore, setId, workoutExerciseId } = command.payload;
   if (found.refusal !== REFUSAL_REASON.SetNotFound || restore === undefined) return found;
   if (restore.set.id !== setId) return refuse(REFUSAL_REASON.InvalidPayload);
-  const workout = findWorkout(model, restore.workoutId);
+  const workout = workoutForLostSet(model, command, restore, clock);
   if (isRefusal(workout)) return workout;
-  if (requireOpen && workout.finishedAt !== null) return refuse(REFUSAL_REASON.WorkoutFinished);
   const card = returningCard(model, command, clock);
   if (isRefusal(card)) return card;
   const numbers = model.getSetsOfExercise(workoutExerciseId).map((s) => s.setNo);
@@ -101,7 +101,8 @@ export const findOrRestoreSet = (
     restOverrunSec: restOverrunSec(restore.set.plannedRestSec, restore.set.actualRestSec),
     ...newRowClocks(command, clock),
   };
-  return { set, restored: [...card.changes, upsertRow(TABLE_NAME.Sets, set, command)] };
+  const rows = [...workout, ...card.changes, upsertRow(TABLE_NAME.Sets, set, command)];
+  return { set, restored: rows };
 };
 
 /**
@@ -111,9 +112,18 @@ export const findOrRestoreSet = (
 export const lostSetOf = (model: ReadModel, setId: string): LostSet | null => {
   const set = model.getSet(setId);
   const card = set === null ? null : model.getWorkoutExercise(set.workoutExerciseId);
-  if (set === null || card === null) return null;
+  const workout = card === null ? null : model.getWorkout(card.workoutId);
+  if (set === null || card === null || workout === null) return null;
   return {
     workoutId: card.workoutId,
+    workout: {
+      templateId: workout.templateId,
+      templateVersionId: workout.templateVersionId,
+      programRoundItemId: workout.programRoundItemId,
+      startedAt: workout.startedAt,
+      defaultRestSec: workout.defaultRestSec,
+      displayUnit: workout.displayUnit,
+    },
     exerciseId: card.exerciseId,
     position: card.position,
     set: cardSetOf(set),

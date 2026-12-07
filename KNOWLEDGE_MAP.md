@@ -1,6 +1,6 @@
 # Knowledge Map — index
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 Index of reusable units (CLAUDE.md §3). Rows live in shards under `docs/knowledge-map/`;
 this file only says which shard covers what. Do NOT read every shard.
