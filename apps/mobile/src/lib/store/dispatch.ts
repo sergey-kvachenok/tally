@@ -17,6 +17,7 @@ import type { MessageRef } from '@tally/shared/i18n';
 import { applyLocally } from '../db/apply-locally';
 import { enqueueCommand } from '../db/outbox';
 import type { PhoneReadModel } from '../db/phone-read-model';
+import { readThrough } from '../db/read-through';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { touchedRowsOf } from '../db/touched-rows';
 import {
@@ -32,7 +33,7 @@ import {
   type DispatchInput,
   type DispatchResult,
 } from './dispatch-types';
-import { applyTouchedRows, patchSync, refreshPending, rowsOfChanges } from './store-writes';
+import { applyTouchedRows, patchSync, rowsOfChanges } from './store-writes';
 import { showToast, TOAST_KIND, type ToastRequest } from './toast-store';
 
 // dispatch: the single mutation point (state-model.md). Envelope → Zod → describe → apply on
@@ -94,14 +95,15 @@ const showApplied = (
   },
   report: ReportSyncError,
 ): void => {
-  if (command.priority === COMMAND_PRIORITY.Low) {
-    // Telemetry touches nothing the screens read: no projection, no outbox count query.
-    patchSync(deps.store, { pendingLow: deps.store.getState().sync.pendingLow + 1 });
-    return;
-  }
+  // Telemetry touches nothing the screens read: no projection, no count, no notification.
+  if (command.priority === COMMAND_PRIORITY.Low) return;
   deps.store.batch(() => {
     applyTouchedRows(deps.store, applied.model, rowsOfChanges(applied.changes));
-    if (applied.enqueued) refreshPending(deps.store, deps.db);
+    // One more pending command: counted, not queried (the outbox may hold thousands).
+    if (applied.enqueued) {
+      const pending = deps.store.getState().sync.pendingNormal + 1;
+      patchSync(deps.store, { pendingNormal: pending });
+    }
   });
   if (applied.inverse !== undefined && applied.message !== null) {
     showToast(deps.toasts, toastOf(command, applied.inverse, applied.message, report));
@@ -115,11 +117,13 @@ const run = (
   report: ReportSyncError,
 ): DispatchResult => {
   const model = createSqliteReadModel(deps.db, deps.userId);
+  // Describe and apply read each row once; the store then reads what was written afresh.
+  const reads = readThrough(model);
   const enqueue = isOutboxKind(command.kind);
   // Describe before apply (the toast names what is about to change), only for a toast.
   const toasted = undoable && enqueue && command.priority !== COMMAND_PRIORITY.Low;
-  const description = toasted ? describeCommand(command, model) : null;
-  const result = applyLocally(deps.db, model, command, deps.clock, (changes) => {
+  const description = toasted ? describeCommand(command, reads) : null;
+  const result = applyLocally(deps.db, reads, command, deps.clock, (changes) => {
     if (enqueue) enqueueCommand(deps.db, command, touchedRowsOf(changes));
   });
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };

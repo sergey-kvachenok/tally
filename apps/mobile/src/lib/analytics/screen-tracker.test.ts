@@ -5,7 +5,23 @@ import { describe, expect, it } from 'vitest';
 import { readOutboxBatch } from '../db/outbox';
 import { createHarness } from '../store/testing/harness';
 import { createScreenTracker } from './screen-tracker';
-import { createUiEventLogger } from './ui-event-log';
+import { createUiEventBuffer, type UiEventLogger } from './ui-event-log';
+
+/** A logger that writes each event at once (the buffer is tested in ui-event-log.test.ts). */
+const loggerOf = (h: ReturnType<typeof createHarness>): UiEventLogger => {
+  const buffer = createUiEventBuffer({
+    dispatch: h.dispatch,
+    batch: (write) => {
+      h.gesture(write);
+    },
+    now: () => new Date(0).toISOString(),
+    timers: { set: () => null, clear: () => undefined },
+  });
+  return (kind, screen, element) => {
+    buffer.log(kind, screen, element);
+    buffer.flush();
+  };
+};
 
 const loggedEvents = (h: ReturnType<typeof createHarness>) =>
   readOutboxBatch(h.db, 100).map((entry) => {
@@ -22,7 +38,7 @@ const loggedEvents = (h: ReturnType<typeof createHarness>) =>
 describe('screen events', () => {
   it('dispatches screen_view, then screen_leave + screen_view on navigation', () => {
     const h = createHarness();
-    const tracker = createScreenTracker(createUiEventLogger(h.dispatch));
+    const tracker = createScreenTracker(loggerOf(h));
     tracker.enter(TAB.Today);
     tracker.enter(TAB.Today);
     tracker.enter(TAB.Library);
@@ -39,7 +55,7 @@ describe('screen events', () => {
   it('logs a tap with its element and never keeps the indicator on', () => {
     const h = createHarness();
     h.store.setState({ sync: { ...h.store.getState().sync, online: true } });
-    const log = createUiEventLogger(h.dispatch);
+    const log = loggerOf(h);
     log(UI_EVENT_KIND.Tap, TAB.Today, 'start-workout');
     expect(loggedEvents(h)).toEqual([[UI_EVENT_KIND.Tap, TAB.Today, 'start-workout']]);
     expect(h.store.getState().sync.pendingNormal).toBe(0);

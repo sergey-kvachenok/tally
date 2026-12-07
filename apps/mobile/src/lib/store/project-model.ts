@@ -1,34 +1,39 @@
+import type { WorkoutSet } from '@tally/shared/model';
+
 import type { PhoneReadModel } from '../db/phone-read-model';
-import type { ExerciseInfo, WorkoutProjection } from './app-state';
+import type { WorkoutProjection } from './app-state';
 import { EMPTY_PROJECTION } from './app-state';
+import { exerciseInfosOf, sameRecord } from './exercise-infos';
 import { byId, cardOrder, sameIds, setOrder } from './normalized';
-import { exerciseInfoOf } from './project-exercises';
 import { reuseRow } from './stable-rows';
 
-// The full projection: only when a workout opens (start, restore after a restart) and after a
-// repair from the server. Every command and every pulled row patches the store instead
-// (apply-touched.ts). Unchanged objects are shared with `previous`.
+// The full projection: when a workout opens (start, restore after a restart), after a repair,
+// and after every sync write (pull, Realtime: point updates for sync are part 2). One
+// statement per table. Unchanged objects are shared with `previous`.
 
-const exerciseInfoAll = (
-  model: PhoneReadModel,
-  workoutId: string,
-  exerciseIds: readonly string[],
-  previous: WorkoutProjection['exerciseInfo'],
-): WorkoutProjection['exerciseInfo'] => {
-  const next: Record<string, ExerciseInfo> = {};
-  for (const id of exerciseIds) {
-    const info = exerciseInfoOf(model, id, workoutId, previous[id]);
-    if (info !== null) next[id] = info;
+export type ProjectOptions = {
+  /** Rows of other workouts may have changed (sync): read last time's sets again. */
+  readonly history?: boolean;
+};
+
+const setIdsOf = (
+  cache: WorkoutProjection,
+  cardIds: readonly string[],
+  sets: readonly WorkoutSet[],
+): Record<string, readonly string[]> => {
+  const byCard = new Map<string, WorkoutSet[]>(cardIds.map((id) => [id, []]));
+  for (const set of sets) byCard.get(set.workoutExerciseId)?.push(set);
+  const setIdsByCard: Record<string, readonly string[]> = {};
+  for (const [cardId, cardSets] of byCard) {
+    setIdsByCard[cardId] = sameIds(cache.setIdsByCard[cardId], setOrder(cardSets));
   }
-  const ids = Object.keys(next);
-  const same =
-    ids.length === Object.keys(previous).length && ids.every((id) => next[id] === previous[id]);
-  return same ? previous : next;
+  return setIdsByCard;
 };
 
 export const projectModel = (
   model: PhoneReadModel,
   previous: WorkoutProjection,
+  options: ProjectOptions = {},
 ): WorkoutProjection => {
   const settings = reuseRow(previous.settings, model.getSettings(model.userId));
   const workout = reuseRow(previous.workout, model.getActiveWorkout(model.userId));
@@ -36,26 +41,25 @@ export const projectModel = (
   // Last time's sets belong to this workout; another workout starts a fresh cache.
   const cache = previous.workout?.id === workout.id ? previous : EMPTY_PROJECTION;
   const cards = model.getExercisesOfWorkout(workout.id);
-  const sets = cards.flatMap((card) => model.getSetsOfExercise(card.id));
-  const setIdsByCard: Record<string, readonly string[]> = {};
-  for (const card of cards) {
-    const ids = setOrder(sets.filter((set) => set.workoutExerciseId === card.id));
-    setIdsByCard[card.id] = sameIds(cache.setIdsByCard[card.id], ids);
-  }
+  const cardIds = cards.map((card) => card.id);
+  const sets = model.getSetsOfWorkout(workout.id);
+  const keys = [...new Set(cards.map((card) => card.exerciseId))];
+  const infos = exerciseInfosOf(
+    model,
+    workout.id,
+    keys,
+    cache.exerciseInfo,
+    options.history ?? false,
+  );
   return {
     workout,
     cardsById: byId(cache.cardsById, cards),
     cardIds: sameIds(cache.cardIds, cardOrder(cards)),
     setsById: byId(cache.setsById, sets),
-    setIdsByCard,
+    setIdsByCard: sameRecord(cache.setIdsByCard, setIdsOf(cache, cardIds, sets)),
     notesById: byId(cache.notesById, model.getNotesOfWorkout(workout.id)),
     draft: reuseRow(cache.draft, model.getWorkoutDraft(workout.id)),
     settings,
-    exerciseInfo: exerciseInfoAll(
-      model,
-      workout.id,
-      [...new Set(cards.map((card) => card.exerciseId))],
-      cache.exerciseInfo,
-    ),
+    exerciseInfo: sameRecord(cache.exerciseInfo, infos),
   };
 };

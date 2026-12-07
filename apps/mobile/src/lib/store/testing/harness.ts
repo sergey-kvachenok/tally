@@ -49,7 +49,7 @@ export const createHarness = (
     },
     reportError: (kind) => reported.push(kind),
   });
-  const gesture = createGestureRunner(db, store);
+  const gesture = createGestureRunner({ db, store, toasts, userId: TEST_ID.User });
   return { db, store, toasts, dispatch, gesture, triggers: () => triggered, reported };
 };
 

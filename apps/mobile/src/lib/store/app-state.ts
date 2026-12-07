@@ -19,8 +19,6 @@ export type SyncStatus = {
   readonly online: boolean;
   /** Unconfirmed normal-priority commands; keeps the offline indicator on. */
   readonly pendingNormal: number;
-  /** Unconfirmed telemetry; never shows the indicator. */
-  readonly pendingLow: number;
   readonly lastPullAt: string | null;
 };
 
@@ -29,7 +27,9 @@ export type ExerciseInfo = {
   /** The live library row (a merged row is followed to the row it was merged into). */
   readonly exercise: UserExercise;
   readonly name: LocalizedName | null;
-  /** Done sets of the last finished workout with this exercise; read once per workout. */
+  /** The live id and the ids merged into it: whose history counts as "last time". */
+  readonly aliases: readonly string[];
+  /** Done sets of the last finished workout with this exercise; read once per workout, again when history or aliases change. */
   readonly previousSets: readonly WorkoutSet[];
 };
 
@@ -65,5 +65,5 @@ export const EMPTY_PROJECTION: WorkoutProjection = {
 
 export const INITIAL_APP_STATE: AppState = {
   ...EMPTY_PROJECTION,
-  sync: { online: false, pendingNormal: 0, pendingLow: 0, lastPullAt: null },
+  sync: { online: false, pendingNormal: 0, lastPullAt: null },
 };

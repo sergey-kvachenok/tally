@@ -86,7 +86,14 @@ describe("projection of the cards' exercises", () => {
 
   it('skips the workout it is asked from; no history is an empty list', () => {
     const model = createSqliteReadModel(seeded(), TEST_ID.User);
-    expect(model.getPreviousSets(TEST_ID.Exercise, OLD_W).map((set) => set.weightKg)).toEqual([90]);
-    expect(model.getPreviousSets(testUuid(99), TEST_ID.Workout)).toEqual([]);
+    const previous = model.getPreviousSetsOf(
+      new Map([
+        [TEST_ID.Exercise, [TEST_ID.Exercise]],
+        [testUuid(99), [testUuid(99)]],
+      ]),
+      OLD_W,
+    );
+    expect(previous.get(TEST_ID.Exercise)?.map((set) => set.weightKg)).toEqual([90]);
+    expect(previous.has(testUuid(99))).toBe(false);
   });
 });

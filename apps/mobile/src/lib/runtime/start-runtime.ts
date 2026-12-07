@@ -15,7 +15,8 @@ import { startSyncEngine, type SyncEngine } from '../sync/sync-engine';
 import { watchNetwork } from '../sync/watch-network';
 import { readInstallInfo } from './install-info';
 import { systemClock } from './system-clock';
-import { watchForeground } from './watch-foreground';
+import { watchBackground, watchForeground } from './watch-foreground';
+import { uiEvents } from '../analytics/ui-event-log';
 import { refreshLocale } from '../i18n/use-messages';
 
 // App bootstrap: database, device id, session, dispatcher, sync (which registers the device
@@ -48,7 +49,7 @@ const start = async (): Promise<RuntimeResult> => {
       newId: newUuid,
       onEnqueued: () => engine?.requestSend(),
     }),
-    createGestureRunner(db, appStore),
+    createGestureRunner({ db, store: appStore, toasts: toastStore, userId: session.userId }),
   );
   engine = startSyncEngine({
     ...base,
@@ -65,9 +66,13 @@ const start = async (): Promise<RuntimeResult> => {
     timers: TIMERS,
   });
   const running = engine;
+  // Buffered telemetry reaches the outbox before the app may be killed in the background.
+  const stopFlush = watchBackground(uiEvents.flush);
   return {
     ok: true,
     stop: () => {
+      uiEvents.flush();
+      stopFlush();
       running.stop();
       registerDispatcher(null);
     },

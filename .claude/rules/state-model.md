@@ -27,20 +27,33 @@ paths:
   views, which are marked as cache and refreshed online.
 - **Stable selector identity:** selectors return referentially stable results for unchanged
   inputs; no inline object/array/lambda props on hot-path components.
-- **Normalized store, point updates.** Entities by id plus ordered id lists. A full projection
-  only when a workout opens and after a repair; dispatch, pull and Realtime apply their
-  `RowChange[]` through `applyTouchedRows`. No command re-reads more than it changed.
-- **No history queries on the hot path.** SetDraft, LogSet, EditSet, ActivateRow and LogUiEvent
-  read no history; last time's sets are cached per workout and exercise and re-read only when
-  a history row changes. Caches and queues are bounded.
-- **One gesture = one transaction and one store notification** (`GestureRunner`,
-  `store.batch`). A gesture group is all-or-nothing on the phone; on the server its commands
-  are ordered so any prefix is valid.
+- **Normalized store, point updates for commands.** Entities by id plus ordered id lists.
+  dispatch applies its `RowChange[]` through `applyTouchedRows` (cards before sets, one
+  statement per table). Sync (pull, Realtime, repair) still runs the full projection with
+  `history: true`; its point updates are part 2. A property test holds point update = full
+  projection after every step. No command re-reads more than it changed.
+- **No N+1.** Several rows of one table for one operation are read and written by one
+  statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
+  appliers read each row once (`readThrough`).
+- **No history queries on the hot path.** SetDraft, LogSet, EditSet, ActivateRow and taps
+  read no history; last time's sets are read for all card exercises in one statement, cached
+  per workout and exercise (with the ids merged into it), and re-read when a history row,
+  an alias or the active workout changes. Caches and queues are bounded.
+- **One gesture = one transaction, one store notification, one toast** (`GestureRunner`). All
+  or nothing: a throw rolls back SQLite, re-projects the store and restores the toast. A
+  group (`dispatchGroup`) and an Undo run in one savepoint; a refusal or a missing inverse
+  rolls it back with an error, never compensating commands in the outbox. On the server a
+  group's commands are ordered so any prefix is valid.
+- **Telemetry never wakes the screen.** Taps are buffered in memory and written in one
+  transaction (20 events, 30 s, or going to the background); low-priority commands touch no
+  store. The pending count is counted up by dispatch, not queried per command.
 - **Subscriptions by slice.** Components read through `useAppStore` / `useAppStoreShallow`
   with a selector of their own slice; never the whole store or a whole collection, never a
   selector that builds a new object without equality (lint enforces).
 - **Proof tests:** a new command or screen gets a query-count case (`countingDb`: statements
-  constant in cards and history, zero history reads on the hot path) and a render-count case.
+  per table and operation pinned by snapshot, constant in cards, history and outbox; zero
+  history reads on the hot path) and a render-count case. Every finding gets a test or a lint
+  rule that catches it again.
 - **Convergence and idempotency suites are release gates:** every new command gets a case
   where the offline queue replays on the server to the same state, and a replay of the same
   `commandId` changes nothing.

@@ -68,6 +68,6 @@ export const applyForeignCommand = (deps: ForeignDeps, record: unknown): Foreign
     deferDeletedRows(deps, model, narrowed.command);
     return FOREIGN_OUTCOME.NeedsPull;
   }
-  projectInto(deps.store, model);
+  projectInto(deps.store, model, { history: true });
   return FOREIGN_OUTCOME.Applied;
 };

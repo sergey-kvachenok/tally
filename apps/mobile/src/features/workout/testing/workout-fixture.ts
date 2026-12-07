@@ -38,6 +38,8 @@ type Size = {
   readonly sets?: number;
   readonly history?: number;
   readonly timed?: boolean;
+  /** Cards whose exercises the history holds (default: all). */
+  readonly historyCards?: number;
 };
 
 const exerciseId = (i: number) => testUuid(6000 + i);
@@ -83,6 +85,7 @@ export const createWorkoutFixture = (
   store?: AppStore,
 ): WorkoutFixture => {
   const { cards = 2, sets = 3, history = 1, timed = false } = size;
+  const historyCards = Math.min(size.historyCards ?? cards, cards);
   const h = createHarness(db, store);
   const library = Array.from({ length: cards }, (_, i) =>
     makeUserExercise({
@@ -91,7 +94,10 @@ export const createWorkoutFixture = (
       type: timed && i === cards - 1 ? 'time' : 'weight_reps',
     }),
   );
-  writeRowChanges(h.db, seedChanges({ user_exercises: library, ...historySeed(cards, history) }));
+  writeRowChanges(
+    h.db,
+    seedChanges({ user_exercises: library, ...historySeed(historyCards, history) }),
+  );
   const start = h.dispatch(startWorkoutInput());
   if (!start.ok) throw new Error('expected a running workout');
   const workoutId = (start.command.payload as { workoutId: string }).workoutId;
@@ -112,7 +118,7 @@ export const createWorkoutFixture = (
   const played: string[] = [];
   const actions = createWorkoutActions({
     dispatch: h.dispatch,
-    group: createDispatchGroup(h.dispatch, h.toasts),
+    group: createDispatchGroup(h.dispatch, h.toasts, h.gesture),
     getState: h.store.getState,
     haptic: (kind) => played.push(kind),
     gesture: h.gesture,

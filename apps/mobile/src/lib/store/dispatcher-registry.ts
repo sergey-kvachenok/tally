@@ -27,14 +27,14 @@ export const dispatchCommand: Dispatch = (input, options) =>
     : registered(input, options);
 
 /**
- * The toast's "Undo": each inverse in order with a fresh envelope from the undoing gesture;
- * stops at the first refusal and says so (nothing is half undone silently).
+ * The toast's "Undo": each inverse in order with a fresh envelope, as one gesture; a refusal
+ * rolls the whole undo back and says so (nothing is half undone).
  */
 export const undoToast = (
   toast: Extract<ToastRequest, { kind: 'undo' }>,
   source: CommandSource = COMMAND_SOURCE.Ui,
 ): boolean => {
-  const done = runInverses(dispatchCommand, toast.inverses, source);
+  const done = runInverses(dispatchCommand, toast.inverses, source, runGesture);
   if (!done) {
     const message = { key: MESSAGE_KEY.ToastUndoFailed };
     showToast(toastStore, { id: `${toast.id}-undo`, kind: TOAST_KIND.Refusal, message });
@@ -43,4 +43,8 @@ export const undoToast = (
 };
 
 /** Several commands as one gesture with one toast (dispatch-group.ts). */
-export const dispatchGroup: DispatchGroup = createDispatchGroup(dispatchCommand, toastStore);
+export const dispatchGroup: DispatchGroup = createDispatchGroup(
+  dispatchCommand,
+  toastStore,
+  runGesture,
+);

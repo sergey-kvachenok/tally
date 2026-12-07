@@ -44,7 +44,7 @@ const afterRepair = (
   repaired: RepairResult,
 ): FlushResult => {
   if (repaired.ok && repaired.repaired > 0) {
-    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
+    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId), { history: true });
     refreshPending(deps.store, deps.db);
   }
   if (repaired.ok || !flushed.ok) return flushed;

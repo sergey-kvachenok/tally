@@ -42,21 +42,29 @@ they leave a choice open.
   SkipExercise carries the card and skippedAt only (server 0049 dropped the column).
 - **Grip.** Cards are dragged by an explicit six-dot grip, never by the whole card; done time
   is not shown on a row; the active number has no caption under it.
-- **A gesture group is atomic on the phone.** `dispatchGroup` runs its commands in one SQLite
-  transaction and one store notification; if one is refused, the applied ones are undone by
-  their inverses and an error is shown, never an Undo toast. "Undo" stops at the first refused
-  inverse and says so. The server applies the outbox command by command, so a group can land
-  partly; commands are ordered so any prefix is a valid state (AddExercise before
+- **A gesture is atomic on the phone, with one toast.** A gesture (`GestureRunner`) is one
+  SQLite transaction and one store notification; a throw rolls it back and restores the store
+  and the toast. The toasts its commands post merge into one: the last message and an Undo of
+  every inverse, newest first (the first "✓" and its lift: "«Name» moved up · Undo" takes back
+  both). `dispatchGroup` and Undo run in one savepoint: a refusal, or a command without an
+  inverse that fits an envelope, rolls everything back and shows an error; the outbox never
+  holds compensating pairs. The server applies the outbox command by command, so a group can
+  land partly; commands are ordered so any prefix is valid (AddExercise before
   MarkSetsNotDone: a new card without the marks is still a correct workout).
 - **Store architecture.** The store is normalized: workout, cards / sets / notes by id, ordered
-  id lists, draft, settings, and per-exercise info (row, name, last time's sets). A full
-  projection runs only when a workout opens and after a repair; dispatch, pull and Realtime
-  apply their RowChange[] by id (`applyTouchedRows`, the API sync uses). Components subscribe
-  to their own slice (cards and rows take an id) with equality; derived values come from
-  per-id selectors. Holding ± keeps the number in component state and writes one SetDraft on
-  release. Last time's sets are read once per workout and exercise and re-read only when a
-  history row changes (replace, history edit, a pulled finished workout); unused entries are
-  dropped.
+  id lists, draft, settings, and per card exercise its live row, name, aliases (the ids merged
+  into it) and last time's sets. dispatch patches the rows it touched (`applyTouchedRows`,
+  one statement per table, cards before sets); a full projection runs when a workout opens,
+  after a repair and after every sync write (with history; point updates for sync are part
+  2). Components subscribe to their own slice (cards and rows take an id) with equality.
+  Holding ± keeps the number in component state and writes one SetDraft on release. Last
+  time's sets of every card exercise come from one statement, by the live id and every id
+  merged into it, and are re-read when history, an alias or the active workout changes.
+- **Telemetry** is buffered in memory and written in one transaction (20 events, 30 s, or the
+  app going to the background); a tap touches no store and opens no transaction.
 - **React Compiler is not enabled:** `babel-plugin-react-compiler` is not a dependency of the
   Expo template here and adding it is a build change of its own. Memo, stable callbacks and
   per-id selectors are written by hand and held by render tests.
+- **Removing a payload field (0049).** Strict payload keys refuse a `skipReason` still waiting
+  in an old outbox; the author accepted it for S3.2 (one tester, no released build). From
+  now on a field is removed expand → contract (`.claude/rules/commands.md`).

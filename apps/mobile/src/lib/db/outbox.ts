@@ -1,6 +1,7 @@
 import { type Command, COMMAND_PRIORITY } from '@tally/shared/commands';
 
 import type { LocalDb } from './local-db';
+import { chunked, sqlList } from './sql-list';
 import { parseTouched, touchedKey, type TouchedRow } from './touched-rows';
 
 // The command outbox: unconfirmed commands in send order (normal priority first, then
@@ -56,11 +57,9 @@ export const readOutboxBatch = (db: LocalDb, size: number): readonly OutboxEntry
       attempts: Number(row.attempts),
     }));
 
-const placeholders = (ids: readonly string[]): string => ids.map(() => '?').join(', ');
-
 export const removeFromOutbox = (db: LocalDb, commandIds: readonly string[]): void => {
   if (commandIds.length === 0) return;
-  db.run(`DELETE FROM outbox WHERE command_id IN (${placeholders(commandIds)})`, commandIds);
+  db.run(`DELETE FROM outbox WHERE command_id IN (${sqlList(commandIds)})`, commandIds);
 };
 
 export const markOutboxRefused = (db: LocalDb, commandId: string, reason: string): void => {
@@ -70,7 +69,7 @@ export const markOutboxRefused = (db: LocalDb, commandId: string, reason: string
 export const bumpOutboxAttempts = (db: LocalDb, commandIds: readonly string[]): void => {
   if (commandIds.length === 0) return;
   db.run(
-    `UPDATE outbox SET attempts = attempts + 1 WHERE command_id IN (${placeholders(commandIds)})`,
+    `UPDATE outbox SET attempts = attempts + 1 WHERE command_id IN (${sqlList(commandIds)})`,
     commandIds,
   );
 };
@@ -117,6 +116,8 @@ export const healCorruptTouched = (db: LocalDb): readonly string[] => {
     .all('SELECT command_id, touched FROM outbox')
     .filter((row) => parseTouched(String(row.touched)) === null)
     .map((row) => String(row.command_id));
-  for (const id of corrupt) db.run("UPDATE outbox SET touched = '[]' WHERE command_id = ?", [id]);
+  for (const piece of chunked(corrupt)) {
+    db.run(`UPDATE outbox SET touched = '[]' WHERE command_id IN (${sqlList(piece)})`, piece);
+  }
   return corrupt;
 };

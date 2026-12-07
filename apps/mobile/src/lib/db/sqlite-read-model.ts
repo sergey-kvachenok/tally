@@ -3,8 +3,12 @@ import type { LocalizedNames } from '@tally/shared/i18n';
 import { TABLE_NAME, type TableName } from '@tally/shared/model';
 
 import type { LocalDb, SqlValue } from './local-db';
-import { type PhoneReadModel, selectPreviousSets } from './phone-read-model';
+import { exerciseLookupOf, sqliteExerciseSource } from './exercise-lookup';
+import type { PhoneReadModel } from './phone-read-model';
+import { selectPreviousSetsOf } from './previous-sets-sql';
 import { fromSqlRow } from './row-mapper';
+import { chunked, sqlList } from './sql-list';
+import { primaryKeyOf } from './table-schemas';
 
 // The shared ReadModel over the SQLite mirror: what dispatch and the Realtime handler give
 // the pure appliers, plus the history the screens read (PhoneReadModel). Synchronous, read-only; rows come back in row-schema (camelCase) shape.
@@ -63,6 +67,19 @@ export const createSqliteReadModel = (db: LocalDb, userId: string): PhoneReadMod
   getNotesOfWorkout: (workoutId) =>
     rowsOf(db, TABLE_NAME.Notes, 'workout_id = ? ORDER BY id', [workoutId]),
   getWorkoutDraft: (workoutId) => oneOf(db, TABLE_NAME.WorkoutDrafts, 'id = ?', [workoutId]),
-  getPreviousSets: (exerciseId, exceptWorkoutId) =>
-    selectPreviousSets(db, userId, exerciseId, exceptWorkoutId),
+  getSetsOfWorkout: (workoutId) =>
+    rowsOf(
+      db,
+      TABLE_NAME.Sets,
+      `workout_exercise_id IN (SELECT id FROM ${TABLE_NAME.WorkoutExercises} WHERE workout_id = ?)
+       ORDER BY workout_exercise_id, set_no`,
+      [workoutId],
+    ),
+  getRowsByIds: (table, ids) =>
+    chunked(ids).flatMap((piece) =>
+      rowsOf(db, table, `${primaryKeyOf(table)} IN (${sqlList(piece)})`, piece),
+    ),
+  getExerciseLookup: (ids) => exerciseLookupOf(sqliteExerciseSource(db), ids),
+  getPreviousSetsOf: (aliases, exceptWorkoutId) =>
+    selectPreviousSetsOf(db, userId, aliases, exceptWorkoutId),
 });

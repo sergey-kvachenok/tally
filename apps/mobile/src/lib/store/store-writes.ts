@@ -7,16 +7,23 @@ import { countPending } from '../db/outbox';
 import type { SyncStatus, WorkoutProjection } from './app-state';
 import type { AppStore } from './app-store';
 import { applyTouched } from './apply-touched';
-import { projectModel } from './project-model';
+import { type ProjectOptions, projectModel } from './project-model';
 
 // The only writers of the app store; called by dispatch and by sync, never by screens.
 
-/** The full projection: a workout opens, or a repair rewrote rows. Unchanged slices keep identity. */
-export const projectInto = (store: AppStore, model: PhoneReadModel): void => {
-  setChanged(store, projectModel(model, store.getState()));
+/**
+ * The full projection: a workout opens, a repair rewrote rows, or sync wrote rows (then with
+ * `history`, since rows of other workouts may have arrived). Unchanged slices keep identity.
+ */
+export const projectInto = (
+  store: AppStore,
+  model: PhoneReadModel,
+  options: ProjectOptions = {},
+): void => {
+  setChanged(store, projectModel(model, store.getState(), options));
 };
 
-/** Point update after rows were written (a command, a Realtime record, a pull). */
+/** Point update after a command wrote rows (sync moves to it in part 2). */
 export const applyTouchedRows = (
   store: AppStore,
   model: PhoneReadModel,
@@ -50,8 +57,7 @@ export const patchSync = (store: AppStore, patch: Partial<SyncStatus>): void => 
   if (!same) store.setState({ sync: next });
 };
 
-/** Pending counts from the outbox into the sync status. */
+/** Pending count from the outbox (after a send or a repair; dispatch counts up itself). */
 export const refreshPending = (store: AppStore, db: LocalDb): void => {
-  const pending = countPending(db);
-  patchSync(store, { pendingNormal: pending.normal, pendingLow: pending.low });
+  patchSync(store, { pendingNormal: countPending(db).normal });
 };

@@ -1,3 +1,5 @@
+import { COMMAND_SOURCE } from '@tally/shared/commands';
+import { runInverses } from '@/lib/store/dispatch-group';
 import { COMMAND_KIND } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { describe, expect, it } from 'vitest';
@@ -59,6 +61,18 @@ describe('workout gestures over dispatch', () => {
     expect(f.h.toasts.getState().current?.message).toMatchObject({
       key: MESSAGE_KEY.ToastReorderExerciseAutoNamed,
     });
+  });
+
+  it('one toast for the first "✓" and its lift; its Undo takes back both', () => {
+    const f = setup({ cards: 3 });
+    f.actions.activate({ cardId: f.cardId(2), setId: f.setId(2, 0) });
+    f.actions.check();
+    const toast = f.h.toasts.getState().current;
+    if (toast?.kind !== 'undo') throw new Error('expected one undo toast');
+    expect(toast.inverses.map((i) => i.kind)).toEqual(['ReorderExercise', 'UnlogSet']);
+    expect(runInverses(f.h.dispatch, toast.inverses, COMMAND_SOURCE.Ui, f.h.gesture)).toBe(true);
+    expect(f.state().cardIds).toEqual([f.cardId(0), f.cardId(1), f.cardId(2)]);
+    expect(f.sets(2)[0]?.status).toBe('pending');
   });
 
   it('a timed set: the first "✓" starts the stopwatch, the second records the time', () => {

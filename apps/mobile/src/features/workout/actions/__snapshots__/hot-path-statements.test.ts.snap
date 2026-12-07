@@ -1,0 +1,116 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`hot path: statements > pins the statements of every operation 1`] = `
+{
+  "activate": {
+    "byOp": {
+      "insert workout_drafts": 1,
+      "release": 2,
+      "savepoint": 2,
+      "select sets": 1,
+      "select workout_drafts": 3,
+      "select workout_exercises": 1,
+      "select workouts": 1,
+    },
+    "history": 0,
+  },
+  "check": {
+    "byOp": {
+      "delete workout_drafts": 1,
+      "insert outbox": 1,
+      "insert sets": 1,
+      "insert workout_drafts": 1,
+      "release": 5,
+      "savepoint": 5,
+      "select sets": 4,
+      "select workout_drafts": 6,
+      "select workout_exercises": 2,
+      "select workouts": 2,
+    },
+    "history": 0,
+  },
+  "checkLift": {
+    "byOp": {
+      "delete workout_drafts": 1,
+      "insert outbox": 2,
+      "insert sets": 1,
+      "insert workout_drafts": 3,
+      "insert workout_exercises": 1,
+      "release": 11,
+      "savepoint": 11,
+      "select sets": 6,
+      "select user_exercises": 1,
+      "select workout_drafts": 12,
+      "select workout_exercises": 8,
+      "select workouts": 5,
+    },
+    "history": 0,
+  },
+  "draft": {
+    "byOp": {
+      "insert workout_drafts": 1,
+      "release": 2,
+      "savepoint": 2,
+      "select sets": 1,
+      "select workout_drafts": 3,
+      "select workout_exercises": 1,
+      "select workouts": 1,
+    },
+    "history": 0,
+  },
+  "edit": {
+    "byOp": {
+      "delete workout_drafts": 1,
+      "insert outbox": 1,
+      "insert sets": 1,
+      "insert workout_drafts": 3,
+      "release": 9,
+      "savepoint": 9,
+      "select sets": 6,
+      "select workout_drafts": 12,
+      "select workout_exercises": 4,
+      "select workouts": 4,
+    },
+    "history": 0,
+  },
+  "remove": {
+    "byOp": {
+      "delete sets": 1,
+      "delete workout_exercises": 1,
+      "insert outbox": 1,
+      "insert workout_exercises": 1,
+      "release": 2,
+      "savepoint": 2,
+      "select notes": 1,
+      "select sets": 3,
+      "select workout_drafts": 1,
+      "select workout_exercises": 4,
+      "select workouts": 1,
+    },
+    "history": 0,
+  },
+  "reorder": {
+    "byOp": {
+      "insert outbox": 1,
+      "insert workout_exercises": 1,
+      "release": 2,
+      "savepoint": 2,
+      "select workout_exercises": 3,
+      "select workouts": 1,
+    },
+    "history": 0,
+  },
+  "tap": {
+    "byOp": {},
+    "history": 0,
+  },
+  "tapFlush": {
+    "byOp": {
+      "insert outbox": 1,
+      "release": 2,
+      "savepoint": 2,
+    },
+    "history": 0,
+  },
+}
+`;

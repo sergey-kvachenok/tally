@@ -44,6 +44,10 @@ that changes data. Before writing it, run
   "assistant mark" is that column.
 - Destructive = inverse + 5-second "Undo". The one confirm round trip is `DeleteAccount`.
 - Validation refuses, never clamps; unknown keys are refused; defaults are the app's defaults.
+- Payload and schema changes are additive only (expand → contract): a new field is optional
+  first; a field is removed only after no client sends it and no outbox can still hold it
+  (strict keys would refuse such a command). Never drop a field in the same release that
+  stops sending it.
 - Remove a capability → remove its command, applier, grammar, SQL function, register row and
   map rows in the same change. Never keep a command "for compatibility".
 - Live-model accuracy on the grammar fixtures is recorded in `docs/ai-native/eval-prompts.md`,
