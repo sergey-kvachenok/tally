@@ -159,8 +159,8 @@ Live-model runs are recorded (`docs/ai-native/eval-prompts.md`), never asserted 
 - [ ] No file >200 lines / function >40 lines without a stated reason
 - [ ] No magic literals; boundary types inferred from Zod; no hex or font name outside theme
 - [ ] Invariants (§1 and the area rule file) untouched
-- [ ] Every new UI operation is a vocabulary command: kind, apply, inverse, describe, SQL apply,
-      voice flag; voice-enabled → grammar + fixtures in three languages
+- [ ] Every new UI operation is a vocabulary command: kind, apply, inverse, describe, voice flag;
+      voice-enabled → grammar + fixtures in three languages
 - [ ] Convergence and idempotency tests pass; every destructive action has "Undo"
 - [ ] Strings through i18n keys (ru/en/pl); no abbreviations in the UI
 - [ ] Interactive elements: `testID`, ≥48 dp (actions ≥56 dp), TalkBack label, `trackTap`

@@ -30,7 +30,8 @@ that changes data. Before writing it, run
   command;
 - `voice: true` → grammar templates in `grammar/{ru,en,pl}.ts` and fixtures in
   `grammar/fixtures/*.json` for all three languages;
-- the SQL `apply_<kind>` function and its pgTAP test.
+- no SQL function: the server applies the command's row changes (`apply_row_changes`); the
+  existing per-command `apply_<kind>` functions are legacy until the client sends `changes`.
 
 **Rules.**
 
@@ -45,7 +46,7 @@ that changes data. Before writing it, run
   first; a field is removed only after no client sends it and no outbox can still hold it
   (strict keys would refuse such a command). Never drop a field in the same release that
   stops sending it.
-- Remove a capability → remove its command, applier, grammar and SQL function in the same
-  change. Never keep a command "for compatibility".
+- Remove a capability → remove its command, applier and grammar (and its legacy SQL
+  `apply_<kind>`, if it still has one) in the same change. Never keep a command "for compatibility".
 - Live-model accuracy on the grammar fixtures is recorded in `docs/ai-native/eval-prompts.md`,
   never asserted in CI; the grammar itself is asserted.
