@@ -1,0 +1,43 @@
+import { JSDOM } from 'jsdom';
+import { vi } from 'vitest';
+
+// Render tests run the real components through react-native-web in jsdom. Native-only modules
+// are replaced by inert stand-ins that count what they hand out (leak tests read the counts).
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+  pretendToBeVisual: true,
+  url: 'http://localhost/',
+});
+const globals = globalThis as unknown as Record<string, unknown>;
+const win = dom.window as unknown as Record<string, unknown>;
+// Every browser global node lacks (document, ShadowRoot, …); node's own ones stay.
+for (const key of Object.getOwnPropertyNames(win)) {
+  if (key in globals || key === 'localStorage' || key === 'sessionStorage') continue;
+  globals[key] = win[key];
+}
+globals.window = dom.window;
+win.matchMedia ??= () => ({
+  matches: false,
+  addListener: () => undefined,
+  removeListener: () => undefined,
+  addEventListener: () => undefined,
+  removeEventListener: () => undefined,
+});
+globals.matchMedia = win.matchMedia;
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+(globalThis as { __DEV__?: boolean }).__DEV__ = false;
+
+vi.mock('expo-router', () => ({
+  router: { back: vi.fn(), replace: vi.fn(), push: vi.fn(), canGoBack: () => false },
+}));
+vi.mock('expo-haptics', () => ({
+  impactAsync: vi.fn(() => Promise.resolve()),
+  notificationAsync: vi.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning' },
+}));
+vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'ru' }] }));
+vi.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  SafeAreaProvider: ({ children }: { children: unknown }) => children,
+}));

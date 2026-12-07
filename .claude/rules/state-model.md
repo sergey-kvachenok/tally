@@ -27,6 +27,20 @@ paths:
   views, which are marked as cache and refreshed online.
 - **Stable selector identity:** selectors return referentially stable results for unchanged
   inputs; no inline object/array/lambda props on hot-path components.
+- **Normalized store, point updates.** Entities by id plus ordered id lists. A full projection
+  only when a workout opens and after a repair; dispatch, pull and Realtime apply their
+  `RowChange[]` through `applyTouchedRows`. No command re-reads more than it changed.
+- **No history queries on the hot path.** SetDraft, LogSet, EditSet, ActivateRow and LogUiEvent
+  read no history; last time's sets are cached per workout and exercise and re-read only when
+  a history row changes. Caches and queues are bounded.
+- **One gesture = one transaction and one store notification** (`GestureRunner`,
+  `store.batch`). A gesture group is all-or-nothing on the phone; on the server its commands
+  are ordered so any prefix is valid.
+- **Subscriptions by slice.** Components read through `useAppStore` / `useAppStoreShallow`
+  with a selector of their own slice; never the whole store or a whole collection, never a
+  selector that builds a new object without equality (lint enforces).
+- **Proof tests:** a new command or screen gets a query-count case (`countingDb`: statements
+  constant in cards and history, zero history reads on the hot path) and a render-count case.
 - **Convergence and idempotency suites are release gates:** every new command gets a case
   where the offline queue replays on the server to the same state, and a replay of the same
   `commandId` changes nothing.

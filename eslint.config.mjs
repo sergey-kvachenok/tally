@@ -28,6 +28,27 @@ const noDesignLiteralsOutsideTheme = {
         selector: `Literal[value=/${FONT_NAME}/]`,
         message: 'Font names live only in src/lib/theme/themes/*.ts.',
       },
+      {
+        selector: "NewExpression[callee.object.name='Intl']",
+        message:
+          'Intl objects are made once per locale (numberFormatOf / pluralRulesOf in shared i18n).',
+      },
+      {
+        selector: "CallExpression[callee.name='getLocales']",
+        message: 'The locale is read once in src/lib/i18n (detectLocale / refreshLocale).',
+      },
+      {
+        selector:
+          "CallExpression[callee.name=/^useAppStore(Shallow)?$/] > ArrowFunctionExpression[body.type='ObjectExpression']",
+        message:
+          'A selector returns stored values or primitives; small objects go through a named selector and useAppStoreShallow.',
+      },
+      {
+        selector:
+          'CallExpression[callee.name=/^useAppStore(Shallow)?$/] > ArrowFunctionExpression > MemberExpression.body[property.name=/^(cardsById|setsById|setIdsByCard|notesById|exerciseInfo)$/]',
+        message:
+          'Subscribe to one entity of a collection, never to the whole collection (state-model.md).',
+      },
     ],
   },
 };
@@ -191,6 +212,14 @@ export default tseslint.config(
         {
           patterns: [
             { group: ['@supabase/*'], message: 'supabase-js lives only in src/lib/sync.' },
+            {
+              group: ['zustand', 'zustand/*'],
+              message: 'Screens read the app store through useAppStore / useAppStoreShallow only.',
+            },
+            {
+              group: ['@/features/*/*', '!@/features/*/index'],
+              message: 'Feature A imports feature B only through its index.ts barrel.',
+            },
           ],
         },
       ],
@@ -212,6 +241,11 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // A screen's own UI store (one per screen) is the only zustand store outside src/lib/store.
+    files: ['apps/mobile/src/features/*/hooks/*-ui-store.ts'],
+    rules: { 'no-restricted-imports': 'off' },
   },
   {
     // expo-router discovers screens by their default export: the one sanctioned exception.

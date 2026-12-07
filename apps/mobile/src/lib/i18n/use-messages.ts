@@ -9,6 +9,7 @@ import { getLocales } from 'expo-localization';
 const isSupported = (code: string): code is Locale => (LOCALES as readonly string[]).includes(code);
 
 const systemLocale = (): Locale => {
+  // eslint-disable-next-line no-restricted-syntax -- the one reader of the system locale
   const code = getLocales().at(0)?.languageCode;
   return code !== undefined && code !== null && isSupported(code) ? code : DEFAULT_LOCALE;
 };

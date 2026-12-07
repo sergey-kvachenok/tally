@@ -40,7 +40,7 @@ const post = (body: string, headers: Record<string, string> = { Authorization: B
 
 const answer = async (response: Response) => ({
   status: response.status,
-  body: await response.json(),
+  body: (await response.json()) as unknown,
 });
 
 describe('apply_commands Edge Function', () => {

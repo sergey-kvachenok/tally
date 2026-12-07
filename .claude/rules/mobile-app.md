@@ -29,3 +29,14 @@ paths:
 - Fonts are bundled through the `expo-font` config plugin (`app.config.ts`), never fetched.
 - A native module or config-plugin change changes the fingerprint: note it in
   `docs/knowledge-map/decisions/platform.md`; CI runs EAS Build on merge.
+- **Lists:** every list item is `memo`, takes an id and subscribes to its own slice; props are
+  primitives and stable callbacks only; no inline lambdas, objects or styles on the hot path.
+- **Frequent gestures** (drag, held ±, swipes) move through `Animated` values or component
+  state, never `setState` of shared state per move and never a command per tick.
+- **Locale, Intl and `t`** are created once (refreshed on foreground) — only `src/lib/i18n`
+  calls `getLocales`, only the shared formatters create `Intl` objects.
+- **Ticking things** (clock, stopwatch) are their own small components: a tick re-renders only
+  them.
+- **Every new screen gets** a render-count test (`src/testing/render-harness.tsx`,
+  `useRenderProbe`), a query-count test (`countingDb`) and a mount / unmount leak test, on the
+  templates in `features/workout`.
