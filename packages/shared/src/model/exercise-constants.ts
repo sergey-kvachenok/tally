@@ -66,4 +66,9 @@ export const DEFAULT_STEP_LB_BY_EQUIPMENT: Readonly<Record<Equipment, number>> =
 };
 
 export const EXERCISE_NAME_MAX_LENGTH = 80;
+/**
+ * An own exercise's name as UpsertExercise writes it (decision of the author: fits a card in
+ * three lines at the smallest readable size). Rows written before keep up to 80.
+ */
+export const OWN_EXERCISE_NAME_MAX_LENGTH = 60;
 export const EXERCISE_DESCRIPTION_MAX_LENGTH = 2000;

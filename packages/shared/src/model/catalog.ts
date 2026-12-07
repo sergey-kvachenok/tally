@@ -4,6 +4,7 @@ import { LOCALES } from './constants';
 import {
   EQUIPMENT,
   EXERCISE_NAME_MAX_LENGTH,
+  OWN_EXERCISE_NAME_MAX_LENGTH,
   EXERCISE_TYPE,
   MUSCLE_GROUP,
   MUSCLE_ROLE,
@@ -15,6 +16,8 @@ import { nullableTimestampSchema, textSchema, uuidSchema } from './row-fields';
 
 export const catalogSlugSchema = z.string().regex(/^[a-z0-9-]{2,60}$/);
 export const exerciseNameSchema = textSchema.min(1).max(EXERCISE_NAME_MAX_LENGTH);
+/** The name a command may write to an own exercise (stricter than rows already stored). */
+export const ownExerciseNameSchema = exerciseNameSchema.max(OWN_EXERCISE_NAME_MAX_LENGTH);
 
 export const catalogExerciseSchema = z.object({
   id: uuidSchema,

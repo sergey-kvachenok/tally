@@ -15,6 +15,12 @@ import {
   testUuid,
   upsertExercisePayload,
 } from '../../testing';
+import {
+  EXERCISE_NAME_MAX_LENGTH,
+  OWN_EXERCISE_NAME_MAX_LENGTH,
+  userExerciseSchema,
+} from '../../model';
+import { parseCommand } from '../command';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import { applyCommand } from './apply-command';
@@ -44,6 +50,18 @@ describe('UpsertExercise', () => {
     });
     const trip = roundTrip(model, makeCommand(K.UpsertExercise, edit), clock);
     expect(trip.after).toEqual(trip.before);
+  });
+
+  it('an own name is at most 60 characters (rows stored before keep up to 80)', () => {
+    const named = (length: number) =>
+      makeCommand(K.UpsertExercise, {
+        ...upsertExercisePayload(NEW_EXERCISE),
+        name: 'я'.repeat(length),
+      });
+    expect(parseCommand(named(OWN_EXERCISE_NAME_MAX_LENGTH)).ok).toBe(true);
+    expect(parseCommand(named(OWN_EXERCISE_NAME_MAX_LENGTH + 1)).ok).toBe(false);
+    const stored = makeUserExercise({ name: 'я'.repeat(EXERCISE_NAME_MAX_LENGTH) });
+    expect(userExerciseSchema.safeParse(stored).success).toBe(true);
   });
 
   it('refuses a changed catalog link and an unknown catalog exercise', () => {
