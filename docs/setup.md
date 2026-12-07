@@ -128,46 +128,100 @@ hosted projects.
 Errors of the app and of the Edge Function go to Sentry. Without a DSN nothing is initialised
 and nothing fails (local dev, tests, web previews), so this step can wait.
 
-1. Install the Sentry CLI and sign in from your own terminal (`curl -fsSL https://cli.sentry.dev/install | bash`,
-   or the handoff prompt copied from sentry.io) and follow what it prints.
-2. Projects (create them if the CLI did not, reuse them if they exist):
-   - `tally-mobile` — platform React Native;
-   - `tally-edge` — platform Deno (Supabase Edge Function `apply_commands`).
-3. In both projects: Settings → Security & Privacy → turn on **Prevent Storing of IP
-   Addresses** and keep **Data Scrubber** on. The code already sends no PII (only the anonymous
-   user id), this makes the server side match.
-4. Auth token for source maps: Settings → Auth Tokens → create an **organization token** (it
-   carries the `org:ci` scope source-map upload needs). Never put it in a file of the repository — not in
-   `app.json`, `app.config.ts`, `sentry.properties` or `.env.sentry-build-plugin`. If the CLI
-   wizard wrote it into one of these, delete it there.
-5. Put the values here (names exactly as below):
+Organization `<sentry-org>` (`https://<sentry-org>.sentry.io`, data stored in the EU), team `tally`.
+Sentry CLI: `curl -fsSL https://cli.sentry.dev/install | bash`, then `sentry auth login`.
 
-   | Name                     | Value                                          | Where                                                                                                                         |
-   | ------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-   | `EXPO_PUBLIC_SENTRY_DSN` | DSN of `tally-mobile` (Settings → Client Keys) | EAS environment variables (`development`, `preview`, `production`; visibility "plain text" — a DSN is public); `.env` locally |
-   | `SENTRY_AUTH_TOKEN`      | the organization token from step 4             | EAS environment variable (all environments, visibility **secret**) and GitHub secret                                          |
-   | `SENTRY_ORG`             | organization slug                              | EAS environment variable (all environments) and GitHub secret                                                                 |
-   | `SENTRY_PROJECT`         | `tally-mobile`                                 | EAS environment variable (all environments) and GitHub secret                                                                 |
-   | `SENTRY_DSN`             | DSN of `tally-edge`                            | Supabase function secret in **both** projects                                                                                 |
+1. Projects (they exist; on a new organization create them the same way):
 
    ```bash
-   eas env:create --name EXPO_PUBLIC_SENTRY_DSN --value <dsn> --environment development --environment preview --environment production --visibility plaintext
-   eas env:create --name SENTRY_AUTH_TOKEN --value <token> --environment development --environment preview --environment production --visibility secret
-   supabase secrets set SENTRY_DSN=<tally-edge dsn> --project-ref <supabase-dev-ref>
-   supabase secrets set SENTRY_DSN=<tally-edge dsn> --project-ref <supabase-prod-ref>
+   sentry project create <sentry-org>/tally-mobile:react-native <sentry-org>/tally-edge:deno --team tally
+   sentry api projects/<sentry-org>/tally-mobile/ -X PUT -F scrubIPAddresses=true
+   sentry api projects/<sentry-org>/tally-edge/ -X PUT -F scrubIPAddresses=true
+   ```
+
+   `tally-mobile` is the phone app, `tally-edge` the Edge Function `apply_commands`. The two
+   `PUT`s turn on **Prevent Storing of IP Addresses** (Project Settings → Security & Privacy);
+   **Data Scrubber** stays on (the default). The code already sends no PII (only the anonymous
+   user id); this makes the server side match. Check:
+   `sentry api projects/<sentry-org>/tally-edge/ | jq '{scrubIPAddresses, dataScrubber}'` → both
+   `true`, and the same for `tally-mobile`.
+
+2. DSNs: `sentry dsn list <sentry-org>/tally-mobile` and `sentry dsn list <sentry-org>/tally-edge`. A
+   DSN is public (it ships in the app) but stays out of the repository.
+3. Auth token for source maps: an **organization token** — Organization Settings → Developer
+   Settings → Organization Tokens (`https://<sentry-org>.sentry.io/settings/auth-tokens/`) →
+   Create New Token. Its permissions are fixed and made for CI (releases, source-map upload);
+   there are no scopes to pick. It is shown once. Not a personal token: that one stops working
+   when its user leaves the organization. Never put the token in a file of the repository —
+   not in `app.json`, `app.config.ts`, `sentry.properties` or `.env.sentry-build-plugin`. If a
+   wizard wrote it into one of these, delete it there.
+4. Where the values go:
+
+   | Name                     | Value                 | Read by                                                                       | Set in                                                          |
+   | ------------------------ | --------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------- |
+   | `EXPO_PUBLIC_SENTRY_DSN` | DSN of `tally-mobile` | `src/config/env.ts` (inlined into the JS bundle at build / `eas update` time) | EAS `development`, `preview`, `production` (plain text); `.env` |
+   | `SENTRY_AUTH_TOKEN`      | the token from step 3 | `app.config.ts` (upload on/off), sentry-cli in EAS Build and deploy workflows | EAS `preview`, `production` (sensitive); GitHub secret          |
+   | `SENTRY_ORG`             | `<sentry-org>`            | `app.config.ts`, sentry-cli in EAS Build and deploy workflows                 | EAS `preview`, `production` (plain text); GitHub secret         |
+   | `SENTRY_PROJECT`         | `tally-mobile`        | `app.config.ts`, sentry-cli in EAS Build and deploy workflows                 | EAS `preview`, `production` (plain text); GitHub secret         |
+   | `SENTRY_DSN`             | DSN of `tally-edge`   | `supabase/functions/apply_commands/index.ts`                                  | Supabase function secret in **both** projects                   |
+
+   `eas.json` sets no `environment`, so EAS picks it per profile: `development` → development,
+   `preview` (the CI dev APK) → preview, `production` → production. Source maps are uploaded
+   only for release builds, so the debug dev client (`development`) needs no token. The token
+   is **sensitive**, not secret: `app.config.ts` reads it while EAS CLI resolves the config on
+   your machine or the CI runner, where secret values are never readable; sensitive values are
+   still masked in build logs. The CI upload after `eas update` takes the GitHub secret.
+
+   EAS (in `apps/mobile`, after `eas init`; `eas env:set` creates or updates — the current
+   EAS CLI has no `env:create`):
+
+   ```bash
+   eas env:set --name EXPO_PUBLIC_SENTRY_DSN --value '<tally-mobile DSN>' --environment development --environment preview --environment production --visibility plaintext --non-interactive
+   eas env:set --name SENTRY_ORG --value <sentry-org> --environment preview --environment production --visibility plaintext --non-interactive
+   eas env:set --name SENTRY_PROJECT --value tally-mobile --environment preview --environment production --visibility plaintext --non-interactive
+   eas env:set --name SENTRY_AUTH_TOKEN --value '<organization token>' --environment preview --environment production --visibility sensitive --non-interactive
+   eas env:list production
+   ```
+
+   GitHub (in the repository checkout, as the repository owner; the first command
+   asks for the token at a prompt, so it stays out of the shell history):
+
+   ```bash
+   gh secret set SENTRY_AUTH_TOKEN
+   gh secret set SENTRY_ORG --body <sentry-org>
+   gh secret set SENTRY_PROJECT --body tally-mobile
+   ```
+
+   Supabase (logged in with the account that owns both projects):
+
+   ```bash
+   supabase secrets set SENTRY_DSN='<tally-edge DSN>' --project-ref <supabase-dev-ref>
+   supabase secrets set SENTRY_DSN='<tally-edge DSN>' --project-ref <supabase-prod-ref>
    ```
 
    To separate dev and prod in Sentry, nothing else is needed: the app sends `environment`
    `dev` / `prod` (`APP_ENV`), release and dist are the runtime version.
 
-6. Source maps: EAS Build uploads them through the `@sentry/react-native/expo` plugin when
+5. Source maps: EAS Build uploads them through the `@sentry/react-native/expo` plugin when
    `SENTRY_AUTH_TOKEN` is in the build environment; the deploy workflows run
    `npx sentry-expo-upload-sourcemaps dist` after `eas update` (skipped without the token).
-7. `@sentry/react-native` is a native module: build a new development client
+6. `@sentry/react-native` is a native module: build a new development client
    (`eas build --profile development --platform android`) before testing it on a phone.
-8. Check: set `EXPO_PUBLIC_SENTRY_DSN` in `.env`, start the dev client, make a render throw —
-   the app shows "Something went wrong" with "Try again" and the event appears in
-   `tally-mobile` with the tag `kind: render`.
+
+### Verify (on the first dev build)
+
+1. App: with the DSN in `.env`, start the dev client, make a render throw (a temporary
+   `throw new Error('sentry verify')` in a screen, not committed) — the app shows "Something
+   went wrong" with "Try again". Then
+   `sentry issue list <sentry-org>/tally-mobile --query "kind:render environment:dev" --period 1h`
+   lists the issue; `sentry issue view <short id>` shows a user with only `id` and no IP
+   address.
+2. Source maps: after the first `deploy-dev` run with the token, an error thrown by the OTA
+   update shows `apps/mobile` file names and lines in its stack trace, not
+   `index.android.bundle`.
+3. Edge Function: `supabase secrets list --project-ref <supabase-dev-ref>` lists
+   `SENTRY_DSN`; the first 5xx of `apply_commands` appears in
+   `sentry issue list <sentry-org>/tally-edge --period 1h`.
 
 ## 5. GitHub
 
