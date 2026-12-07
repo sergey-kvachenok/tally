@@ -9,6 +9,7 @@ export * from './apply/read-model';
 export * from './apply/row-change';
 export * from './apply/apply-result';
 export * from './apply/merge-row-change';
+export { deleteRow, updateRow, upsertRow } from './apply/row-change-builders';
 export * from './apply/apply-command';
 export * from './apply/deleted-rows';
 export { lostSetFromRows, lostSetOf } from './apply/restore-lost-set';

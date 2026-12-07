@@ -18,9 +18,15 @@ paths:
   `packages/shared`; SQL holds data invariants and entitlement math only. `apply_commands`
   applies each command in its own transaction in `client_ts` order; a refusal of one does not
   stop the rest.
+- **The server applies row changes, never a command's rules.** A command that carries
+  `changes` (the `RowChange[]` its shared applier wrote on the phone) is applied by
+  `apply_row_changes` (0051): whitelisted tables and ops, columns of the table, ids free or
+  the caller's, `mergeRowChange` clocks. The per-command `apply_<kind>` functions are legacy
+  until the client sends `changes`; no new one is written.
 - **Idempotency:** `command_log(command_id)` is kept forever; a repeated `command_id` (same
   kind and payload) answers its stored result with `duplicate: true` and writes nothing; a
-  repeat with a different kind or payload refuses with `command_id_reused`.
+  repeat with a different kind or payload refuses with `command_id_reused`. `changes` are
+  stored with the envelope but not compared.
 - **Secrets:** service-role key and the model key exist only as function secrets. The anon
   key is public by design. Project refs appear only in CI workflows as identifiers.
 - **Stats formulas** (e1RM, tonnage) use the same constants as `packages/shared/src/stats`;
