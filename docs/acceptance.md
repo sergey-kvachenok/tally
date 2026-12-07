@@ -88,6 +88,7 @@ date. Verified on a dev build on the phone unless marked "CI".
 | Two batches of one user never interleave (advisory lock); cards stay at 0..n-1                                                                                                                                                                                                | `pnpm test` | 2026-12-07 (PGlite)              |
 | A set logged on a phone in a workout the other phone discarded brings it back finished (auto); one active workout in either order                                                                                                                                             | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
 | "Start new" (StartWorkout `replaces`) closes the old workout if it still runs: no set of either phone lost, the new one is the only active                                                                                                                                    | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
+| A set done offline is kept when the other phone starts new, deletes it or finishes the workout (LogSet into a finished workout), both orders                                                                                                                                  | `pnpm test` | 2026-12-07 (PGlite)              |
 
 ## S4 — supersets (open items from S3)
 

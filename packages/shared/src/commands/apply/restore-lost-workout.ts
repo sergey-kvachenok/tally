@@ -12,15 +12,11 @@ import { isLater, newRowClocks, refuse, updateRow, upsertRow } from './row-chang
 
 // The workout a lost set returns into (decisions/commands.md). A LogSet whose workout another
 // device discarded brings it back finished automatically (finishedAt = doneAt, held by this
-// device), so the running workout of the other device stays the only active one. Later LogSets
-// of this device land in it while finished, moving finishedAt to the last doneAt.
+// device), so the running workout of the other device stays the only active one. A LogSet in
+// any finished workout moves finishedAt to a later doneAt (finishAfterLog).
 
 type SetCommand = CommandOf<typeof COMMAND_KIND.LogSet | typeof COMMAND_KIND.EditSet>;
 type LogSetCommand = CommandOf<typeof COMMAND_KIND.LogSet>;
-
-/** A workout brought back for this device's sets: closed automatically, held by the device. */
-const isBroughtBackFor = (workout: Workout, command: SetCommand): boolean =>
-  workout.finishKind === FINISH_KIND.Auto && workout.activeDeviceId === command.deviceId;
 
 const bringBack = (
   model: ReadModel,
@@ -44,9 +40,8 @@ const bringBack = (
 };
 
 /**
- * The rows that ready the lost set's workout: none when it can take the set as it is, the
- * workout itself when a LogSet finds it discarded, a later finishedAt when a LogSet lands in a
- * workout brought back for this device. EditSet may restore into history, never a workout.
+ * The rows that ready the lost set's workout: none when it is there (running or finished),
+ * the workout itself when a LogSet finds it discarded. EditSet never brings a workout back.
  */
 export const workoutForLostSet = (
   model: ReadModel,
@@ -58,13 +53,22 @@ export const workoutForLostSet = (
   if (workout === null && command.kind === COMMAND_KIND.LogSet) {
     return bringBack(model, command, restore, clock);
   }
-  if (workout?.deletedAt !== null) {
-    return refuse(REFUSAL_REASON.WorkoutNotFound);
-  }
-  if (command.kind !== COMMAND_KIND.LogSet || workout.finishedAt === null) return [];
-  if (!isBroughtBackFor(workout, command)) return refuse(REFUSAL_REASON.WorkoutFinished);
+  return workout?.deletedAt !== null ? refuse(REFUSAL_REASON.WorkoutNotFound) : [];
+};
+
+/**
+ * A set done in a finished workout (another phone finished, closed or discarded it meanwhile)
+ * is never lost: finishedAt moves to its doneAt when that is later, whatever the finish kind
+ * and whichever device holds the workout.
+ */
+export const finishAfterLog = (
+  model: ReadModel,
+  command: LogSetCommand,
+  workoutId: string,
+): RowChange[] => {
+  const finishedAt = model.getWorkout(workoutId)?.finishedAt ?? null;
   const { doneAt } = command.payload;
-  return isLater(doneAt, workout.finishedAt)
-    ? [updateRow(TABLE_NAME.Workouts, workout.id, { finishedAt: doneAt }, command)]
-    : [];
+  return finishedAt === null || !isLater(doneAt, finishedAt)
+    ? []
+    : [updateRow(TABLE_NAME.Workouts, workoutId, { finishedAt: doneAt }, command)];
 };

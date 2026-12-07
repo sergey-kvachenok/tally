@@ -101,16 +101,14 @@ describe('a set logged on another phone brings its card back', () => {
     ]);
   });
 
-  it('EditSet brings a set back into history; LogSet needs a running workout', () => {
+  it('EditSet and LogSet bring a set back into a finished workout', () => {
     const finished = testIsoAt(3600);
     const [b, server] = [feed(finished), feed(finished)];
     server.execute(makeCommand(K.RemoveExercise, { workoutExerciseId: C }), clock);
     const restore = lostSetOf(b, S);
     if (restore === null) throw new Error('phone B has the set');
     const edit = makeCommand(K.EditSet, { setId: S, workoutExerciseId: C, reps: 7, restore });
-    expect(refusalOf(applyCommand(server, logOnB(b, S), clock))).toBe(
-      REFUSAL_REASON.WorkoutFinished,
-    );
+    expect(refusalOf(applyCommand(server, logOnB(b, S), clock))).toBeNull();
     expect(server.execute(edit, clock).ok).toBe(true);
     expect(server.getSet(S)?.reps).toBe(7);
   });

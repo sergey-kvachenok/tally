@@ -1,5 +1,5 @@
-// Phone A taps "Start new" without done sets (DiscardWorkout of W, StartWorkout of W2 that
-// replaces W) and logs a set in W2 while phone B, offline, logs and fixes sets in W
+// Phone A taps "Start new" without done sets (one StartWorkout of W2 that replaces W) and
+// logs a set in W2 while phone B, offline, logs and fixes sets in W
 // (decisions/commands.md). In either delivery order no set is lost, the server ends where the
 // shared appliers end, W2 is the only active workout and W is history, finished automatically
 // at B's last set: brought back by B's LogSet (A first) or closed by A's start (B first).
@@ -46,16 +46,13 @@ describe.each([
         expect(replay(model, BASE).every((r) => r === null)).toBe(true);
       await db.applyCommands(ACCOUNT.userId, BASE);
       const fromB = phoneB(b);
-      expect(replay(phoneA, PHONE_A)).toEqual([null, null, null, null]);
+      expect(replay(phoneA, PHONE_A)).toEqual([null, null, null]);
       expect(phoneA.getActiveWorkout(ACCOUNT.userId)?.id).toBe(W2);
       expect(replay(b, fromB).every((r) => r === null)).toBe(true);
       for (const batch of aFirst ? [PHONE_A, fromB] : [fromB, PHONE_A]) {
         const { results } = await db.applyCommands(ACCOUNT.userId, batch);
         expect(results.map(serverRefusal)).toEqual(replay(twin, batch));
-        if (batch === fromB) expect(results.every((r) => serverRefusal(r) === null)).toBe(true);
-        const discard = aFirst ? null : 'workout_has_done_sets';
-        if (batch === PHONE_A)
-          expect(results.map(serverRefusal)).toEqual([discard, null, null, null]);
+        expect(results.map(serverRefusal).every((r) => r === null)).toBe(true);
       }
       expect(await serverDomainState(db, ACCOUNT.userId)).toEqual(twin.domainState());
       const sets = await db.admin<{ id: string; status: string; reps: number }>(
@@ -78,8 +75,8 @@ describe.each([
   });
 });
 
-describe('the narrow rule for a workout brought back', () => {
-  it('EditSet alone, the other phone, a set done before the start, no workout: same refusals', async () => {
+describe('a workout brought back', () => {
+  it('EditSet alone, a set done before the start, no workout: same refusals; any phone logs', async () => {
     const db = await SchemaDb.create();
     try {
       await addAccount(db, ACCOUNT);
@@ -102,18 +99,15 @@ describe('the narrow rule for a workout brought back', () => {
           },
           on(device, n),
         );
-      // EditSet first (W is gone), S2 done before W started, S1 brings W back, then A logs S2.
+      // EditSet first (W is gone), S2 done before W started, S1 brings W back, then A logs S2
+      // into it, finished: kept, finishedAt moves.
       const script = [...BASE, ...PHONE_A, edit, log(50, 206), log1, log(215, 215, A)];
       const { results } = await db.applyCommands(ACCOUNT.userId, script);
       const refusals = replay(twin, script);
       expect(results.map(serverRefusal)).toEqual(refusals);
-      expect(refusals.slice(-4)).toEqual([
-        'workout_not_found',
-        'finish_before_start',
-        null,
-        'workout_finished',
-      ]);
+      expect(refusals.slice(-4)).toEqual(['workout_not_found', 'finish_before_start', null, null]);
       expect(await serverDomainState(db, ACCOUNT.userId)).toEqual(twin.domainState());
+      expect(twin.getWorkout(W)?.finishedAt).toBe(testIsoAt(215));
       const { workout, ...withoutWorkout } = restoreOn(b, S3);
       expect(workout.startedAt).toBe(testIsoAt(100));
       const bare = withPayload(

@@ -1,6 +1,6 @@
-// The "Start new" scenario of two phones (decisions/commands.md): phone A discards W and
-// starts W2 that replaces it, phone B logs and fixes sets in W offline. Shared by the
-// convergence suites of the discarded workout and of "Start new".
+// The "Start new" scenario of two phones (decisions/commands.md): phone A starts W2 that
+// replaces W (one command), phone B logs and fixes sets in W offline. Shared by the
+// convergence suites of "Start new" and of sets done in a finished workout.
 import { COMMAND_KIND, type Command, lostSetOf } from '@tally/shared/commands';
 import {
   type MemoryModel,
@@ -51,7 +51,6 @@ export const BASE: Command[] = [
 
 /** Phone A, offline: "Start new", then a set in the new workout. */
 export const PHONE_A: Command[] = [
-  makeCommand(K.DiscardWorkout, { workoutId: W }, on(A, 200)),
   makeCommand(
     K.StartWorkout,
     { ...startWorkoutPayload(W2, testIsoAt(201)), replaces: W },

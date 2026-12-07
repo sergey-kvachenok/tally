@@ -19,9 +19,9 @@ import { COMMAND_KIND } from '../vocabulary';
 import { applyCommand } from './apply-command';
 import { lostSetOf } from './restore-lost-set';
 
-// Phone A discarded the workout ("Start new") and started another while phone B, offline,
-// logged sets in it: B's LogSet brings the workout back finished automatically, the running
-// workout of A stays the only active one (decisions/commands.md).
+// Phone A replaced the workout ("Start new": no done set, so it is gone) while phone B,
+// offline, logged sets in it: B's LogSet brings the workout back finished automatically, the
+// running workout of A stays the only active one (decisions/commands.md).
 
 const K = COMMAND_KIND;
 const clock = fixedClock();
@@ -69,10 +69,9 @@ const logOn = (b: Model, setId: string, n: number, device = B): CommandOf<typeof
   );
 };
 
-/** The server after phone A's "Start new": W discarded, W2 running. */
+/** The server after phone A's "Start new": one StartWorkout of W2 that replaces W. */
 const afterStartNew = (): Model => {
   const server = feed();
-  server.execute(makeCommand(K.DiscardWorkout, { workoutId: W }), clock);
   const start = {
     workoutId: W2,
     templateId: null,
@@ -81,8 +80,10 @@ const afterStartNew = (): Model => {
     startedAt: testIsoAt(10),
     defaultRestSec: 90,
     displayUnit: 'kg' as const,
+    replaces: W,
   };
   expect(server.execute(makeCommand(K.StartWorkout, start), clock).ok).toBe(true);
+  expect(server.getWorkout(W)).toBeNull();
   return server;
 };
 
@@ -125,7 +126,7 @@ describe('a set logged in a workout another phone discarded', () => {
     expect(server.getSetsOfExercise(TEST_ID.Card).map((s) => s.id)).toEqual([S, S2]);
   });
 
-  it('EditSet alone, another device, or a set done before the start are refused', () => {
+  it('EditSet alone or a set done before the start are refused; any device may log in it', () => {
     const [b, server] = [feed(), afterStartNew()];
     const edit = makeCommand(
       K.EditSet,
@@ -138,9 +139,8 @@ describe('a set logged in a workout another phone discarded', () => {
     );
     server.execute(logOn(b, S, 60), clock);
     const third = { deviceId: testUuid(5) };
-    expect(refusalOf(applyCommand(server, logOn(b, S2, 70, third), clock))).toBe(
-      REFUSAL_REASON.WorkoutFinished,
-    );
+    expect(server.execute(logOn(b, S2, 70, third), clock).ok).toBe(true);
+    expect(server.getWorkout(W)?.finishedAt).toBe(testIsoAt(70));
   });
 
   it('LogSet first: the discard is still refused', () => {

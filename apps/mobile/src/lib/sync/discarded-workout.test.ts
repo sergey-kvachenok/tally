@@ -1,10 +1,4 @@
-import {
-  COMMAND_KIND,
-  COMMAND_SOURCE,
-  type Command,
-  lostSetOf,
-  REFUSAL_REASON,
-} from '@tally/shared/commands';
+import { COMMAND_KIND, type Command, lostSetOf } from '@tally/shared/commands';
 import { COMMAND_RESULT, TABLE_NAME } from '@tally/shared/model';
 import {
   addExercisePayload,
@@ -28,11 +22,11 @@ import { writeRowChanges } from '../db/write-row-changes';
 import { startWorkoutInput } from '../store/testing/harness';
 import { asServerRow, createEngineHarness } from './testing/engine-harness';
 
-// This phone (A) taps "Start new" without done sets while phone B, offline, logged a set in the
-// old workout (decisions/commands.md). B's LogSet reaches A through Realtime, A's commands reach
-// the server after or before it: A ends with the server's rows, its new workout is the only
-// active one and the old workout is in A's history, finished automatically: brought back by
-// B's LogSet, or closed by A's start that replaces it when the discard was refused.
+// This phone (A) taps "Start new" (StartWorkout that replaces the old workout) without done
+// sets while phone B, offline, logged a set in the old workout (decisions/commands.md). B's
+// LogSet reaches A through Realtime, A's start reaches the server after or before it: A ends
+// with the server's rows, its new workout is the only active one and the old workout is in
+// A's history, finished automatically: brought back by B's LogSet, or closed by A's start.
 
 const K = COMMAND_KIND;
 const W = TEST_ID.Workout;
@@ -97,14 +91,10 @@ describe.each([
       h.db,
       seedChanges(Object.fromEntries(MIRRORED_TABLES.map((t) => [t, twin.rows(t)]))),
     );
-    const discard = h.dispatch({
-      kind: K.DiscardWorkout,
-      source: COMMAND_SOURCE.Ui,
-      payload: { workoutId: W },
-    });
+    // "Start new" is one command: the old workout has no done set here, so it goes.
     const start = h.dispatch(startWorkoutInput(W));
-    if (!discard.ok || !start.ok) throw new Error('this phone applies "Start new"');
-    const mine = [discard.command, start.command];
+    if (!start.ok) throw new Error('this phone applies "Start new"');
+    const mine = [start.command];
     const W2 = start.command.kind === K.StartWorkout ? start.command.payload.workoutId : '';
     const fromB = logOnB();
     server.listener?.({
@@ -124,7 +114,7 @@ describe.each([
       return [command.commandId, result.ok ? null : result.refusal] as const;
     });
     const refused = new Map(refusals.filter(([, r]) => r !== null));
-    expect([...refused.values()]).toEqual(aFirst ? [] : [REFUSAL_REASON.WorkoutHasDoneSets]);
+    expect([...refused.values()]).toEqual([]);
     server.answer = (command) => {
       const reason = refused.get(command.commandId);
       return reason === undefined

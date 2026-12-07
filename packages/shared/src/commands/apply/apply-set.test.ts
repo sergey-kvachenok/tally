@@ -70,11 +70,19 @@ describe('LogSet', () => {
     expect(trip.after).toEqual(trip.before);
   });
 
-  it('refuses a done set, a finished workout, a start after done, a wrong card', () => {
+  it('a set done in a finished workout is kept; finishedAt moves to a later doneAt', () => {
+    for (const [finishedAt, after] of [
+      [testIsoAt(30), testIsoAt(60)],
+      [testIsoAt(3600), testIsoAt(3600)],
+    ] as const) {
+      const model = modelWith([planned], finishedAt);
+      expect(model.execute(logSet, clock).ok).toBe(true);
+      expect(model.getWorkout(TEST_ID.Workout)?.finishedAt).toBe(after);
+    }
+  });
+
+  it('refuses a done set, a start after done, a wrong card', () => {
     expect(refuses(modelWith([doneSet]), logSet)).toBe(REFUSAL_REASON.SetAlreadyDone);
-    expect(refuses(modelWith([planned], testIsoAt(3600)), logSet)).toBe(
-      REFUSAL_REASON.WorkoutFinished,
-    );
     const late = makeSet({ ...planned, startedAt: testIsoAt(90) });
     expect(refuses(modelWith([late]), logSet)).toBe(REFUSAL_REASON.SetStartAfterDone);
     const elsewhere = makeSet({ ...planned, workoutExerciseId: testUuid(21) });

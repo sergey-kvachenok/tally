@@ -55,34 +55,32 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   no new table or pull scope is needed. Delivered after the delete: the card comes back with
   its own id and exercise at its old place (clamped, the cards after it move down; after a
   replace the new card stays below), or the set returns into its card (after the last set if
-  its number was taken); LogSet needs the running workout (but see the next rule), EditSet may
-  restore into history.
+  its number was taken); both may restore into a finished workout (rules below).
   Delivered before the delete: a delete never removes a row a later command wrote (clientTs)
   and is refused (`written_later`: RemoveExercise, DeleteSet, running ReplaceExercise,
   DiscardWorkout); the deleting phone repairs from the server.
+- **A done set is never lost to a finished workout.** LogSet into a finished workout is
+  accepted whatever the finish kind (auto, manual) and whichever device holds the workout, for
+  a set that is there and one brought back from `restore`; `finishedAt` = max(finishedAt,
+  doneAt), the finish kind stays. LogSet is a live gesture ("✓", notification, voice): the
+  history screen fixes values with EditSet and adds rows with AddSet (no open check), so only a
+  late offline "✓" reaches a finished workout. UnlogSet that empties such a workout leaves it
+  in history; the user deletes it there.
 - **A set done in a discarded workout brings the workout back finished.** `restore.workout`
   carries the row's start fields (startedAt, template, version, program item, rest, unit).
   A LogSet that finds its workout gone ("Start new" on another phone) recreates it with
   `finishedAt` = its doneAt and `finishKind` auto, held by the logging device, then its card
   and set: the other phone's new workout stays the only active one, the old one is history.
-  Narrowly, a LogSet that restores a removed set into a finished workout is accepted only when
-  that workout is auto-finished and held by the same device (one brought back for it); it
-  moves `finishedAt` to a later doneAt. EditSet never recreates a workout (no done work in it:
-  `workout_not_found`), but restores into the one brought back like into any history. A
-  doneAt before startedAt is `finish_before_start`. The rule also takes a set into a workout
-  another device auto-closed while this device held it (accepted: the set is not lost).
-- **"Start new" closes the old workout.** StartWorkout carries `replaces` (the workout the phone
-  discarded). If that workout still runs on the server (its DiscardWorkout was refused:
-  `workout_has_done_sets` or `written_later`, another phone wrote in it), the start closes it
-  instead of refusing: with a done set it is finished automatically (`finishedAt` = its last
-  doneAt, never before startedAt; `finishKind` auto), without one it is deleted like a discard
-  (a set logged there later brings it back, rule above). Without `replaces`, or when another
-  workout runs, StartWorkout is refused `active_workout_exists` (voice "start" while running).
-  So no set of either phone is lost and exactly one workout is active: the new one.
-- **Undo of "Start new" leaves no running workout.** The inverse of StartWorkout stays
-  DiscardWorkout of the new workout; it never reopens the old one (the phone discarded it and
-  DiscardWorkout has no inverse; the server may have finished it). Never two active, the old
-  workout stays as the start left it (history or gone).
+  EditSet never recreates a workout (no done work in it: `workout_not_found`). A doneAt before
+  startedAt is `finish_before_start`.
+- **"Start new" is one command.** StartWorkout with `replaces` (the running workout it ends),
+  no DiscardWorkout before it, so no false refusal is shown. If that workout still runs where
+  the start applies, the start closes it: with a done set it is finished automatically
+  (`finishedAt` = its last doneAt, never before startedAt; `finishKind` auto), without one it is
+  deleted with its cards, sets, notes and draft (a set logged there later brings it back, rule
+  above). Without `replaces`, or when another workout runs, StartWorkout is refused
+  `active_workout_exists` (voice "start" while running). So no set of either phone is lost and
+  exactly one workout is active: the new one.
 - **Offline work of a second device merges, never refused** (ClaimWorkout: the previous
   device's unsent commands still apply). AddExercise clamps its position to the end
   (`min(position, n)`), the other cards shift. ReorderExercise orders the cards it names that

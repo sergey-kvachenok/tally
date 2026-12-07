@@ -118,11 +118,6 @@ const SETS: Case[] = [
     'set_already_done',
   ],
   [
-    'LogSet in a finished workout',
-    (n) => c(K.LogSet, { ...logSetPayload(SF, testIsoAt(n)), workoutExerciseId: CF }, at(n)),
-    'workout_finished',
-  ],
-  [
     'LogSet done before its start',
     (n) => c(K.LogSet, logSetPayload(P, testIsoAt(135)), at(n)),
     'set_start_after_done',

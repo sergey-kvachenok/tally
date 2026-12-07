@@ -36,11 +36,16 @@ export const findSet = (
   return set;
 };
 
-/** The workout of a set must still be running for live gestures (✓, Start set). */
-export const checkSetWorkoutOpen = (model: ReadModel, set: WorkoutSet): ApplyRefusal | null => {
+/** The workout of a set, through its card; neither in the trash. */
+export const findSetWorkout = (model: ReadModel, set: WorkoutSet): Workout | ApplyRefusal => {
   const card = findCard(model, set.workoutExerciseId);
   if (isRefusal(card)) return card;
-  const workout = findWorkout(model, card.workoutId);
+  return findWorkout(model, card.workoutId);
+};
+
+/** The workout of a set must still be running for live gestures (Start set, the draft). */
+export const checkSetWorkoutOpen = (model: ReadModel, set: WorkoutSet): ApplyRefusal | null => {
+  const workout = findSetWorkout(model, set);
   if (isRefusal(workout)) return workout;
   return workout.finishedAt === null ? null : refuse(REFUSAL_REASON.WorkoutFinished);
 };
