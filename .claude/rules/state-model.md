@@ -51,9 +51,9 @@ paths:
   with a selector of their own slice; never the whole store or a whole collection, never a
   selector that builds a new object without equality (lint enforces).
 - **Proof tests:** a new command or screen gets a query-count case (`countingDb`: statements
-  per table and operation pinned by snapshot, constant in cards, history and outbox; zero
-  history reads on the hot path) and a render-count case. Every finding gets a test or a lint
-  rule that catches it again.
+  per table and operation under a ceiling tight enough that a loop over cards or sets breaks
+  it, the same in cards, sets, history and outbox; zero history reads on the hot path) and a
+  render-count case. A bug gets a test only if it can come back in normal work.
 - **Convergence and idempotency suites are release gates:** every new command gets a case
   where the offline queue replays on the server to the same state, and a replay of the same
   `commandId` changes nothing.
