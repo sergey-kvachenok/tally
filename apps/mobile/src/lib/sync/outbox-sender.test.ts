@@ -2,16 +2,23 @@ import {
   type Command,
   COMMAND_KIND,
   COMMAND_PRIORITY,
-  MAX_BATCH_BODY_BYTES,
+  envelopeBytes,
   MAX_ENVELOPE_BYTES,
+  OUTBOX_BATCH_BODY_BYTES,
+  utf8Length,
 } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
-import { makeCommand, TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
+import { largeWorkout, makeCommand, TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { countPending, enqueueCommand, readOutboxBatch } from '../db/outbox';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
-import { createApplyCommandsTransport, type CommandOutcome } from './apply-commands-transport';
+import {
+  type CommandOutcome,
+  createApplyCommandsTransport,
+  type SendCommands,
+  TRANSPORT_FAILURE,
+} from './apply-commands-transport';
 import { OUTBOX_BATCH_SIZE } from './constants';
 import { createOutboxSender, SENDER_FAILURE } from './outbox-sender';
 import { createFakeServer, fakeInvoke } from './testing/fakes';
@@ -126,12 +133,74 @@ describe('outbox sender', () => {
 });
 
 describe('batch size', () => {
-  it('a full batch of the largest envelopes fits the request body cap', () => {
-    // Each envelope (compact JSON, never longer than its jsonb text) plus its comma, and the
-    // request object around the array.
-    const OBJECT_OVERHEAD_BYTES = 64;
-    expect(
-      OUTBOX_BATCH_SIZE * (MAX_ENVELOPE_BYTES + 1) + OBJECT_OVERHEAD_BYTES,
-    ).toBeLessThanOrEqual(MAX_BATCH_BODY_BYTES);
+  const ok: SendCommands = (commands) =>
+    Promise.resolve({
+      ok: true,
+      outcomes: commands.map((c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied })),
+    });
+  /** Fifty envelopes of nearly the largest size, each card of its own ids. */
+  const fillWithLarge = (db: ReturnType<typeof openMigratedNodeDb>) => {
+    for (let n = 0; n < OUTBOX_BATCH_SIZE; n += 1) {
+      const [card] = largeWorkout(testUuid(9000 + n), { cards: 1, sets: 155 }).cards;
+      if (card === undefined) throw new Error('one card');
+      const command = makeCommand(COMMAND_KIND.AddExercise, card, {
+        commandId: testUuid(8000 + n),
+        clientTs: testIsoAt(n),
+      });
+      expect(envelopeBytes(command)).toBeLessThanOrEqual(MAX_ENVELOPE_BYTES);
+      enqueueCommand(db, command, []);
+    }
+  };
+
+  it('fifty small commands go in one request', async () => {
+    const db = openMigratedNodeDb();
+    for (let n = 0; n < OUTBOX_BATCH_SIZE; n += 1) enqueueCommand(db, command(n), []);
+    const sizes: number[] = [];
+    const send: SendCommands = (commands) => {
+      sizes.push(commands.length);
+      return ok(commands);
+    };
+    await createOutboxSender({ db, send, onOutboxChanged: () => undefined }).flush();
+    expect(sizes).toEqual([OUTBOX_BATCH_SIZE]);
+  });
+
+  it('the largest envelopes go in several requests, each under the batch body cap', async () => {
+    const db = openMigratedNodeDb();
+    fillWithLarge(db);
+    const bodies: number[] = [];
+    const send: SendCommands = (commands) => {
+      bodies.push(utf8Length(JSON.stringify({ commands })));
+      return ok(commands);
+    };
+    const result = await createOutboxSender({ db, send, onOutboxChanged: () => undefined }).flush();
+    expect(result).toEqual({ ok: true, confirmed: OUTBOX_BATCH_SIZE, refused: 0 });
+    expect(bodies.length).toBeGreaterThan(1);
+    for (const bytes of bodies) expect(bytes).toBeLessThanOrEqual(OUTBOX_BATCH_BODY_BYTES);
+  });
+
+  it('a batch the server cannot take is halved, down to one command, until it goes', async () => {
+    const db = openMigratedNodeDb();
+    fillWithLarge(db);
+    const sizes: number[] = [];
+    const send: SendCommands = (commands) => {
+      sizes.push(commands.length);
+      return commands.length > 1
+        ? Promise.resolve({
+            ok: false,
+            failure: TRANSPORT_FAILURE.Rejected,
+            detail: 'payload too large',
+            status: 413,
+          })
+        : ok(commands);
+    };
+    const sender = createOutboxSender({ db, send, onOutboxChanged: () => undefined });
+    let flushes = 0;
+    while (countPending(db).normal > 0 && flushes < 300) {
+      await sender.flush();
+      flushes += 1;
+    }
+    expect(countPending(db).normal).toBe(0);
+    expect(sizes.filter((n) => n > 1).length).toBeLessThan(flushes);
+    expect(sizes.at(-1)).toBe(1);
   });
 });

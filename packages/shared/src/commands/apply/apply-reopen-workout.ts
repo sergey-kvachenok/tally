@@ -17,7 +17,7 @@ export const applyReopenWorkout: Applier<typeof COMMAND_KIND.ReopenWorkout> = (m
   if (model.getActiveWorkout(model.userId) !== null) {
     return refuse(REFUSAL_REASON.ActiveWorkoutExists);
   }
-  const patch = { finishedAt: null, finishKind: null };
+  const patch = { finishedAt: null, finishKind: null, lifecycleTs: command.clientTs };
   return applied([updateRow(TABLE_NAME.Workouts, workoutId, patch, command)], {
     kind: COMMAND_KIND.FinishWorkout,
     payload: { workoutId, finishedAt, finishKind },

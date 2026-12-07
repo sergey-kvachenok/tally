@@ -30,6 +30,7 @@ export const makeWorkout = (overrides: Partial<Workout> = {}): Workout => ({
   startedAt: TEST_NOW,
   finishedAt: null,
   finishKind: null,
+  lifecycleTs: TEST_NOW,
   defaultRestSec: DEFAULT_REST_SEC,
   displayUnit: WEIGHT_UNIT.Kg,
   activeDeviceId: TEST_ID.Device,

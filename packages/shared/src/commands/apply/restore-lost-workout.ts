@@ -32,6 +32,8 @@ const bringBack = (
     ...restore.workout,
     finishedAt: doneAt,
     finishKind: FINISH_KIND.Auto,
+    // Made again finished: its lifecycle began when it started.
+    lifecycleTs: restore.workout.startedAt,
     activeDeviceId: command.deviceId,
     deletedAt: null,
     ...newRowClocks(command, clock),
@@ -73,10 +75,6 @@ export const finishAfterLog = (
   const workout = model.getWorkout(workoutId);
   const { doneAt } = command.payload;
   if (workout?.finishedAt == null || !isLater(doneAt, workout.finishedAt)) return [];
-  // Not a write to the workout's lifecycle: its clock stays, so a finish or an undo of
-  // "Start new" compares with the commands that did write it (decisions/commands.md).
-  const patch = { finishedAt: doneAt };
-  return [
-    { ...updateRow(TABLE_NAME.Workouts, workoutId, patch, command), clientTs: workout.clientTs },
-  ];
+  // Not a lifecycle write: lifecycleTs stays (decisions/commands.md).
+  return [updateRow(TABLE_NAME.Workouts, workoutId, { finishedAt: doneAt }, command)];
 };

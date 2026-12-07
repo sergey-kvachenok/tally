@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { ADMIN_ACTION } from './entitlement-constants';
-import { timestampSchema, uuidSchema } from './row-fields';
+import { textSchema, timestampSchema, uuidSchema } from './row-fields';
 
 export const ADMIN_REASON_MAX_LENGTH = 500;
 
@@ -9,7 +9,7 @@ export const ADMIN_REASON_MAX_LENGTH = 500;
 export const adminUserSchema = z.object({
   userId: uuidSchema,
   addedAt: timestampSchema,
-  note: z.string().nullable(),
+  note: textSchema.nullable(),
 });
 export type AdminUser = z.infer<typeof adminUserSchema>;
 
@@ -19,7 +19,7 @@ export const adminActionSchema = z.object({
   adminUserId: uuidSchema,
   targetUserId: uuidSchema,
   action: z.enum(ADMIN_ACTION),
-  reason: z.string().min(1).max(ADMIN_REASON_MAX_LENGTH),
+  reason: textSchema.min(1).max(ADMIN_REASON_MAX_LENGTH),
   createdAt: timestampSchema,
 });
 export type AdminActionRow = z.infer<typeof adminActionSchema>;

@@ -92,10 +92,10 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   new workout with `replaced`, sized for one envelope. The start finished the old workout (it
   had a done set; the server has it): `{kind: reopen, workoutId}`, the undo reopens it and
   writes nothing else, so rows deleted in its history stay deleted. The reopen obeys last
-  write wins on the workout row: it yields to a later write there (another phone's finish or
-  edit: the undo still discards the new workout, the old one stays as that write left it), so
-  finish, "Start new" and its undo end alike in every delivery order and the later intent
-  wins. Not refused (`written_later`): a refusal would keep the new workout in one order only. The start deleted it (no done set): `{kind: restore, ...}`, a
+  write wins on the workout's lifecycle (`lifecycleTs`, below): it yields to a later finish
+  (the undo still discards the new workout, the old one stays finished), so finish, "Start
+  new" and its undo end alike in every delivery order and the later intent wins. Not refused
+  (`written_later`): a refusal would keep the new workout in one order only. The start deleted it (no done set): `{kind: restore, ...}`, a
   compact snapshot (start fields; cards' own fields in order; pending sets as id, number, type,
   unit and plan; notes as they are; the phone's draft, which the server ignores). The workout
   is made again, or reopened when another phone's set brought it back; what it lacks returns
@@ -111,12 +111,18 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   expiry; against another phone's finish the later clientTs wins (above). Known race: when a
   restore comes after another phone's set brought the workout back, the order of the cards
   depends on the delivery order (positions stay 0..n-1, no set is lost).
-- **Last write wins on the workout's lifecycle.** FinishWorkout older than the row's last
-  write (claim, edit, reopen, "Start new") is refused `written_later`; one newer than an
-  automatic close finishes the workout again (no undo: it was finished before). A set logged
-  into a finished workout moves `finishedAt` without moving the row's clock: it is not a write
-  to the lifecycle, so it never decides between a finish and an undo. A consequence: a unit
-  toggle on one phone beats an older offline finish on another (refused, repaired).
+- **Last write wins on the workout's lifecycle.** A workout has its own lifecycle clock,
+  `lifecycleTs` (`lifecycle_ts`, backfilled from `client_ts`), apart from the row's `clientTs`.
+  Only the start, a finish (manual or auto), a reopen, the close by "Start new" and the reopen
+  by its undo move it (never back: `mergeRowChange` keeps the later); edits, claims and logged
+  sets move `clientTs` only. A workout a LogSet makes again takes its `startedAt`. FinishWorkout
+  older than `lifecycleTs` is refused `written_later`; one newer than an automatic close
+  finishes the workout again (no undo: it was finished before); the undo's reopen yields to a
+  newer `lifecycleTs`. So finish vs an edit (unit, start) commutes, finish vs claim ends
+  finished, an edit of `finishedAt` vs a reopen ends running, and finish, edit or claim vs
+  "Start new" and its undo end alike in every order. Known: a claim vs "Start new" and its
+  undo may leave a different `activeDeviceId` by order (who holds the workout, not whether it
+  runs).
 - **One envelope, never refused for its size.** Both sides weigh an envelope alike: the
   UTF-8 bytes of its jsonb text (`octet_length(c::text)`; the phone prints JSON the same way,
   `jsonbText`). The server stores an envelope up to `MAX_ENVELOPE_BYTES` (64 KiB,
@@ -124,8 +130,9 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   `ENVELOPE_BUDGET_BYTES` (the cap less 64 bytes for an undo's own source and priority) and
   checks it in dispatch before the local apply: a larger command is refused (`too_large`) and
   reported; an "Undo" that does not fit is not offered (the toast shows the message without
-  it) and reported. So whatever the phone accepts the server accepts by size. A request body
-  holds a full outbox batch of the largest envelopes (`MAX_BATCH_BODY_BYTES`, 4 MB).
+  it) and reported. So whatever the phone accepts the server accepts by size. Text a payload
+  carries is storable (`textSchema`: no NUL, no lone surrogate, which Postgres refuses for the
+  whole call); validation refuses it, never cleans it.
 - **Offline work of a second device merges, never refused** (ClaimWorkout: the previous
   device's unsent commands still apply). AddExercise clamps its position to the end
   (`min(position, n)`), the other cards shift. ReorderExercise orders the cards it names that

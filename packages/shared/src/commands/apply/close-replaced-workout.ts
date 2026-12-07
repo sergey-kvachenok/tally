@@ -49,7 +49,7 @@ export const closeReplacedWorkout = (
     updateRow(
       TABLE_NAME.Workouts,
       workout.id,
-      { finishedAt, finishKind: FINISH_KIND.Auto },
+      { finishedAt, finishKind: FINISH_KIND.Auto, lifecycleTs: command.clientTs },
       command,
     ),
   ];

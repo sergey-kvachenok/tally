@@ -8,13 +8,13 @@ import {
   MUSCLE_GROUP,
   MUSCLE_ROLE,
 } from './exercise-constants';
-import { nullableTimestampSchema, uuidSchema } from './row-fields';
+import { nullableTimestampSchema, textSchema, uuidSchema } from './row-fields';
 
 // Rows of the catalog tables (0003). Shared reference data: no user_id, versioned by
 // catalog_version so the phone pulls deltas.
 
 export const catalogSlugSchema = z.string().regex(/^[a-z0-9-]{2,60}$/);
-export const exerciseNameSchema = z.string().min(1).max(EXERCISE_NAME_MAX_LENGTH);
+export const exerciseNameSchema = textSchema.min(1).max(EXERCISE_NAME_MAX_LENGTH);
 
 export const catalogExerciseSchema = z.object({
   id: uuidSchema,

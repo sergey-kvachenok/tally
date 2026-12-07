@@ -12,8 +12,8 @@ import {
 import { supersetFieldsSchema } from './template';
 import { FINISH_KIND, SKIP_REASON, WORKOUT_EXERCISE_STATUS } from './workout-constants';
 
-// Rows of the workout tables (0007). The active workout has finishedAt null; deletedAt is
-// the trash; position is the actual card order.
+// Rows of the workout tables (0007, lifecycle_ts 0045). The active workout has finishedAt null;
+// deletedAt is the trash; position is the actual card order.
 
 export const workoutSchema = ownedRowSchema.extend({
   templateId: uuidSchema.nullable(),
@@ -22,6 +22,11 @@ export const workoutSchema = ownedRowSchema.extend({
   startedAt: timestampSchema,
   finishedAt: nullableTimestampSchema,
   finishKind: z.enum(FINISH_KIND).nullable(),
+  /**
+   * Clock of the workout's lifecycle (start, finish, reopen, "Start new" and its undo): last
+   * write wins between those only; edits, claims and logged sets never move it.
+   */
+  lifecycleTs: timestampSchema,
   defaultRestSec: positiveSecondsSchema,
   displayUnit: z.enum(WEIGHT_UNIT),
   activeDeviceId: uuidSchema.nullable(),

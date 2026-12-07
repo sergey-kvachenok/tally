@@ -59,8 +59,9 @@ describe('RLS: everyone sees and changes only their own rows', () => {
     await expect(
       db.as(
         USER_B,
-        `insert into public.workouts (id, user_id, started_at, default_rest_sec, display_unit, client_ts)
-         values ($1, $2, $3, 90, 'kg', $3)`,
+        `insert into public.workouts (id, user_id, started_at, default_rest_sec, display_unit,
+           lifecycle_ts, client_ts)
+         values ($1, $2, $3, 90, 'kg', $3, $3)`,
         [id(201), USER_A, T0],
       ),
     ).rejects.toThrow(/row-level security/);

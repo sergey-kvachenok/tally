@@ -41,8 +41,8 @@ export const insertWorkout = async (
 ): Promise<void> => {
   await db.admin(
     `insert into public.workouts (id, user_id, template_id, started_at, finished_at, finish_kind,
-       default_rest_sec, display_unit, client_ts)
-     values ($1, $2, $3, $4, $5, $6, 90, 'kg', $4)`,
+       default_rest_sec, display_unit, lifecycle_ts, client_ts)
+     values ($1, $2, $3, $4, $5, $6, 90, 'kg', $4, $4)`,
     [
       w.id,
       userId,

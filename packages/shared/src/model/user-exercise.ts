@@ -3,7 +3,13 @@ import { z } from 'zod';
 import { EXERCISE_STEP_DECIMAL, WEIGHT_UNIT } from './constants';
 import { exerciseMuscleSchema, exerciseNameSchema } from './catalog';
 import { EQUIPMENT, EXERCISE_DESCRIPTION_MAX_LENGTH, EXERCISE_TYPE } from './exercise-constants';
-import { decimalSchema, nullableTimestampSchema, ownedRowSchema, uuidSchema } from './row-fields';
+import {
+  decimalSchema,
+  nullableTimestampSchema,
+  ownedRowSchema,
+  textSchema,
+  uuidSchema,
+} from './row-fields';
 
 // Rows of `user_exercises` and `user_exercise_muscles` (0004): the library layer over the
 // catalog. null name / equipment / displayUnit = take the catalog or settings value.
@@ -21,7 +27,7 @@ export const userExerciseSchema = ownedRowSchema.extend({
   displayUnit: z.enum(WEIGHT_UNIT).nullable(),
   perSide: z.boolean(),
   progressionEnabled: z.boolean(),
-  description: z.string().max(EXERCISE_DESCRIPTION_MAX_LENGTH).nullable(),
+  description: textSchema.max(EXERCISE_DESCRIPTION_MAX_LENGTH).nullable(),
   hidden: z.boolean(),
   archivedAt: nullableTimestampSchema,
   mergedInto: uuidSchema.nullable(),

@@ -6,7 +6,12 @@
   settings, the current workout, the last 3 workouts per exercise context, current body
   weight. Temporary: outbox, cached history views.
 - **Queue.** Every action applies locally first, then enters the outbox; online it is sent in
-  batches to `apply_commands`, applied in `clientTs` order, one transaction per command.
+  batches to `apply_commands`, applied in `clientTs` order, one transaction per command. A
+  batch holds at most 50 commands and `OUTBOX_BATCH_BODY_BYTES` (256 KiB) of envelopes, so a
+  64 KiB envelope always fits and the server's body ceiling (`MAX_BATCH_BODY_BYTES`, 1 MB)
+  is never reached; a send answered 413 or 5xx, or not answered, halves the next batch (down
+  to one command) and each delivered batch doubles it back, so one batch never stalls the
+  queue.
 - **Refusal → repair.** The outbox row keeps the rows its local apply wrote (`touched`). A
   refused command's rows are replaced by the server's copies (deleted when the server has
   none), except rows a still-pending command wrote (deferred, see below); only then the

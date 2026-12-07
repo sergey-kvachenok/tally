@@ -30,7 +30,13 @@ export type TransportFailure = (typeof TRANSPORT_FAILURE)[keyof typeof TRANSPORT
 
 export type TransportResult =
   | { readonly ok: true; readonly outcomes: readonly CommandOutcome[] }
-  | { readonly ok: false; readonly failure: TransportFailure; readonly detail: string };
+  | {
+      readonly ok: false;
+      readonly failure: TransportFailure;
+      readonly detail: string;
+      /** The HTTP status of a Rejected answer, when the function sent one. */
+      readonly status?: number;
+    };
 
 export type SendCommands = (commands: readonly Command[]) => Promise<TransportResult>;
 
@@ -42,13 +48,21 @@ export type InvokeFunction = (
 
 const NETWORK_ERROR_NAMES: ReadonlySet<string> = new Set(['FunctionsFetchError', 'TypeError']);
 
+/** The status of a FunctionsHttpError (its `context` is the Response), if any. */
+const statusOf = (error: unknown): number | undefined => {
+  const context = (error as { context?: { status?: unknown } } | null)?.context;
+  return typeof context?.status === 'number' ? context.status : undefined;
+};
+
 const failureOf = (error: unknown): TransportResult => {
   const name = error instanceof Error ? error.name : '';
   const detail = error instanceof Error ? error.message : String(error);
-  const failure = NETWORK_ERROR_NAMES.has(name)
-    ? TRANSPORT_FAILURE.Network
-    : TRANSPORT_FAILURE.Rejected;
-  return { ok: false, failure, detail };
+  if (NETWORK_ERROR_NAMES.has(name))
+    return { ok: false, failure: TRANSPORT_FAILURE.Network, detail };
+  const status = statusOf(error);
+  return status === undefined
+    ? { ok: false, failure: TRANSPORT_FAILURE.Rejected, detail }
+    : { ok: false, failure: TRANSPORT_FAILURE.Rejected, detail, status };
 };
 
 export const createApplyCommandsTransport =

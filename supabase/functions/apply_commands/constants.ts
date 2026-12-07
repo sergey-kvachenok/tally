@@ -5,10 +5,10 @@
 export const MAX_COMMANDS_PER_BATCH = 500;
 
 /**
- * Request body cap in bytes, checked before parsing: a full outbox batch of the largest
- * envelopes fits (shared MAX_BATCH_BODY_BYTES; supabase/tests asserts the two are equal).
+ * Request body cap in bytes, checked before parsing (shared MAX_BATCH_BODY_BYTES; supabase/tests
+ * asserts the two are equal): the phone cuts its batches by bytes to stay under it.
  */
-export const MAX_BODY_BYTES = 4_000_000;
+export const MAX_BODY_BYTES = 1_000_000;
 
 export const HTTP_STATUS = {
   Ok: 200,

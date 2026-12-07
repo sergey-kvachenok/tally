@@ -12,10 +12,19 @@ export const LWW_CLOCK_FIELDS = ['clientTs', 'updatedAt'] as const;
 const laterOf = (a: unknown, b: string): unknown =>
   typeof a === 'string' && Date.parse(a) >= Date.parse(b) ? a : b;
 
-const advanceClocks = (row: StoredRow, clientTs: string): StoredRow => {
+/** Clocks a change sets itself that still never move back (workouts.lifecycleTs). */
+export const MONOTONIC_FIELDS = ['lifecycleTs'] as const;
+
+const advanceClocks = (row: StoredRow, clientTs: string, before?: StoredRow): StoredRow => {
   const next: Record<string, unknown> = { ...row };
   for (const field of LWW_CLOCK_FIELDS) {
     if (field in next) next[field] = laterOf(next[field], clientTs);
+  }
+  for (const field of MONOTONIC_FIELDS) {
+    const old = before?.[field];
+    if (typeof old === 'string' && typeof next[field] === 'string') {
+      next[field] = laterOf(next[field], old);
+    }
   }
   return next;
 };
@@ -34,11 +43,15 @@ export const mergeRowChange = (
     case ROW_CHANGE_OP.Upsert:
       return current === undefined
         ? advanceClocks(change.row, change.clientTs)
-        : advanceClocks({ ...current, ...change.row, ...ownClocks(current) }, change.clientTs);
+        : advanceClocks(
+            { ...current, ...change.row, ...ownClocks(current) },
+            change.clientTs,
+            current,
+          );
     case ROW_CHANGE_OP.Update:
       return current === undefined
         ? undefined
-        : advanceClocks({ ...current, ...change.patch }, change.clientTs);
+        : advanceClocks({ ...current, ...change.patch }, change.clientTs, current);
   }
 };
 

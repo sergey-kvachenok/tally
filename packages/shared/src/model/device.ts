@@ -1,14 +1,14 @@
 import { z } from 'zod';
 
 import { DEVICE_PLATFORM } from './event-constants';
-import { timestampSchema, uuidSchema } from './row-fields';
+import { textSchema, timestampSchema, uuidSchema } from './row-fields';
 
 /** Row of `devices` (0002): one per installed app instance; id = deviceId. */
 export const deviceSchema = z.object({
   id: uuidSchema,
   userId: uuidSchema,
   platform: z.enum(DEVICE_PLATFORM),
-  appVersion: z.string().min(1),
+  appVersion: textSchema.min(1),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
   lastSeenAt: timestampSchema,

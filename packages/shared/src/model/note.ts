@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ownedRowSchema, uuidSchema } from './row-fields';
+import { ownedRowSchema, textSchema, uuidSchema } from './row-fields';
 
 export const NOTE_TEXT_MAX_LENGTH = 4000;
 
@@ -8,6 +8,6 @@ export const NOTE_TEXT_MAX_LENGTH = 4000;
 export const noteSchema = ownedRowSchema.extend({
   workoutId: uuidSchema,
   workoutExerciseId: uuidSchema.nullable(),
-  text: z.string().min(1).max(NOTE_TEXT_MAX_LENGTH),
+  text: textSchema.min(1).max(NOTE_TEXT_MAX_LENGTH),
 });
 export type Note = z.infer<typeof noteSchema>;

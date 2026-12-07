@@ -46,6 +46,23 @@ describe('apply_commands transport', () => {
     });
   });
 
+  it('keeps the status of a rejected answer (413 halves the next batch)', async () => {
+    const tooLarge = createApplyCommandsTransport(() =>
+      Promise.resolve({
+        data: null,
+        error: Object.assign(new Error('413'), {
+          name: 'FunctionsHttpError',
+          context: { status: 413 },
+        }),
+      }),
+    );
+    expect(await tooLarge([command])).toMatchObject({
+      ok: false,
+      failure: TRANSPORT_FAILURE.Rejected,
+      status: 413,
+    });
+  });
+
   it('reports an unreadable body and settles when invoke throws', async () => {
     const malformed = createApplyCommandsTransport(() =>
       Promise.resolve({ data: { result: 'ok' }, error: null }),

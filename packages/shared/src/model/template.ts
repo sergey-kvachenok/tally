@@ -8,16 +8,17 @@ import {
   ownedRowSchema,
   positionSchema,
   positiveSecondsSchema,
+  textSchema,
   uuidSchema,
 } from './row-fields';
 
 // Rows of the template tables (0005). A template points at its current version; versions
 // and their exercises are immutable.
 
-export const noteTextSchema = z.string().max(NOTE_MAX_LENGTH);
+export const noteTextSchema = textSchema.max(NOTE_MAX_LENGTH);
 
 export const templateSchema = ownedRowSchema.extend({
-  name: z.string().min(1).max(TEMPLATE_NAME_MAX_LENGTH),
+  name: textSchema.min(1).max(TEMPLATE_NAME_MAX_LENGTH),
   defaultRestSec: positiveSecondsSchema.nullable(),
   note: noteTextSchema.nullable(),
   archivedAt: nullableTimestampSchema,

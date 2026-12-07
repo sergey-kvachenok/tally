@@ -9,8 +9,13 @@
 export const MAX_ENVELOPE_BYTES = 65_536;
 export const ENVELOPE_MARGIN_BYTES = 64;
 export const ENVELOPE_BUDGET_BYTES = MAX_ENVELOPE_BYTES - ENVELOPE_MARGIN_BYTES;
-/** Largest apply_commands request body: a full outbox batch of the largest envelopes fits. */
-export const MAX_BATCH_BODY_BYTES = 4_000_000;
+/** Largest apply_commands request body (= the Edge Function's MAX_BODY_BYTES): outer ceiling. */
+export const MAX_BATCH_BODY_BYTES = 1_000_000;
+/**
+ * Body the phone puts in one request: it cuts its outbox batches by summed envelope bytes to
+ * this (one envelope of MAX_ENVELOPE_BYTES always fits), well under MAX_BATCH_BODY_BYTES.
+ */
+export const OUTBOX_BATCH_BODY_BYTES = 262_144;
 
 const ONE_BYTE_BELOW = 0x80;
 const TWO_BYTES_BELOW = 0x800;

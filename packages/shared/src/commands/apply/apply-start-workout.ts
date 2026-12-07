@@ -29,6 +29,7 @@ export const applyStartWorkout: Applier<typeof COMMAND_KIND.StartWorkout> = (
     ...fields,
     finishedAt: null,
     finishKind: null,
+    lifecycleTs: command.clientTs,
     activeDeviceId: command.deviceId,
     deletedAt: null,
     ...newRowClocks(command, clock),

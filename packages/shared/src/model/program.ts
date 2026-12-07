@@ -11,6 +11,7 @@ import {
   ownedImmutableRowSchema,
   ownedRowSchema,
   positionSchema,
+  textSchema,
   timestampSchema,
   uuidSchema,
 } from './row-fields';
@@ -19,7 +20,7 @@ import { noteTextSchema } from './template';
 // Rows of the program tables (0006): cycle, positions, periods, rounds, round items.
 
 export const programSchema = ownedRowSchema.extend({
-  name: z.string().min(1).max(TEMPLATE_NAME_MAX_LENGTH),
+  name: textSchema.min(1).max(TEMPLATE_NAME_MAX_LENGTH),
   note: noteTextSchema.nullable(),
   archivedAt: nullableTimestampSchema,
 });

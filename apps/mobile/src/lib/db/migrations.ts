@@ -11,7 +11,7 @@ import {
 } from './schema/local';
 import { PROGRAM_TABLES } from './schema/programs';
 import { TEMPLATE_TABLES } from './schema/templates';
-import { WORKOUT_TABLES } from './schema/workouts';
+import { WORKOUT_TABLES, WORKOUT_TABLES_V8 } from './schema/workouts';
 
 // Local SQLite migrations, forward-only, applied in order on app start by migrateLocalDb.
 // A migration never edits an earlier one; `PRAGMA user_version` records the last applied.
@@ -39,6 +39,7 @@ export const LOCAL_MIGRATIONS: readonly LocalMigration[] = [
   { version: 5, statements: LOCAL_TABLES_V5 },
   { version: 6, statements: LOCAL_TABLES_V6 },
   { version: 7, statements: LOCAL_TABLES_V7 },
+  { version: 8, statements: WORKOUT_TABLES_V8 },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]?.version ?? 0;

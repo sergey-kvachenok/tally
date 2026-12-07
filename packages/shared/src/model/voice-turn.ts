@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { LOCALES } from './constants';
 import { VOICE_OUTCOME, VOICE_PATH } from './event-constants';
-import { timestampSchema, uuidSchema } from './row-fields';
+import { textSchema, timestampSchema, uuidSchema } from './row-fields';
 
 export const VOICE_TEXT_MAX_LENGTH = 1000;
 
@@ -13,7 +13,7 @@ export const voiceTurnSchema = z.object({
   workoutId: uuidSchema,
   turnNo: z.int().positive(),
   locale: z.enum(LOCALES),
-  text: z.string().max(VOICE_TEXT_MAX_LENGTH),
+  text: textSchema.max(VOICE_TEXT_MAX_LENGTH),
   path: z.enum(VOICE_PATH),
   proposedKind: z.string().nullable(),
   proposedCommandId: uuidSchema.nullable(),

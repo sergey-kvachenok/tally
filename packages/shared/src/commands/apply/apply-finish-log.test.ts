@@ -80,21 +80,20 @@ describe('FinishWorkout and LogSet', () => {
     expect(m.getWorkout(TEST_ID.Workout)?.deletedAt).toBe(testIsoAt(30));
   });
 
-  it('last write wins on the workout row', () => {
+  it('last write wins on the lifecycle only: a claim does not beat a finish, a reopen does', () => {
     const later = { clientTs: testIsoAt(100) };
     const claimed = model();
-    claimed.execute(
-      makeCommand(
-        K.ClaimWorkout,
-        { workoutId: TEST_ID.Workout, activeDeviceId: TEST_ID.OtherDevice },
-        later,
-      ),
-      clock,
-    );
-    expect(refusalOf(applyCommand(claimed, finish, clock))).toBe(REFUSAL_REASON.WrittenLater);
+    const claim = { workoutId: TEST_ID.Workout, activeDeviceId: TEST_ID.OtherDevice };
+    claimed.execute(makeCommand(K.ClaimWorkout, claim, later), clock);
+    expect(refusalOf(applyCommand(claimed, finish, clock))).toBeNull();
+    const reopened = createMemoryModel({
+      workouts: [makeWorkout({ lifecycleTs: testIsoAt(100) })],
+      user_exercises: [makeUserExercise()],
+    });
+    expect(refusalOf(applyCommand(reopened, finish, clock))).toBe(REFUSAL_REASON.WrittenLater);
     const auto = createMemoryModel({
       workouts: [
-        makeWorkout({ finishedAt: testIsoAt(50), finishKind: 'auto', clientTs: testIsoAt(50) }),
+        makeWorkout({ finishedAt: testIsoAt(50), finishKind: 'auto', lifecycleTs: testIsoAt(50) }),
       ],
       user_exercises: [makeUserExercise()],
     });

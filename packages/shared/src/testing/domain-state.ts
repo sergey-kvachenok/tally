@@ -1,4 +1,8 @@
-import { LWW_CLOCK_FIELDS, type StoredRow } from '../commands/apply/merge-row-change';
+import {
+  LWW_CLOCK_FIELDS,
+  MONOTONIC_FIELDS,
+  type StoredRow,
+} from '../commands/apply/merge-row-change';
 import { TABLE_NAME, type TableName } from '../model/table-name';
 
 // "Same state" in tests: every table's rows without clocks, timestamps spelled as ISO UTC, in
@@ -11,8 +15,16 @@ export type DomainState = Readonly<Record<TableName, readonly StoredRow[]>>;
 /** Rows per table as read from either side, in any order and with clocks. */
 export type DomainRows = Readonly<Partial<Record<TableName, readonly StoredRow[]>>>;
 
-/** LWW clocks plus createdAt: server clocks (now()) never match a client replay. */
-export const CLOCK_FIELDS: readonly string[] = [...LWW_CLOCK_FIELDS, 'createdAt'];
+/**
+ * LWW clocks plus createdAt (server clocks, now(), never match a client replay) and the
+ * workout's lifecycle clock (moves forward by design, like clientTs; the suites that decide by
+ * it compare it on its own).
+ */
+export const CLOCK_FIELDS: readonly string[] = [
+  ...LWW_CLOCK_FIELDS,
+  ...MONOTONIC_FIELDS,
+  'createdAt',
+];
 
 /** Fields named *At are timestamps; Postgres spells them with an offset, the phone with Z. */
 const TIMESTAMP_SUFFIX = 'At';

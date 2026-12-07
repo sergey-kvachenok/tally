@@ -95,11 +95,16 @@ const workoutChanges = (ctx: Ctx, replaced: ReplacedWorkout): RowChange[] => {
   const { model, command, clock } = ctx;
   const current = model.getWorkout(replaced.workoutId);
   if (current !== null) {
-    // A reopen yields to a later write on the row (another phone's finish or edit): the undo
-    // still discards the new workout, the old one stays as that write left it.
+    // A reopen yields to a later lifecycle write (another phone's finish): the undo still
+    // discards the new workout, the old one stays as that finish left it.
     const yields =
-      replaced.kind === REPLACED_UNDO.Reopen && isLater(current.clientTs, command.clientTs);
-    const reopen = { finishedAt: null, finishKind: null, activeDeviceId: command.deviceId };
+      replaced.kind === REPLACED_UNDO.Reopen && isLater(current.lifecycleTs, command.clientTs);
+    const reopen = {
+      finishedAt: null,
+      finishKind: null,
+      activeDeviceId: command.deviceId,
+      lifecycleTs: command.clientTs,
+    };
     return yields ? [] : [updateRow(TABLE_NAME.Workouts, replaced.workoutId, reopen, command)];
   }
   // A reopen of a missing workout was refused before (bringBackReplaced).
@@ -110,6 +115,7 @@ const workoutChanges = (ctx: Ctx, replaced: ReplacedWorkout): RowChange[] => {
     ...replaced.workout,
     finishedAt: null,
     finishKind: null,
+    lifecycleTs: command.clientTs,
     activeDeviceId: command.deviceId,
     deletedAt: null,
     ...newRowClocks(command, clock),

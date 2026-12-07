@@ -8,15 +8,15 @@ import { findWorkout, isRefusal, lastDoneAtOf } from './lookups';
 import { applied, isLater, refuse, updateRow } from './row-change-builders';
 
 /**
- * Last write wins on the workout row (decisions/commands.md): a finish older than the row's
- * last write (claim, edit, reopen, "Start new") is refused; a finish newer than an automatic
- * close finishes the workout again. null = the finish applies.
+ * Last write wins on the workout's lifecycle (decisions/commands.md): a finish older than its
+ * last start, finish or reopen is refused; a finish newer than an automatic close finishes
+ * the workout again. null = the finish applies.
  */
 const finishRefusal = (workout: Workout, clientTs: string): ApplyRefusal | null => {
   if (workout.finishedAt === null) {
-    return isLater(workout.clientTs, clientTs) ? refuse(REFUSAL_REASON.WrittenLater) : null;
+    return isLater(workout.lifecycleTs, clientTs) ? refuse(REFUSAL_REASON.WrittenLater) : null;
   }
-  return isLater(clientTs, workout.clientTs) && workout.finishKind === FINISH_KIND.Auto
+  return isLater(clientTs, workout.lifecycleTs) && workout.finishKind === FINISH_KIND.Auto
     ? null
     : refuse(REFUSAL_REASON.WorkoutFinished);
 };
@@ -36,7 +36,12 @@ export const applyFinishWorkout: Applier<typeof COMMAND_KIND.FinishWorkout> = (m
   const lastDone = lastDoneAtOf(model, workoutId);
   const end = lastDone !== null && isLater(lastDone, finishedAt) ? lastDone : finishedAt;
   const changes = [
-    updateRow(TABLE_NAME.Workouts, workoutId, { finishedAt: end, finishKind }, command),
+    updateRow(
+      TABLE_NAME.Workouts,
+      workoutId,
+      { finishedAt: end, finishKind, lifecycleTs: command.clientTs },
+      command,
+    ),
   ];
   return workout.finishedAt === null
     ? applied(changes, { kind: COMMAND_KIND.ReopenWorkout, payload: { workoutId } })

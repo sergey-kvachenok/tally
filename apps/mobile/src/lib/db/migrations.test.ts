@@ -98,6 +98,20 @@ describe('local SQLite migrations', () => {
     db.close();
   });
 
+  it('give workouts the lifecycle clock, backfilled from client_ts (migration 8)', () => {
+    const db = openNodeLocalDb();
+    for (const m of LOCAL_MIGRATIONS.filter((x) => x.version < 8)) {
+      for (const s of m.statements) db.exec(s);
+    }
+    db.exec('PRAGMA user_version = 7');
+    db.run(
+      `insert into workouts (id, user_id, started_at, default_rest_sec, display_unit, created_at,
+       updated_at, client_ts) values ('w1', 'u1', 't0', 90, 'kg', 't0', 't0', 't1')`,
+    );
+    migrateLocalDb(db);
+    expect(db.all('select lifecycle_ts from workouts')).toEqual([{ lifecycle_ts: 't1' }]);
+  });
+
   it('mirror every server state table', () => {
     const db = openMigrated();
     const local = new Set(

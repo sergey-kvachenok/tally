@@ -6,13 +6,14 @@ import {
   bumpOutboxAttempts,
   markOutboxRefused,
   type OutboxEntry,
-  readOutboxBatch,
   removeFromOutbox,
 } from '../db/outbox';
 import type { CommandOutcome, SendCommands, TransportFailure } from './apply-commands-transport';
 import { OUTBOX_BATCH_SIZE } from './constants';
+import { nextBatch, nextLimit } from './outbox-batch';
 
-// Sends the outbox in batches until it is empty or a send fails. Confirmed commands leave
+// Sends the outbox in batches (outbox-batch.ts: by count and body bytes, halved after a failed
+// send) until it is empty or a send fails. Confirmed commands leave
 // the outbox, refused ones are marked (never sent again; repairRefused reconciles and reports
 // them), unless the caller asks to send one again (it stays queued, the flush stops with
 // `resend`).
@@ -81,15 +82,19 @@ const settleBatch = (
   return settled;
 };
 
-const drain = async (deps: SenderDeps): Promise<FlushResult> => {
+/** Commands per request, shared by the flushes of one sender (outbox-batch.ts). */
+type BatchLimit = { value: number };
+
+const drain = async (deps: SenderDeps, limit: BatchLimit): Promise<FlushResult> => {
   let confirmed = 0;
   let refused = 0;
   for (;;) {
-    const batch = readOutboxBatch(deps.db, OUTBOX_BATCH_SIZE);
+    const batch = nextBatch(deps.db, limit.value);
     if (batch.length === 0) return { ok: true, confirmed, refused };
     // The envelope was validated by parseCommand when dispatch stored it.
     const commands = batch.map((entry) => JSON.parse(entry.envelope) as Command);
     const response = await deps.send(commands);
+    limit.value = nextLimit(limit.value, response);
     if (!response.ok) {
       bumpOutboxAttempts(
         deps.db,
@@ -117,8 +122,9 @@ export type OutboxSender = { readonly flush: () => Promise<FlushResult> };
 /** One flush at a time: a flush requested while one runs joins it. Never rejects. */
 export const createOutboxSender = (deps: SenderDeps): OutboxSender => {
   let running: Promise<FlushResult> | null = null;
+  const limit: BatchLimit = { value: OUTBOX_BATCH_SIZE };
   const flush = (): Promise<FlushResult> => {
-    running ??= drain(deps)
+    running ??= drain(deps, limit)
       .catch((error: unknown) => ({
         ok: false as const,
         failure: SENDER_FAILURE.Local,

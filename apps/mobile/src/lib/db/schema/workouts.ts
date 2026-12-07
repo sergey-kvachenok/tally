@@ -86,3 +86,10 @@ export const WORKOUT_TABLES: readonly string[] = [
   index('sets_exercise_idx', 'sets', 'workout_exercise_id, set_no'),
   index('body_weight_entries_idx', 'body_weight_entries', 'user_id, measured_at DESC'),
 ];
+
+// Migration 8: the workout's lifecycle clock (server 0045, shared workoutSchema.lifecycleTs),
+// backfilled from client_ts like the server's column.
+export const WORKOUT_TABLES_V8: readonly string[] = [
+  "ALTER TABLE workouts ADD COLUMN lifecycle_ts TEXT NOT NULL DEFAULT '';",
+  'UPDATE workouts SET lifecycle_ts = client_ts;',
+];

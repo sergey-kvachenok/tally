@@ -91,6 +91,8 @@ date. Verified on a dev build on the phone unless marked "CI".
 | A set done offline is kept when the other phone starts new, deletes it or finishes the workout (LogSet into a finished workout), both orders                                                                                                                                  | `pnpm test` | 2026-12-07 (PGlite)              |
 | "Undo" after "Start new" brings the old workout back with the same content; one active workout, also with another phone's set in between                                                                                                                                      | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
 | Every command and every offered "Undo" fits one envelope (checked in dispatch before the local apply); a large "Start new" shows no "Undo" and is reported                                                                                                                    | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
+| Finish, edits, claim, "Start new" + undo and reopen of one workout end alike in every delivery order (lifecycle clock)                                                                                                                                                        | `pnpm test` | 2026-12-07 (PGlite)              |
+| The outbox sends at most 50 commands / 256 KiB per request and halves a batch the server cannot take; text with NUL or a lone surrogate is refused                                                                                                                            | `pnpm test` | 2026-12-07 (node:sqlite)         |
 
 ## S4 — supersets (open items from S3)
 
