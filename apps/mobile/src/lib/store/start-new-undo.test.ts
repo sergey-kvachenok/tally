@@ -74,8 +74,10 @@ describe('"Start new", then "Undo"', () => {
     expect(h.store.getState().workout?.id).not.toBe(W);
     const toast = h.toasts.getState().current;
     if (toast?.kind !== 'undo') throw new Error('"Start new" has an undo toast');
-    expect(toast.inverse.kind).toBe(COMMAND_KIND.DiscardWorkout);
-    const undo = h.dispatch({ ...toast.inverse, source: COMMAND_SOURCE.Ui }, { undoable: false });
+    const [inverse] = toast.inverses;
+    if (inverse === undefined) throw new Error('"Start new" has one inverse');
+    expect(inverse.kind).toBe(COMMAND_KIND.DiscardWorkout);
+    const undo = h.dispatch({ ...inverse, source: COMMAND_SOURCE.Ui }, { undoable: false });
     expect(undo.ok).toBe(true);
     expect(phoneState(h)).toEqual(before);
     expect(h.db.all('select id from workouts where finished_at is null')).toEqual([{ id: W }]);

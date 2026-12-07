@@ -1,6 +1,5 @@
-import type { ReadModel } from '@tally/shared/commands';
-
 import type { LocalDb } from '../db/local-db';
+import type { PhoneReadModel } from '../db/phone-read-model';
 import { countPending } from '../db/outbox';
 import type { SyncStatus } from './app-state';
 import type { AppStore } from './app-store';
@@ -9,16 +8,11 @@ import { projectModel } from './project-model';
 // The only writers of the app store; called by dispatch and by sync, never by screens.
 
 /** Re-projects the model into the store; unchanged slices keep their identity. */
-export const projectInto = (store: AppStore, model: ReadModel): void => {
+export const projectInto = (store: AppStore, model: PhoneReadModel): void => {
   const state = store.getState();
   const next = projectModel(model, state);
-  const changed =
-    next.workout !== state.workout ||
-    next.exercises !== state.exercises ||
-    next.setsByCard !== state.setsByCard ||
-    next.draft !== state.draft ||
-    next.settings !== state.settings;
-  if (changed) store.setState(next);
+  const keys = Object.keys(next) as (keyof typeof next)[];
+  if (keys.some((key) => next[key] !== state[key])) store.setState(next);
 };
 
 /** Merges a sync status change; a no-op change keeps the same object. */

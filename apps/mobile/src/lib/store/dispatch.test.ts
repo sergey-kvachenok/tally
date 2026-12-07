@@ -67,7 +67,7 @@ describe('dispatch', () => {
     expect(toast).toMatchObject({
       kind: 'undo',
       message: { key: MESSAGE_KEY.ToastStartWorkout },
-      inverse: { kind: COMMAND_KIND.DiscardWorkout },
+      inverses: [{ kind: COMMAND_KIND.DiscardWorkout }],
     });
   });
 
@@ -77,10 +77,9 @@ describe('dispatch', () => {
     const toast = h.toasts.getState().current;
     if (toast?.kind !== 'undo') throw new Error('expected an undo toast');
     h.toasts.setState({ current: null });
-    const undo = h.dispatch(
-      { kind: toast.inverse.kind, payload: toast.inverse.payload, source: COMMAND_SOURCE.Ui },
-      { undoable: false },
-    );
+    const [inverse] = toast.inverses;
+    if (inverse === undefined) throw new Error('expected one inverse');
+    const undo = h.dispatch({ ...inverse, source: COMMAND_SOURCE.Ui }, { undoable: false });
     expect(undo.ok).toBe(true);
     expect(h.store.getState().workout).toBeNull();
     expect(h.toasts.getState().current).toBeNull();

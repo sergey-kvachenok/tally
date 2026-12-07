@@ -8,13 +8,13 @@ import {
   type InverseCommand,
   type ParseResult,
   parseCommand,
-  type ReadModel,
   withEnvelope,
 } from '@tally/shared/commands';
 import type { MessageRef } from '@tally/shared/i18n';
 
 import { applyLocally } from '../db/apply-locally';
 import { enqueueCommand } from '../db/outbox';
+import type { PhoneReadModel } from '../db/phone-read-model';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { touchedRowsOf } from '../db/touched-rows';
 import {
@@ -73,7 +73,7 @@ const toastOf = (
 ): ToastRequest => {
   const id = command.commandId;
   if (fitsEnvelope(withEnvelope(inverse, command))) {
-    return { id, kind: TOAST_KIND.Undo, message, inverse };
+    return { id, kind: TOAST_KIND.Undo, message, inverses: [inverse] };
   }
   report(SYNC_ERROR_KIND.EnvelopeTooLarge, `${command.kind}: its undo does not fit an envelope`);
   return { id, kind: TOAST_KIND.Info, message };
@@ -83,7 +83,11 @@ const toastOf = (
 const showApplied = (
   deps: DispatchDeps,
   command: Command,
-  applied: { model: ReadModel; inverse: InverseCommand | undefined; message: MessageRef | null },
+  applied: {
+    model: PhoneReadModel;
+    inverse: InverseCommand | undefined;
+    message: MessageRef | null;
+  },
   report: ReportSyncError,
 ): void => {
   projectInto(deps.store, applied.model);
@@ -115,7 +119,7 @@ const run = (
     report(SYNC_ERROR_KIND.LocalApply, `${command.kind} applied, not shown: ${messageOf(error)}`);
   }
   if (enqueue) deps.onEnqueued();
-  return { ok: true, command, enqueued: enqueue };
+  return { ok: true, command, enqueued: enqueue, inverse: result.inverse ?? null };
 };
 
 /** The app's dispatch over one database, store and identity. Never throws. */

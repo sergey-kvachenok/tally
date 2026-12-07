@@ -1,12 +1,13 @@
-import type { ReadModel, TableRow } from '@tally/shared/commands';
+import type { TableRow } from '@tally/shared/commands';
 import type { LocalizedNames } from '@tally/shared/i18n';
 import { TABLE_NAME, type TableName } from '@tally/shared/model';
 
 import type { LocalDb, SqlValue } from './local-db';
+import { type PhoneReadModel, selectPreviousSets } from './phone-read-model';
 import { fromSqlRow } from './row-mapper';
 
 // The shared ReadModel over the SQLite mirror: what dispatch and the Realtime handler give
-// the pure appliers. Synchronous, read-only; rows come back in row-schema (camelCase) shape.
+// the pure appliers, plus the history the screens read (PhoneReadModel). Synchronous, read-only; rows come back in row-schema (camelCase) shape.
 
 const rowsOf = <T extends TableName>(
   db: LocalDb,
@@ -33,7 +34,7 @@ const catalogNamesOf = (db: LocalDb, catalogId: string): LocalizedNames =>
       .map((row) => [String(row.locale), String(row.name)]),
   );
 
-export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel => ({
+export const createSqliteReadModel = (db: LocalDb, userId: string): PhoneReadModel => ({
   userId,
   getWorkout: (id) => oneOf(db, TABLE_NAME.Workouts, 'id = ?', [id]),
   getActiveWorkout: (owner) =>
@@ -62,4 +63,6 @@ export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel =>
   getNotesOfWorkout: (workoutId) =>
     rowsOf(db, TABLE_NAME.Notes, 'workout_id = ? ORDER BY id', [workoutId]),
   getWorkoutDraft: (workoutId) => oneOf(db, TABLE_NAME.WorkoutDrafts, 'id = ?', [workoutId]),
+  getPreviousSets: (exerciseId, exceptWorkoutId) =>
+    selectPreviousSets(db, userId, exerciseId, exceptWorkoutId),
 });

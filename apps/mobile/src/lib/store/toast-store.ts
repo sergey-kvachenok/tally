@@ -14,7 +14,8 @@ export type ToastRequest =
       readonly id: string;
       readonly kind: typeof TOAST_KIND.Undo;
       readonly message: MessageRef;
-      readonly inverse: InverseCommand;
+      /** Dispatched in order by "Undo": one inverse, or a gesture's commands newest first. */
+      readonly inverses: readonly InverseCommand[];
     }
   | {
       readonly id: string;

@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE, type InverseCommand } from '@tally/shared/commands';
+import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import {
   addExercisePayload,
   makeCardSet,
@@ -44,7 +44,8 @@ const addCard = (h: Harness, workoutId: string) =>
 const undoLast = (h: Harness) => {
   const toast = h.toasts.getState().current;
   if (toast?.kind !== 'undo') throw new Error('expected an undo toast');
-  const inverse: InverseCommand = toast.inverse;
+  const [inverse] = toast.inverses;
+  if (inverse === undefined) throw new Error('expected one inverse');
   return h.dispatch({ ...inverse, source: ui }, { undoable: false });
 };
 

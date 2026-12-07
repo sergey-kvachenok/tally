@@ -1,7 +1,8 @@
 import { COMMAND_SOURCE, type CommandSource } from '@tally/shared/commands';
 
-import { type Dispatch, DISPATCH_FAILURE } from './dispatch-types';
-import type { ToastRequest } from './toast-store';
+import { type Dispatch, DISPATCH_FAILURE, type DispatchResult } from './dispatch-types';
+import { createDispatchGroup, type DispatchGroup } from './dispatch-group';
+import { type ToastRequest, toastStore } from './toast-store';
 
 // The app-wide dispatcher, registered once the runtime has a database and an identity.
 // Until then dispatch answers not_ready (an error-shaped value, never a throw).
@@ -18,12 +19,14 @@ export const dispatchCommand: Dispatch = (input, options) =>
     ? { ok: false, reason: DISPATCH_FAILURE.NotReady }
     : registered(input, options);
 
-/** The toast's "Undo": the inverse with a fresh envelope from the undoing gesture. */
+/** The toast's "Undo": each inverse in order, with a fresh envelope from the undoing gesture. */
 export const undoToast = (
   toast: Extract<ToastRequest, { kind: 'undo' }>,
   source: CommandSource = COMMAND_SOURCE.Ui,
-) =>
-  dispatchCommand(
-    { kind: toast.inverse.kind, payload: toast.inverse.payload, source },
-    { undoable: false },
+): readonly DispatchResult[] =>
+  toast.inverses.map((inverse) =>
+    dispatchCommand({ kind: inverse.kind, payload: inverse.payload, source }, { undoable: false }),
   );
+
+/** Several commands as one gesture with one toast (dispatch-group.ts). */
+export const dispatchGroup: DispatchGroup = createDispatchGroup(dispatchCommand, toastStore);

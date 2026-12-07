@@ -174,9 +174,11 @@ describe('undo of a reorder after a card came from another phone', () => {
       payload: foreign,
       applied_at: testIsoAt(2),
     });
-    expect(
-      h.dispatch({ ...toast.inverse, source: COMMAND_SOURCE.Ui }, { undoable: false }).ok,
-    ).toBe(true);
+    const [inverse] = toast.inverses;
+    if (inverse === undefined) throw new Error('expected one inverse');
+    expect(h.dispatch({ ...inverse, source: COMMAND_SOURCE.Ui }, { undoable: false }).ok).toBe(
+      true,
+    );
     const cards = h.db.all('select id, position from workout_exercises order by position');
     expect(cards).toEqual([
       { id: C1, position: 0 },

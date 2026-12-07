@@ -4,6 +4,7 @@ import type {
   CommandPriority,
   CommandSource,
   ImplementedKind,
+  InverseCommand,
   ParseIssue,
   PayloadOf,
   RefusalReason,
@@ -45,7 +46,13 @@ export const DISPATCH_FAILURE = {
 } as const;
 
 export type DispatchResult =
-  | { readonly ok: true; readonly command: Command; readonly enqueued: boolean }
+  | {
+      readonly ok: true;
+      readonly command: Command;
+      readonly enqueued: boolean;
+      /** What undoes it (null = not reversible); dispatchGroup gathers these into one toast. */
+      readonly inverse: InverseCommand | null;
+    }
   | {
       readonly ok: false;
       readonly reason: typeof DISPATCH_FAILURE.Invalid;
