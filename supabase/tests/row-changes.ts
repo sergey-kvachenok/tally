@@ -1,6 +1,11 @@
 // Envelopes that carry the phone's row changes (apply_row_changes, 0051) for the server
 // suites, and a memory model that records the changes of every command it applies.
-import { COMMAND_KIND, type Command, type RowChange } from '@tally/shared/commands';
+import {
+  COMMAND_KIND,
+  type Command,
+  type CommandEnvelopeFields,
+  type RowChange,
+} from '@tally/shared/commands';
 import { type MemoryModel, makeCommand } from '@tally/shared/testing';
 
 import { at, serverRefusal } from './command-pair';
@@ -13,8 +18,8 @@ export const withChanges = (command: Command, changes: readonly unknown[]) => ({
 });
 
 /** A command of step n; the row-change path stores its payload but never reads it. */
-export const stepCommand = (n: number): Command =>
-  makeCommand(COMMAND_KIND.UpdateSettings, {}, at(n));
+export const stepCommand = (n: number, envelope: Partial<CommandEnvelopeFields> = {}): Command =>
+  makeCommand(COMMAND_KIND.UpdateSettings, {}, { ...at(n), ...envelope });
 
 /** Sends the changes `build` makes for the command of step n; the refusal, or null. */
 export const sendChanges = async (
@@ -22,8 +27,9 @@ export const sendChanges = async (
   userId: string,
   n: number,
   build: (command: Command) => readonly unknown[],
+  envelope: Partial<CommandEnvelopeFields> = {},
 ): Promise<string | null> => {
-  const command = stepCommand(n);
+  const command = stepCommand(n, envelope);
   const [result] = (await db.applyCommands(userId, [withChanges(command, build(command))])).results;
   if (result === undefined) throw new Error('a batch of one must answer one result');
   return serverRefusal(result);

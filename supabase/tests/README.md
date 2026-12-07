@@ -2,7 +2,8 @@
 
 `vitest` boots an embedded Postgres (PGlite) per file, stubs the `auth` schema and roles,
 applies every migration in order and runs: migrations from scratch, RLS (owner, stranger,
-blocked), check constraints vs `packages/shared` constants, statistics views vs the shared
+blocked), same-account references (every key between user-owned tables composite with
+`user_id`, found in `pg_constraint`), check constraints vs `packages/shared` constants, statistics views vs the shared
 formulas, entitlement and admin views, the catalog seed, and the command layer: refusal
 parity (malformed payloads and another account included) and convergence of every SQL `apply_<kind>` with the shared appliers (SetDraft and ActivateRow are local and have none) (`command-pair.ts`
 runs one command through both), the row-change path `apply_row_changes` (every op on every

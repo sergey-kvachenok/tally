@@ -7,7 +7,9 @@ paths:
 
 - **RLS is the only authorization.** Every user-owned table enables RLS and copies the policy
   template of `migrations/0001_profiles.sql` (`is_active_user(user_id)`); no authorization in
-  Edge Function code, no role matrix anywhere.
+  Edge Function code, no role matrix anywhere. A row references only rows of its own
+  account: every key between two user-owned tables is composite, `(ref, user_id)` →
+  `parent (id, user_id)` (0052); a meta-test finds a plain one.
 - **Schema is normalized:** one table per entity, snake_case, explicit columns with check
   constraints; no JSON columns in place of fields. `command_log.payload` is the single
   documented exception (audit, not state).
@@ -20,9 +22,9 @@ paths:
   stop the rest.
 - **The server applies row changes, never a command's rules.** A command that carries
   `changes` (the `RowChange[]` its shared applier wrote on the phone) is applied by
-  `apply_row_changes` (0051): whitelisted tables and ops, columns of the table, ids free or
-  the caller's, `mergeRowChange` clocks. The per-command `apply_<kind>` functions are legacy
-  until the client sends `changes`; no new one is written.
+  `apply_row_changes` (0051): whitelisted tables and ops, columns of the table, ids and
+  references of the caller's account, `mergeRowChange` clocks. The per-command `apply_<kind>`
+  functions are legacy until the client sends `changes`; no new one is written.
 - **Idempotency:** `command_log(command_id)` is kept forever; a repeated `command_id` (same
   kind and payload) answers its stored result with `duplicate: true` and writes nothing; a
   repeat with a different kind or payload refuses with `command_id_reused`. `changes` are

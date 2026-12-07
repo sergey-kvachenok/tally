@@ -47,7 +47,7 @@ key)`, never by offset; table rows win. A row a pending command wrote is never
   insert once (an existing id is left as it is). Phone-only tables are never accepted. Keys are
   camelCase columns of the table; `createdAt`, `updatedAt` and generated columns are ignored;
   `userId` (and a ui event's `deviceId`) is the caller's; a named `id` equals the change's;
-  each change's `clientTs` is the command's. Every id is free or the caller's in any account.
+  each change's `clientTs` is the command's. Every id is free or the caller's in any account; every reference is to a row of the caller's account (composite keys with `user_id`, enforced by the schema for every writer).
   Rows merge exactly like `mergeRowChange` (no stricter gate). Per table one read, one delete
   and one upsert; deletes run child-first, writes parent-first, list order within a table;
   a row created by an upsert gets the column defaults under its fields. The command is atomic.
