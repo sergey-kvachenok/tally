@@ -204,11 +204,15 @@ Wire-format and malformed-input tests may spell protocol values literally. Area 
 ## 8. Definition of done
 
 - **Merge gate.** The orchestrator gives the developer and the reviewer an immutable base and
-  head SHA (and the plan excerpt when the plan is external) and merges that head only with:
-  the developer's owner record and the reviewer's independent one (§1), both naming that head,
-  the reviewer's handed in before it saw the developer's; and `pnpm check && pnpm
-format:check` green at every commit of the range, each result with its SHA, from CI or a
-  check job pinned to that SHA. CI (`.github/workflows/ci.yml`) is green.
+  head SHA (and the plan excerpt when the plan is external). Both write an owner record (§1)
+  naming that head; the reviewer hands in its record and an initial verdict before it sees the
+  developer's. Then the two records are reconciled entry by entry, by the reviewer or by the
+  orchestrator: every difference and every piece of material owner evidence marked unverified
+  is resolved, and every blocking finding is closed. Whoever reconciled records the final
+  sign-off. The orchestrator merges that head only with the final sign-off and with the
+  repository checks (`pnpm check`, `pnpm format:check`) green at every commit of the range,
+  each result with its SHA, from CI or a check job pinned to that SHA, and with CI
+  (`.github/workflows/ci.yml`) green.
 - The slice's rows in `docs/acceptance.md` carry a date or a reason.
 - A schema change: a migration in `supabase/migrations` and, for a table the phone stores, a
   local SQLite migration.

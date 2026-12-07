@@ -21,14 +21,15 @@ and never restates them.
 
 - A fact that enters the scope later gets its search and its record entry before you write it.
 - Escalate as `CLAUDE.md`, "How much to build", says; report unrelated debt and keep working.
-- Before each commit run `pnpm check && pnpm format:check` and note the result with the
-  commit's SHA.
+- Before each commit run `pnpm check && pnpm format:check` locally (the working tree may hold
+  unstaged changes, so this is your own check, not merge evidence; the gate takes the pinned
+  check job, `CLAUDE.md`, "Definition of done").
 
 ## Hand in
 
 Never push, never merge. Report, in plain prose:
 
-- the base and head SHA, and every commit (hash, subject, check result at that commit);
+- the base and head SHA, and every commit (hash, subject, your local check result);
 - the owner record (`CLAUDE.md`, "Finding the owner") made against the head SHA;
 - the proof you added and why it matches the change;
 - deviations from the task, things not done, known limitations, questions for the author —

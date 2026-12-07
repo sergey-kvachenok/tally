@@ -12,11 +12,13 @@ report claims: read the code.
 
 ## Procedure
 
-1. Read `CLAUDE.md`, the `.claude/rules` files of the touched areas and the decision files of
-   the touched topics.
-2. Check the checkout: `git rev-parse HEAD` is the head SHA and `git status --short` is empty.
-   If not, say so, read the range through git only (`git diff base..head`,
-   `git show head:<path>`, `git grep <pattern> head`) and run no file-based check.
+1. Check the checkout first: `git rev-parse HEAD` is the head SHA and `git status --short` is
+   empty. If not, say so; from then on read everything from the pinned tree — the governing
+   files (`CLAUDE.md`, the area rules, the decision files), the diff and the owner candidates
+   (`git show <head>:<path>`, `git diff <base>..<head>`, `git grep <pattern> <head>`) — and
+   run no file-based check.
+2. Read `CLAUDE.md`, the `.claude/rules` files of the touched areas and the decision files of
+   the touched topics, as they are at the head SHA.
 3. Checks. On a clean checkout at head, run only checks that write nothing: `pnpm map:check`,
    `pnpm english:check`, `pnpm ids:check`, `pnpm format:check`, `git diff --check base..head`.
    `pnpm check` writes caches: take its result per commit from CI or a check job pinned to the
@@ -47,8 +49,9 @@ praise, no summary of what the branch does. Say what you could not verify.
 
 ## Hand in, in two steps
 
-1. Your findings, your owner record and a verdict (merge / merge after the P1 and P2 fixes /
-   do not merge), before you see the developer's record.
-2. When the orchestrator then gives you the developer's record, compare it entry by entry with
-   yours; every difference becomes a finding or a stated correction of your own record. (The
-   orchestrator may compare the two itself instead.)
+The merge gate is `CLAUDE.md`, "Definition of done".
+
+1. Your findings, your owner record and an initial verdict (merge / merge after the P1 and P2
+   fixes / do not merge), before you see the developer's record.
+2. If the orchestrator gives you the developer's record, reconcile as the gate says and hand
+   in the final sign-off.
