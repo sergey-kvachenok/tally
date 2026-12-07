@@ -24,7 +24,8 @@ they leave a choice open.
   On a done row the button is "Save" (EditSet of the typed values; the rest is not restarted).
 - **Timed sets:** the first "✓" is StartSet (startedAt = now), the second LogSet with the
   stopwatch's seconds. In-app signals at the target, then every
-  `user_settings.overtime_signal_sec` (default 10, null = once); off when vibration is off.
+  `user_settings.overtime_signal_sec` (null = once; its default is a settings default,
+  `deliberate-twins.md`); off when vibration is off.
   Lock-screen signals are S7.
 - **Units:** the exercise's own `displayUnit` beats the workout toggle; otherwise the workout's. The
   workout's kg/lb toggle (EditWorkout) changes cards without an exercise unit; the step panel's
@@ -68,6 +69,7 @@ they leave a choice open.
 - **Removing a payload field (0049).** Strict payload keys refuse a `skipReason` still waiting
   in an old outbox; the author accepted it for S3.2 (one tester, no released build). From
   now on a field is removed expand → contract (`.claude/rules/commands.md`).
-- **Steppers are 56 dp** like every button of the panel (decision of the author).
-- **An own exercise's name is at most 60 characters** (UpsertExercise payload, SQL check 0050
-  `not valid`: rows stored before keep up to 80); the search field stops at 60.
+- **Steppers are action-sized** (`TOUCH.actionDp`) like every button of the panel (decision of the author).
+- **An own exercise's name is at most `OWN_EXERCISE_NAME_MAX_LENGTH`** (UpsertExercise
+  payload, SQL check 0050 `not valid`: rows stored before keep `EXERCISE_NAME_MAX_LENGTH`); the
+  search field stops at the same limit.

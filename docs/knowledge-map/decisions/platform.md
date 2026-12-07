@@ -6,9 +6,10 @@
 - **Two environments on one phone.** `APP_ENV` (dev / prod) selects `app.tally.dev` / `app.tally`,
   the name "Tally Dev" / "Tally", the icon with the DEV plate, and the EAS Update channel
   `dev` / `prod`. One Supabase project per environment; its ref comes from the environment,
-  never the repository (CLAUDE.md §3); keys live in GitHub / EAS Secrets.
+  never the repository (CLAUDE.md, "Invariants"); keys live in GitHub / EAS Secrets.
 - **Runtime version policy `fingerprint`.** An OTA update never reaches an incompatible
-  native build. CI compares the fingerprint and runs EAS Build only when it changed.
+  native build. CI builds natively only when the fingerprint changed; the profiles and steps
+  are the deploy workflows' (`.github/workflows/deploy-dev.yml`, `deploy-prod.yml`).
 - **pnpm with `nodeLinker: hoisted`.** Metro expects a flat `node_modules`; the workspace
   package `@tally/shared` is consumed from TypeScript sources through its `exports` map.
 - **TypeScript 6.0.x, not 7.** typescript-eslint's type-aware rules support `<6.1`; the
@@ -19,12 +20,10 @@
 - **Icons.** One app icon (Chalk colours) plus a monochrome layer for Android 13+ themed
   icons; dev icon carries a DEV plate. `pnpm icons` regenerates placeholders until the real
   mark lands.
-- **Dependency policy.** Open source (MIT / Apache / BSD / OFL), latest release ≤6 months,
-  TypeScript types, a row in `docs/dependencies.md`; `pnpm deps:check --online` enforces it
-  in CI monthly and on every dependency change.
-- **Branches.** `develop` → dev (db push, functions deploy, `eas update --channel dev`,
-  EAS Build on fingerprint change); `main` → prod (same + `eas submit` to the closed test
-  track). Branch protection on both; red scans block merge.
+- **Dependency policy:** `docs/dependencies.md`.
+- **Branches.** Work goes through PRs into `develop`. `develop` deploys to dev and `main` to
+  prod (merging `develop` → `main` is a release); the steps are the deploy workflows'. Branch
+  protection on both; red scans block merge.
 - **Native modules and the fingerprint.** `expo-network` is a native module: it changes
   the fingerprint, so the first merge after it needs a new development build (`eas build
 --profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
@@ -52,6 +51,6 @@
   on the shared memory model, picked by `?s=<scenario>&theme=&mode=`) and dispatch runs on
   that model. Production logic never branches on the platform; only `.web.ts` files differ.
   Hermes bytecode is not built in the screenshot path.
-- **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script writes
-  4 themes × 2 modes × 9 scenarios at 390×844. Playwright's Chromium is installed separately
+- **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script
+  (`scripts/screenshots.mjs`) writes every theme × mode × scenario. Playwright's Chromium is installed separately
   (`npx playwright install chromium`) or taken from `PLAYWRIGHT_BROWSERS_PATH`.

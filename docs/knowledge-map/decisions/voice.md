@@ -9,8 +9,11 @@
   a fixed on-device phrase list, never from the model.
 - **Dry-run first.** A voice command is validated and applied on a copy, then dispatched and
   shown as a filled active row; the toast offers "Undo".
+- **Voice flag.** `voice: true` only when an inverse exists or the command is local
+  (`COMMAND_SPECS`).
 - **Never by voice:** commands with `voice: false` (no inverse, account, templates, program,
-  library, settings, promo). `voice_intent` refuses them with `voice_forbidden`.
+  library, settings, promo). `voice_intent` (planned, S14) refuses them with
+  `voice_forbidden`.
 - **Partial and withheld voice.** EditWorkout by voice changes `displayUnit` only; EditSuperset
   rounds and rest only; voice never starts a new workout while one runs ("Start new" is screen
   only). Withheld although an inverse exists: ClaimWorkout (device-bound), ReopenWorkout /
