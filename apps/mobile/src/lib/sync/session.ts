@@ -54,6 +54,10 @@ export const checkSession = async (auth: AuthApi, userId: string): Promise<Sessi
   }
 };
 
+/** The persisted session is the stored user's (the gateway's check before every call). */
+export const isSessionOf = async (auth: AuthApi, userId: string): Promise<boolean> =>
+  (await checkSession(auth, userId)) === SESSION_STATE.Active;
+
 const persistedUserId = async (auth: AuthApi): Promise<string | null> => {
   try {
     const { data } = await auth.getSession();

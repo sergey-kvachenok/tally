@@ -8,7 +8,8 @@ import { createGestureRunner } from '../store/gesture';
 import { registerDispatcher } from '../store/dispatcher-registry';
 import { newUuid } from '../store/new-uuid';
 import { toastStore } from '../store/toast-store';
-import { checkSession, ensureSession, watchSignedOut } from '../sync/session';
+import { checkSession, ensureSession, isSessionOf, watchSignedOut } from '../sync/session';
+import { requireSession } from '../sync/session-gateway';
 import { getSupabase } from '../sync/supabase-client';
 import { createSupabaseGateway } from '../sync/supabase-gateway';
 import { registerSyncActions } from '../sync/sync-actions';
@@ -56,7 +57,9 @@ const start = async (): Promise<RuntimeResult> => {
   engine = startSyncEngine({
     ...base,
     clock: systemClock,
-    gateway: createSupabaseGateway(client),
+    gateway: requireSession(createSupabaseGateway(client), () =>
+      isSessionOf(client.auth, session.userId),
+    ),
     install: readInstallInfo(),
     session: {
       initial: session.state,

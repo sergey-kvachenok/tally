@@ -21,6 +21,7 @@ import { seedChanges } from '../db/testing/seed';
 import { MIRRORED_TABLES } from '../db/table-schemas';
 import { writeRowChanges } from '../db/write-row-changes';
 import { asServerRow, createEngineHarness } from './testing/engine-harness';
+import { settle } from './testing/fakes';
 
 // Phone 1 touched a catalog exercise and added a card with it; its commands reach the server
 // first and this phone (2) through Realtime while this phone's own copy waits in its outbox.
@@ -60,6 +61,7 @@ const phoneState = (db: ReturnType<typeof createEngineHarness>['h']['db']) =>
 describe('merged library rows through Realtime and pull', () => {
   it('this phone ends with the server rows, the merged row included', async () => {
     const { h, server, goOnline } = createEngineHarness();
+    await settle();
     h.db.run(
       `insert into catalog_exercises (id, slug, type, equipment, default_step_kg, default_step_lb, catalog_version)
        values (?, 'bench-press', 'weight_reps', 'barbell', 2.5, 5, 1)`,
@@ -126,8 +128,10 @@ describe('merged library rows through Realtime and pull', () => {
 });
 
 describe('undo of a reorder after a card came from another phone', () => {
-  it('restores the order of the known cards and keeps the new card after them', () => {
+  it('restores the order of the known cards and keeps the new card after them', async () => {
     const { h, server } = createEngineHarness();
+    // Realtime subscribes once the gateway has seen the stored user's session.
+    await settle();
     const twin = createMemoryModel({ user_exercises: [makeUserExercise()] });
     const start = makeCommand(K.StartWorkout, {
       workoutId: TEST_ID.Workout,

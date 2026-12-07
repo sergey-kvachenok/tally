@@ -21,6 +21,7 @@ import { seedChanges } from '../db/testing/seed';
 import { writeRowChanges } from '../db/write-row-changes';
 import { startWorkoutInput } from '../store/testing/harness';
 import { asServerRow, createEngineHarness } from './testing/engine-harness';
+import { settle } from './testing/fakes';
 
 // This phone (A) taps "Start new" (StartWorkout that replaces the old workout) without done
 // sets while phone B, offline, logged a set in the old workout (decisions/commands.md). B's
@@ -85,6 +86,8 @@ describe.each([
 ] as const)('a set logged in a workout this phone discarded, %s', (_, aFirst) => {
   it('this phone ends with the server rows and exactly one active workout', async () => {
     const { h, server, goOnline } = createEngineHarness();
+    // Realtime subscribes once the gateway has seen the stored user's session.
+    await settle();
     const twin = model();
     for (const command of BASE) twin.execute(command, fixedClock());
     writeRowChanges(

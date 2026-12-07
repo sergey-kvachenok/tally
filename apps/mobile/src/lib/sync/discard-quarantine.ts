@@ -11,14 +11,21 @@ import {
   type ReportSyncError,
   SYNC_ERROR_KIND,
 } from './report-sync-error';
-import { heldRowsOf, type QuarantineSnapshot, takeSnapshot } from './quarantine-snapshot';
+import {
+  heldRowsOf,
+  type QuarantineSnapshot,
+  restoreDrafts,
+  takeSnapshot,
+} from './quarantine-snapshot';
 import { serverCopies } from './server-copies';
 import type { SelectByIds } from './supabase-gateway';
 
-// "Discard" of the not-saved commands, only on the user's tap: every row a quarantined
+// "Discard" of the not-saved commands, only on the user's tap: every server row a quarantined
 // command wrote is replaced by the server's copy (deleted when the server has none), except
 // rows a still-pending command wrote (deferred, fetched again later), and the quarantined
-// commands leave the outbox, in one transaction. What it took is returned as a snapshot for
+// commands leave the outbox, in one transaction. The phone-only active-row draft is never
+// fetched: it stays while its set is there, goes with a set the discard deletes, and "Undo"
+// brings it back. What it took is returned as a snapshot for
 // the "Undo" (quarantine-snapshot.ts). Without the server's copies nothing changes.
 
 export type DiscardDeps = {
@@ -32,7 +39,7 @@ export type DiscardResult =
   | { readonly ok: true; readonly discarded: number; readonly snapshot: QuarantineSnapshot }
   | { readonly ok: false; readonly detail: string };
 
-const EMPTY: QuarantineSnapshot = { outbox: [], rows: [] };
+const EMPTY: QuarantineSnapshot = { outbox: [], rows: [], drafts: [] };
 
 /** Discards every quarantined command. Never rejects. */
 export const discardQuarantine = async (deps: DiscardDeps): Promise<DiscardResult> => {
@@ -55,13 +62,15 @@ export const discardQuarantine = async (deps: DiscardDeps): Promise<DiscardResul
       changes.push(...copies);
     }
     const { snapshot, issues } = deps.db.transaction(() => {
-      const taken = takeSnapshot(deps.db, entries);
+      const taken = takeSnapshot(deps.db, entries, entries.at(-1)?.clientTs ?? '');
       removeFromOutbox(
         deps.db,
         entries.map((e) => e.commandId),
       );
       // Rows a pending command wrote (before or during the selects) are skipped by the writer.
-      return { snapshot: taken, issues: writeServerRows(deps.db, changes, held) };
+      const issues = writeServerRows(deps.db, changes, held);
+      restoreDrafts(deps.db, taken.drafts);
+      return { snapshot: taken, issues };
     });
     reportRowIssues(deps.report, issues);
     return { ok: true, discarded: entries.length, snapshot };

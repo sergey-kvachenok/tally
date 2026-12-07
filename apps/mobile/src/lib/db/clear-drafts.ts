@@ -14,6 +14,10 @@ const DRAFT_COLUMN: Readonly<Partial<Record<TableName, string>>> = {
   [TABLE_NAME.Workouts]: 'id',
 };
 
+/** The ids of every active-row draft (one per workout, so a handful at most). */
+export const readDraftIds = (db: LocalDb): readonly string[] =>
+  db.all(`SELECT id FROM ${TABLE_NAME.WorkoutDrafts}`).map((row) => String(row.id));
+
 /** Deletes the drafts that point at the rows these changes delete. */
 export const clearDraftsOfDeleted = (db: LocalDb, changes: readonly RowChange[]): void => {
   for (const change of changes) {

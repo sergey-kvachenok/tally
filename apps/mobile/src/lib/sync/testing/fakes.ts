@@ -1,5 +1,10 @@
 import type { Command } from '@tally/shared/commands';
-import { COMMAND_RESULT, DEVICE_PLATFORM } from '@tally/shared/model';
+import {
+  COMMAND_RESULT,
+  DEVICE_PLATFORM,
+  PHONE_ONLY_TABLES,
+  type TableName,
+} from '@tally/shared/model';
 import { isoAfter, TEST_NOW } from '@tally/shared/testing';
 
 import { primaryKeyOf } from '../../db/table-schemas';
@@ -40,6 +45,11 @@ export type FakeServer = {
   devices: DeviceRegistration[];
   /** The Edge Function call throws this (a transport that breaks) instead of answering. */
   throws: Error | null;
+  /**
+   * Requests arrive without the user's token (the anon key): RLS shows no rows, so selects
+   * answer [] and the Edge Function refuses the call.
+   */
+  anonymous: boolean;
 };
 
 /** The fake server's clock unless a test sets one: a day after TEST_NOW. */
@@ -63,6 +73,7 @@ export const createFakeServer = (): FakeServer => ({
   selectsFail: false,
   devices: [],
   throws: null,
+  anonymous: false,
 });
 
 export const fakeInvoke =
@@ -71,6 +82,7 @@ export const fakeInvoke =
     server.calls += 1;
     if (server.throws !== null) return Promise.reject(server.throws);
     if (!server.online) return Promise.resolve({ data: null, error: networkError() });
+    if (server.anonymous) return Promise.resolve({ data: null, error: new Error('401') });
     const { commands } = body as { commands: Command[] };
     server.received.push(...commands);
     return Promise.resolve({ data: { results: commands.map(server.answer) }, error: null });
@@ -88,6 +100,7 @@ const page = (
 ): SelectResult => {
   server.pages.push({ scope, window });
   if (!server.online || server.selectsFail) return { ok: false, detail: 'offline' };
+  if (server.anonymous) return { ok: true, rows: [] };
   const at = (row: ServerRow): string => String(row[clock]);
   const keyOf = (row: ServerRow): string => String(row.id ?? row.user_id ?? row.command_id);
   const { after, before, limit } = window;
@@ -101,6 +114,12 @@ const page = (
   return answer;
 };
 
+/** What PostgREST answers for a table the server does not have (a phone-only table). */
+const missingTable = (table: TableName): SelectResult => ({
+  ok: false,
+  detail: `PGRST205: Could not find the table 'public.${table}' in the schema cache`,
+});
+
 export const fakeGateway = (server: FakeServer): SyncGateway => ({
   invoke: fakeInvoke(server),
   pullBound: () =>
@@ -110,7 +129,11 @@ export const fakeGateway = (server: FakeServer): SyncGateway => ({
         : { ok: false, detail: 'offline' },
     ),
   selectTablePage: (table, window) =>
-    Promise.resolve(page(server, table, window, server.rows[table] ?? [], 'updated_at')),
+    Promise.resolve(
+      PHONE_ONLY_TABLES.has(table)
+        ? missingTable(table)
+        : page(server, table, window, server.rows[table] ?? [], 'updated_at'),
+    ),
   selectForeignCommands: (deviceId, window) => {
     const log = (server.rows[COMMAND_LOG_TABLE] ?? []).filter(
       (row) => row.device_id !== deviceId && row.result === COMMAND_RESULT.Applied,
@@ -118,11 +141,12 @@ export const fakeGateway = (server: FakeServer): SyncGateway => ({
     return Promise.resolve(page(server, COMMAND_LOG_TABLE, window, log, 'applied_at'));
   },
   selectByIds: (table, ids) => {
+    if (PHONE_ONLY_TABLES.has(table)) return Promise.resolve(missingTable(table));
     const key = primaryKeyOf(table);
     const rows = (server.rows[table] ?? []).filter((row) => ids.includes(String(row[key])));
-    const result: SelectResult =
-      server.online && !server.selectsFail ? { ok: true, rows } : { ok: false, detail: 'offline' };
-    return Promise.resolve(result);
+    const answer: SelectResult = { ok: true, rows: server.anonymous ? [] : rows };
+    const offline: SelectResult = { ok: false, detail: 'offline' };
+    return Promise.resolve(server.online && !server.selectsFail ? answer : offline);
   },
   upsertDevice: (device) => {
     if (!server.online) return Promise.resolve({ ok: false, detail: 'offline' });

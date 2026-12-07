@@ -1,9 +1,23 @@
-import { COMMAND_KIND } from '@tally/shared/commands';
-import { COMMAND_RESULT, WEIGHT_UNIT } from '@tally/shared/model';
-import { fixedClock, makeCommand, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
+import { COMMAND_KIND, REFUSAL_REASON } from '@tally/shared/commands';
+import { COMMAND_RESULT, TABLE_NAME, WEIGHT_UNIT } from '@tally/shared/model';
+import {
+  fixedClock,
+  makeCommand,
+  makeSet,
+  makeWorkout,
+  makeWorkoutExercise,
+  TEST_ID,
+  TEST_NOW,
+  TEST_SET_REF,
+  testIsoAt,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
+import { enqueueCommand, markOutboxRefused } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
+import { seedChanges } from '../db/testing/seed';
+import { writeRowChanges } from '../db/write-row-changes';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { createAppStore } from '../store/app-store';
 import { applyForeignCommand, FOREIGN_OUTCOME } from './foreign-command';
@@ -65,5 +79,22 @@ describe('Realtime: a command from another device', () => {
     applyForeignCommand(deps, logRow());
     expect(applyForeignCommand(deps, logRow())).toBe(FOREIGN_OUTCOME.NeedsPull);
     expect(applyForeignCommand(deps, { nonsense: true })).toBe(FOREIGN_OUTCOME.NeedsPull);
+  });
+
+  it('leaves a row a quarantined command holds unchanged and asks for a pull', () => {
+    const { db, deps } = setup();
+    writeRowChanges(db, seedChanges({ workouts: [makeWorkout()], sets: [makeSet()] }));
+    writeRowChanges(db, seedChanges({ workout_exercises: [makeWorkoutExercise()] }));
+    const mine = makeCommand(COMMAND_KIND.EditSet, { ...TEST_SET_REF, weightKg: 60 });
+    enqueueCommand(db, mine, [{ table: TABLE_NAME.Sets, id: TEST_ID.Set }]);
+    markOutboxRefused(db, mine.commandId, REFUSAL_REASON.SetNotFound);
+    const theirs = makeCommand(
+      COMMAND_KIND.EditSet,
+      { ...TEST_SET_REF, weightKg: 80 },
+      { deviceId: TEST_ID.OtherDevice, commandId: testUuid(501), clientTs: testIsoAt(30) },
+    );
+    const record = logRow({ command_id: theirs.commandId, payload: theirs });
+    expect(applyForeignCommand(deps, record)).toBe(FOREIGN_OUTCOME.NeedsPull);
+    expect(db.all('select weight_kg from sets')).toEqual([{ weight_kg: null }]);
   });
 });

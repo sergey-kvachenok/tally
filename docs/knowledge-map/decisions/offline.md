@@ -28,10 +28,12 @@
 - **The user decides about the quarantine.** While any command is quarantined (after a
   restart too) a persistent banner says how many actions are not saved, with "Retry" and
   "Discard"; nothing is removed without that tap. "Retry" clears every refusal mark (attempts
-  start over) and sends again in order. "Discard" replaces the quarantined commands' rows by
-  the server's copies (deleted when the server has none; rows a pending command wrote are
-  deferred) and removes the commands in one transaction; its 5-second "Undo" restores the
-  rows and the outbox rows exactly. Without the server's copies nothing changes and a toast
+  start over) and sends again in order. "Discard" replaces the quarantined commands' server
+  rows by the server's copies (deleted when the server has none; rows a pending command wrote
+  are deferred) and removes the commands in one transaction; its 5-second "Undo" restores the
+  rows and the outbox rows exactly. Phone-only rows (the active-row draft) are never asked of
+  the server: Discard keeps the draft while its set is there (it goes with a set the discard
+  deletes) and its "Undo" brings back a draft the discard took along; a newer draft stays. Without the server's copies nothing changes and a toast
   says so. Both are sync-queue gestures, not vocabulary commands: they change the outbox and
   bring back server copies, never enter the outbox and are never sent; the "Undo" of a
   discard restores what it took instead of dispatching an inverse. The quarantine is generic:
@@ -44,6 +46,13 @@
   phone" with "Sign in again", which only checks the same persisted session again, and the
   loss is reported once; the app keeps working offline on its data. A session that could not
   be refreshed for lack of network is not a loss: it is checked again before the next send.
+- **Every server call carries the stored user's session.** Without it supabase-js would send
+  the anon key and RLS would answer "no rows", which a discard or the deferred retry would
+  read as "the server has none". So the gateway (`requireSession`) checks before every call
+  (send, pull, select by id, device upsert) that the persisted session is the stored user's;
+  without it the call fails like an unreachable server (retried), never an empty success.
+  Realtime is subscribed only with that session, stops when it is lost and starts again
+  when it is back; a record arriving without it is ignored.
 - **Conflicts.** Last write wins by `clientTs`; an older command changes only its own fields.
 - **Two devices.** Each pulls changes on open and via a Realtime subscription on the user's
   `command_log` (filter `device_id <> own`). A pull reads `sync_pull_bound()` once (the

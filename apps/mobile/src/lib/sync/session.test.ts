@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
-import { type AuthApi, ensureSession, SESSION_STATE, watchSignedOut } from './session';
+import { type AuthApi, ensureSession, isSessionOf, SESSION_STATE, watchSignedOut } from './session';
 
 type FakeAuth = AuthApi & { signIns: number; emit: (event: string) => void };
 
@@ -102,6 +102,14 @@ describe('ensureSession with a stored user id', () => {
       state: SESSION_STATE.Unreachable,
     });
     expect(api.signIns).toBe(0);
+  });
+});
+
+describe('isSessionOf (checked before every call to the server)', () => {
+  it("is true only for the stored user's own session", async () => {
+    expect(await isSessionOf(auth(TEST_ID.User, null), TEST_ID.User)).toBe(true);
+    expect(await isSessionOf(auth(TEST_ID.OtherUser, null), TEST_ID.User)).toBe(false);
+    expect(await isSessionOf(auth(null, null), TEST_ID.User)).toBe(false);
   });
 });
 

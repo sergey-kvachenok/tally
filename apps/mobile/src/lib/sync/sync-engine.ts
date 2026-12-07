@@ -2,8 +2,9 @@ import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { patchSync, projectInto, refreshPending } from '../store/store-writes';
 import { createEngineFlush } from './engine-flush';
 import { createEnginePull } from './engine-pull';
+import { createEngineRealtime, type EngineRealtime } from './engine-realtime';
 import { createSessionGate } from './engine-session';
-import { type FlushResult, SENDER_FAILURE } from './outbox-sender';
+import type { FlushResult } from './outbox-sender';
 import type { PullResult } from './pull';
 import { createQuarantineActions } from './quarantine-actions';
 import { appSyncErrorReporter } from './report-sync-error';
@@ -36,16 +37,17 @@ export const startSyncEngine = (deps: SyncEngineDeps): SyncEngine => {
   const { db, store } = deps;
   const isOnline = (): boolean => store.getState().sync.online;
   const report = deps.reportSyncError ?? appSyncErrorReporter;
-  const gate = createSessionGate(deps.session, store, report);
-  const sendable = createEngineFlush(deps, report);
-  const flush = async (): Promise<FlushResult> =>
-    (await gate.ensure())
-      ? sendable()
-      : { ok: false, failure: SENDER_FAILURE.NoSession, detail: 'no session for the stored user' };
+  let realtime: EngineRealtime | null = null;
+  const gate = createSessionGate(deps.session, store, report, (active) => {
+    if (active) realtime?.start();
+    else realtime?.stop();
+  });
+  const flush = gate.guard(createEngineFlush(deps, report));
   const canSend = (): boolean => isOnline() && !gate.isSignedOut();
   const scheduler = createSyncScheduler({ flush, isOnline: canSend, timers: deps.timers });
   const canPull = (): boolean => isOnline() && gate.isActive();
   const { pull, onForeignRecord } = createEnginePull(deps, canPull, report);
+  realtime = createEngineRealtime(deps, gate.isActive, onForeignRecord);
   const refresh = async (): Promise<FlushResult | null> => {
     if (!isOnline()) return null;
     const flushed = await flush();
@@ -60,8 +62,10 @@ export const startSyncEngine = (deps: SyncEngineDeps): SyncEngine => {
       if (cameOnline) void refresh();
     }),
     deps.watchForeground(() => void refresh()),
-    deps.gateway.subscribeForeignCommands(deps.deviceId, onForeignRecord),
+    realtime.stop,
+    gate.stop,
   ];
+  if (gate.isActive()) realtime.start();
   projectInto(store, createSqliteReadModel(db, deps.userId));
   refreshPending(store, db);
   const quarantine = createQuarantineActions(deps, report, scheduler.now, gate.ensure);
@@ -76,7 +80,6 @@ export const startSyncEngine = (deps: SyncEngineDeps): SyncEngine => {
     },
     stop: () => {
       scheduler.stop();
-      gate.stop();
       for (const stop of stops) stop();
     },
   };

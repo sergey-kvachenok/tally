@@ -7,6 +7,8 @@ import { writeRowChanges } from '../../db/write-row-changes';
 import { createHarness, type Harness } from '../../store/testing/harness';
 import type { InstallInfo } from '../device-registration';
 import type { SyncErrorKind } from '../report-sync-error';
+import { SESSION_STATE } from '../session';
+import { requireSession } from '../session-gateway';
 import { type SyncEngine, startSyncEngine } from '../sync-engine';
 import {
   createFakeServer,
@@ -55,7 +57,9 @@ export const createEngineHarness = ({
     userId: TEST_ID.User,
     deviceId: TEST_ID.Device,
     clock: fixedClock(),
-    gateway: fakeGateway(server),
+    gateway: requireSession(fakeGateway(server), () =>
+      Promise.resolve(session.state === SESSION_STATE.Active),
+    ),
     install,
     session,
     watchNetwork: (onChange) => {
