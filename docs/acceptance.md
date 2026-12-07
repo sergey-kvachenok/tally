@@ -114,6 +114,7 @@ date. Verified on a dev build on the phone unless marked "CI".
 | No confirmation anywhere on the screen; every destructive action has a 5-second Undo                                 | phone       | pending (dev build)                |
 | Buttons ≥ 56 dp, steppers 52 dp, values readable at arm's length; 200 % font scale does not break rows               | phone       | pending (dev build)                |
 | Force-close mid-workout: the feed and the active-row draft come back                                                 | phone       | pending (dev build)                |
+| The screen in 4 themes × 2 modes (web previews, `pnpm screenshots`): no clipped text, overlaps or unreadable text    | web         | 2026-12-07                         |
 | Offline cloud and the Undo toast restyled (inverse surface, contrast ≥ 4.5:1 tested per palette)                     | `pnpm test` | 2026-12-07                         |
 
 ## S4 — supersets (open items from S3)

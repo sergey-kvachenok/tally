@@ -11,3 +11,4 @@
 | `useTheme`                                               | `src/lib/theme/use-theme.ts`       | The only way components read tokens                                                    | throws outside the provider                      |
 | `contrastRatio` / `relativeLuminance`                    | `src/lib/theme/contrast.ts`        | WCAG contrast math for the token test and the dev gallery                              | #RRGGBB only                                     |
 | `LAYOUT` / `OPACITY`                                     | `src/lib/theme/tokens.ts`          | Fixed sizes (row, number column, ✓ width, sheet grip, cloud, check mark) and opacities | palette adds toast, onToast, toastAction, scrim  |
+| `loadWebFonts`                                           | `src/lib/theme/web-fonts.ts`       | Web previews: loads the theme fonts under the names themes use                         | native bundles them                              |
