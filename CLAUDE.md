@@ -20,37 +20,45 @@ Every other place calls the owner, imports it, is generated from it, or is delet
 that repeats is one shared function, `as const` union or constant. This holds across every
 border: TS and SQL, phone and server, UI and command, screen and voice, production code and
 test helpers, code, config and docs. Never copy, translate or re-implement an owner. **"A
-mirror plus a test that keeps the two equal" is forbidden by name.** The only twins allowed are
-listed in `docs/knowledge-map/decisions/deliberate-twins.md`; a new one needs the author's
-approval and a row there first.
+mirror plus a test that keeps the two equal" is forbidden by name.** The only approved
+exceptions are the "Allowed" rows of `docs/knowledge-map/decisions/deliberate-twins.md`; a new
+one needs the author's approval first.
 
 ### Who owns what
 
 - Command semantics (rules, field validation, order) → the shared appliers and Zod schemas in
   `packages/shared`, run on the phone.
-- Access control and persisted integrity → Postgres (`.claude/rules/supabase.md`). Shared
-  validation and SQL agree on common scalar and row-local domains; integrity only the database
-  can check (account ownership, uniqueness, cross-row rules) stays in SQL alone.
+- Access control and persisted integrity → Postgres, authoritatively
+  (`.claude/rules/supabase.md`). A command may still refuse locally when its read model shows
+  the violation (a second active workout); local validation never replaces the server's.
+  Shared validation and SQL agree on common scalar and row-local domains.
 - Statistics (e1RM, tonnage, rest overrun), entitlements and the trash purge → SQL; the phone
   shows their results and may show nothing offline.
 
 ### Finding the owner
 
-Before writing, for each decision or contract the change touches:
+Scope: every fact the change adds, changes or newly depends on; an unchanged dependency used as
+before is out of scope. For each fact in scope:
 
-1. Name the fact, where it is consumed, and one plausible edit that must reach every consumer.
-2. Search by existing symbols, domain synonyms, and a distinctive literal, field tuple or
-   predicate, in every place that can consume it: `packages`, `apps`, `supabase` (migrations,
-   functions, tests), `scripts`, `.github`, root config, docs, tests, fakes and the preview.
+1. Name it, the decision it carries, where that decision is consumed, and one plausible change
+   to the decision that every consumer would have to follow.
+2. Search with the forms that apply (a new fact may have no symbol or second consumer yet):
+   existing symbols, domain synonyms, a distinctive literal, field tuple or predicate. Search
+   every place that can consume it: `packages`, `apps`, `supabase` (migrations, functions,
+   tests), `scripts`, `.github`, root config, docs, tests, fakes and the preview.
 3. Reuse the existing owner of the shared decision, even when it covers only part of the task:
    call it, add a parameter, or extract the shared core.
-4. **Separation test.** Two implementations may stay separate only when you can name a valid
-   change to one that leaves the other correct. If you cannot, they are one decision with one
-   owner, whatever their wording, language or layer.
+4. **Separation test** for each close match: name the potentially shared decision and the
+   outcome it controls at each site, then apply a plausible change to that decision itself (a
+   change to an adapter or an unrelated part of either site proves nothing). If both sites must
+   follow it, share that decision and keep their independent work local; if one outcome stays
+   correct, they are separate. No shared decision found is never a reason to abstract
+   unrelated work.
 
-**Owner record**, one entry per fact, for reused owners too: fact → queries run and the
-closest matches with paths → owner and consumers, or the change that passed the separation
-test. The developer writes it; the reviewer writes its own (`.claude/agents/`).
+**Owner record**, made against the reviewed head SHA, one entry per fact in scope: fact →
+queries run and the closest matches with paths (separations included; evidence that could not
+be checked is marked unverified) → the owner and its consumers, or the separation: both sites,
+their contracts, the change to the decision and why the other outcome stays correct.
 
 **Placing an owner.** It sits at the narrowest boundary its actual consumers share; extract
 around a common reason to change, never around equal text. Equal values that pass the
@@ -110,10 +118,9 @@ The user profile is one person with one phone; a second phone rarely, and online
 
 ## 3. Invariants (violating one is a correctness bug)
 
-- **No `Math.random()` / `Date.now()` in domain logic, seeds or fixtures.** New ids come from
-  the allocator injected into dispatch (`newId`; the device id once, at first start); the
-  clock is a parameter (`clock: () => Date`). All stored timestamps are UTC; `clientTs` orders
-  commands and decides last-write-wins, nothing else.
+- **No `Math.random()` / `Date.now()` in domain logic, seeds or fixtures:** ids and the clock
+  are injected (`state-model.md`; the clock as `clock: () => Date`). All stored timestamps are
+  UTC; `clientTs` orders commands and decides last-write-wins, nothing else.
 - **Settle, don't hang:** every async path ends in success or an error-shaped value.
 - **The phone never deletes user data because of a server answer;** server errors retry, rule
   refusals quarantine until the user decides.
@@ -121,14 +128,14 @@ The user profile is one person with one phone; a second phone rarely, and online
   guesses or falls back. Validation refuses, never clamps.
 - **User-initiated domain changes go through `dispatch(command)`:** UI, notification and voice
   call the same command (vocabulary: `.claude/rules/commands.md`; mechanics:
-  `state-model.md`). System writers (pull, Realtime, the session gate, the sync-queue gestures
-  Retry, Discard and its Undo, Sign in again) never dispatch; `decisions/offline.md` owns them.
+  `state-model.md`). Sync and the sync-queue gestures never dispatch: `decisions/offline.md`.
 - **No confirmation dialogs.** A destructive action applies at once and shows an "Undo" toast
-  for `UNDO_WINDOW_MS` that dispatches the inverse command (a sync-queue Discard's Undo
-  restores what it took instead). The only confirm round trip is `DeleteAccount`.
-- **Secrets never enter the repo or the app.** Only the public values listed in
-  `.env.example` ship; service-role and model keys live only in Edge Function secrets. A new
-  variable goes to `.env.example` and GitHub / EAS Secrets.
+  for `UNDO_WINDOW_MS` that dispatches the inverse command (the sync-queue exception:
+  `decisions/offline.md`). The only confirm round trip is `DeleteAccount`.
+- **Secrets never enter the repo or the app:** service-role and model keys live only in Edge
+  Function secrets. What the app ships is decided by `app.config.ts` (build) and
+  `src/config/env.ts` (runtime); a new variable goes to `.env.example` and GitHub / EAS
+  Secrets.
 - **Account identifiers never enter the repo:** Supabase refs and org id, the Sentry org and
   the EAS project id live only in the environment; docs use placeholders; `pnpm ids:check`
   refuses them in tracked files.
@@ -196,10 +203,12 @@ Wire-format and malformed-input tests may spell protocol values literally. Area 
 
 ## 8. Definition of done
 
-- The developer's owner record and the reviewer's independent record (§1) exist, one entry per
-  changed fact. The orchestrator merges only with both.
-- `pnpm check && pnpm format:check` green on every commit (the steps: `package.json`); CI
-  green (`.github/workflows/ci.yml`).
+- **Merge gate.** The orchestrator gives the developer and the reviewer an immutable base and
+  head SHA (and the plan excerpt when the plan is external) and merges that head only with:
+  the developer's owner record and the reviewer's independent one (§1), both naming that head,
+  the reviewer's handed in before it saw the developer's; and `pnpm check && pnpm
+format:check` green at every commit of the range, each result with its SHA, from CI or a
+  check job pinned to that SHA. CI (`.github/workflows/ci.yml`) is green.
 - The slice's rows in `docs/acceptance.md` carry a date or a reason.
 - A schema change: a migration in `supabase/migrations` and, for a table the phone stores, a
   local SQLite migration.

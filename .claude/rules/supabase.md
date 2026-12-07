@@ -8,24 +8,29 @@ paths:
 Decisions and their reasons: `docs/knowledge-map/decisions/data-model.md` (schema, access,
 integrity) and `offline.md` (dispatcher, sync).
 
-- **Access control and persisted integrity are Postgres's** (CLAUDE.md, "Who owns what").
-  Client reads go through RLS; the read policies that exist are listed in `data-model.md`.
-  Clients write workout state through one security-definer entry point, `apply_commands`,
-  which verifies the caller, the tables, operations and columns it may write, and that every
-  id and reference belongs to the caller's account. The other writers are named in
-  `data-model.md` ("One write path"). No authorization lives in Edge Function code.
+- **Postgres enforces access and persisted integrity authoritatively** (CLAUDE.md, "Who owns
+  what"). Client reads go through RLS (the policies: `data-model.md`). Clients write workout
+  state through one security-definer entry point, `apply_commands`: it verifies the caller and
+  the tables, operations and columns it may write, refuses a write to an existing row of
+  another account, binds every new user-owned row to the caller, and the composite keys keep
+  references inside the account where the schema requires it (shared references follow their
+  own schema rules). Other writers: `data-model.md`, "One write path". An Edge Function checks
+  only that a credential is present and well-formed; every authorization decision is SQL's.
 - **The legacy per-kind path is frozen.** The call graph rooted at `cmd_apply_kind_legacy`
   (every `apply_<kind>` and the `cmd_*` helpers only it reaches) gets no new function and no
   change, and is deleted at the client-switch cutover. The maintained code (the dispatcher,
   envelope checks, `apply_row_changes` and its helpers, integrity rules) may change and stays
   generic: nothing in it names a command kind, and there is never a second per-command
-  applier. The cutover task computes the exact deletion list by following calls from
-  `cmd_apply_kind_legacy` in the replayed catalog (`pg_proc`); nobody keeps it by hand.
-- **Client-switch cutover.** A server-reaching command ships once the phone's normal send path
-  carries its `changes`. The cutover task references its plan item or issue, tests a persisted
-  outbox of the previous build on upgrade (every queued envelope applied, upgraded or
-  explicitly retired), and states what permits deleting the legacy handler. Until then the
-  legacy path keeps serving envelopes without `changes`.
+  applier.
+- **Client-switch cutover** (requirements on that task, referenced to its plan item or
+  issue). A server-reaching command ships once the phone's normal send path carries its
+  `changes`; until the legacy handler goes, it keeps serving envelopes without them. Before
+  deleting it, the task shows how every supported sender and every accepted persisted envelope
+  format is handled, tests an outbox holding the oldest supported format, and, for a format it
+  retires, states how unsent user data is preserved or how the user decides. Deletion
+  candidates come from the live legacy call graph; each is checked against the surviving entry
+  points, triggers, policies, views and dynamic SQL; the deletion migration is replayed and the
+  surviving RPC and grants are exercised.
 - **Schema is normalized:** one table per entity, snake_case, explicit columns with check
   constraints; no JSON columns in place of fields. `command_log.payload` is the single
   documented exception (audit, not state).

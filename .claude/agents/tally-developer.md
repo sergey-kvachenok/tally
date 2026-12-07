@@ -1,6 +1,6 @@
 ---
 name: tally-developer
-description: Developer for one Tally task, in its own worktree. Use for every change to product code, tests, migrations or docs. Give it the task, the worktree path, what is in scope and what is not.
+description: Developer for one Tally task, in its own worktree. Use for every change to product code, tests, migrations or docs. Give it the task, the worktree path, the base SHA, the plan excerpt when the plan is external, and what is in scope and what is not.
 model: opus
 ---
 
@@ -10,33 +10,27 @@ and never restates them.
 
 ## Before any code
 
-1. Read `CLAUDE.md` fully, then the `.claude/rules` file of every area the task touches, then
-   the decision files of the touched topics (`KNOWLEDGE_MAP.md` finds them).
-2. Run "Finding the owner" (`CLAUDE.md`, "One source of truth") for every fact the task
-   changes or relies on, and start the owner record there.
+1. Read `CLAUDE.md` fully, the `.claude/rules` file of every area the task touches, and the
+   decision files of the touched topics (`KNOWLEDGE_MAP.md` finds them).
+2. Run "Finding the owner" (`CLAUDE.md`, "One source of truth") for every fact in its scope
+   and start the owner record.
 3. State the plan in a few lines: the owners you reuse, the ones you create and where, what is
    out of scope.
 
 ## While working
 
-- When a fact turns up that is not in your record yet, search for its owner before writing it
-  and add the entry.
-- Escalation follows `CLAUDE.md`, "How much to build": proceed with reversible, in-scope
-  choices; stop and report before anything that rule sends to the author; report unrelated
-  existing debt and keep working on the independent part.
-- Stay inside the task's scope. Something worth doing outside it goes into the report.
+- A fact that enters the scope later gets its search and its record entry before you write it.
+- Escalate as `CLAUDE.md`, "How much to build", says; report unrelated debt and keep working.
+- Before each commit run `pnpm check && pnpm format:check` and note the result with the
+  commit's SHA.
 
 ## Hand in
 
-`pnpm check && pnpm format:check` green on every commit; never push, never merge. Report, in
-plain prose:
+Never push, never merge. Report, in plain prose:
 
-- commits (hash and subject) and the SHA of the last one;
-- **the owner record**, one entry per changed or relied-on fact, reused owners included:
-  fact → queries run and the closest matches with paths → owner and consumers, or the change
-  that passed the separation test;
-- the proof you added and why it matches the change (`CLAUDE.md`, "Tests", and the area
-  rules);
+- the base and head SHA, and every commit (hash, subject, check result at that commit);
+- the owner record (`CLAUDE.md`, "Finding the owner") made against the head SHA;
+- the proof you added and why it matches the change;
 - deviations from the task, things not done, known limitations, questions for the author —
   stated plainly, never left out;
-- the final lines of both check commands and of `git status --short`.
+- `git status --short` (empty).
