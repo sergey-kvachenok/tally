@@ -57,7 +57,53 @@ work: the app uses native modules).
 'member');` is `true` (it is on Supabase). If it were `false`, every pull fails with
    "the owner is not a member of pg_read_all_stats" until the role is granted.
 
-## 4. GitHub
+## 4. Sentry: projects, DSN, token, where they go
+
+Errors of the app and of the Edge Function go to Sentry. Without a DSN nothing is initialised
+and nothing fails (local dev, tests, web previews), so this step can wait.
+
+1. Install the Sentry CLI and sign in from your own terminal (`curl -fsSL https://cli.sentry.dev/install | bash`,
+   or the handoff prompt copied from sentry.io) and follow what it prints.
+2. Projects (create them if the CLI did not, reuse them if they exist):
+   - `tally-mobile` — platform React Native;
+   - `tally-edge` — platform Deno (Supabase Edge Function `apply_commands`).
+3. In both projects: Settings → Security & Privacy → turn on **Prevent Storing of IP
+   Addresses** and keep **Data Scrubber** on. The code already sends no PII (only the anonymous
+   user id), this makes the server side match.
+4. Auth token for source maps: Settings → Auth Tokens → create an **organization token** (it
+   carries the `org:ci` scope source-map upload needs). Never put it in a file of the repository — not in
+   `app.json`, `app.config.ts`, `sentry.properties` or `.env.sentry-build-plugin`. If the CLI
+   wizard wrote it into one of these, delete it there.
+5. Put the values here (names exactly as below):
+
+   | Name                     | Value                                          | Where                                                                                                                         |
+   | ------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+   | `EXPO_PUBLIC_SENTRY_DSN` | DSN of `tally-mobile` (Settings → Client Keys) | EAS environment variables (`development`, `preview`, `production`; visibility "plain text" — a DSN is public); `.env` locally |
+   | `SENTRY_AUTH_TOKEN`      | the organization token from step 4             | EAS environment variable (all environments, visibility **secret**) and GitHub secret                                          |
+   | `SENTRY_ORG`             | organization slug                              | EAS environment variable (all environments) and GitHub secret                                                                 |
+   | `SENTRY_PROJECT`         | `tally-mobile`                                 | EAS environment variable (all environments) and GitHub secret                                                                 |
+   | `SENTRY_DSN`             | DSN of `tally-edge`                            | Supabase function secret in **both** projects                                                                                 |
+
+   ```bash
+   eas env:create --name EXPO_PUBLIC_SENTRY_DSN --value <dsn> --environment development --environment preview --environment production --visibility plaintext
+   eas env:create --name SENTRY_AUTH_TOKEN --value <token> --environment development --environment preview --environment production --visibility secret
+   supabase secrets set SENTRY_DSN=<tally-edge dsn> --project-ref <supabase-dev-ref>
+   supabase secrets set SENTRY_DSN=<tally-edge dsn> --project-ref <supabase-prod-ref>
+   ```
+
+   To separate dev and prod in Sentry, nothing else is needed: the app sends `environment`
+   `dev` / `prod` (`APP_ENV`), release and dist are the runtime version.
+
+6. Source maps: EAS Build uploads them through the `@sentry/react-native/expo` plugin when
+   `SENTRY_AUTH_TOKEN` is in the build environment; the deploy workflows run
+   `npx sentry-expo-upload-sourcemaps dist` after `eas update` (skipped without the token).
+7. `@sentry/react-native` is a native module: build a new development client
+   (`eas build --profile development --platform android`) before testing it on a phone.
+8. Check: set `EXPO_PUBLIC_SENTRY_DSN` in `.env`, start the dev client, make a render throw —
+   the app shows "Something went wrong" with "Try again" and the event appears in
+   `tally-mobile` with the tag `kind: render`.
+
+## 5. GitHub
 
 Create the repository, push `main` and `develop`, then:
 
@@ -72,11 +118,14 @@ Create the repository, push `main` and `develop`, then:
   | `SUPABASE_DB_PASSWORD_PROD`        | deploy-prod                                                              |
   | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`)                                               |
   | `SEMGREP_APP_TOKEN`                | ci (optional; without it `semgrep ci` runs with the public rule packs)   |
+  | `SENTRY_AUTH_TOKEN`                | deploy-dev, deploy-prod (source maps after `eas update`; optional)       |
+  | `SENTRY_ORG`                       | deploy-dev, deploy-prod (organization slug)                              |
+  | `SENTRY_PROJECT`                   | deploy-dev, deploy-prod (`tally-mobile`)                                 |
 
 - Branch protection on `develop` and `main`: require the `ci` checks, no direct pushes.
 - Security → enable Dependabot alerts (the config in `.github/dependabot.yml` opens weekly PRs).
 
-## 5. Google Play closed testing
+## 6. Google Play closed testing
 
 1. Play Console developer account; create the app "Tally", package `app.tally`.
 2. Create a service account with "Release manager" rights, download its JSON →
@@ -87,7 +136,7 @@ Create the repository, push `main` and `develop`, then:
 5. Before publishing the test: privacy policy URL, Data safety form (workouts, anonymous id,
    microphone for voice), account deletion inside the app and via a web link.
 
-## 6. Every day
+## 7. Every day
 
 ```bash
 pnpm mobile:start        # Metro for the dev client ("Tally Dev" on the phone)
