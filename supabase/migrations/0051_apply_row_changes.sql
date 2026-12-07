@@ -5,24 +5,25 @@
 -- changes). Over 200 lines: whitelist, validation, merge, write and dispatch read as one unit.
 -- The envelope cap (cmd_max_envelope_bytes, 0043) measures the whole envelope, changes included.
 
--- The tables a change may write, the ops each accepts and its key: a server-owned security
--- allowlist, twin of TABLE_NAME minus PHONE_ONLY_TABLES (packages/shared model/table-name.ts;
--- tests/constants.test.ts compares them), never taken from the client. rank is the table's
--- depth in the foreign keys among these tables: deletes run child-first, writes parent-first,
--- since the phone's SQLite has no foreign keys and its list order is not FK-safe.
+-- The tables a change may write and the ops each accepts: a server-owned security allowlist,
+-- twin of TABLE_NAME minus PHONE_ONLY_TABLES (packages/shared model/table-name.ts;
+-- tests/constants.test.ts compares them), never taken from the client. The key (pk) and the
+-- rank come from pg_constraint: rank is the table's depth in the foreign keys among these
+-- tables (a cycle stops the walk); deletes run child-first, writes parent-first, since the
+-- phone's SQLite has no foreign keys and its list order is not FK-safe.
 create or replace function public.cmd_row_change_tables()
 returns table (tbl text, ops text[], rank integer, pk text)
 language sql stable
 as $$
-  with recursive listed (tbl, ops, pk) as (
+  with recursive listed (tbl, ops) as (
     values
-      ('user_settings', '{upsert,update}'::text[], 'user_id'),
-      ('ui_events', '{upsert}'::text[], 'id'),
-      ('user_exercises', '{upsert,update,delete}'::text[], 'id'),
-      ('workouts', '{upsert,update,delete}'::text[], 'id'),
-      ('workout_exercises', '{upsert,update,delete}'::text[], 'id'),
-      ('sets', '{upsert,update,delete}'::text[], 'id'),
-      ('notes', '{upsert,update,delete}'::text[], 'id')),
+      ('user_settings', '{upsert,update}'::text[]),
+      ('ui_events', '{upsert}'::text[]),
+      ('user_exercises', '{upsert,update,delete}'::text[]),
+      ('workouts', '{upsert,update,delete}'::text[]),
+      ('workout_exercises', '{upsert,update,delete}'::text[]),
+      ('sets', '{upsert,update,delete}'::text[]),
+      ('notes', '{upsert,update,delete}'::text[])),
   refs (child, parent) as (
     select c.conrelid::regclass, c.confrelid::regclass from pg_constraint c
     where c.contype = 'f' and c.conrelid <> c.confrelid),
@@ -32,7 +33,11 @@ as $$
     select l.tbl, depth.d + 1 from depth
     join refs r on r.parent = format('public.%I', depth.tbl)::regclass
     join listed l on format('public.%I', l.tbl)::regclass = r.child)
-  select l.tbl, l.ops, (select max(d) from depth where depth.tbl = l.tbl)::integer, l.pk
+    cycle tbl set is_cycle using path
+  select l.tbl, l.ops, (select max(d) from depth where depth.tbl = l.tbl)::integer,
+    (select a.attname::text from pg_constraint k
+      join pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
+      where k.conrelid = format('public.%I', l.tbl)::regclass and k.contype = 'p')
   from listed l;
 $$;
 
@@ -199,8 +204,9 @@ $$;
 
 -- One statement per table: the folded rows in their list order (ORDER BY the position, so
 -- closing the old workout precedes inserting the new one under workouts_active_idx); ON
--- CONFLICT DO UPDATE, never a delete and insert, so nothing cascades; ui_events rows are
--- inserted once, never updated.
+-- CONFLICT DO UPDATE, never a delete and insert, so nothing cascades, and only of a row of
+-- the same account (one of another account, inserted concurrently, refuses the command);
+-- ui_events rows are inserted once, never updated.
 create or replace function public.cmd_write_rows(p_table text, p_pk text, p_rows jsonb)
 returns void
 language plpgsql
@@ -209,19 +215,25 @@ declare
   v_cols text;
   v_vals text;
   v_set text;
+  v_written integer;
 begin
   select string_agg(format('%I', col), ', ' order by col),
       string_agg(format('x.%I', col), ', ' order by col),
       string_agg(format('%1$I = excluded.%1$I', col), ', ' order by col) filter (where col <> p_pk)
     into v_cols, v_vals, v_set
   from public.cmd_row_change_columns(p_table) where writable;
-  execute format('insert into public.%1$I (%2$s) select %3$s
+  execute format('insert into public.%1$I as t (%2$s) select %3$s
       from jsonb_array_elements($1) with ordinality e (r, n)
       cross join lateral jsonb_populate_record(null::public.%1$I, e.r) x
       order by e.n on conflict (%4$I) do %5$s',
-    p_table, v_cols, v_vals, p_pk,
-    case when p_table <> 'ui_events' then 'update set ' || v_set else 'nothing' end)
+    p_table, v_cols, v_vals, p_pk, case when p_table <> 'ui_events'
+      then 'update set ' || v_set || ' where t.user_id = excluded.user_id' else 'nothing' end)
   using p_rows;
+  get diagnostics v_written = row_count;
+  if p_table <> 'ui_events' and v_written < jsonb_array_length(p_rows) then
+    raise exception using errcode = 'check_violation',
+      message = p_table || ': a row of another account';
+  end if;
 end;
 $$;
 

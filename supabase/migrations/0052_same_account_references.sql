@@ -5,7 +5,10 @@
 -- parent (id, user_id); each keeps its ON DELETE rule, and SET NULL clears only the reference.
 -- tests/same-account-references.test.ts finds every such key in pg_constraint and fails on a
 -- plain one, so a later table cannot bring the hole back. Shared reference data (catalog,
--- features, plans, promo codes) and the owner key to profiles stay plain keys.
+-- features, plans, promo codes) and the owner key to profiles stay plain keys. One deliberate
+-- exception: entitlements.admin_action_id -> admin_actions(id), keyed by target_user_id rather
+-- than user_id and written only by admins; it becomes composite when the admin grant function
+-- lands. The id columns with no key at all are pinned by the same test.
 
 -- The parent side: (id, user_id) is unique wherever a child references the table.
 alter table public.devices add constraint devices_id_user_id_key unique (id, user_id);

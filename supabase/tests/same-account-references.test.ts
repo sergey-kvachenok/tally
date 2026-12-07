@@ -41,6 +41,24 @@ const USER_OWNED_KEYS = `
     and exists (select 1 from pg_attribute a where a.attrelid = c.confrelid
       and a.attname = 'user_id' and not a.attisdropped)`;
 
+/** uuid *_id columns that are neither a key nor part of any foreign key. */
+const UNREFERENCED_IDS = `
+  select c.relname || '.' || a.attname as col
+  from pg_attribute a join pg_class c on c.oid = a.attrelid
+  join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind in ('r', 'p') and a.attnum > 0 and not a.attisdropped
+    and a.atttypid = 'uuid'::regtype and a.attname like '%\\_id'
+    and not exists (select 1 from pg_constraint k where k.conrelid = c.oid
+      and k.contype in ('f', 'p') and a.attnum = any (k.conkey))
+  order by 1`;
+
+/**
+ * The only id columns without a key, on purpose: the sending device of an append-only log row.
+ * Both are forced to the envelope's device, which cmd_apply_one checked is the caller's; a key
+ * to devices would make removing a device rewrite or block a log kept forever.
+ */
+const UNKEYED_DEVICE_IDS = ['command_log.device_id', 'ui_events.device_id'];
+
 let db: SchemaDb;
 beforeAll(async () => {
   db = await SchemaDb.create();
@@ -58,6 +76,11 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 describe('same-account references: the schema', () => {
+  it('every uuid id column has a foreign key but the device of a log row', async () => {
+    const unkeyed = await db.admin<{ col: string }>(UNREFERENCED_IDS);
+    expect(unkeyed.map((row) => row.col)).toEqual(UNKEYED_DEVICE_IDS);
+  });
+
   it('every key between two user-owned tables pairs user_id with user_id', async () => {
     const keys = await db.admin<{ child: string; conname: string; same_account: boolean }>(
       USER_OWNED_KEYS,
@@ -110,6 +133,20 @@ describe("same-account references: account B's changes", () => {
       B,
       testIsoAt(10),
     ]);
+  });
+
+  it('a row another account inserted meanwhile is never overwritten', async () => {
+    // The race the fold's ownership read cannot see: B's row already holds the id at write time.
+    const write = `select public.cmd_write_rows('workouts', 'id', jsonb_build_array(to_jsonb(w)
+        || jsonb_build_object('user_id', $2::uuid, 'display_unit', 'lb', 'active_device_id', null,
+          'finished_at', w.started_at, 'finish_kind', 'manual')))
+      from public.workouts w where w.id = $1`;
+    await expect(db.admin(write, [WORKOUT_B, A])).rejects.toThrow(/another account/);
+    const [row] = await db.admin(
+      'select user_id, display_unit from public.workouts where id = $1',
+      [WORKOUT_B],
+    );
+    expect(row).toEqual({ user_id: B, display_unit: 'kg' });
   });
 
   it("A's own set number and note slot stay free", async () => {
