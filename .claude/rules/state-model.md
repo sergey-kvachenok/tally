@@ -8,14 +8,14 @@ paths:
 
 # State model invariants (Zustand + SQLite + command outbox)
 
-- **`dispatch(command)` is the single mutation point.** It validates with Zod, creates the
-  `commandId` (the only place UUIDs are made), applies the command to the local store and
-  SQLite, pushes it to the outbox and shows the "Undo" toast with the inverse. Nothing else
-  writes the store or the database (the sync-queue exception: CLAUDE.md §3).
+- **`dispatch(command)`** validates with Zod, takes new ids from the injected allocator
+  (`newId`: the command id and the ids its payload builder asks for), applies the command to
+  SQLite and the store, pushes it to the outbox and shows the "Undo" toast with the inverse.
+  Who must call it: CLAUDE.md, "Invariants"; the system writers: `decisions/offline.md`.
 - **Writes at gesture frequency, never input-event frequency.** Stepper taps, drag positions
   and typing are UI state; one command per completed gesture.
-- **Local commands** (`SetDraft`, `ActivateRow`, `SkipRest`) pass through `dispatch` so voice
-  and notifications can call them, but carry `local: true` and never enter the outbox.
+- **Local commands** (`local: true` in `COMMAND_SPECS`) pass through `dispatch` and never
+  enter the outbox (`decisions/commands.md`).
 - **The outbox is ordered by `clientTs`**, sent in batches to `apply_commands`; confirmed
   commands are removed. A server error keeps the command in place and the queue retries in
   order; a rule refusal quarantines it (kept, marked, its rows untouched, not pending) until
@@ -23,8 +23,7 @@ paths:
   never deletes user data on a server answer alone. Telemetry kinds (vocabulary flag
   `telemetry`, the one owner; the envelope's `priority: low` is derived from it) go after
   normal ones and never keep the offline indicator on.
-- **Last write wins by `clientTs`**; a command older than a row's `client_ts` changes only its
-  own fields and never rolls back newer ones (`mergeRowChange`).
+- **Last write wins** through `mergeRowChange` (`decisions/data-model.md`).
 - **Ephemeral state** (expanded card, accordion, rest countdown derived from `doneAt + restSec`)
   never enters the persistent store and is never a command.
 - **Derived numbers are never persisted** on the phone beyond cached snapshots of server
@@ -35,8 +34,9 @@ paths:
 - **Normalized store, point updates for commands.** Entities by id plus ordered id lists.
   dispatch applies its `RowChange[]` through `applyTouchedRows` (cards before sets, one
   statement per table). Sync (pull, Realtime, a discard) still runs the full projection with
-  `history: true`. A property test holds point update = full projection after every step (a
-  deliberate twin, `decisions/deliberate-twins.md`). No command re-reads more than it changed.
+  `history: true`. A property test
+  (`features/workout/actions/point-update.property.test.ts`) holds point update = full
+  projection after every step (`decisions/deliberate-twins.md`). No command re-reads more than it changed.
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
   appliers read each row once (`readThrough`).
@@ -50,14 +50,17 @@ paths:
   rolls it back with an error, never compensating commands in the outbox. On the server a
   group's commands are ordered so any prefix is valid.
 - **Telemetry never wakes the screen.** Taps are buffered in memory and written in one
-  transaction (20 events, 30 s, or going to the background); telemetry kinds touch no
+  transaction (`UI_EVENT_BUFFER`, or going to the background); telemetry kinds touch no
   store. The pending count is counted up by dispatch, not queried per command.
 - **Subscriptions by slice.** Components read through `useAppStore` / `useAppStoreShallow`
   with a selector of their own slice; never the whole store or a whole collection, never a
-  selector that builds a new object without equality (lint enforces).
-- **Proof tests:** a new command gets a query-count case (`countingDb`: the total statements
-  per operation under a ceiling tight enough that a loop over cards or sets breaks it, the
-  same in cards, sets, history and outbox; zero history reads on the hot path).
+  selector that builds a new object without equality (lint catches the patterns in
+  `eslint.config.mjs`).
+- **Proof proportional to the change.** A command whose statements can grow with the number
+  of rows, or that runs on the workout hot path, gets a query-count case (`countingDb`: the
+  total statements per operation under a ceiling tight enough that a loop over cards or sets
+  breaks it; zero history reads on the hot path). Offline, restart and local-migration
+  scenarios are tested where the change touches that path.
 - **Convergence and idempotency are proved once, not per command:** a few tests show that a
   queue replayed on the server ends in the phone's rows, and that a repeated `commandId`
   changes nothing. A new command adds no convergence or parity case.
