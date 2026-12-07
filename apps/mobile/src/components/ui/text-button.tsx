@@ -10,11 +10,9 @@ type Props = {
   readonly accessibilityLabel?: string;
   readonly tone?: TextTone;
   readonly onLongPress?: () => void;
-  /** A glyph (‹, ⋯) reads at title size. */
-  readonly glyph?: boolean;
 };
 
-/** A quiet action in words ("+ set", "Bring back", a glyph like "‹" or "⋯"): 48 dp zone. */
+/** A quiet action in words ("+ set", "Bring back"; icons: IconButton): 48 dp zone. */
 export const TextButton = ({
   label,
   onPress,
@@ -22,7 +20,6 @@ export const TextButton = ({
   accessibilityLabel,
   tone,
   onLongPress,
-  glyph = false,
 }: Props) => {
   const { theme } = useTheme();
   return (
@@ -33,7 +30,7 @@ export const TextButton = ({
       {...(onLongPress === undefined ? {} : { onLongPress })}
       style={{ alignItems: 'center', paddingHorizontal: theme.spacing.sm }}
     >
-      <UiText size={glyph ? 'title' : 'body'} weight="semiBold" tone={tone ?? 'textSecondary'}>
+      <UiText size="body" weight="semiBold" tone={tone ?? 'textSecondary'}>
         {label}
       </UiText>
     </TapArea>

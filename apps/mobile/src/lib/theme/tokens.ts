@@ -59,7 +59,7 @@ export type Theme = {
 };
 
 // Numeric design values live here and nowhere else.
-export const TOUCH = { minDp: 48, actionDp: 56, stepperDp: 52 } as const;
+export const TOUCH = { minDp: 48, actionDp: 56 } as const;
 export const SPACING = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 export const TYPE_SCALE = {
   display: 44,
@@ -86,6 +86,8 @@ export const LAYOUT = {
   checkMark: { width: 22, height: 12, stroke: 3 },
   checkMarkSmall: { width: 12, height: 6, stroke: 2 },
   grip: { dot: 4, gap: 4 },
+  /** Drawn icons (▶, ✕, trash, ⋯, ‹): box and stroke. */
+  icon: { size: 22, stroke: 2.5, dot: 5 },
 } as const;
 /** Durations of the few movements (0 under reduced motion). */
 export const MOTION = { quickMs: 150, settleMs: 250 } as const;

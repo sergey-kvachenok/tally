@@ -3,7 +3,7 @@ import { EXERCISE_TYPE, WEIGHT_UNIT } from '@tally/shared/model';
 import { memo, useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 
-import { TapArea, TextButton, UiText } from '@/components/ui';
+import { ICON, IconButton, TapArea, TextButton, UiText } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useRenderProbe } from '@/lib/perf/render-probe';
@@ -56,10 +56,8 @@ export const ExpandedCard = memo(function ExpandedCard({ cardId }: { readonly ca
         <UiText size="title" weight="bold" style={{ flex: 1, paddingLeft: theme.spacing.xs }}>
           {title}
         </UiText>
-        <TextButton
-          label="⋯"
-          glyph
-          tone="text"
+        <IconButton
+          icon={ICON.More}
           testID={`card-menu-${cardId}`}
           accessibilityLabel={format({ key: MESSAGE_KEY.CardActions, params: { exercise: title } })}
           onPress={openMenu}

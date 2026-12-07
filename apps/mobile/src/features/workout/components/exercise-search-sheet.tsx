@@ -1,8 +1,9 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, TextInput } from 'react-native';
+import { OWN_EXERCISE_NAME_MAX_LENGTH } from '@tally/shared/model';
+import { FlatList } from 'react-native';
 
-import { BottomSheet, TapArea, UiText } from '@/components/ui';
+import { BottomSheet, TapArea, TEXT_FIELD, TextField, UiText } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { detectLocale, useMessages } from '@/lib/i18n/use-messages';
 import { readExerciseOptions } from '@/lib/library/exercise-option';
@@ -67,23 +68,14 @@ export const ExerciseSearchSheet = ({ visible, onClose, onChoose, initialQuery =
       testID="search-sheet"
       closeLabel={t(MESSAGE_KEY.Close)}
     >
-      <TextInput
+      <TextField
+        variant={TEXT_FIELD.Search}
         testID="search-input"
         accessibilityLabel={t(MESSAGE_KEY.SearchPlaceholder)}
         placeholder={t(MESSAGE_KEY.SearchPlaceholder)}
-        placeholderTextColor={theme.colors.textSecondary}
         value={query}
         onChangeText={setQuery}
-        autoFocus
-        style={{
-          minHeight: theme.touch.minDp,
-          borderRadius: theme.radii.button,
-          backgroundColor: theme.colors.surface,
-          paddingHorizontal: theme.spacing.md,
-          color: theme.colors.text,
-          fontFamily: theme.fonts.medium,
-          fontSize: theme.type.body,
-        }}
+        maxLength={OWN_EXERCISE_NAME_MAX_LENGTH}
       />
       <FlatList
         style={{ marginTop: theme.spacing.sm }}

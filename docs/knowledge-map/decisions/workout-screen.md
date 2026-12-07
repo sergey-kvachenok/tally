@@ -68,3 +68,6 @@ they leave a choice open.
 - **Removing a payload field (0049).** Strict payload keys refuse a `skipReason` still waiting
   in an old outbox; the author accepted it for S3.2 (one tester, no released build). From
   now on a field is removed expand → contract (`.claude/rules/commands.md`).
+- **Steppers are 56 dp** like every button of the panel (decision of the author).
+- **An own exercise's name is at most 60 characters** (UpsertExercise payload, SQL check 0050
+  `not valid`: rows stored before keep up to 80); the search field stops at 60.

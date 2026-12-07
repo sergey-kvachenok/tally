@@ -18,7 +18,7 @@ type Props = {
   readonly onRelease: () => void;
 };
 
-/** A ± of the stepper: 52 dp, acts on press and repeats faster while held (UI principles). */
+/** A ± of the stepper: 56 dp like every button of the panel, acts on press and repeats faster while held (UI principles). */
 export const StepperButton = ({
   glyph,
   accessibilityLabel,
@@ -29,7 +29,7 @@ export const StepperButton = ({
 }: Props) => {
   const { theme } = useTheme();
   const press = useRepeatPress(onStep);
-  const size = theme.touch.stepperDp;
+  const size = theme.touch.actionDp;
   return (
     <TapArea
       testID={testID}

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OfflineIndicator } from '@/components/offline-indicator';
-import { TextButton, UiText } from '@/components/ui';
+import { ICON, IconButton, UiText } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 import { useTheme } from '@/lib/theme/use-theme';
@@ -40,10 +40,8 @@ export const WorkoutHeader = memo(function WorkoutHeader({
         backgroundColor: theme.colors.background,
       }}
     >
-      <TextButton
-        label="‹"
-        glyph
-        tone="text"
+      <IconButton
+        icon={ICON.Back}
         testID="workout-back"
         accessibilityLabel={t(MESSAGE_KEY.WorkoutBack)}
         onPress={onBack}
@@ -53,10 +51,8 @@ export const WorkoutHeader = memo(function WorkoutHeader({
       </UiText>
       <OfflineIndicator />
       <ElapsedClock startedAt={startedAt} />
-      <TextButton
-        label="⋯"
-        glyph
-        tone="text"
+      <IconButton
+        icon={ICON.More}
         testID="workout-menu"
         accessibilityLabel={t(MESSAGE_KEY.WorkoutMenu)}
         onPress={onMenu}

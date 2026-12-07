@@ -1,8 +1,8 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { type ReactNode, useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
-import { StepperButton, TapArea, UiText } from '@/components/ui';
+import { StepperButton, TapArea, TEXT_FIELD, TextField, UiText } from '@/components/ui';
 import { HAPTIC } from '@/lib/haptics/haptic-kind';
 import { haptic } from '@/lib/haptics/haptics';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
@@ -30,7 +30,7 @@ type Props = {
 };
 
 /**
- * − value +: 52 dp steppers; while ± is held the number lives here and goes out once on
+ * − value +: 56 dp steppers; while ± is held the number lives here and goes out once on
  * release (state-model.md: gesture frequency). Tap on a placeholder inserts it; tap on a value
  * opens the decimal keyboard; an emptied field brings the placeholder back.
  */
@@ -91,27 +91,14 @@ export const ValueStepper = ({
       {button(-1)}
       <View style={{ flex: 1, alignItems: 'center' }}>
         {text !== null ? (
-          <TextInput
+          <TextField
+            variant={TEXT_FIELD.Number}
             testID={`${testID}-input`}
-            autoFocus
             accessibilityLabel={field}
-            keyboardType="decimal-pad"
-            returnKeyType="done"
             placeholder={placeholder === null ? '' : format(placeholder)}
-            placeholderTextColor={theme.colors.textSecondary}
             value={text}
             onChangeText={setText}
-            onSubmitEditing={submit}
-            onBlur={submit}
-            style={{
-              minWidth: theme.touch.actionDp * 2,
-              textAlign: 'center',
-              color: theme.colors.text,
-              fontFamily: theme.fonts.numbers,
-              fontSize: theme.type.number,
-              borderBottomWidth: theme.layout.focusLine,
-              borderBottomColor: theme.colors.accent,
-            }}
+            onSubmit={submit}
           />
         ) : (
           <TapArea
