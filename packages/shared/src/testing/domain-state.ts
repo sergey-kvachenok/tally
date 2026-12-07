@@ -17,8 +17,8 @@ export type DomainRows = Readonly<Partial<Record<TableName, readonly StoredRow[]
 
 /**
  * LWW clocks plus createdAt (server clocks, now(), never match a client replay) and the
- * workout's lifecycle clock (moves forward by design, like clientTs; the suites that decide by
- * it compare it on its own).
+ * workout's lifecycle clock (moves forward by design, like clientTs;
+ * supabase/tests/convergence-lifecycle-pairs compares it between the server and the twin).
  */
 export const CLOCK_FIELDS: readonly string[] = [
   ...LWW_CLOCK_FIELDS,

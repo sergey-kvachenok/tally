@@ -101,7 +101,10 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   is made again, or reopened when another phone's set brought it back; what it lacks returns
   (missing cards after its cards in their old order, a taken set number moves the set last, a
   snapshot note only where the card or workout has none), what was written meanwhile stays.
-  Reopening hands the workout to the undoing device. Refused before anything is written:
+  Reopening hands the workout to the undoing device. Whatever the kind, reopening yields to a
+  newer `lifecycleTs` (another phone brought the workout back with a set and finished it); a
+  restore then still brings back what the workout lacks, so it holds the same cards, sets and
+  notes in every delivery order, finished. Refused before anything is written:
   another running workout (`active_workout_exists`, never two), the workout gone (reopen) or
   in the trash, a template, version or round item not the caller's (SQL; the shared model has
   no templates yet), a card now in another workout, an exercise gone. Forged snapshots never

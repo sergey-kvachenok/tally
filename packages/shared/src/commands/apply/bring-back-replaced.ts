@@ -17,8 +17,9 @@ import type { RowChange } from './row-change';
 import { isLater, newRowClocks, refuse, updateRow, upsertRow } from './row-change-builders';
 
 // "Undo" of "Start new" (decisions/commands.md): the replaced workout runs again on the
-// undoing device. Reopen: it is reopened, nothing else is written. Restore: it is made again
-// from the snapshot, or reopened when another phone's set brought it back; what it lacks
+// undoing device unless a later finish stands (lifecycleTs). Reopen: it is reopened, nothing
+// else is written. Restore: it is made again from the snapshot, or reopened when another
+// phone's set brought it back; either way what it lacks
 // returns (missing cards after its cards in their old order, a taken set number moves the set
 // last, a snapshot note only where none is), what was written meanwhile stays.
 
@@ -95,10 +96,10 @@ const workoutChanges = (ctx: Ctx, replaced: ReplacedWorkout): RowChange[] => {
   const { model, command, clock } = ctx;
   const current = model.getWorkout(replaced.workoutId);
   if (current !== null) {
-    // A reopen yields to a later lifecycle write (another phone's finish): the undo still
-    // discards the new workout, the old one stays as that finish left it.
-    const yields =
-      replaced.kind === REPLACED_UNDO.Reopen && isLater(current.lifecycleTs, command.clientTs);
+    // Reopening yields to a later lifecycle write (another phone's finish), whatever the kind:
+    // the undo still discards the new workout, and a restore still brings back the cards,
+    // sets and notes the workout lacks; it stays as that finish left it.
+    const yields = isLater(current.lifecycleTs, command.clientTs);
     const reopen = {
       finishedAt: null,
       finishKind: null,
