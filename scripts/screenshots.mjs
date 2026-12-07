@@ -25,6 +25,7 @@ const SCENARIOS = [
   'step',
   'menu',
   'offline',
+  'unsaved',
 ];
 const THEMES = ['chalk', 'clay', 'steel', 'night'];
 const MODES = ['light', 'dark'];

@@ -19,6 +19,8 @@ export const PREVIEW_SCENARIO = {
   Step: 'step',
   Menu: 'menu',
   Offline: 'offline',
+  /** Two actions a rule refused: the sync banner with "Try again" and "Discard". */
+  Unsaved: 'unsaved',
 } as const;
 export type PreviewScenario = (typeof PREVIEW_SCENARIO)[keyof typeof PREVIEW_SCENARIO];
 

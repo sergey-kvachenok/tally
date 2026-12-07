@@ -68,6 +68,8 @@ date. Verified on a dev build on the phone unless marked "CI".
 | Airplane mode: crossed-out cloud in the header; network back: outbox drains, cloud disappears                                                                        | phone       | pending (dev build)           |
 | First launch signs in anonymously once; restart keeps the same user id                                                                                               | phone       | pending (dev build, Supabase) |
 | A stored user without a session never signs in anew; sync stops, the banner says signed out, data stays                                                              | `pnpm test` | 2026-12-07 (mocked auth)      |
+| The sync banner: not saved count with Try again / Discard, retrying, signed out with Sign in again; re-renders only on its slice                                     | `pnpm test` | 2026-12-07 (render)           |
+| The sync banner in 4 themes × 2 modes (web previews, `pnpm screenshots --scenarios unsaved`): readable, buttons 56 dp                                                | web         | 2026-12-07                    |
 | Two phones: a set logged on one appears on the other via Realtime                                                                                                    | phone       | pending (deploy, two devices) |
 
 ## S3.1 — commands of the workout feed (no UI)

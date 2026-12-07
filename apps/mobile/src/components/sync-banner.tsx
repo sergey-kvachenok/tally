@@ -1,0 +1,73 @@
+import {
+  MESSAGE_KEY,
+  type MessageKey,
+  type MessageRef,
+  type PluralWords,
+  pluralWordKey,
+} from '@tally/shared/i18n';
+
+import { type BannerAction, StatusBanner } from '@/components/ui';
+import { useFormatMessage } from '@/lib/i18n/use-format-message';
+import { detectLocale, type Translate, useMessages } from '@/lib/i18n/use-messages';
+import { useRenderProbe } from '@/lib/perf/render-probe';
+import {
+  selectQuarantined,
+  selectSyncBanner,
+  SYNC_BANNER,
+  type SyncBanner as BannerKind,
+} from '@/lib/store/sync-banner';
+import { useAppStore } from '@/lib/store/use-app-store';
+import { syncActions } from '@/lib/sync/sync-actions';
+
+// The app shell's sync banner (decisions/offline.md): signed out with "Sign in again", the
+// actions a rule refused with "Try again" and "Discard", or a queue that keeps failing. It
+// reads two primitives of the store, so nothing else re-renders it.
+
+export const SYNC_BANNER_TEST_ID = 'sync-banner';
+
+const ACTIONS_WORD: PluralWords = {
+  one: MESSAGE_KEY.ActionsOne,
+  few: MESSAGE_KEY.ActionsFew,
+  many: MESSAGE_KEY.ActionsMany,
+  other: MESSAGE_KEY.ActionsOther,
+};
+
+const messageOf = (kind: BannerKind, count: number): MessageRef => {
+  if (kind === SYNC_BANNER.SignedOut) return { key: MESSAGE_KEY.SyncSignedOut };
+  if (kind === SYNC_BANNER.Retrying) return { key: MESSAGE_KEY.SyncRetrying };
+  const actions = { key: pluralWordKey(detectLocale(), count, ACTIONS_WORD) };
+  return { key: MESSAGE_KEY.SyncNotSaved, params: { count, actions } };
+};
+
+const action = (t: Translate, key: MessageKey, name: string, run: () => void): BannerAction => ({
+  label: t(key),
+  onPress: run,
+  testID: `${SYNC_BANNER_TEST_ID}-${name}`,
+});
+
+const actionsOf = (kind: BannerKind, t: Translate): readonly BannerAction[] => {
+  if (kind === SYNC_BANNER.SignedOut) {
+    return [action(t, MESSAGE_KEY.SignInAgain, 'sign-in', () => void syncActions.signInAgain())];
+  }
+  if (kind === SYNC_BANNER.Retrying) return [];
+  return [
+    action(t, MESSAGE_KEY.Retry, 'retry', syncActions.retryUnsaved),
+    action(t, MESSAGE_KEY.Discard, 'discard', () => void syncActions.discardUnsaved()),
+  ];
+};
+
+export const SyncBanner = () => {
+  useRenderProbe('SyncBanner');
+  const kind = useAppStore(selectSyncBanner);
+  const count = useAppStore(selectQuarantined);
+  const t = useMessages();
+  const format = useFormatMessage();
+  if (kind === null) return null;
+  return (
+    <StatusBanner
+      testID={SYNC_BANNER_TEST_ID}
+      message={format(messageOf(kind, count))}
+      actions={actionsOf(kind, t)}
+    />
+  );
+};

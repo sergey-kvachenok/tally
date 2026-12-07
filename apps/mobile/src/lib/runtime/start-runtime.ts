@@ -11,6 +11,7 @@ import { toastStore } from '../store/toast-store';
 import { checkSession, ensureSession, watchSignedOut } from '../sync/session';
 import { getSupabase } from '../sync/supabase-client';
 import { createSupabaseGateway } from '../sync/supabase-gateway';
+import { registerSyncActions } from '../sync/sync-actions';
 import { startSyncEngine, type SyncEngine } from '../sync/sync-engine';
 import { watchNetwork } from '../sync/watch-network';
 import { readInstallInfo } from './install-info';
@@ -72,6 +73,7 @@ const start = async (): Promise<RuntimeResult> => {
     timers: TIMERS,
   });
   const running = engine;
+  registerSyncActions(running);
   // Buffered telemetry reaches the outbox before the app may be killed in the background.
   const stopFlush = watchBackground(uiEvents.flush);
   return {
@@ -81,6 +83,7 @@ const start = async (): Promise<RuntimeResult> => {
       uiEvents.flush();
       stopFlush();
       running.stop();
+      registerSyncActions(null);
       registerDispatcher(null);
     },
   };

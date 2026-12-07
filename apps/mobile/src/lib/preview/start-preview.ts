@@ -40,6 +40,11 @@ export const startPreview = (params: PreviewParams): void => {
   registerExerciseOptions(previewOptions);
   projectInto(appStore, model);
   const offline = params.scenario === PREVIEW_SCENARIO.Offline;
-  patchSync(appStore, { online: !offline, pendingNormal: offline ? 3 : 0 });
+  const unsaved = params.scenario === PREVIEW_SCENARIO.Unsaved;
+  patchSync(appStore, {
+    online: !offline,
+    pendingNormal: offline ? 3 : 0,
+    quarantined: unsaved ? 2 : 0,
+  });
   if (params.scenario === PREVIEW_SCENARIO.Toast) skipSecondCard(dispatch);
 };
