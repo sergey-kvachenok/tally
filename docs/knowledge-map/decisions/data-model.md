@@ -31,13 +31,16 @@
 - **Administrators are rows of `admin_users`**, not a GUC: visible and editable in the panel
   per environment, no superuser, survives restarts. `is_admin()` is the only check. In the SQL
   editor set `request.jwt.claim.sub` to your id before reading `v_admin_user_summary`.
-- **Enum-like columns are text + check**, mirroring the `as const` constants of
-  `packages/shared`; `supabase/tests/constants.test.ts` fails when either side drifts.
-- **Soft delete.** Workouts: `deleted_at` + 30 days (`purge_trash`, `TRASH_RETENTION_DAYS`).
+- **Enum-like columns are text + check**, a safety net under the `as const` constants of
+  `packages/shared` (the owner; a check is never stricter); a deliberate twin
+  (`deliberate-twins.md`), compared by `supabase/tests/constants.test.ts`.
+- **Soft delete.** Workouts: `deleted_at`; `purge_trash(clock)` (0007, the owner of the
+  retention) removes them; nothing schedules it yet.
   Templates, programs, exercises: `archived_at`; catalog rows: `retired_at`. Hard deletes
   happen only inside a workout (sets, notes) and cascade from the parent.
-- **Anonymization.** `profiles.deleted_at` marks a deleted account; after 30 days the identity
-  is unlinked and `anonymized_at` set; rows stay (no email or name exists anywhere).
+- **Anonymization** (S11; only the columns exist). `profiles.deleted_at` marks a deleted
+  account; after 30 days the identity is unlinked and `anonymized_at` set; rows stay (no email
+  or name exists anywhere).
 - **Placeholder context** = (exercise, template id, user), any template version, latest
   first: index `workouts(user_id, template_id, started_at desc)` + `workout_exercises(user_id,
 exercise_id, workout_id)` + `sets(workout_exercise_id, set_no)`.
@@ -48,16 +51,15 @@ exercise_id, workout_id)` + `sets(workout_exercise_id, set_no)`.
 - **Catalog delta.** Every seed run stamps changed rows with the JSON `catalogVersion`;
   removed entries are retired, never deleted. A phone pulls rows with
   `catalog_version > local`.
-- **Statistics formulas exist twice by design** (`packages/shared/src/stats` and SQL
-  `e1rm_kg` / `set_volume_kg`); `supabase/tests/stats-views.test.ts` proves equality on
-  fixtures. Views are security invoker; only `v_admin_user_summary` is owner-rights.
+- **Statistics are SQL's** (`e1rm_kg`, `set_volume_kg`, the stats views); the TS copies in
+  `packages/shared/src/stats` are being removed (`deliberate-twins.md`). Views are security
+  invoker; only `v_admin_user_summary` is owner-rights.
 - **Schema tests run on PGlite** (`pnpm test`): migrations from scratch, RLS, views, seed.
   pgTAP is added when a local Supabase runs in CI.
-- **Command functions bypass RLS** (`apply_<kind>` are security definer, callable only inside
-  `apply_commands`): every read and write filters by the caller's id; a reference to another
+- **Legacy command functions bypass RLS** (`apply_<kind>` are security definer, callable
+  only inside `apply_commands`): every read and write filters by the caller's id; a reference to another
   account's row is refused by the composite keys. Numeric payload values with more
   decimals than the column stores, or beyond its range, are refused, never rounded; the Zod
   bounds come from the shared `DecimalColumn` constants of each numeric(p, s) column.
-- **plpgsql `apply_<kind>` functions** follow the shared applier's check order in one body;
-  the ~40-line function cap of CLAUDE.md applies to TypeScript. Repeated checks and writes are
-  extracted into `cmd_` helpers (card content, insert card, written later, restore).
+- **No new `apply_<kind>` or `cmd_` function, and no change to the existing ones** but a
+  deletion: they are legacy twins of the shared appliers (`deliberate-twins.md`).

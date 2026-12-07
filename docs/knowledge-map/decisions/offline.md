@@ -93,7 +93,8 @@ key)`, never by offset; table rows win. A row an outbox command (pending or quar
   phone sees "In progress on another device · Continue here" and takes it with
   `ClaimWorkout`.
 - **Graphs** are Postgres views; snapshots are cached in SQLite and marked as cache.
-- **Trash.** `deleted_at` + 30 days; pg_cron purges daily and anonymizes deleted accounts.
+- **Trash.** `purge_trash(clock)` (`data-model.md`) removes old deleted workouts; nothing
+  schedules it yet, and anonymizing deleted accounts arrives with S11.
 - **Server dispatcher.** `apply_commands` (SQL, security definer, caller = `auth.uid()`,
   refused unless `is_active_user`) orders a batch by `clientTs`, then position. Each command
   runs in its own subtransaction: a refusal rolls back that command only, is logged, and
@@ -120,8 +121,9 @@ key)`, never by offset; table rows win. A row an outbox command (pending or quar
   `payload` (jsonb equality) answers its stored result with `duplicate: true` and writes
   nothing. Any other reuse is `command_id_reused` and is not logged. `changes` are stored with
   the envelope in `command_log.payload` but never compared: the command is its kind and payload.
-- **Refusal mapping.** `apply_<kind>` returns the shared refusal codes in the shared check
-  order. SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload` (logged).
+- **Refusal mapping.** The legacy `apply_<kind>` return the shared refusal codes (a twin
+  being removed, `deliberate-twins.md`). SQLSTATE classes 22/23 (casts, checks, keys) become
+  `invalid_payload` (logged).
   Temporary classes 40, 53 and 55P03 are raised again: the batch fails and the phone retries.
   Anything else is `apply_failed`, never logged, so a resend applies. An envelope
   `command_log` cannot hold (over `cmd_max_envelope_bytes()`, or `clientTs` other than the
