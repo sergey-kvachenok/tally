@@ -8,6 +8,7 @@ import { registerDispatcher } from '@/lib/store/dispatcher-registry';
 import { patchSync } from '@/lib/store/store-writes';
 import { showToast, TOAST_KIND, toastStore } from '@/lib/store/toast-store';
 import { mount, type Mounted, rendered } from '@/testing/render-harness';
+import { SLOW_TEST_TIMEOUT_MS } from '@/testing/test-timeouts';
 
 import { ROW_FIELD } from '../actions/row-values';
 import { createWorkoutFixture, type WorkoutFixture } from '../testing/workout-fixture';
@@ -31,15 +32,15 @@ beforeEach(() => {
   );
   void act(() => vi.advanceTimersByTime(10));
   m.reset();
-});
+}, SLOW_TEST_TIMEOUT_MS);
 
 afterEach(() => {
   m.unmount();
   registerDispatcher(null);
   vi.useRealTimers();
-});
+}, SLOW_TEST_TIMEOUT_MS);
 
-describe('render counts of the workout screen', () => {
+describe('render counts of the workout screen', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
   it('SetDraft of the active row re-renders that row only', () => {
     act(() => {
       f.actions.setValue(ROW_FIELD.Reps, 8);

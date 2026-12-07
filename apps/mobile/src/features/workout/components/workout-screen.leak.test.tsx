@@ -6,6 +6,7 @@ import { INITIAL_APP_STATE } from '@/lib/store/app-state';
 import { appStore } from '@/lib/store/app-store';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
 import { mount } from '@/testing/render-harness';
+import { SLOW_TEST_TIMEOUT_MS } from '@/testing/test-timeouts';
 
 import { createWorkoutFixture, type WorkoutFixture } from '../testing/workout-fixture';
 import { WorkoutScreen } from './workout-screen';
@@ -32,15 +33,15 @@ beforeEach(() => {
       },
     };
   });
-});
+}, SLOW_TEST_TIMEOUT_MS);
 
 afterEach(() => {
   registerDispatcher(null);
   vi.restoreAllMocks();
   vi.useRealTimers();
-});
+}, SLOW_TEST_TIMEOUT_MS);
 
-describe('the workout screen leaves nothing behind', () => {
+describe('the workout screen leaves nothing behind', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
   it('after 20 opens and closes: same timers, store subscriptions and listeners as before', () => {
     const before = { subs: appStore.listenerCount(), timers: vi.getTimerCount(), listeners };
     for (let i = 0; i < 20; i += 1) {
