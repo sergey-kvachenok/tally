@@ -10,8 +10,8 @@ paths:
 
 - **`dispatch(command)` is the single mutation point.** It validates with Zod, creates the
   `commandId` (the only place UUIDs are made), applies the command to the local store and
-  SQLite, pushes it to the outbox and shows the "Undo" toast with the inverse. Direct writes to
-  the store or the database outside `dispatch` are forbidden.
+  SQLite, pushes it to the outbox and shows the "Undo" toast with the inverse. Nothing else
+  writes the store or the database (the sync-queue exception: CLAUDE.md §3).
 - **Writes at gesture frequency, never input-event frequency.** Stepper taps, drag positions
   and typing are UI state; one command per completed gesture.
 - **Local commands** (`SetDraft`, `ActivateRow`, `SkipRest`) pass through `dispatch` so voice
@@ -23,19 +23,20 @@ paths:
   never deletes user data on a server answer alone. Telemetry kinds (vocabulary flag
   `telemetry`, the one owner; the envelope's `priority: low` is derived from it) go after
   normal ones and never keep the offline indicator on.
-- **Last write wins by `clientTs`**; a command older than a row's `updated_at` changes only its
-  own fields and never rolls back newer ones.
+- **Last write wins by `clientTs`**; a command older than a row's `client_ts` changes only its
+  own fields and never rolls back newer ones (`mergeRowChange`).
 - **Ephemeral state** (expanded card, accordion, rest countdown derived from `doneAt + restSec`)
   never enters the persistent store and is never a command.
 - **Derived numbers are never persisted** on the phone beyond cached snapshots of server
-  views, which are marked as cache and refreshed online.
+  views, which are marked as cache and refreshed online (`restOverrunSec` in set rows is the
+  one violation left: `decisions/deliberate-twins.md`).
 - **Stable selector identity:** selectors return referentially stable results for unchanged
   inputs; no inline object/array/lambda props on hot-path components.
 - **Normalized store, point updates for commands.** Entities by id plus ordered id lists.
   dispatch applies its `RowChange[]` through `applyTouchedRows` (cards before sets, one
   statement per table). Sync (pull, Realtime, a discard) still runs the full projection with
-  `history: true`; its point updates are part 2. A property test holds point update = full
-  projection after every step. No command re-reads more than it changed.
+  `history: true`. A property test holds point update = full projection after every step (a
+  deliberate twin, `decisions/deliberate-twins.md`). No command re-reads more than it changed.
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
   appliers read each row once (`readThrough`).
@@ -56,9 +57,7 @@ paths:
   selector that builds a new object without equality (lint enforces).
 - **Proof tests:** a new command gets a query-count case (`countingDb`: the total statements
   per operation under a ceiling tight enough that a loop over cards or sets breaks it, the
-  same in cards, sets, history and outbox; zero history reads on the hot path); the workout
-  screen keeps its render-count case (`mobile-app.md`). A bug gets a test or a lint rule only
-  if it can come back in normal work.
-- **Convergence and idempotency suites are release gates:** every new command gets a case
-  where the offline queue replays on the server to the same state, and a replay of the same
-  `commandId` changes nothing.
+  same in cards, sets, history and outbox; zero history reads on the hot path).
+- **Convergence and idempotency are proved once, not per command:** a few tests show that a
+  queue replayed on the server ends in the phone's rows, and that a repeated `commandId`
+  changes nothing. A new command adds no convergence or parity case.
