@@ -58,8 +58,12 @@ const upsertAll = (db: LocalDb, table: TableName, rows: readonly Upsert[]): void
   }
 };
 
-/** The current rows of `ids`, one statement. */
-const currentRows = (db: LocalDb, table: TableName, ids: readonly string[]) => {
+/** The current rows of `ids` by id, one statement per SQL_LIST_CHUNK ids. */
+export const readStoredRows = (
+  db: LocalDb,
+  table: TableName,
+  ids: readonly string[],
+): ReadonlyMap<string, StoredRow> => {
   const key = primaryKeyOf(table);
   const rows = chunked(ids).flatMap((piece) =>
     db.all(`SELECT * FROM ${table} WHERE ${key} IN (${sqlList(piece)})`, piece),
@@ -70,7 +74,7 @@ const currentRows = (db: LocalDb, table: TableName, ids: readonly string[]) => {
 /** One table's changes: read once, merged in order, written once (deletes, then upserts). */
 const writeTable = (db: LocalDb, table: TableName, changes: readonly RowChange[]): void => {
   const ids = [...new Set(changes.map((c) => c.id))];
-  const stored = currentRows(db, table, ids);
+  const stored = readStoredRows(db, table, ids);
   const next = new Map<string, StoredRow | undefined>(stored);
   const lastTs = new Map<string, string>();
   for (const change of changes) {

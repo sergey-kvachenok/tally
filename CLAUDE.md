@@ -36,6 +36,8 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
   only in `dispatch`; the clock is a parameter (`clock: () => Date`). All stored timestamps are
   UTC; `clientTs` orders commands and decides last-write-wins, nothing else.
 - **Settle, don't hang:** every async path ends in success or an error-shaped value.
+- **The phone never deletes user data because of a server answer;** server errors retry, rule
+  refusals quarantine until the user decides.
 - **Degradation is loud:** a cut capability asserts and reports; nothing silently clamps,
   guesses, or falls back. Validation refuses, never clamps.
 - **No confirmation dialogs.** Every destructive action applies at once and shows a 5-second

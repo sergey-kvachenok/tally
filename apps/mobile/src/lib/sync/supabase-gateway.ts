@@ -10,7 +10,7 @@ import type { PullCursor, SelectResult } from './pull-pages';
 import type { SelectTablePage } from './pull-tables';
 
 // supabase-js behind the calls sync makes, so every other sync module is testable with a
-// plain object: the Edge Function call, the pull and repair selects, the device upsert and
+// plain object: the Edge Function call, the pull and discard selects, the device upsert and
 // Realtime.
 
 export type ForeignCommandListener = (record: unknown) => void;

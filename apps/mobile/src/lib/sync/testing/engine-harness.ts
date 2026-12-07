@@ -1,5 +1,6 @@
 import { fixedClock, makeSettings, TEST_ID } from '@tally/shared/testing';
 
+import type { LocalDb } from '../../db/local-db';
 import { snakeOf } from '../../db/row-mapper';
 import { seedChanges } from '../../db/testing/seed';
 import { writeRowChanges } from '../../db/write-row-changes';
@@ -17,7 +18,8 @@ import {
 } from './fakes';
 
 // A dispatcher harness with a sync engine over the fake server, offline until goOnline.
-// Every report of the engine's error sink is kept in `reported`.
+// Every report of the engine's error sink is kept in `reported`. Given a database (a restart),
+// the engine starts on it with a fresh store and seeds nothing.
 
 export type EngineHarness = {
   readonly h: Harness;
@@ -27,10 +29,13 @@ export type EngineHarness = {
   readonly reported: { kind: SyncErrorKind; detail: string }[];
 };
 
-export const createEngineHarness = (install: InstallInfo = TEST_INSTALL): EngineHarness => {
-  const h = createHarness();
-  writeRowChanges(h.db, seedChanges({ user_settings: [makeSettings()] }));
-  const server = createFakeServer();
+export const createEngineHarness = (
+  install: InstallInfo = TEST_INSTALL,
+  db?: LocalDb,
+  server: FakeServer = createFakeServer(),
+): EngineHarness => {
+  const h = createHarness(db);
+  if (db === undefined) writeRowChanges(h.db, seedChanges({ user_settings: [makeSettings()] }));
   const reported: EngineHarness['reported'] = [];
   let setOnline: (online: boolean) => void = () => undefined;
   const engine = startSyncEngine({

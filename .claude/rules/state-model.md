@@ -17,8 +17,11 @@ paths:
 - **Local commands** (`SetDraft`, `ActivateRow`, `SkipRest`) pass through `dispatch` so voice
   and notifications can call them, but carry `local: true` and never enter the outbox.
 - **The outbox is ordered by `clientTs`**, sent in batches to `apply_commands`; confirmed
-  commands are removed, refused ones are marked, repaired from the server and shown once. `priority: low` commands go
-  after normal ones and never keep the offline indicator on.
+  commands are removed. A server error keeps the command in place and the queue retries in
+  order; a rule refusal quarantines it (kept, marked, its rows untouched, not pending) until
+  the user taps "Retry" or "Discard" (`classifyOutcome`, decisions/offline.md). The phone
+  never deletes user data on a server answer alone. `priority: low` commands go after normal
+  ones and never keep the offline indicator on.
 - **Last write wins by `clientTs`**; a command older than a row's `updated_at` changes only its
   own fields and never rolls back newer ones.
 - **Ephemeral state** (expanded card, accordion, rest countdown derived from `doneAt + restSec`)
@@ -29,7 +32,7 @@ paths:
   inputs; no inline object/array/lambda props on hot-path components.
 - **Normalized store, point updates for commands.** Entities by id plus ordered id lists.
   dispatch applies its `RowChange[]` through `applyTouchedRows` (cards before sets, one
-  statement per table). Sync (pull, Realtime, repair) still runs the full projection with
+  statement per table). Sync (pull, Realtime, a discard) still runs the full projection with
   `history: true`; its point updates are part 2. A property test holds point update = full
   projection after every step. No command re-reads more than it changed.
 - **No N+1.** Several rows of one table for one operation are read and written by one

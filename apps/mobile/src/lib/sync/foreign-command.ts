@@ -11,6 +11,7 @@ import { z } from 'zod';
 
 import { applyLocally } from '../db/apply-locally';
 import type { LocalDb } from '../db/local-db';
+import { HELD_BY, readHeldTouched } from '../db/outbox';
 import { deferRow } from '../db/pull-deferred';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import type { AppStore } from '../store/app-store';
@@ -18,10 +19,11 @@ import { projectInto } from '../store/store-writes';
 
 // A command_log insert from another device (Realtime): its audit envelope runs through the
 // same local applier as dispatch. Refused rows and our own device are ignored; whatever
-// cannot be applied here (unknown kind, local refusal, unreadable row) asks for a pull. A
-// local refusal also defers the rows the command deleted on the server (deletedRowsOf): the
-// deferred retry fetches them by id and deletes the ones the server no longer has, because
-// table pulls never see a deleted row (decisions/offline.md).
+// cannot be applied here (unknown kind, local refusal, unreadable row, a row the quarantine
+// holds: the pull skips and defers it) asks for a pull. A local refusal also defers the rows
+// the command deleted on the server (deletedRowsOf): the deferred retry fetches them by id
+// and deletes the ones the server no longer has, because table pulls never see a deleted
+// row (decisions/offline.md).
 
 export const commandLogInsertSchema = z.object({
   device_id: z.string(),
@@ -63,7 +65,8 @@ export const applyForeignCommand = (deps: ForeignDeps, record: unknown): Foreign
   const narrowed = narrowCommand(envelope.data);
   if (!narrowed.ok) return FOREIGN_OUTCOME.NeedsPull;
   const model = createSqliteReadModel(deps.db, deps.userId);
-  const result = applyLocally(deps.db, model, narrowed.command, deps.clock);
+  const quarantined = readHeldTouched(deps.db, HELD_BY.Quarantined);
+  const result = applyLocally(deps.db, model, narrowed.command, deps.clock, undefined, quarantined);
   if (!result.ok) {
     deferDeletedRows(deps, model, narrowed.command);
     return FOREIGN_OUTCOME.NeedsPull;

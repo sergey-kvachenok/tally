@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createToastStore, dismissToast, showToast, TOAST_KIND } from './toast-store';
 
 const refusal = (id: string) =>
-  ({ id, kind: TOAST_KIND.Refusal, message: { key: 'toast.commandRefused' } }) as const;
+  ({ id, kind: TOAST_KIND.Refusal, message: { key: 'toast.undoFailed' } }) as const;
 
 describe('toast store', () => {
   it('replaces the current toast and dismisses only the one asked for', () => {

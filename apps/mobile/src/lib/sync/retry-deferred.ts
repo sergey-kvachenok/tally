@@ -2,16 +2,16 @@ import type { RowChange } from '@tally/shared/commands';
 import type { TableName } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
-import { readPendingTouched } from '../db/outbox';
+import { readHeldTouched } from '../db/outbox';
 import { markUnreadableReported, readDeferredRows } from '../db/pull-deferred';
 import { writeServerRows } from '../db/write-server-rows';
 import { reportRowIssues, type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 import { serverCopies, type ServerCopiesDeps } from './server-copies';
 
 // Deferred server rows (pull-deferred.ts) fetched again by id and written through the same
-// writer: a row now writable leaves the list, one still held by a pending command stays, one
-// the server no longer has is deleted locally. A copy the phone cannot read stays deferred
-// and is reported once. Runs after every pull and every flush.
+// writer: a row now writable leaves the list, one still held by an outbox command (pending or
+// quarantined) stays, one the server no longer has is deleted locally. A copy the phone
+// cannot read stays deferred and is reported once. Runs after every pull and every flush.
 
 export type RetryDeferredDeps = Pick<ServerCopiesDeps, 'selectByIds'> & {
   readonly db: LocalDb;
@@ -40,7 +40,7 @@ export const retryDeferred = async (deps: RetryDeferredDeps): Promise<RetryDefer
       if (markUnreadableReported(db, { table, id })) report(SYNC_ERROR_KIND.UnreadableRow, detail);
     };
     const before = readDeferredRows(db).length;
-    const held = readPendingTouched(db);
+    const held = readHeldTouched(db);
     const changes: RowChange[] = [];
     for (const [table, ids] of byTable(db)) {
       const copies = await serverCopies(

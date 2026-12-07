@@ -52,22 +52,22 @@ date. Verified on a dev build on the phone unless marked "CI".
 
 ## S2 — command layer, client (dispatch, outbox, sync, UI events, offline indicator)
 
-| Criterion                                                                                                                                             | Where       | Verified                      |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------- |
-| `dispatch` applies on SQLite and the store, enqueues non-local kinds, refusals write nothing                                                          | `pnpm test` | 2026-12-06 (node:sqlite)      |
-| The SQLite writer follows `mergeRowChange`: older commands write own fields, clocks never go back                                                     | `pnpm test` | 2026-12-06 (node:sqlite)      |
-| Outbox sends normal before low, then by `clientTs`; confirmed leave, refused are marked and shown once                                                | `pnpm test` | 2026-12-06                    |
-| A refusal repairs the rows the phone applied (server copy, or deleted), then shows its toast once                                                     | `pnpm test` | 2026-12-06 (mocked server)    |
-| 50 commands offline: all applied locally, outbox 50, indicator on; online: outbox drains, indicator off                                               | `pnpm test` | 2026-12-06 (mocked server)    |
-| A Realtime `command_log` insert of another device applies through the same applier; unknown kind pulls                                                | `pnpm test` | 2026-12-06                    |
-| Pull replays other devices' `command_log`, then each table after its cursor, keyset-paged, strictly before `sync_pull_bound`                          | `pnpm test` | 2026-12-06 (mocked server)    |
-| Pull never overwrites a row a pending command wrote; a natural-key clash converges to the server's row; unwritten rows are deferred and written later | `pnpm test` | 2026-12-06 (node:sqlite)      |
-| Dropped sync failures reach the error sink once; `dispatch` never throws (`local_apply_failed`)                                                       | `pnpm test` | 2026-12-06                    |
-| Screen open / leave and button taps dispatch `LogUiEvent` at low priority; never show the indicator                                                   | `pnpm test` | 2026-12-06                    |
-| "Undo" toast for 5 s after a reversible command; tapping it dispatches the inverse                                                                    | phone       | pending (dev build)           |
-| Airplane mode: crossed-out cloud in the header; network back: outbox drains, cloud disappears                                                         | phone       | pending (dev build)           |
-| First launch signs in anonymously once; restart keeps the same user id                                                                                | phone       | pending (dev build, Supabase) |
-| Two phones: a set logged on one appears on the other via Realtime                                                                                     | phone       | pending (deploy, two devices) |
+| Criterion                                                                                                                                                            | Where       | Verified                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------- |
+| `dispatch` applies on SQLite and the store, enqueues non-local kinds, refusals write nothing                                                                         | `pnpm test` | 2026-12-06 (node:sqlite)      |
+| The SQLite writer follows `mergeRowChange`: older commands write own fields, clocks never go back                                                                    | `pnpm test` | 2026-12-06 (node:sqlite)      |
+| Outbox sends normal before low, then by `clientTs`; confirmed leave; a server error keeps the command and the ones after it, retried in order                        | `pnpm test` | 2026-12-07                    |
+| A rule refusal quarantines the command: rows kept, not pending, banner count; Retry resends in order; Discard restores server copies with an Undo                    | `pnpm test` | 2026-12-07 (mocked server)    |
+| 50 commands offline: all applied locally, outbox 50, indicator on; online: outbox drains, indicator off                                                              | `pnpm test` | 2026-12-06 (mocked server)    |
+| A Realtime `command_log` insert of another device applies through the same applier; unknown kind pulls                                                               | `pnpm test` | 2026-12-06                    |
+| Pull replays other devices' `command_log`, then each table after its cursor, keyset-paged, strictly before `sync_pull_bound`                                         | `pnpm test` | 2026-12-06 (mocked server)    |
+| Pull never overwrites a row a pending or quarantined command wrote; a natural-key clash converges to the server's row; unwritten rows are deferred and written later | `pnpm test` | 2026-12-06 (node:sqlite)      |
+| Dropped sync failures reach the error sink once; `dispatch` never throws (`local_apply_failed`)                                                                      | `pnpm test` | 2026-12-06                    |
+| Screen open / leave and button taps dispatch `LogUiEvent` at low priority; never show the indicator                                                                  | `pnpm test` | 2026-12-06                    |
+| "Undo" toast for 5 s after a reversible command; tapping it dispatches the inverse                                                                                   | phone       | pending (dev build)           |
+| Airplane mode: crossed-out cloud in the header; network back: outbox drains, cloud disappears                                                                        | phone       | pending (dev build)           |
+| First launch signs in anonymously once; restart keeps the same user id                                                                                               | phone       | pending (dev build, Supabase) |
+| Two phones: a set logged on one appears on the other via Realtime                                                                                                    | phone       | pending (deploy, two devices) |
 
 ## S3.1 — commands of the workout feed (no UI)
 

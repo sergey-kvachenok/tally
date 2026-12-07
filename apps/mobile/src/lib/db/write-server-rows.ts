@@ -3,20 +3,20 @@ import { TABLE_NAME, type TableName } from '@tally/shared/model';
 
 import type { LocalDb, SqlValue } from './local-db';
 import { clearDraftsOfDeleted } from './clear-drafts';
-import { readPendingTouched } from './outbox';
+import { readHeldTouched } from './outbox';
 import { clearDeferred, deferRow } from './pull-deferred';
 import { snakeOf } from './row-mapper';
 import { primaryKeyOf } from './table-schemas';
 import { touchedKey } from './touched-rows';
 import { writeRowChanges } from './write-row-changes';
 
-// Server rows (pull, refusal repair) into the mirror, one row at a time inside one
-// transaction: a row SQLite refuses is skipped and returned as an issue for the caller to
-// report (once), never a rollback of the whole batch. A row a pending outbox command wrote is
-// never overwritten (read inside the transaction). Every row not written is deferred
-// (pull-deferred.ts) and fetched again later; a written row leaves the deferred list. A
-// server row wins a natural-key clash with a local row of another id (e.g. set 4 made on
-// both phones), unless a pending command wrote it.
+// Server rows (pull, the deferred retry, a discard of the quarantine and its "Undo") into
+// the mirror, one row at a time inside one transaction: a row SQLite refuses is skipped and
+// returned as an issue for the caller to report (once), never a rollback of the whole batch.
+// A row an outbox command wrote (pending or quarantined) is never overwritten (read inside
+// the transaction). Every row not written is deferred (pull-deferred.ts) and fetched again
+// later; a written row leaves the deferred list. A server row wins a natural-key clash with a
+// local row of another id (e.g. set 4 made on both phones), unless an outbox command wrote it.
 
 /** Secondary UNIQUE keys of the mirrored tables (schema/*.ts), as camelCase row fields. */
 export const NATURAL_KEYS: Readonly<Partial<Record<TableName, readonly string[]>>> = {
@@ -32,7 +32,7 @@ export type RowWriteIssue = {
 const isSqlValue = (value: unknown): value is SqlValue =>
   value === null || typeof value === 'string' || typeof value === 'number';
 
-/** Local rows holding the upsert's natural key under another id, unless pending wrote them. */
+/** Local rows holding the upsert's natural key under another id, unless the outbox holds them. */
 const evictNaturalKeyHolders = (
   db: LocalDb,
   change: RowChange,
@@ -89,7 +89,7 @@ const settleDeferrals = (db: LocalDb, outcomes: ReadonlyMap<string, Outcome>): R
 
 /**
  * Writes each change; returns rows SQLite refused that were not deferred before. `heldBefore`:
- * rows pending commands held when the caller fetched the copies; a command confirmed since
+ * rows outbox commands held when the caller fetched the copies; a command confirmed since
  * (the server copy may predate it) keeps its rows deferred for the next fetch.
  */
 export const writeServerRows = (
@@ -98,7 +98,7 @@ export const writeServerRows = (
   heldBefore: ReadonlySet<string> = new Set(),
 ): RowWriteIssue[] =>
   db.transaction(() => {
-    const pending = new Set([...readPendingTouched(db), ...heldBefore]);
+    const pending = new Set([...readHeldTouched(db), ...heldBefore]);
     const outcomes = new Map<string, Outcome>();
     for (const change of changes) {
       const key = touchedKey(change);

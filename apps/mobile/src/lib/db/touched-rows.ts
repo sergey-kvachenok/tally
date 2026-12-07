@@ -4,8 +4,9 @@ import { z } from 'zod';
 
 import { SERVER_ONLY_TABLES } from './table-schemas';
 
-// The mirrored rows a local apply wrote, stored with its outbox row: a server refusal
-// repairs exactly these from the server, and pull never overwrites them while pending.
+// The mirrored rows a local apply wrote, stored with its outbox row: pull never overwrites
+// them while the command is pending or quarantined, and a discard of the quarantine puts
+// exactly these back to the server's copies.
 
 export const touchedRowSchema = z.object({ table: z.enum(TABLE_NAME), id: z.string() });
 export type TouchedRow = z.infer<typeof touchedRowSchema>;

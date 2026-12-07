@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import type { LocalDb } from './local-db';
 
-// Server rows a pull or repair could not write (SQLite refused it, or a pending command holds
+// Server rows a pull or discard could not write (SQLite refused it, or a pending command holds
 // the row or its natural key). The bookmark moves on; these are fetched again by id on every
 // pull and flush until they are written or the server no longer has them.
 

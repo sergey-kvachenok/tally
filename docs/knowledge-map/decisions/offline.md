@@ -12,11 +12,30 @@
   is never reached; a send answered 413 or 5xx, or not answered, halves the next batch (down
   to one command) and each delivered batch doubles it back, so one batch never stalls the
   queue.
-- **Refusal → repair.** The outbox row keeps the rows its local apply wrote (`touched`). A
-  refused command's rows are replaced by the server's copies (deleted when the server has
-  none), except rows a still-pending command wrote (deferred, see below); only then the
-  refusal leaves the outbox and its toast shows once. A repair that cannot reach the server
-  retries on the next flush.
+- **A server answer never deletes what the user logged.** The outbox row keeps the rows its
+  local apply wrote (`touched`). `classifyOutcome` (`sync/outcome-class.ts`) is the one place
+  that classes an answer. Applied (a duplicate too): the command leaves the outbox. A server
+  error (`apply_failed`, a refusal without a reason, a command left unanswered, any failed
+  request: network, timeout, HTTP error, unreadable body) keeps the command where it is: the
+  flush stops there, no later command is sent past it, the scheduler retries with its
+  backoff. After `SAVE_RETRY_ALERT_ATTEMPTS` failed sends of the command the queue waits on
+  (`outbox.attempts`) the store's `retrying` is on ("cannot save right now, retrying") and it
+  is reported once; it keeps retrying. A rule refusal (any other code) quarantines the
+  command: it stays in the outbox with its `refusal_reason`, out of the send order and the
+  pending count, and keeps its rows (pull, the deferred retry and Realtime never overwrite
+  them). A refused low-priority command (telemetry, no rows) leaves the outbox and is
+  reported.
+- **The user decides about the quarantine.** While any command is quarantined (after a
+  restart too) a persistent banner says how many actions are not saved, with "Retry" and
+  "Discard"; nothing is removed without that tap. "Retry" clears every refusal mark (attempts
+  start over) and sends again in order. "Discard" replaces the quarantined commands' rows by
+  the server's copies (deleted when the server has none; rows a pending command wrote are
+  deferred) and removes the commands in one transaction; its 5-second "Undo" restores the
+  rows and the outbox rows exactly. Without the server's copies nothing changes and a toast
+  says so. Both are sync-queue gestures, not vocabulary commands: they change the outbox and
+  bring back server copies, never enter the outbox and are never sent; the "Undo" of a
+  discard restores what it took instead of dispatching an inverse. The quarantine is generic:
+  a reason code on the outbox row, never a kind.
 - **Conflicts.** Last write wins by `clientTs`; an older command changes only its own fields.
 - **Two devices.** Each pulls changes on open and via a Realtime subscription on the user's
   `command_log` (filter `device_id <> own`). A pull reads `sync_pull_bound()` once (the
@@ -26,9 +45,9 @@
   their cursor through the Realtime path (so deletes and discards land), skipping commands
   Realtime already applied (`applied_foreign`, kept across restarts); then each table after
   its own cursor (`last_pull_at:<table>` = `{ at, key }`), keyset-paged by `(updated_at,
-key)`, never by offset; table rows win. A row a pending command wrote is never
-  overwritten; a server row wins a natural-key clash. A row not written (held by a pending
-  command, or refused by SQLite: reported once) is deferred (`pull_deferred`) and fetched
+key)`, never by offset; table rows win. A row an outbox command (pending or quarantined)
+  wrote is never overwritten; a server row wins a natural-key clash. A row not written (held
+  by an outbox command, or refused by SQLite: reported once) is deferred (`pull_deferred`) and fetched
   again by id on every pull and flush until written; the cursor may pass it. One active workout per account; the second
   phone sees "In progress on another device · Continue here" and takes it with
   `ClaimWorkout`.
@@ -74,9 +93,12 @@ key)`, never by offset; table rows win. A row a pending command wrote is never
 - **Devices.** Every command's `deviceId` must be a `devices` row of the caller, else
   `device_not_registered`, unlogged; ClaimWorkout's target device too (logged). The phone
   upserts its `devices` row before its first send (marked per user in
-  `sync_meta`); a `device_not_registered` answer re-registers and resends that command once.
-- **Loud degradation.** Every sync failure nothing else surfaces (send, repair, pull, an
-  unreadable row, a refused foreign command, registration, runtime start) goes to one sink,
+  `sync_meta`); a `device_not_registered` answer re-registers and resends that command (and
+  the ones after it) once; a second one quarantines it.
+- **Loud degradation.** Every sync failure nothing else surfaces (send, a command stuck at
+  the head of the queue, retry or discard of the quarantine, pull, an unreadable row, a
+  refused foreign command, a dropped telemetry refusal, registration, runtime start) goes to
+  one sink,
   `reportSyncError`; `dispatch` never throws (`local_apply_failed`).
 - **Deletes of another device converge by refetch.** Table pulls never see deleted rows; other
   devices' deletes reach the phone as replayed commands. When the local applier refuses one
@@ -84,15 +106,16 @@ key)`, never by offset; table rows win. A row a pending command wrote is never
   command deleted on the server (shared `deletedRowsOf`: the card with its sets and note, a
   set, a note, a discarded workout with everything in it) and the deferred retry fetches them
   by id after the next flush or pull: a row the server no longer has is deleted, a row a
-  pending command holds waits until that command is confirmed or repaired. Chosen over
+  pending or quarantined command holds waits until that command is confirmed or discarded. Chosen over
   applying the deletes blindly (an undo may have restored the rows since) and over server
   tombstones (a new table and pull scope for what the refetch already answers).
 - **Local deletes take the draft along.** LogSet, DeleteSet, RemoveExercise and
   DiscardWorkout delete the active-row draft that points at their row; DiscardWorkout lists
   the workout's notes explicitly, because the phone's SQLite has no cascades.
 - **Server deletes take the draft along on the phone.** A set, card or workout row a pull,
-  repair or deferred retry deletes locally takes the active-row draft pointing at it.
-- **A fetched copy never undoes a confirm.** Pull, repair and the deferred retry read the rows
-  pending commands hold before they fetch; those rows stay held at write time even if a flush
+  discard of the quarantine or deferred retry deletes locally takes the active-row draft
+  pointing at it.
+- **A fetched copy never undoes a confirm.** Pull, a discard and the deferred retry read the
+  rows outbox commands hold before they fetch; those rows stay held at write time even if a flush
   confirmed the command meanwhile, and are fetched again by the next retry.
 - **Local migration 7 was edited in place**: it never shipped (no EAS build carried it).

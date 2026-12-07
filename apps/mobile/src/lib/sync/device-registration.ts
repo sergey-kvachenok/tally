@@ -10,7 +10,7 @@ import type { GatewayResult, SyncGateway } from './supabase-gateway';
 // The server refuses StartWorkout / ClaimWorkout from a device without a devices row, so the
 // row is upserted before the first send and remembered (per user) in sync_meta. A send that
 // still answers device_not_registered forgets the mark: the device registers again and each
-// such command is sent once more; a second refusal of the same command stands.
+// such command is sent once more; a second refusal of the same command quarantines it.
 
 /** What the app knows about its own install; null = unknown, and registration refuses. */
 export type InstallInfo = {

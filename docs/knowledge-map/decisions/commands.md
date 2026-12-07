@@ -59,7 +59,8 @@ in git log, never here.
   its number was taken); both may restore into a finished workout (rules below).
   Delivered before the delete: a delete never removes a row a later command wrote (clientTs)
   and is refused (`written_later`: RemoveExercise, DeleteSet, running ReplaceExercise,
-  DiscardWorkout); the deleting phone repairs from the server.
+  DiscardWorkout); the deleting phone keeps it quarantined until its user decides
+  (offline.md).
 - **A done set is never lost to a finished workout.** LogSet into a finished workout is
   accepted whatever the finish kind (auto, manual) and whichever device holds the workout, for
   a set that is there and one brought back from `restore`; `finishedAt` = max(finishedAt,

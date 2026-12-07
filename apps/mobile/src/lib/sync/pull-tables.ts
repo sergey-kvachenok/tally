@@ -2,7 +2,7 @@ import type { RowChange } from '@tally/shared/commands';
 import type { TableName } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
-import { readPendingTouched } from '../db/outbox';
+import { readHeldTouched } from '../db/outbox';
 import { MIRRORED_TABLES, primaryKeyOf } from '../db/table-schemas';
 import { writeServerRows } from '../db/write-server-rows';
 import { readPullBookmark, writePullBookmark } from './pull-bookmarks';
@@ -61,8 +61,8 @@ export type TablePullResult =
 export const pullTables = async (deps: TablePullDeps, before: string): Promise<TablePullResult> => {
   let rows = 0;
   for (const table of MIRRORED_TABLES) {
-    // Rows pending commands hold now stay held even if a flush confirms them meanwhile.
-    const held = readPendingTouched(deps.db);
+    // Rows outbox commands hold now stay held even if a flush confirms them meanwhile.
+    const held = readHeldTouched(deps.db);
     const read = await readTable(deps, table, before);
     if (typeof read === 'string') return { ok: false, detail: read };
     const issues = deps.db.transaction(() => {

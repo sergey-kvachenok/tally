@@ -57,3 +57,17 @@ export const pluralRulesOf = (locale: Locale): Intl.PluralRules => {
   pluralRules.set(locale, rules);
   return rules;
 };
+
+/** The word keys of a counted noun per plural category ("1 подход", "2 подхода", "5 подходов"). */
+export type PluralWords = {
+  readonly one: MessageKey;
+  readonly few: MessageKey;
+  readonly many: MessageKey;
+  readonly other: MessageKey;
+};
+
+/** The word key for `count` by the locale's plural rules; `other` for any other category. */
+export const pluralWordKey = (locale: Locale, count: number, words: PluralWords): MessageKey => {
+  const category = pluralRulesOf(locale).select(count);
+  return category in words ? words[category as keyof PluralWords] : words.other;
+};

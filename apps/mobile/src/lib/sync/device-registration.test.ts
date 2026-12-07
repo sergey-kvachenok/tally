@@ -81,7 +81,7 @@ describe('device registration', () => {
 });
 
 describe('flushAsRegistered', () => {
-  const sent: FlushResult = { ok: true, confirmed: 1, refused: 0 };
+  const sent: FlushResult = { ok: true, confirmed: 1, quarantined: 0 };
   const resend: FlushResult = { ok: false, failure: SENDER_FAILURE.Resend, detail: '' };
 
   it('sends nothing while the device cannot be registered', async () => {

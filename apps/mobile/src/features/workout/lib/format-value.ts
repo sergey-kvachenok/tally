@@ -3,7 +3,8 @@ import {
   type MessageKey,
   type MessageRef,
   numberFormatOf,
-  pluralRulesOf,
+  type PluralWords,
+  pluralWordKey,
 } from '@tally/shared/i18n';
 import { type Locale, WEIGHT_UNIT, type WeightUnit } from '@tally/shared/model';
 
@@ -36,18 +37,16 @@ export const rowColumns = (
   ];
 };
 
-const SETS_WORD = {
+const SETS_WORD: PluralWords = {
   one: MESSAGE_KEY.SetsOne,
   few: MESSAGE_KEY.SetsFew,
   many: MESSAGE_KEY.SetsMany,
   other: MESSAGE_KEY.SetsOther,
-} as const;
+};
 
 /** The sets word for a count ("подход / подхода / подходов" in ru), by the locale's plural rules. */
-export const setsWordKey = (locale: Locale, count: number): MessageKey => {
-  const category = pluralRulesOf(locale).select(count);
-  return category in SETS_WORD ? SETS_WORD[category as keyof typeof SETS_WORD] : SETS_WORD.other;
-};
+export const setsWordKey = (locale: Locale, count: number): MessageKey =>
+  pluralWordKey(locale, count, SETS_WORD);
 
 export type SummaryValues = {
   readonly count: number;

@@ -13,13 +13,19 @@ import type {
 // lists, notes, the active-row draft), the settings, per card exercise its library row, name
 // and last time's sets, and the sync status. Written only by dispatch and sync (store-writes.ts):
 // a command patches exactly the rows it touched; a full projection happens only when a workout
-// opens and after a repair (decisions/workout-screen.md, state-model.md).
+// opens and after a discard of the quarantine (decisions/workout-screen.md, state-model.md).
 
 export type SyncStatus = {
   readonly online: boolean;
   /** Unconfirmed normal-priority commands; keeps the offline indicator on. */
   readonly pendingNormal: number;
   readonly lastPullAt: string | null;
+  /** Commands a rule refusal holds on the phone until the user retries or discards them. */
+  readonly quarantined: number;
+  /** The command the queue waits on failed SAVE_RETRY_ALERT_ATTEMPTS sends or more. */
+  readonly retrying: boolean;
+  /** The stored user's session is gone: sync stopped, the data stays on the phone. */
+  readonly signedOut: boolean;
 };
 
 /** A card's exercise as the feed needs it: library row (live), name, last time's done sets. */
@@ -65,5 +71,12 @@ export const EMPTY_PROJECTION: WorkoutProjection = {
 
 export const INITIAL_APP_STATE: AppState = {
   ...EMPTY_PROJECTION,
-  sync: { online: false, pendingNormal: 0, lastPullAt: null },
+  sync: {
+    online: false,
+    pendingNormal: 0,
+    lastPullAt: null,
+    quarantined: 0,
+    retrying: false,
+    signedOut: false,
+  },
 };

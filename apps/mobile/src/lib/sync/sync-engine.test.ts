@@ -1,22 +1,14 @@
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
-import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { COMMAND_RESULT, WEIGHT_UNIT } from '@tally/shared/model';
-import {
-  makeCommand,
-  makeSettings,
-  TEST_ID,
-  TEST_NOW,
-  testIsoAt,
-  testUuid,
-} from '@tally/shared/testing';
+import { makeCommand, TEST_ID, TEST_NOW, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { countPending } from '../db/outbox';
+import { countOutbox, countPending } from '../db/outbox';
 import { SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { selectIsOfflineIndicatorOn } from '../store/selectors';
 import { COMMAND_LOG_TABLE } from './constants';
-import { asServerRow, createEngineHarness } from './testing/engine-harness';
+import { createEngineHarness } from './testing/engine-harness';
 
 const OFFLINE_COMMANDS = 50;
 
@@ -58,23 +50,21 @@ describe('sync engine', () => {
     expect(h.store.getState().sync.online).toBe(true);
   });
 
-  it('surfaces a server refusal once as a toast, server-only codes too', async () => {
+  it('keeps a command the server could not apply and sends it again, never quarantined', async () => {
     const { h, server, engine, goOnline } = setup();
     server.answer = (c) => refusedAs(c.commandId, REFUSAL_REASON.ApplyFailed);
-    server.rows.user_settings = [
-      asServerRow({ ...makeSettings(), updatedAt: TEST_NOW, clientTs: TEST_NOW }),
-    ];
     h.dispatch(toggleSound(1));
+    h.dispatch(toggleSound(2));
     h.toasts.setState({ current: null });
     await goOnline();
-    expect(h.toasts.getState().current).toMatchObject({
-      kind: 'refusal',
-      message: { key: MESSAGE_KEY.ToastCommandRefused },
-    });
-    h.toasts.setState({ current: null });
-    await engine.refresh();
+    expect(countOutbox(h.db)).toEqual({ normal: 2, low: 0, quarantined: 0 });
+    expect(h.store.getState().sync).toMatchObject({ pendingNormal: 2, quarantined: 0 });
     expect(h.toasts.getState().current).toBeNull();
-    expect(selectIsOfflineIndicatorOn(h.store.getState())).toBe(false);
+    server.answer = (c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied });
+    await engine.refresh();
+    const ids = server.received.map((c) => c.commandId);
+    expect(ids.slice(-2)).toEqual(ids.slice(0, 2));
+    expect(countOutbox(h.db)).toEqual({ normal: 0, low: 0, quarantined: 0 });
   });
 
   it('registers the device before the first send, once', async () => {
@@ -107,15 +97,15 @@ describe('sync engine', () => {
     expect(h.toasts.getState().current).toBeNull();
   });
 
-  it('a second device_not_registered for the same command is a refusal', async () => {
+  it('a second device_not_registered for the same command quarantines it', async () => {
     const { h, server, goOnline } = setup();
     server.answer = (c) => refusedAs(c.commandId, REFUSAL_REASON.DeviceNotRegistered);
     h.dispatch(toggleSound(1));
     h.toasts.setState({ current: null });
     await goOnline();
     expect(server.received).toHaveLength(2);
-    expect(countPending(h.db).normal).toBe(0);
-    expect(h.toasts.getState().current).toMatchObject({ kind: 'refusal' });
+    expect(countOutbox(h.db)).toEqual({ normal: 0, low: 0, quarantined: 1 });
+    expect(h.store.getState().sync.quarantined).toBe(1);
   });
 
   it('applies a Realtime command of another device to SQLite and the store', async () => {

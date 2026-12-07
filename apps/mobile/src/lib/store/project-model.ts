@@ -7,7 +7,7 @@ import { exerciseInfosOf, sameRecord } from './exercise-infos';
 import { byId, cardOrder, sameIds, setOrder } from './normalized';
 import { reuseRow } from './stable-rows';
 
-// The full projection: when a workout opens (start, restore after a restart), after a repair,
+// The full projection: when a workout opens (start, restore after a restart), after a discard,
 // and after every sync write (pull, Realtime: point updates for sync are part 2). One
 // statement per table. Unchanged objects are shared with `previous`.
 

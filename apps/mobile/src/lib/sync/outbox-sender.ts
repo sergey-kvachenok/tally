@@ -1,5 +1,4 @@
 import type { Command } from '@tally/shared/commands';
-import { COMMAND_RESULT } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import {
@@ -8,70 +7,85 @@ import {
   type OutboxEntry,
   removeFromOutbox,
 } from '../db/outbox';
-import type { CommandOutcome, SendCommands, TransportFailure } from './apply-commands-transport';
+import type {
+  CommandOutcome,
+  SendCommands,
+  TransportFailure,
+  TransportResult,
+} from './apply-commands-transport';
 import { OUTBOX_BATCH_SIZE } from './constants';
 import { nextBatch, nextLimit } from './outbox-batch';
+import { classifyOutcome, OUTCOME_CLASS, type OutcomeClass, refusalOf } from './outcome-class';
 
 // Sends the outbox in batches (outbox-batch.ts: by count and body bytes, halved after a failed
-// send) until it is empty or a send fails. Confirmed commands leave
-// the outbox, refused ones are marked (never sent again; repairRefused reconciles and reports
-// them), unless the caller asks to send one again (it stays queued, the flush stops with
-// `resend`).
+// send) until it is empty or a send stops it. Each answer is classified in outcome-class.ts:
+// confirmed commands leave the outbox, rule refusals are quarantined (kept, marked, rows
+// untouched), refused telemetry is dropped. The first command the server could not apply
+// (or a request that failed) stops the flush: it and every later command of the batch stay
+// queued in order, so nothing is sent past it; the scheduler retries with backoff.
 
 export const SENDER_FAILURE = {
-  Incomplete: 'incomplete',
+  /** The server could not apply a command (apply_failed, no answer): it is sent again. */
+  ServerError: 'server_error',
   Local: 'local',
   /** A refused command stays queued to be sent again (shouldResend). */
   Resend: 'resend',
   /** The device row could not be registered, so nothing was sent. */
   Unregistered: 'unregistered',
-  /** Refused commands wait for their rows to be repaired from the server. */
-  Repair: 'repair',
+  /** Deferred server rows could not be fetched again (retry-deferred.ts). */
+  Deferred: 'deferred',
+  /** The stored user has no session: nothing is sent until it is restored. */
+  NoSession: 'no_session',
 } as const;
 
 export type FlushResult =
-  | { readonly ok: true; readonly confirmed: number; readonly refused: number }
+  | { readonly ok: true; readonly confirmed: number; readonly quarantined: number }
   | {
       readonly ok: false;
       readonly failure: TransportFailure | (typeof SENDER_FAILURE)[keyof typeof SENDER_FAILURE];
       readonly detail: string;
+      /** Sends of the command the queue now waits on, this one included. */
+      readonly attempts?: number;
     };
 
 export type SenderDeps = {
   readonly db: LocalDb;
   readonly send: SendCommands;
-  /** After every batch that changed the outbox (pending counts). */
+  /** After every batch that changed the outbox (pending and quarantined counts). */
   readonly onOutboxChanged: () => void;
   /** A refusal the caller can cure (and then send again); the command stays queued. */
   readonly shouldResend?: (outcome: CommandOutcome) => boolean;
+  /** A refused low-priority command left the outbox (report it). */
+  readonly onDropped?: (entry: OutboxEntry, reason: string) => void;
 };
 
-type Settled = {
-  confirmed: number;
-  refused: number;
-  unanswered: number;
-  resend: number;
-};
+type Stop = { readonly entry: OutboxEntry; readonly class: OutcomeClass };
+
+type Settled = { confirmed: number; quarantined: number; stop: Stop | null };
 
 const settleBatch = (
-  { db, shouldResend }: SenderDeps,
+  { db, shouldResend, onDropped }: SenderDeps,
   batch: readonly OutboxEntry[],
-  outcomes: readonly CommandOutcome[],
+  response: TransportResult,
 ): Settled => {
-  const settled: Settled = { confirmed: 0, refused: 0, unanswered: 0, resend: 0 };
+  const settled: Settled = { confirmed: 0, quarantined: 0, stop: null };
+  const dropped: [OutboxEntry, string][] = [];
   db.transaction(() => {
     for (const entry of batch) {
-      const outcome = outcomes.find((o) => o.commandId === entry.commandId);
-      if (outcome === undefined) settled.unanswered += 1;
-      else if (outcome.result === COMMAND_RESULT.Applied) {
-        removeFromOutbox(db, [entry.commandId]);
-        settled.confirmed += 1;
-      } else if (shouldResend?.(outcome) === true) {
-        settled.resend += 1;
+      const kind = classifyOutcome(response, entry.commandId, entry.priority, shouldResend);
+      if (kind === OUTCOME_CLASS.Retry || kind === OUTCOME_CLASS.Resend) {
+        // This one and every later one stay queued as they are, in order.
+        settled.stop = { entry, class: kind };
+        break;
+      }
+      if (kind === OUTCOME_CLASS.Quarantine) {
+        // A duplicate of a refused command is refused too: same reason, quarantined.
+        markOutboxRefused(db, entry.commandId, refusalOf(response, entry.commandId));
+        settled.quarantined += 1;
       } else {
-        // A duplicate of a refused command is refused too: same reason, never resent.
-        markOutboxRefused(db, entry.commandId, outcome.refusalReason ?? COMMAND_RESULT.Refused);
-        settled.refused += 1;
+        removeFromOutbox(db, [entry.commandId]);
+        if (kind === OUTCOME_CLASS.Confirmed) settled.confirmed += 1;
+        else dropped.push([entry, refusalOf(response, entry.commandId)]);
       }
     }
     bumpOutboxAttempts(
@@ -79,7 +93,20 @@ const settleBatch = (
       batch.map((e) => e.commandId),
     );
   });
+  for (const [entry, reason] of dropped) onDropped?.(entry, reason);
   return settled;
+};
+
+const stopResult = (response: TransportResult, stop: Stop): FlushResult => {
+  const attempts = stop.entry.attempts + 1;
+  const { commandId, kind } = stop.entry;
+  if (!response.ok) return { ...response, attempts };
+  if (stop.class === OUTCOME_CLASS.Resend) {
+    return { ok: false, failure: SENDER_FAILURE.Resend, detail: `${kind} ${commandId}`, attempts };
+  }
+  const why = refusalOf(response, commandId);
+  const detail = `${kind} ${commandId}: ${why}`;
+  return { ok: false, failure: SENDER_FAILURE.ServerError, detail, attempts };
 };
 
 /** Commands per request, shared by the flushes of one sender (outbox-batch.ts). */
@@ -87,33 +114,19 @@ type BatchLimit = { value: number };
 
 const drain = async (deps: SenderDeps, limit: BatchLimit): Promise<FlushResult> => {
   let confirmed = 0;
-  let refused = 0;
+  let quarantined = 0;
   for (;;) {
     const batch = nextBatch(deps.db, limit.value);
-    if (batch.length === 0) return { ok: true, confirmed, refused };
+    if (batch.length === 0) return { ok: true, confirmed, quarantined };
     // The envelope was validated by parseCommand when dispatch stored it.
     const commands = batch.map((entry) => JSON.parse(entry.envelope) as Command);
     const response = await deps.send(commands);
     limit.value = nextLimit(limit.value, response);
-    if (!response.ok) {
-      bumpOutboxAttempts(
-        deps.db,
-        batch.map((e) => e.commandId),
-      );
-      return response;
-    }
-    const settled = settleBatch(deps, batch, response.outcomes);
+    const settled = settleBatch(deps, batch, response);
     confirmed += settled.confirmed;
-    refused += settled.refused;
-    deps.onOutboxChanged();
-    if (settled.unanswered > 0) {
-      const detail = `${String(settled.unanswered)} commands had no result`;
-      return { ok: false, failure: SENDER_FAILURE.Incomplete, detail };
-    }
-    if (settled.resend > 0) {
-      const detail = `${String(settled.resend)} commands wait to be sent again`;
-      return { ok: false, failure: SENDER_FAILURE.Resend, detail };
-    }
+    quarantined += settled.quarantined;
+    if (response.ok) deps.onOutboxChanged();
+    if (settled.stop !== null) return stopResult(response, settled.stop);
   }
 };
 

@@ -3,13 +3,21 @@ import { healCorruptTouched } from '../db/outbox';
 import type { RowWriteIssue } from '../db/write-server-rows';
 import { reportError } from '../errors/error-sink';
 
-// Sync failures that nothing else surfaces (degradation is loud): a refused repair, an
-// unreadable server row, a failed send or pull, a device that cannot register, a runtime
-// that did not start. Tests inject their own; the app hands them to the error sink.
+// Sync failures that nothing else surfaces (degradation is loud): a failed retry or discard,
+// an unreadable server row, a failed send or pull, a command stuck at the head of the queue,
+// a device that cannot register, a lost session, a runtime that did not start. Tests inject
+// their own; the app hands them to the error sink.
 
 export const SYNC_ERROR_KIND = {
   Flush: 'flush',
-  Repair: 'repair',
+  /** The head command failed SAVE_RETRY_ALERT_ATTEMPTS sends: reported once, still retried. */
+  SaveStuck: 'save_stuck',
+  /** A rule refused a low-priority (telemetry) command: it left the outbox. */
+  DroppedRefusal: 'dropped_refusal',
+  /** "Retry" or "Discard" of the not-saved commands, or its "Undo", failed. */
+  Quarantine: 'quarantine',
+  /** The stored user's session is gone: sync stopped (never a new anonymous sign-in). */
+  SignedOut: 'signed_out',
   Pull: 'pull',
   PullBoundLag: 'pull_bound_lag',
   UnreadableRow: 'unreadable_row',

@@ -10,34 +10,43 @@ import {
 } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { enqueueCommand, markOutboxRefused } from '../db/outbox';
+import { countOutbox, enqueueCommand, markOutboxRefused } from '../db/outbox';
 import { seedChanges } from '../db/testing/seed';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { writeRowChanges } from '../db/write-row-changes';
-import { repairRefused } from './repair-refused';
+import { TOAST_KIND } from '../store/toast-store';
+import { discardQuarantine } from './discard-quarantine';
+import { SYNC_ERROR_KIND } from './report-sync-error';
 import { asServerRow, createEngineHarness } from './testing/engine-harness';
 
 const S = TEST_ID.Set;
 const REF = { setId: S, workoutExerciseId: TEST_ID.Card };
 
-const refusedAll = (commandId: string) => ({
-  commandId,
-  result: COMMAND_RESULT.Refused,
-  refusalReason: REFUSAL_REASON.SetNotFound,
-});
-
 /** An open workout with one card on the phone, the refusing server online. */
-const setup = (localSets: ReturnType<typeof makeSet>[] = []) => {
+const setup = (localSets: ReturnType<typeof makeSet>[]) => {
   const harness = createEngineHarness();
   const { h, server } = harness;
   const seed = { workouts: [makeWorkout()], workout_exercises: [makeWorkoutExercise()] };
   writeRowChanges(h.db, seedChanges({ ...seed, sets: localSets }));
-  server.answer = (c) => refusedAll(c.commandId);
+  server.answer = (c) => ({
+    commandId: c.commandId,
+    result: COMMAND_RESULT.Refused,
+    refusalReason: REFUSAL_REASON.SetNotFound,
+  });
   return harness;
+};
+
+/** The dispatched commands go out and are quarantined; the toast area starts empty. */
+const sendRefused = async (harness: ReturnType<typeof setup>) => {
+  await harness.goOnline();
+  harness.h.toasts.setState({ current: null });
 };
 
 const localSet = (db: ReturnType<typeof openMigratedNodeDb>) =>
   db.all('select id, weight_kg from sets where id = ?', [S]);
+
+const outboxRows = (db: ReturnType<typeof openMigratedNodeDb>) =>
+  db.all('select * from outbox order by client_ts');
 
 const addSet = {
   kind: COMMAND_KIND.AddSet,
@@ -62,53 +71,54 @@ const editSet = {
   payload: { ...REF, weightKg: 60 },
 };
 
-describe('repair of refused commands', () => {
-  it('a refused AddSet removes the local set, then shows the refusal once', async () => {
-    const { h, goOnline, engine } = setup();
-    expect(h.dispatch(addSet).ok).toBe(true);
-    expect(localSet(h.db)).toHaveLength(1);
-    h.toasts.setState({ current: null });
-    await goOnline();
-    expect(localSet(h.db)).toEqual([]);
-    expect(h.toasts.getState().current).toMatchObject({ kind: 'refusal' });
-    expect(h.db.all('select command_id from outbox')).toEqual([]);
-    h.toasts.setState({ current: null });
-    await engine.refresh();
-    expect(h.toasts.getState().current).toBeNull();
-  });
-
-  it("a refused EditSet restores the server's row", async () => {
-    const { h, server, goOnline } = setup([makeSet({ weightKg: 50 })]);
+describe('"Discard" of the not-saved commands', () => {
+  it("puts rows back to the server's copies, removes the commands, then offers Undo", async () => {
+    const harness = setup([makeSet({ weightKg: 50 })]);
+    const { h, server, engine } = harness;
+    h.dispatch(editSet);
+    await sendRefused(harness);
     server.rows.sets = [asServerRow(makeSet({ weightKg: 50 }))];
-    h.dispatch(editSet);
     expect(localSet(h.db)).toEqual([{ id: S, weight_kg: 60 }]);
-    await goOnline();
+    await engine.discardUnsaved();
     expect(localSet(h.db)).toEqual([{ id: S, weight_kg: 50 }]);
+    expect(countOutbox(h.db)).toEqual({ normal: 0, low: 0, quarantined: 0 });
+    expect(h.store.getState().sync.quarantined).toBe(0);
+    expect(h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Restore });
   });
 
-  it('a refused EditSet of a row the server does not have deletes it locally', async () => {
-    const { h, goOnline } = setup([makeSet({ weightKg: 50 })]);
-    h.dispatch(editSet);
-    await goOnline();
-    expect(localSet(h.db)).toEqual([]);
-  });
-
-  it('a repair that cannot reach the server keeps the refusal and retries later', async () => {
-    const { h, server, goOnline, engine } = setup();
+  it('a row the server does not have is deleted; Undo restores rows and outbox exactly', async () => {
+    const harness = setup([]);
+    const { h, engine } = harness;
     h.dispatch(addSet);
-    h.toasts.setState({ current: null });
-    server.selectsFail = true;
-    await goOnline();
-    expect(localSet(h.db)).toHaveLength(1);
-    expect(h.toasts.getState().current).toBeNull();
-    server.selectsFail = false;
-    await engine.refresh();
+    h.dispatch(editSet);
+    await sendRefused(harness);
+    const before = { set: localSet(h.db), outbox: outboxRows(h.db) };
+    expect(before.outbox).toHaveLength(2);
+    await engine.discardUnsaved();
     expect(localSet(h.db)).toEqual([]);
-    expect(h.toasts.getState().current).toMatchObject({ kind: 'refusal' });
+    const toast = h.toasts.getState().current;
+    if (toast?.kind !== TOAST_KIND.Restore) throw new Error('a discard offers its Undo');
+    toast.restore();
+    expect({ set: localSet(h.db), outbox: outboxRows(h.db) }).toEqual(before);
+    expect(h.store.getState().sync.quarantined).toBe(2);
+    expect(h.store.getState().setsById[S]?.weightKg).toBe(60);
+  });
+
+  it('without the server nothing changes; the failure is reported and said', async () => {
+    const harness = setup([]);
+    const { h, server, engine, reported } = harness;
+    h.dispatch(addSet);
+    await sendRefused(harness);
+    server.selectsFail = true;
+    await engine.discardUnsaved();
+    expect(localSet(h.db)).toHaveLength(1);
+    expect(countOutbox(h.db).quarantined).toBe(1);
+    expect(h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Info });
+    expect(reported.map((r) => r.kind)).toContain(SYNC_ERROR_KIND.Quarantine);
   });
 });
 
-describe('repairRefused', () => {
+describe('discardQuarantine', () => {
   it('leaves a row alone while a pending command still touches it', async () => {
     const db = openMigratedNodeDb();
     writeRowChanges(db, seedChanges({ sets: [makeSet()] }));
@@ -126,15 +136,12 @@ describe('repairRefused', () => {
     enqueueCommand(db, refused, touched);
     enqueueCommand(db, pending, touched);
     markOutboxRefused(db, testUuid(1), REFUSAL_REASON.SetNotFound);
-    const repaired: string[] = [];
-    const result = await repairRefused({
+    const result = await discardQuarantine({
       db,
       selectByIds: () => Promise.resolve({ ok: true, rows: [] }),
-      onRepaired: (entry) => repaired.push(entry.commandId),
       report: () => undefined,
     });
-    expect(result).toEqual({ ok: true, repaired: 1 });
-    expect(repaired).toEqual([testUuid(1)]);
+    expect(result).toMatchObject({ ok: true, discarded: 1 });
     expect(db.all('select id from sets')).toEqual([{ id: S }]);
     expect(db.all('select command_id from outbox')).toEqual([{ command_id: testUuid(2) }]);
   });

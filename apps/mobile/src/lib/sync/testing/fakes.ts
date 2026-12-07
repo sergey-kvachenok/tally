@@ -34,10 +34,12 @@ export type FakeServer = {
   /** Runs after each page is answered (a write landing between two page requests). */
   afterPage: (scope: string) => void;
   listener: ForeignCommandListener | null;
-  /** Selects fail although the Edge Function answers (a repair or pull that breaks). */
+  /** Selects fail although the Edge Function answers (a discard or pull that breaks). */
   selectsFail: boolean;
   /** Every devices upsert the server accepted, in order. */
   devices: DeviceRegistration[];
+  /** The Edge Function call throws this (a transport that breaks) instead of answering. */
+  throws: Error | null;
 };
 
 /** The fake server's clock unless a test sets one: a day after TEST_NOW. */
@@ -60,12 +62,14 @@ export const createFakeServer = (): FakeServer => ({
   listener: null,
   selectsFail: false,
   devices: [],
+  throws: null,
 });
 
 export const fakeInvoke =
   (server: FakeServer): InvokeFunction =>
   (_name, body) => {
     server.calls += 1;
+    if (server.throws !== null) return Promise.reject(server.throws);
     if (!server.online) return Promise.resolve({ data: null, error: networkError() });
     const { commands } = body as { commands: Command[] };
     server.received.push(...commands);
@@ -161,7 +165,7 @@ export const manualTimers = (): ManualTimers => {
   };
 };
 
-/** Microtask turns settle waits: enough for send, repair and pull to finish. */
+/** Microtask turns settle waits: enough for send, discard and pull to finish. */
 const SETTLE_TURNS = 100;
 
 /** Lets queued promise callbacks run. */

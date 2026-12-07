@@ -4,7 +4,7 @@ import { TABLE_NAME, type TableName } from '@tally/shared/model';
 import type { LocalDb } from './local-db';
 
 // The phone-only active-row draft never outlives its row: a server row deleted locally (pull,
-// repair, a deferred row the server no longer has) takes the draft that points at it along,
+// discard, a deferred row the server no longer has) takes the draft that points at it along,
 // as the shared appliers do for local deletes (decisions/offline.md).
 
 /** Draft column that names a row of each table. */

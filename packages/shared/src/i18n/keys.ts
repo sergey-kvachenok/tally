@@ -13,6 +13,16 @@ export const MESSAGE_KEY = {
   SyncPending: 'status.syncPending',
   Undo: 'action.undo',
   Retry: 'action.retry',
+  Discard: 'action.discard',
+  SignInAgain: 'action.signInAgain',
+  // The sync banner: commands a rule refused, a queue that keeps failing, a lost session.
+  SyncNotSaved: 'sync.notSaved',
+  ActionsOne: 'plural.actions.one',
+  ActionsFew: 'plural.actions.few',
+  ActionsMany: 'plural.actions.many',
+  ActionsOther: 'plural.actions.other',
+  SyncRetrying: 'sync.retrying',
+  SyncSignedOut: 'sync.signedOut',
   // Failure screens: a render that threw (ErrorBoundary), a runtime that did not start.
   ErrorSomethingWrong: 'error.somethingWrong',
   ErrorStartFailed: 'error.startFailed',
@@ -121,8 +131,8 @@ export const MESSAGE_KEY = {
   ToastUpsertExercise: 'toast.upsertExercise',
   ToastSetDraft: 'toast.setDraft',
   ToastActivateRow: 'toast.activateRow',
-  // Shown once when the server refuses a command the phone already applied.
-  ToastCommandRefused: 'toast.commandRefused',
+  ToastUnsavedDiscarded: 'toast.unsavedDiscarded',
+  ToastDiscardFailed: 'toast.discardFailed',
   ToastGestureFailed: 'toast.gestureFailed',
   ToastUndoFailed: 'toast.undoFailed',
 } as const;

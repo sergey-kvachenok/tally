@@ -91,8 +91,8 @@ export const findNote = (model: ReadModel, id: string): Note | ApplyRefusal =>
 
 /**
  * A delete never removes a row a later command wrote (by clientTs: another device's work that
- * reached the server first). It is refused instead, and the deleting device repairs its rows
- * from the server (decisions/commands.md).
+ * reached the server first). It is refused instead; the deleting device keeps the refused
+ * command quarantined until its user decides (decisions/commands.md).
  */
 export const checkNotWrittenLater = (
   command: { readonly clientTs: string },
