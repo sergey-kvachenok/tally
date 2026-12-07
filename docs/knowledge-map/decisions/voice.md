@@ -10,9 +10,8 @@
 - **Dry-run first.** A voice command is validated and applied on a copy, then dispatched and
   shown as a filled active row; the toast offers "Undo" when the command has an inverse.
 - **Voice flag.** `COMMAND_SPECS` is the one list of what voice may call: `voice: true` only
-  when an inverse exists or the command is local. Commands whose `voice` flag is false (no
-  inverse, account, templates, program, library, settings, promo) are never called by voice;
-  `voice_intent` (planned, S14) refuses them with `voice_forbidden`.
+  when an inverse exists or the command is local. Commands whose `voice` flag is false are
+  never called by voice; `voice_intent` (planned, S14) refuses them with `voice_forbidden`.
 - **Partial and withheld voice.** EditWorkout by voice changes `displayUnit` only; EditSuperset
   rounds and rest only; voice never starts a new workout while one runs ("Start new" is screen
   only). Withheld although an inverse exists (their flag is `voice: false`): device-bound,
