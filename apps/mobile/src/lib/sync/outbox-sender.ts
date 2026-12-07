@@ -126,7 +126,7 @@ const drain = async (deps: SenderDeps, limit: BatchLimit): Promise<FlushResult> 
     // The envelope was validated by parseCommand when dispatch stored it.
     const commands = batch.map((entry) => JSON.parse(entry.envelope) as Command);
     const response = await deps.send(commands);
-    limit.value = nextLimit(limit.value, response);
+    limit.value = nextLimit(limit.value, batch.length, response);
     const settled = settleBatch(deps, batch, response);
     confirmed += settled.confirmed;
     quarantined += settled.quarantined;

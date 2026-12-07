@@ -2,6 +2,7 @@ import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import type { UiEventKind } from '@tally/shared/model';
 
 import { systemClock } from '../runtime/system-clock';
+import { SYSTEM_TIMERS, type Timers } from '../runtime/system-timers';
 import type { Dispatch } from '../store/dispatch-types';
 import { dispatchCommand, runGesture } from '../store/dispatcher-registry';
 
@@ -13,11 +14,6 @@ import { dispatchCommand, runGesture } from '../store/dispatcher-registry';
 export type UiEventLogger = (kind: UiEventKind, screen: string, element: string | null) => void;
 
 export const UI_EVENT_BUFFER = { maxEvents: 20, flushMs: 30_000 } as const;
-
-export type UiEventTimers = {
-  readonly set: (run: () => void, ms: number) => unknown;
-  readonly clear: (handle: unknown) => void;
-};
 
 export type UiEventBuffer = {
   readonly log: UiEventLogger;
@@ -38,7 +34,7 @@ export type UiEventBufferDeps = {
   /** Runs the writes as one transaction. */
   readonly batch: (write: () => void) => void;
   readonly now: () => string;
-  readonly timers: UiEventTimers;
+  readonly timers: Timers;
 };
 
 export const createUiEventBuffer = (deps: UiEventBufferDeps): UiEventBuffer => {
@@ -68,20 +64,13 @@ export const createUiEventBuffer = (deps: UiEventBufferDeps): UiEventBuffer => {
   return { log, flush, size: () => events.length };
 };
 
-const TIMERS: UiEventTimers = {
-  set: (run, ms) => setTimeout(run, ms),
-  clear: (handle) => {
-    clearTimeout(handle as ReturnType<typeof setTimeout>);
-  },
-};
-
 export const uiEvents: UiEventBuffer = createUiEventBuffer({
   dispatch: dispatchCommand,
   batch: (write) => {
     runGesture(write);
   },
   now: () => systemClock().toISOString(),
-  timers: TIMERS,
+  timers: SYSTEM_TIMERS,
 });
 
 export const logUiEvent: UiEventLogger = uiEvents.log;

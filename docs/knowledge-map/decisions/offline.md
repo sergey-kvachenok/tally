@@ -69,9 +69,14 @@
   after the check gives 401, never the anon key). Without that token the call fails like an
   unreachable server (retried), never an empty success. Realtime is subscribed only with it,
   stops when the session is lost and starts again when it is back.
-- **Every request settles.** The Supabase client's fetch aborts a request after
-  `REQUEST_TIMEOUT_MS` (PostgREST, Edge Functions and the auth refresh alike); a timeout is a
-  network failure (Retry), so a dead link never hangs a flush, a discard or the banner.
+- **Every request settles.** The Supabase client's fetch (`withRequestTimeout`) gives each
+  request `REQUEST_TIMEOUT_MS` for its headers AND its whole body (PostgREST, Edge Functions
+  and the auth refresh alike): it reads the body inside the timer and hands supabase-js a
+  response rebuilt from that text with the same status and headers. On timeout the request is
+  aborted and fails like the network (Retry): a dead link never hangs a flush, a pull, a
+  discard, the banner or `getSession` (a timed-out refresh keeps the session: unreachable, not
+  signed out). A send that timed out makes the next batch half of what was sent, down to one
+  command.
 - **Conflicts.** Last write wins by `clientTs`; an older command changes only its own fields.
 - **Two devices.** Each pulls changes on open and via a Realtime subscription on the user's
   `command_log` (filter `device_id <> own`). A pull reads `sync_pull_bound()` once (the

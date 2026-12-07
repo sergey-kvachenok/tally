@@ -13,7 +13,7 @@ import { createSessionGateway } from '../sync/session-gateway';
 import { getSupabase } from '../sync/supabase-client';
 import { registerSyncActions } from '../sync/sync-actions';
 import { startSyncEngine, type SyncEngine } from '../sync/sync-engine';
-import { SYSTEM_TIMERS } from '../sync/system-timers';
+import { SYSTEM_TIMERS } from './system-timers';
 import { watchNetwork } from '../sync/watch-network';
 import { readInstallInfo } from './install-info';
 import { systemClock } from './system-clock';

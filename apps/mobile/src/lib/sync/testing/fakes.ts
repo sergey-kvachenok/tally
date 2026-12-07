@@ -6,7 +6,7 @@ import { isoAfter, TEST_NOW } from '@tally/shared/testing';
 import type { CommandOutcome, InvokeFunction } from '../apply-commands-transport';
 import type { InstallInfo } from '../device-registration';
 import type { DeviceRegistration, ForeignCommandListener } from '../supabase-gateway';
-import type { Timers } from '../sync-scheduler';
+import type { Timers } from '../../runtime/system-timers';
 
 // Test doubles at the supabase-js boundary: a gateway whose network can be switched off,
 // whose server answers per command, and timers the test runs by hand.

@@ -7,7 +7,7 @@ import type { InstallInfo } from './device-registration';
 import type { EngineSession } from './engine-session';
 import type { ReportSyncError } from './report-sync-error';
 import type { SyncGateway } from './supabase-gateway';
-import type { Timers } from './sync-scheduler';
+import type { Timers } from '../runtime/system-timers';
 
 /** What the sync engine runs on; the app passes the real ones, tests the fakes. */
 export type SyncEngineDeps = {

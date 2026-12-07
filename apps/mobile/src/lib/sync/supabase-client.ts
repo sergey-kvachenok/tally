@@ -4,7 +4,7 @@ import { Storage } from 'expo-sqlite/kv-store';
 import { getEnv } from '@/config/env';
 
 import { withRequestTimeout } from './request-timeout';
-import { SYSTEM_TIMERS } from './system-timers';
+import { SYSTEM_TIMERS } from '../runtime/system-timers';
 
 // The app's one Supabase client. The session persists in expo-sqlite's key-value store, so
 // the anonymous user survives restarts (a new sign-in would be a new, empty account). Every

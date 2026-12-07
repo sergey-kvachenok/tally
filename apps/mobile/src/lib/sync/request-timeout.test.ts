@@ -7,7 +7,7 @@ import { createApplyCommandsTransport, TRANSPORT_FAILURE } from './apply-command
 import { classifyOutcome, OUTCOME_CLASS } from './outcome-class';
 import { REQUEST_TIMEOUT_ERROR, withRequestTimeout } from './request-timeout';
 import { manualTimers, settle } from './testing/fakes';
-import { hangingClient } from './testing/hanging-client';
+import { DEAD_LINK, hangingClient } from './testing/hanging-client';
 
 // A request that never gets an answer settles after REQUEST_TIMEOUT_MS as a failed request:
 // the Edge Function call is a network failure (Retry), a select fails, nothing is empty.
@@ -29,19 +29,35 @@ describe('request timeout', () => {
     expect(timers.pending()).toEqual([]);
   });
 
-  it('a gateway call that never answers settles as a retryable failure', async () => {
-    const { gateway, timers } = hangingClient();
-    const send = createApplyCommandsTransport((name, body) => gateway.invoke(name, body));
-    const sent = send([]);
-    const selected = gateway.selectByIds(TABLE_NAME.Sets, [TEST_ID.Set]);
-    await settle();
-    timers.runNext();
-    timers.runNext();
-    const response = await sent;
-    expect(response).toMatchObject({ ok: false, failure: TRANSPORT_FAILURE.Network });
-    expect(classifyOutcome(response, TEST_ID.Command, COMMAND_KIND.UpdateSettings)).toBe(
-      OUTCOME_CLASS.Retry,
-    );
-    expect(await selected).toMatchObject({ ok: false });
+  it('hands on the whole answer: status, headers and a UTF-8 body; no body for 204', async () => {
+    const timers = manualTimers();
+    const answer = (status: number, body: string | null) => () =>
+      Promise.resolve(new Response(body, { status, headers: { 'content-range': '0-0/1' } }));
+    const json = await withRequestTimeout(answer(200, '[{"name":"Жим лёжа"}]'), timers)('x');
+    expect(json.status).toBe(200);
+    expect(json.headers.get('content-range')).toBe('0-0/1');
+    expect(await json.json()).toEqual([{ name: 'Жим лёжа' }]);
+    const empty = await withRequestTimeout(answer(204, null), timers)('x');
+    expect([empty.status, empty.ok, await empty.text()]).toEqual([204, true, '']);
+    expect(timers.pending()).toEqual([]);
   });
+
+  it.each(Object.values(DEAD_LINK))(
+    'a gateway call on a dead link (%s) settles as a retryable failure',
+    async (link) => {
+      const { gateway, timers } = hangingClient(link);
+      const send = createApplyCommandsTransport((name, body) => gateway.invoke(name, body));
+      const sent = send([]);
+      const selected = gateway.selectByIds(TABLE_NAME.Sets, [TEST_ID.Set]);
+      await settle();
+      timers.runNext();
+      timers.runNext();
+      const response = await sent;
+      expect(response).toMatchObject({ ok: false, failure: TRANSPORT_FAILURE.Network });
+      expect(classifyOutcome(response, TEST_ID.Command, COMMAND_KIND.UpdateSettings)).toBe(
+        OUTCOME_CLASS.Retry,
+      );
+      expect(await selected).toMatchObject({ ok: false });
+    },
+  );
 });

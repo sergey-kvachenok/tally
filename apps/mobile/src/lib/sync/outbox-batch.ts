@@ -7,10 +7,10 @@ import { OUTBOX_BATCH_SIZE } from './constants';
 
 // How much of the outbox one request carries (decisions/offline.md): at most `limit` commands
 // and at most OUTBOX_BATCH_BODY_BYTES (256 KiB) of body, so one envelope (≤ 64 KiB) always
-// fits and the server's 1 MB ceiling is never reached. A batch
-// the server or the network could not take (413, 5xx, no answer) halves the limit for the next
-// try, down to one command, so one batch never stalls the queue; each delivered batch doubles it
-// back up to OUTBOX_BATCH_SIZE.
+// fits and the server's 1 MB ceiling is never reached. A batch the server or the network
+// could not take (413, 5xx, no answer, a request timeout) makes the next try half of what was
+// sent, down to one command, so one batch never stalls the queue; each delivered batch
+// doubles the limit back up to OUTBOX_BATCH_SIZE.
 
 /** The `{"commands":[...]}` around the envelopes, with room to spare. */
 const BODY_WRAPPER_BYTES = 1_024;
@@ -31,13 +31,16 @@ export const nextBatch = (db: LocalDb, limit: number): readonly OutboxEntry[] =>
   return batch;
 };
 
-/** The limit after a send: halved after a failure a smaller batch may cure, doubled back up. */
-export const nextLimit = (limit: number, response: TransportResult): number => {
+/**
+ * The limit after a send of `sent` commands: half of them after a failure a smaller batch may
+ * cure, doubled back up after a delivered batch.
+ */
+export const nextLimit = (limit: number, sent: number, response: TransportResult): number => {
   if (response.ok) return Math.min(OUTBOX_BATCH_SIZE, limit * 2);
   const status = response.status ?? 0;
   const tooBig =
     response.failure === TRANSPORT_FAILURE.Network ||
     status === HTTP_PAYLOAD_TOO_LARGE ||
     status >= HTTP_SERVER_ERROR;
-  return tooBig ? Math.max(1, Math.floor(limit / 2)) : limit;
+  return tooBig ? Math.max(1, Math.floor(Math.min(limit, sent) / 2)) : limit;
 };

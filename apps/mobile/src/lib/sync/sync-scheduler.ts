@@ -1,14 +1,10 @@
+import type { Timers } from '../runtime/system-timers';
 import type { FlushResult } from './outbox-sender';
 import { RETRY_BASE_MS, RETRY_MAX_MS, SYNC_DEBOUNCE_MS } from './constants';
 
 // When the outbox is sent: debounced after dispatch, at once on start and when the network
 // returns, and after a failure with exponential backoff (capped). One timer at most; nothing
 // runs while offline, so there is no loop without a network.
-
-export type Timers = {
-  readonly set: (run: () => void, ms: number) => unknown;
-  readonly clear: (handle: unknown) => void;
-};
 
 export type SchedulerDeps = {
   readonly flush: () => Promise<FlushResult>;
