@@ -15,6 +15,11 @@ service-role key and the model key exist only here, never in the app. Deployed b
 - Packages come through pinned `npm:` specifiers, the same version as the app
   (`npm:@supabase/supabase-js@2.120.0`). `deno-runtime.d.ts` declares the few Deno and package
   types `tsc` needs here; extend it when a function uses more of them.
+- `_shared/` holds code several functions use (not deployed as a function). Every
+  `Deno.serve` handler is wrapped in `withErrorReporting` (`_shared/with-error-reporting.ts`):
+  a throw answers 500 `internal_error`; throws and every 5xx answer go to Sentry (project
+  `tally-edge`, `_shared/sentry.ts`) when the function secret `SENTRY_DSN` is set, and nowhere
+  without it. No user data or headers are sent.
 - A function never decides on data: the user's JWT goes to SQL with the anon key, so
   `auth.uid()` and RLS apply. Errors are JSON `{ error, message? }`; nothing hangs.
 
@@ -41,5 +46,6 @@ Answer 200 (from SQL `public.apply_commands`, migration 0020), in the order appl
 
 Errors: 400 `invalid_body`, 401 `missing_authorization`, 403 `forbidden` (signed out,
 blocked or deleted account), 405 `method_not_allowed`, 413 `body_too_large` /
-`too_many_commands`, 502 `rpc_failed` / `config_missing`. The same RPC is callable directly
+`too_many_commands`, 500 `internal_error` (the handler threw), 502 `rpc_failed` /
+`config_missing`. The same RPC is callable directly
 through PostgREST (`rpc('apply_commands', { p_commands })`) with the same answer.

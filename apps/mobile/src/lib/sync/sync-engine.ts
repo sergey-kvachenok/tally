@@ -4,7 +4,7 @@ import { createEngineFlush } from './engine-flush';
 import { createEnginePull } from './engine-pull';
 import type { FlushResult } from './outbox-sender';
 import type { PullResult } from './pull';
-import { consoleSyncErrorReporter } from './report-sync-error';
+import { appSyncErrorReporter } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 import { createSyncScheduler } from './sync-scheduler';
 
@@ -26,7 +26,7 @@ export type SyncEngine = {
 export const startSyncEngine = (deps: SyncEngineDeps): SyncEngine => {
   const { db, store } = deps;
   const isOnline = (): boolean => store.getState().sync.online;
-  const report = deps.reportSyncError ?? consoleSyncErrorReporter;
+  const report = deps.reportSyncError ?? appSyncErrorReporter;
   const flush = createEngineFlush(deps, report);
   const scheduler = createSyncScheduler({ flush, isOnline, timers: deps.timers });
   const { pull, onForeignRecord } = createEnginePull(deps, isOnline, report);

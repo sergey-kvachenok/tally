@@ -58,9 +58,9 @@ if (online) {
 }
 
 if (problems.length) {
-  for (const p of problems) console.error(`deps:check  ${p}`);
+  for (const p of problems) process.stderr.write(`deps:check  ${p}\n`);
   process.exit(1);
 }
-console.log(
-  `deps:check  ok (${declared.size} dependencies documented${online ? ', release ages within limit' : ''})`,
+process.stdout.write(
+  `deps:check  ok (${declared.size} dependencies documented${online ? ', release ages within limit' : ''})\n`,
 );

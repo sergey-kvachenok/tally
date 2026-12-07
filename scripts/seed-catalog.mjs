@@ -101,6 +101,6 @@ out.push(
 );
 out.push('commit;');
 writeFileSync(TARGET, `${out.join('\n')}\n`);
-console.log(
-  `seed:catalog  ${rows.length} exercises, catalog_version ${version} -> supabase/seed/catalog.sql`,
+process.stdout.write(
+  `seed:catalog  ${rows.length} exercises, catalog_version ${version} -> supabase/seed/catalog.sql\n`,
 );

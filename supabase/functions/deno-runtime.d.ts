@@ -21,3 +21,21 @@ declare module 'npm:@supabase/supabase-js@2.120.0' {
     options?: ClientOptions,
   ): { rpc(fn: string, args: Record<string, unknown>): PromiseLike<RpcResult> };
 }
+
+declare module 'npm:@sentry/deno@11.23.0' {
+  type CaptureContext = {
+    level?: 'error' | 'warning' | 'info';
+    tags?: Record<string, string>;
+    extra?: Record<string, unknown>;
+  };
+  export function init(options: {
+    dsn: string;
+    defaultIntegrations?: false;
+    dataCollection?: { userInfo?: boolean; httpHeaders?: boolean };
+    tracesSampleRate?: number;
+  }): void;
+  export function setTag(key: string, value: string): void;
+  export function captureException(error: unknown, context?: CaptureContext): string;
+  export function captureMessage(message: string, context?: CaptureContext): string;
+  export function flush(timeoutMs?: number): Promise<boolean>;
+}

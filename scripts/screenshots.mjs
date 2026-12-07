@@ -95,7 +95,7 @@ const main = async () => {
         const context = await browser.newContext({ viewport: VIEWPORT, locale, colorScheme: mode });
         for (const scenario of list('scenarios', SCENARIOS)) {
           const page = await context.newPage();
-          console.log(await capture(page, base, { scenario, theme, mode }));
+          process.stdout.write(`${await capture(page, base, { scenario, theme, mode })}\n`);
           await page.close();
         }
         await context.close();
@@ -108,6 +108,8 @@ const main = async () => {
 };
 
 main().catch((error) => {
-  console.error(error);
+  process.stderr.write(
+    `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`,
+  );
   process.exit(1);
 });

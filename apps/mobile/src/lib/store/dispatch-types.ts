@@ -88,6 +88,6 @@ export type DispatchDeps = {
   readonly newId: () => string;
   /** Called after a command entered the outbox (the sync trigger, debounced there). */
   readonly onEnqueued: () => void;
-  /** Sink of a local apply that threw; defaults to console.error. */
+  /** Sink of a local apply that threw; defaults to the error sink. */
   readonly reportError?: ReportSyncError;
 };

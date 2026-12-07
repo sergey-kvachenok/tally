@@ -36,6 +36,15 @@
 - **Haptics.** `expo-haptics` is a native module (S3.2): it changes the fingerprint; a new
   development build is needed before the workout screen's haptics reach a phone. Web previews
   and tests play none (`src/lib/haptics`, the gestures take `haptic` as a dependency).
+- **Error reporting: Sentry.** `@sentry/react-native` (version bundled by SDK 58) is a native
+  module plus the `@sentry/react-native/expo` config plugin: it changes the fingerprint, so a
+  new development build (`eas build --profile development`) is needed before it reaches a
+  phone. Metro runs through `getSentryExpoConfig` (debug ids), so source maps uploaded by EAS
+  Build (plugin) and after `eas update` (`sentry-expo-upload-sourcemaps dist` in the deploy
+  workflows) match the bundles. Org, project and auth token exist only in the build
+  environment (`SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`); without the token the
+  upload is skipped. The sentry-cli binary comes from its per-platform optional package; no
+  install script runs (`pnpm-workspace.yaml` `permissions`).
 - **Web is a preview target only.** `react-native-web`, `react-dom` and `@expo/metro-runtime`
   exist for screenshots of the screens (`pnpm screenshots`, `web.output: 'single'`); no user
   runs the web build. On web there is no SQLite, session or sync:

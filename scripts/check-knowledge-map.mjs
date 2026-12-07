@@ -82,9 +82,9 @@ for (const shard of diskShards) {
 }
 
 if (problems.length) {
-  for (const p of problems) console.error(`map:check  ${p}`);
+  for (const p of problems) process.stderr.write(`map:check  ${p}\n`);
   process.exit(1);
 }
-console.log(
-  `map:check  ok (${diskShards.length} shards, ${seen.size} symbols, ${diskDecisions.length} decisions)`,
+process.stdout.write(
+  `map:check  ok (${diskShards.length} shards, ${seen.size} symbols, ${diskDecisions.length} decisions)\n`,
 );

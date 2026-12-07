@@ -113,8 +113,8 @@ for (const file of files) {
 }
 
 if (problems.length) {
-  console.error(`english:check — ${problems.length} non-English comment/doc line(s):`);
-  for (const p of problems) console.error(`  ${p}`);
+  process.stderr.write(`english:check — ${problems.length} non-English comment/doc line(s):\n`);
+  for (const p of problems) process.stderr.write(`  ${p}\n`);
   process.exit(1);
 }
-console.log('english:check — ok');
+process.stdout.write('english:check — ok\n');

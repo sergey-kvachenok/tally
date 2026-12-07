@@ -13,3 +13,7 @@ engineStrict: true
 permissions:
   expo-sqlite:
     skills: false
+  # The sentry-cli binary comes from its per-platform optional package; its postinstall
+  # (a download fallback) never runs.
+  '@sentry/cli':
+    build: false
