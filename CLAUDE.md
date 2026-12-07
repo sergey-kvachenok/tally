@@ -22,7 +22,7 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
 5. **Constants, enums, types live in domain-level shared files** (§6) — never inline.
 6. **Workspace boundaries are law** (§4): `packages/shared` imports nothing from apps and no
    framework; features talk to each other only through `index.ts` barrels.
-7. **Keep `KNOWLEDGE_MAP.md` current** — every new/moved/deleted reusable unit is recorded in
+7. **Keep `KNOWLEDGE_MAP.md` current** — every new/renamed/deleted decision file is indexed in
    the same change (§3).
 8. **Every data change is a command** (`.claude/rules/commands.md`). UI, notification and voice
    call the same vocabulary entry; a gesture that writes without a command is a defect. The
@@ -58,16 +58,15 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
 
 ## 2. Reuse-first protocol (run before writing any new code)
 
-1. Read `KNOWLEDGE_MAP.md`, then ONLY the 1–3 shards in `docs/knowledge-map/` it points to
-   (always the matching `shared-*` shard). Search all shards at once:
-   `rg -n "<concept>|<synonym>" docs/knowledge-map` — never read them all.
-2. Grep the workspace for the concept with 2–4 synonyms, `packages/shared` first:
+1. Grep the workspace for the concept with 2–4 synonyms, `packages/shared` first:
    ```bash
    rg -n "oneRepMax|e1rm|estimatedMax" packages apps supabase
    ```
+2. The change touches a decision topic (`KNOWLEDGE_MAP.md`)? Read that topic's file in
+   `docs/knowledge-map/decisions/` — never all of them.
 3. Inspect the closest match. ≥70% of the need → call as-is, add a parameter, or extract the
    shared core — in that order.
-4. Only if nothing matches: a new file in the correct layer (§4), correct name (§7), map row.
+4. Only if nothing matches: a new file in the correct layer (§4), correct name (§7).
 
 **Rule of two:** the moment the same or very similar logic would exist in two places, extract.
 The only permitted duplication is coincidental similarity with independent reasons to evolve,
@@ -87,12 +86,12 @@ marked by a one-line comment saying why.
 
 ## 3. Knowledge map (`KNOWLEDGE_MAP.md`)
 
-Index only (shard → covers → keywords). Rows live in `docs/knowledge-map/<shard>.md` as
-`| Symbol | File | Purpose | Notes |` tables; paths relative to the shard's package
-(`shared-*` = `packages/shared`, `mobile-*` = `apps/mobile`, `supabase-*` = `supabase`).
-Binding "why" lives in `docs/knowledge-map/decisions/<topic>.md`. One symbol = one row.
-Purpose ≤ ~120 / Notes ≤ ~70 chars (`pnpm map:check` fails at 300 / 150). Update the owning
-shard in the same change; bump the date in the index. No change log — git log is the history.
+Index of decisions only (topic → file → binding rules → keywords). Binding rules and their
+"why" live in `docs/knowledge-map/decisions/<topic>.md`; read the topic's file before changing
+behaviour in that area. There is no table of symbols: code search (§2) finds reusable code and
+`pnpm dup` catches duplicates. A new, renamed or deleted decision file updates its index row in
+the same change; bump the date in the index. `pnpm map:check` fails when the index and the
+files disagree or an index cell exceeds 200 chars. No change log — git log is the history.
 Decision files hold BINDING rules only, never the story of how a slice landed.
 
 ## 4. Workspace structure and boundaries
@@ -167,7 +166,7 @@ Live-model runs are recorded (`docs/ai-native/eval-prompts.md`), never asserted 
 - [ ] Convergence and idempotency tests pass; every destructive action has "Undo"
 - [ ] Strings through i18n keys (ru/en/pl); no abbreviations in the UI
 - [ ] Interactive elements: `testID`, ≥48 dp (actions ≥56 dp), TalkBack label, `trackTap`
-- [ ] Owning knowledge-map shard updated, `pnpm map:check` passes
+- [ ] New/renamed/deleted decision file indexed in `KNOWLEDGE_MAP.md`, `pnpm map:check` passes
 - [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm dup` green; CI (gitleaks, osv-scanner,
       Semgrep, pgTAP if schema changed) green
 - [ ] New dependency: MIT/Apache/BSD, release ≤6 months, TS types, row in `docs/dependencies.md`
@@ -191,6 +190,6 @@ Live-model runs are recorded (`docs/ai-native/eval-prompts.md`), never asserted 
 | Hand-written type duplicating a Zod schema                      | `z.infer`                                        |
 | Second supabase client / logger / clock                         | The existing one                                 |
 | Deep import into another feature                                | Barrel import, or promote                        |
-| New helper without a knowledge-map row                          | Update the map in the same change                |
+| New helper written before searching the code                    | `rg` with synonyms, `packages/shared` first (§2) |
 | A gesture the voice cannot reach and no register row saying why | Register row (reachable or withheld)             |
 | Slice chronicle in a decision file                              | Git log                                          |

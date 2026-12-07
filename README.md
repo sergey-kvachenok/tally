@@ -34,4 +34,4 @@ The dev build is installed once: `eas build --profile development --platform and
 ## Rules
 
 `CLAUDE.md` — how code is written (reuse-first, package boundaries, commands instead of direct
-writes, tokens instead of colours). `KNOWLEDGE_MAP.md` — the index of reusable units.
+writes, tokens instead of colours). `KNOWLEDGE_MAP.md` — the index of binding decisions.
