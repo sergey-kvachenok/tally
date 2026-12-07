@@ -8,7 +8,7 @@ import { createGestureRunner } from '../store/gesture';
 import { registerDispatcher } from '../store/dispatcher-registry';
 import { newUuid } from '../store/new-uuid';
 import { toastStore } from '../store/toast-store';
-import { ensureSession } from '../sync/session';
+import { checkSession, ensureSession, watchSignedOut } from '../sync/session';
 import { getSupabase } from '../sync/supabase-client';
 import { createSupabaseGateway } from '../sync/supabase-gateway';
 import { startSyncEngine, type SyncEngine } from '../sync/sync-engine';
@@ -20,7 +20,8 @@ import { uiEvents } from '../analytics/ui-event-log';
 import { refreshLocale } from '../i18n/use-messages';
 
 // App bootstrap: database, device id, session, dispatcher, sync (which registers the device
-// before its first send). Runs once per process.
+// before its first send). Runs once per process. A stored user without a session still
+// starts: the data is on the phone, sync waits for the same session (sync/session.ts).
 
 export type RuntimeResult =
   | { readonly ok: true; readonly userId: string; readonly stop: () => void }
@@ -56,6 +57,11 @@ const start = async (): Promise<RuntimeResult> => {
     clock: systemClock,
     gateway: createSupabaseGateway(client),
     install: readInstallInfo(),
+    session: {
+      initial: session.state,
+      check: () => checkSession(client.auth, session.userId),
+      watchSignedOut: (onSignedOut) => watchSignedOut(client.auth, onSignedOut),
+    },
     watchNetwork,
     // The language is read again when the app returns (settings may have changed meanwhile).
     watchForeground: (onForeground) =>

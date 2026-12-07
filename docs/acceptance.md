@@ -67,6 +67,7 @@ date. Verified on a dev build on the phone unless marked "CI".
 | "Undo" toast for 5 s after a reversible command; tapping it dispatches the inverse                                                                                   | phone       | pending (dev build)           |
 | Airplane mode: crossed-out cloud in the header; network back: outbox drains, cloud disappears                                                                        | phone       | pending (dev build)           |
 | First launch signs in anonymously once; restart keeps the same user id                                                                                               | phone       | pending (dev build, Supabase) |
+| A stored user without a session never signs in anew; sync stops, the banner says signed out, data stays                                                              | `pnpm test` | 2026-12-07 (mocked auth)      |
 | Two phones: a set logged on one appears on the other via Realtime                                                                                                    | phone       | pending (deploy, two devices) |
 
 ## S3.1 — commands of the workout feed (no UI)

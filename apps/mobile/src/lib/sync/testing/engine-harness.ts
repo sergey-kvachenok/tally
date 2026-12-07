@@ -16,6 +16,7 @@ import {
   settle,
   TEST_INSTALL,
 } from './fakes';
+import { type FakeSession, fakeSession } from './fake-session';
 
 // A dispatcher harness with a sync engine over the fake server, offline until goOnline.
 // Every report of the engine's error sink is kept in `reported`. Given a database (a restart),
@@ -24,17 +25,26 @@ import {
 export type EngineHarness = {
   readonly h: Harness;
   readonly server: FakeServer;
+  readonly session: FakeSession;
   readonly engine: SyncEngine;
   readonly goOnline: () => Promise<void>;
   readonly reported: { kind: SyncErrorKind; detail: string }[];
 };
 
-export const createEngineHarness = (
-  install: InstallInfo = TEST_INSTALL,
-  db?: LocalDb,
-  server: FakeServer = createFakeServer(),
-): EngineHarness => {
+export type EngineHarnessOptions = {
+  readonly install?: InstallInfo;
+  /** A database an earlier engine used (a restart). */
+  readonly db?: LocalDb;
+  readonly session?: FakeSession;
+};
+
+export const createEngineHarness = ({
+  install = TEST_INSTALL,
+  db,
+  session = fakeSession(),
+}: EngineHarnessOptions = {}): EngineHarness => {
   const h = createHarness(db);
+  const server = createFakeServer();
   if (db === undefined) writeRowChanges(h.db, seedChanges({ user_settings: [makeSettings()] }));
   const reported: EngineHarness['reported'] = [];
   let setOnline: (online: boolean) => void = () => undefined;
@@ -47,6 +57,7 @@ export const createEngineHarness = (
     clock: fixedClock(),
     gateway: fakeGateway(server),
     install,
+    session,
     watchNetwork: (onChange) => {
       setOnline = onChange;
       return () => undefined;
@@ -60,7 +71,7 @@ export const createEngineHarness = (
     setOnline(true);
     await settle();
   };
-  return { h, server, engine, goOnline, reported };
+  return { h, server, session, engine, goOnline, reported };
 };
 
 /** A camelCase row as the server's JSON (snake_case keys). */

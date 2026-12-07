@@ -39,7 +39,7 @@ describe('sync engine: the error sink', () => {
   });
 
   it('reports a device that cannot register (unknown platform) once', async () => {
-    const harness = createEngineHarness({ ...TEST_INSTALL, platform: null });
+    const harness = createEngineHarness({ install: { ...TEST_INSTALL, platform: null } });
     harness.h.dispatch(toggleSound);
     await harness.goOnline();
     expect(kinds(harness.reported)).toEqual([SYNC_ERROR_KIND.DeviceRegistration]);

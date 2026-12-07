@@ -45,6 +45,8 @@ export const createQuarantineActions = (
   deps: SyncEngineDeps,
   report: ReportSyncError,
   sendNow: () => void,
+  /** Whether the stored user's session is there (without it the server shows no rows). */
+  hasSession: () => Promise<boolean>,
 ): QuarantineActions => {
   const retry = (): void => {
     try {
@@ -57,7 +59,9 @@ export const createQuarantineActions = (
   };
   const discard = joinRunning(async (): Promise<void> => {
     const { db } = deps;
-    const result = await discardQuarantine({ db, selectByIds: deps.gateway.selectByIds, report });
+    const result = (await hasSession())
+      ? await discardQuarantine({ db, selectByIds: deps.gateway.selectByIds, report })
+      : { ok: false as const, detail: 'no session for the stored user' };
     if (!result.ok) {
       report(SYNC_ERROR_KIND.Quarantine, `discard: ${result.detail}`);
       const message = { key: MESSAGE_KEY.ToastDiscardFailed };

@@ -11,8 +11,8 @@ import { pullChanges, type PullResult } from './pull';
 import { type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 
-// The engine's pull and Realtime handler. Pull runs only online with no normal command
-// waiting (so it never shows older server values over them), one at a time. Commands
+// The engine's pull and Realtime handler. Pull runs only online with the session active and
+// no normal command waiting (so it never shows older server values over them), one at a time. Commands
 // Realtime applied are recorded (applied_foreign) so the command-log replay skips them.
 
 export type EnginePull = {
@@ -36,7 +36,7 @@ const reportBoundLag = (deps: SyncEngineDeps, report: ReportSyncError, bound: st
 
 export const createEnginePull = (
   deps: SyncEngineDeps,
-  isOnline: () => boolean,
+  canPull: () => boolean,
   report: ReportSyncError,
 ): EnginePull => {
   const run = joinRunning(async (): Promise<PullResult> => {
@@ -59,7 +59,7 @@ export const createEnginePull = (
     return result;
   });
   const pull = (): Promise<PullResult | null> =>
-    !isOnline() || countPending(deps.db).normal > 0 ? Promise.resolve(null) : run();
+    !canPull() || countPending(deps.db).normal > 0 ? Promise.resolve(null) : run();
   const onForeignRecord = (record: unknown): void => {
     const outcome = applyForeignCommand(deps, record);
     const row = appliedRowSchema.safeParse(record);

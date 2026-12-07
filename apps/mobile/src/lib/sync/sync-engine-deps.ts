@@ -4,6 +4,7 @@ import type { LocalDb } from '../db/local-db';
 import type { AppStore } from '../store/app-store';
 import type { ToastStore } from '../store/toast-store';
 import type { InstallInfo } from './device-registration';
+import type { EngineSession } from './engine-session';
 import type { ReportSyncError } from './report-sync-error';
 import type { SyncGateway } from './supabase-gateway';
 import type { Timers } from './sync-scheduler';
@@ -18,6 +19,8 @@ export type SyncEngineDeps = {
   readonly clock: Clock;
   readonly gateway: SyncGateway;
   readonly install: InstallInfo;
+  /** The stored user's session: sync runs only while it is active. */
+  readonly session: EngineSession;
   readonly watchNetwork: (onChange: (online: boolean) => void) => () => void;
   readonly watchForeground: (onForeground: () => void) => () => void;
   readonly timers: Timers;

@@ -36,6 +36,14 @@
   bring back server copies, never enter the outbox and are never sent; the "Undo" of a
   discard restores what it took instead of dispatching an inverse. The quarantine is generic:
   a reason code on the outbox row, never a kind.
+- **Losing the session never creates a new account.** Only a first launch (no user id in
+  `sync_meta`) signs in anonymously. Once a user id is stored the phone never signs in anew
+  and never changes it. A stored user whose session is gone (none persisted, another user's,
+  or supabase-js dropped it after a refresh it could not use) is signed out: sync stops (no
+  send, pull or discard), the store's `signedOut` shows "Signed out. Your data is safe on this
+  phone" with "Sign in again", which only checks the same persisted session again, and the
+  loss is reported once; the app keeps working offline on its data. A session that could not
+  be refreshed for lack of network is not a loss: it is checked again before the next send.
 - **Conflicts.** Last write wins by `clientTs`; an older command changes only its own fields.
 - **Two devices.** Each pulls changes on open and via a Realtime subscription on the user's
   `command_log` (filter `device_id <> own`). A pull reads `sync_pull_bound()` once (the
@@ -97,7 +105,8 @@ key)`, never by offset; table rows win. A row an outbox command (pending or quar
   the ones after it) once; a second one quarantines it.
 - **Loud degradation.** Every sync failure nothing else surfaces (send, a command stuck at
   the head of the queue, retry or discard of the quarantine, pull, an unreadable row, a
-  refused foreign command, a dropped telemetry refusal, registration, runtime start) goes to
+  refused foreign command, a dropped telemetry refusal, registration, a lost session,
+  runtime start) goes to
   one sink,
   `reportSyncError`; `dispatch` never throws (`local_apply_failed`).
 - **Deletes of another device converge by refetch.** Table pulls never see deleted rows; other

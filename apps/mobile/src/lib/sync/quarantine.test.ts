@@ -134,7 +134,7 @@ describe('quarantine of rule refusals', () => {
     refuseKinds(harness.server, [COMMAND_KIND.AddExercise]);
     await harness.goOnline();
     harness.engine.stop();
-    const again = createEngineHarness(undefined, harness.h.db);
+    const again = createEngineHarness({ db: harness.h.db });
     expect(again.h.store.getState().sync.quarantined).toBe(1);
     expect(rowCounts(again)).toEqual([1, 1, 2]);
   });
