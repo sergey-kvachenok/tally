@@ -1,7 +1,8 @@
 # Decisions — commands
 
-Binding rules of the command vocabulary. Design authority: plan §5 and
-`docs/ai-native/capability-register.md`. History lives in git log, never here.
+Binding rules of the command vocabulary. Design authority: plan §5; command names, inverses
+and voice flags: `packages/shared/src/commands/vocabulary.ts` (`COMMAND_SPECS`). History lives
+in git log, never here.
 
 - **One vocabulary, three callers.** UI, lock-screen notification and voice dispatch the same
   command kinds; no separate "tool" layer exists.

@@ -11,6 +11,12 @@
   shown as a filled active row; the toast offers "Undo".
 - **Never by voice:** commands with `voice: false` (no inverse, account, templates, program,
   library, settings, promo). `voice_intent` refuses them with `voice_forbidden`.
+- **Partial and withheld voice.** EditWorkout by voice changes `displayUnit` only; EditSuperset
+  rounds and rest only; voice never starts a new workout while one runs ("Start new" is screen
+  only). Withheld although an inverse exists: ClaimWorkout (device-bound), ReopenWorkout /
+  RestoreWorkout / RestoreSet (history or undo path only), DeleteWorkout (requirement),
+  ReorderExercise (spatial), Group/UngroupSuperset (structural), MarkSetsNotDone /
+  MarkSetsPending (automatic).
 - **Server side.** Model key only on the server; per-user daily request limit is a constant;
   the provider sits behind an `IntentModel` interface.
 - **Accuracy** of both paths is measured on the grammar fixtures; the grammar is asserted in

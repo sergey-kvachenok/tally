@@ -7,10 +7,7 @@ per topic. Read the topic's file before changing behaviour in that area; never r
 A new, renamed or deleted decision file updates its row below in the same change;
 `pnpm map:check` verifies that the table lists exactly the files in that folder.
 
-**Finding reusable code.** There is no table of symbols: search the code. Run `rg` with the
-concept and 2–4 synonyms, `packages/shared` first, then the app and the database —
-`rg -n "oneRepMax|e1rm|estimatedMax" packages apps supabase` — and read the closest match
-before writing anything new (CLAUDE.md §2). `pnpm dup` (jscpd, threshold 0) catches the rest.
+**Finding reusable code:** there is no table of symbols — search the code (CLAUDE.md §2).
 
 ## Decision topics (`docs/knowledge-map/decisions/`)
 
