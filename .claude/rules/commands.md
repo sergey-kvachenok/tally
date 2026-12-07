@@ -21,7 +21,7 @@ that changes data. Before writing it, run
 
 **Add a command** (same change, all of it):
 
-- its `kind` in `COMMAND_KIND` and flags in `COMMAND_SPECS` (`voice`, `local`, `inverse`);
+- its `kind` in `COMMAND_KIND` and flags in `COMMAND_SPECS` (`voice`, `local`, `inverse`, `telemetry`);
 - a payload schema in `payloads/<kind>.ts`, registered in `COMMAND_PAYLOADS`; the
   discriminated union picks it up;
 - `apply-<kind>.ts` returning `ApplyResult` (`{ ok, changes, inverse? }`), pure, clock

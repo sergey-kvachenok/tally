@@ -1,4 +1,4 @@
-import type { Command } from '@tally/shared/commands';
+import { type Command, isTelemetryKind } from '@tally/shared/commands';
 
 import type { LocalDb } from '../db/local-db';
 import {
@@ -44,9 +44,16 @@ export type FlushResult =
       readonly ok: false;
       readonly failure: TransportFailure | (typeof SENDER_FAILURE)[keyof typeof SENDER_FAILURE];
       readonly detail: string;
-      /** Sends of the command the queue now waits on, this one included. */
-      readonly attempts?: number;
+      /** The command the queue now waits on, when this flush sent it and it failed. */
+      readonly waiting?: WaitingCommand;
     };
+
+export type WaitingCommand = {
+  /** Its failed sends so far, this one included (outbox.attempts). */
+  readonly attempts: number;
+  /** A telemetry kind: nothing of the user's waits behind it. */
+  readonly telemetry: boolean;
+};
 
 export type SenderDeps = {
   readonly db: LocalDb;
@@ -72,7 +79,7 @@ const settleBatch = (
   const dropped: [OutboxEntry, string][] = [];
   db.transaction(() => {
     for (const entry of batch) {
-      const kind = classifyOutcome(response, entry.commandId, entry.priority, shouldResend);
+      const kind = classifyOutcome(response, entry.commandId, entry.kind, shouldResend);
       if (kind === OUTCOME_CLASS.Retry || kind === OUTCOME_CLASS.Resend) {
         // This one and every later one stay queued as they are, in order.
         settled.stop = { entry, class: kind };
@@ -88,25 +95,23 @@ const settleBatch = (
         else dropped.push([entry, refusalOf(response, entry.commandId)]);
       }
     }
-    bumpOutboxAttempts(
-      db,
-      batch.map((e) => e.commandId),
-    );
+    // Only the command the queue now waits on has failed a send (its attempts count).
+    bumpOutboxAttempts(db, settled.stop === null ? [] : [settled.stop.entry.commandId]);
   });
   for (const [entry, reason] of dropped) onDropped?.(entry, reason);
   return settled;
 };
 
 const stopResult = (response: TransportResult, stop: Stop): FlushResult => {
-  const attempts = stop.entry.attempts + 1;
   const { commandId, kind } = stop.entry;
-  if (!response.ok) return { ...response, attempts };
+  const waiting = { attempts: stop.entry.attempts + 1, telemetry: isTelemetryKind(kind) };
+  if (!response.ok) return { ...response, waiting };
   if (stop.class === OUTCOME_CLASS.Resend) {
-    return { ok: false, failure: SENDER_FAILURE.Resend, detail: `${kind} ${commandId}`, attempts };
+    return { ok: false, failure: SENDER_FAILURE.Resend, detail: `${kind} ${commandId}`, waiting };
   }
   const why = refusalOf(response, commandId);
   const detail = `${kind} ${commandId}: ${why}`;
-  return { ok: false, failure: SENDER_FAILURE.ServerError, detail, attempts };
+  return { ok: false, failure: SENDER_FAILURE.ServerError, detail, waiting };
 };
 
 /** Commands per request, shared by the flushes of one sender (outbox-batch.ts). */

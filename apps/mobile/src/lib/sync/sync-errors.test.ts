@@ -10,7 +10,8 @@ import { createEngineHarness } from './testing/engine-harness';
 import { TEST_INSTALL } from './testing/fakes';
 import { createPullHarness } from './testing/pull-harness';
 
-// Degradation is loud: every failure the engine drops lands in its error sink exactly once.
+// Degradation is loud: every failure the engine drops lands in its error sink once, never
+// once per retry (flush-report.ts).
 
 const toggleSound = {
   kind: COMMAND_KIND.UpdateSettings,
@@ -23,12 +24,12 @@ const MS_PER_SECOND = 1000;
 const kinds = (reported: { kind: string }[]) => reported.map((r) => r.kind);
 
 describe('sync engine: the error sink', () => {
-  it('reports a failed flush once', async () => {
+  it('a failed send waits for the limit (save-retry.test.ts): nothing per flush', async () => {
     const { h, server, goOnline, reported } = createEngineHarness();
     server.answer = () => ({ commandId: null, result: COMMAND_RESULT.Applied });
     h.dispatch(toggleSound);
     await goOnline();
-    expect(kinds(reported)).toEqual([SYNC_ERROR_KIND.Flush]);
+    expect(kinds(reported)).toEqual([]);
   });
 
   it('reports a failed pull once', async () => {
@@ -38,10 +39,12 @@ describe('sync engine: the error sink', () => {
     expect(kinds(reported)).toEqual([SYNC_ERROR_KIND.Pull]);
   });
 
-  it('reports a device that cannot register (unknown platform) once', async () => {
+  it('reports a device that cannot register (unknown platform) once per run', async () => {
     const harness = createEngineHarness({ install: { ...TEST_INSTALL, platform: null } });
     harness.h.dispatch(toggleSound);
     await harness.goOnline();
+    await harness.engine.refresh();
+    await harness.engine.refresh();
     expect(kinds(harness.reported)).toEqual([SYNC_ERROR_KIND.DeviceRegistration]);
     expect(harness.server.received).toEqual([]);
   });

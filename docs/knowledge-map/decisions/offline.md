@@ -18,25 +18,35 @@
   error (`apply_failed`, a refusal without a reason, a command left unanswered, any failed
   request: network, timeout, HTTP error, unreadable body) keeps the command where it is: the
   flush stops there, no later command is sent past it, the scheduler retries with its
-  backoff. After `SAVE_RETRY_ALERT_ATTEMPTS` failed sends of the command the queue waits on
-  (`outbox.attempts`) the store's `retrying` is on ("cannot save right now, retrying") and it
-  is reported once; it keeps retrying. A rule refusal (any other code) quarantines the
-  command: it stays in the outbox with its `refusal_reason`, out of the send order and the
-  pending count, and keeps its rows (pull, the deferred retry and Realtime never overwrite
-  them). A refused low-priority command (telemetry, no rows) leaves the outbox and is
-  reported.
+  backoff. `outbox.attempts` counts the failed sends of the command the queue waits on, and
+  only of it. Failed sends are not reported one by one: when that command reaches
+  `SAVE_RETRY_ALERT_ATTEMPTS` it is reported once (`save_stuck`) and, unless it is telemetry,
+  the store's `retrying` is on ("cannot save right now, retrying") until a flush goes
+  through; it keeps retrying. A flush that failed before sending anything (registration, a
+  local error, deferred rows) is reported once per run of that failure. A rule refusal (any
+  other code) quarantines the command: it stays in the outbox with its `refusal_reason`, out
+  of the send order and the pending count, and keeps its rows (pull, the deferred retry and
+  Realtime never overwrite them). A refused telemetry kind (vocabulary flag `telemetry`, not
+  the envelope's priority; no user data, no rows) leaves the outbox and is reported.
 - **The user decides about the quarantine.** While any command is quarantined (after a
   restart too) a persistent banner says how many actions are not saved, with "Retry" and
   "Discard"; nothing is removed without that tap. "Retry" clears every refusal mark (attempts
-  start over) and sends again in order. "Discard" replaces the quarantined commands' server
+  start over) and sends again in order. Until the server evaluates a previously refused
+  command again, "Retry" saves only commands whose refusal the server did not log (it
+  replays a logged refusal by command id, and the command is quarantined again); the
+  quarantined data stays safe on the phone either way. "Discard" replaces the quarantined commands' server
   rows by the server's copies (deleted when the server has none; rows a pending command wrote
   are deferred) and removes the commands in one transaction; its 5-second "Undo" restores the
   rows and the outbox rows exactly. Phone-only rows (the active-row draft) are never asked of
   the server: Discard keeps the draft while its set is there (it goes with a set the discard
   deletes) and its "Undo" brings back a draft the discard took along; a newer draft stays. Without the server's copies nothing changes and a toast
-  says so. Both are sync-queue gestures, not vocabulary commands: they change the outbox and
-  bring back server copies, never enter the outbox and are never sent; the "Undo" of a
-  discard restores what it took instead of dispatching an inverse. The quarantine is generic:
+  says so.
+- **Sync-queue gestures are not vocabulary commands.** "Retry", "Discard" and its "Undo",
+  and "Sign in again" change the outbox and bring back server copies, never enter the outbox,
+  are never sent, and write only through the sync write helpers (`writeServerRows`, the
+  outbox helpers); the "Undo" of a discard restores what it took instead of dispatching an
+  inverse. This is the one exception to "every data change is a command" and to "Undo
+  dispatches the inverse command". The quarantine is generic:
   a reason code on the outbox row, never a kind.
 - **Losing the session never creates a new account.** Only a first launch (no user id in
   `sync_meta`) signs in anonymously. Once a user id is stored the phone never signs in anew

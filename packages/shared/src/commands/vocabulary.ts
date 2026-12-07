@@ -5,6 +5,7 @@
 // voice: the command may be produced by the voice grammar / model (it has an inverse).
 // local: applied on the phone only, never written to the outbox.
 // inverse: the kind the 5-second "Undo" toast dispatches; null = not reversible.
+// telemetry: carries no user data (sent at low priority; a refusal drops it, never quarantines).
 
 export const COMMAND_KIND = {
   StartWorkout: 'StartWorkout',
@@ -75,14 +76,16 @@ export type CommandSpec = {
   readonly voice: boolean;
   readonly local: boolean;
   readonly inverse: CommandKind | null;
+  readonly telemetry: boolean;
 };
 
 const K = COMMAND_KIND;
-const spec = (voice: boolean, inverse: CommandKind | null, local = false): CommandSpec => ({
-  voice,
-  local,
-  inverse,
-});
+const spec = (
+  voice: boolean,
+  inverse: CommandKind | null,
+  local = false,
+  telemetry = false,
+): CommandSpec => ({ voice, local, inverse, telemetry });
 
 export const COMMAND_SPECS: Readonly<Record<CommandKind, CommandSpec>> = {
   [K.StartWorkout]: spec(true, K.DiscardWorkout),
@@ -143,7 +146,12 @@ export const COMMAND_SPECS: Readonly<Record<CommandKind, CommandSpec>> = {
   [K.DeleteBodyWeight]: spec(true, K.LogBodyWeight),
   [K.UpdateSettings]: spec(false, K.UpdateSettings),
   [K.DeleteAccount]: spec(false, null),
-  [K.LogUiEvent]: spec(false, null),
-  [K.LogVoiceTurn]: spec(false, null),
+  [K.LogUiEvent]: spec(false, null, false, true),
+  [K.LogVoiceTurn]: spec(false, null, false, true),
   [K.RedeemPromo]: spec(false, null),
 };
+
+/** Whether an outbox row's kind is telemetry (no user data); an unknown kind is not. */
+export const isTelemetryKind = (kind: string): boolean =>
+  (COMMAND_KINDS as readonly string[]).includes(kind) &&
+  COMMAND_SPECS[kind as CommandKind].telemetry;

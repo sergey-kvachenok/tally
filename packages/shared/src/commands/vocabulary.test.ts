@@ -19,6 +19,7 @@ describe('command vocabulary', () => {
       voice: true,
       local: false,
       inverse: COMMAND_KIND.StartSet,
+      telemetry: false,
     });
   });
 

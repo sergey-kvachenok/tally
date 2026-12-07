@@ -26,6 +26,9 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
    the same change (§3).
 8. **Every data change is a command** (`.claude/rules/commands.md`). UI, notification and voice
    call the same vocabulary entry; a gesture that writes without a command is a defect.
+   Except the sync-queue gestures (Retry, Discard and its Undo, Sign in again): they change
+   the queue and server copies, never enter the outbox, and write only through the sync write
+   helpers (`decisions/offline.md`).
 9. **All documentation and code comments are in English; user-facing strings live in i18n
    catalogs.** Russian appears only as data (catalogs, seed, grammar, fixtures, test inputs,
    quoted UI strings); `pnpm english:check` (part of `pnpm check`) enforces it.
@@ -41,8 +44,9 @@ Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo,
 - **Degradation is loud:** a cut capability asserts and reports; nothing silently clamps,
   guesses, or falls back. Validation refuses, never clamps.
 - **No confirmation dialogs.** Every destructive action applies at once and shows a 5-second
-  "Undo" toast (`UNDO_WINDOW_MS`) that dispatches the inverse command. The only confirm round
-  trip in the app is `DeleteAccount`.
+  "Undo" toast (`UNDO_WINDOW_MS`) that dispatches the inverse command (the Undo of a
+  sync-queue Discard restores what it took instead, `decisions/offline.md`). The only
+  confirm round trip in the app is `DeleteAccount`.
 - **Secrets never enter the repo or the app.** Only `EXPO_PUBLIC_SUPABASE_URL` and the anon key
   ship; service-role and model keys live only in Edge Functions. New variable → `.env.example`
   - GitHub Secrets / EAS Secrets. `process.env` is read only in `apps/mobile/src/config/env.ts`.

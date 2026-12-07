@@ -1,4 +1,4 @@
-import { COMMAND_PRIORITY, REFUSAL_REASON } from '@tally/shared/commands';
+import { isTelemetryKind, REFUSAL_REASON } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
 
 import type { CommandOutcome, TransportResult } from './apply-commands-transport';
@@ -14,10 +14,10 @@ import type { CommandOutcome, TransportResult } from './apply-commands-transport
 // | refused apply_failed or without a reason             |            | ones are not sent past it |
 // | refused device_not_registered, first time            | Resend     | stays; the device         |
 // |                                                       |            | registers, then resent    |
-// | any other refusal (a rule), normal priority          | Quarantine | stays, marked with the    |
+// | any other refusal (a rule)                           | Quarantine | stays, marked with the    |
 // |                                                       |            | reason; rows untouched    |
-// | any other refusal (a rule), low priority (telemetry) | Drop       | leaves, reported: not the |
-// |                                                       |            | user's data, no rows      |
+// | any other refusal of a telemetry kind (vocabulary    | Drop       | leaves, reported: not the |
+// |   flag `telemetry`, whatever its envelope priority)  |            | user's data, no rows      |
 
 export const OUTCOME_CLASS = {
   Confirmed: 'confirmed',
@@ -38,7 +38,7 @@ const SERVER_ERROR_REASONS: ReadonlySet<string> = new Set([REFUSAL_REASON.ApplyF
 export const classifyOutcome = (
   response: TransportResult,
   commandId: string,
-  priority: string,
+  kind: string,
   shouldResend: (outcome: CommandOutcome) => boolean = () => false,
 ): OutcomeClass => {
   if (!response.ok) return OUTCOME_CLASS.Retry;
@@ -48,7 +48,8 @@ export const classifyOutcome = (
   const reason = outcome.refusalReason ?? null;
   if (reason === null || SERVER_ERROR_REASONS.has(reason)) return OUTCOME_CLASS.Retry;
   if (shouldResend(outcome)) return OUTCOME_CLASS.Resend;
-  return priority === COMMAND_PRIORITY.Low ? OUTCOME_CLASS.Drop : OUTCOME_CLASS.Quarantine;
+  // By the kind's own vocabulary flag, never the envelope's priority (a caller may set it).
+  return isTelemetryKind(kind) ? OUTCOME_CLASS.Drop : OUTCOME_CLASS.Quarantine;
 };
 
 /** The refusal reason of a command's answer (quarantine and drop record it). */
