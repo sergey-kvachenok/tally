@@ -8,6 +8,7 @@ import { PULL_BOUND_LAG_WARN_MS, PULL_PAGE_SIZE } from './constants';
 import { applyForeignCommand, FOREIGN_OUTCOME } from './foreign-command';
 import { joinRunning } from './join-running';
 import { pullChanges, type PullResult } from './pull';
+import { isNoSession } from './session-gateway';
 import { type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 
@@ -50,7 +51,8 @@ export const createEnginePull = (
       pageSize: PULL_PAGE_SIZE,
     });
     if (!result.ok) {
-      report(SYNC_ERROR_KIND.Pull, result.detail);
+      // A pull refused for want of the session is the gate's condition, reported there.
+      if (!isNoSession(result.detail)) report(SYNC_ERROR_KIND.Pull, result.detail);
       return result;
     }
     projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId), { history: true });

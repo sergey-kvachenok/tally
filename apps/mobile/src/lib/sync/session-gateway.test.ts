@@ -101,4 +101,14 @@ describe('calls without the session of the stored user', () => {
     await settle();
     expect(harness.server.listener).not.toBeNull();
   });
+
+  it('calls refused for want of the session are not reported as pull or registration', async () => {
+    const harness = withSet();
+    harness.session.state = SESSION_STATE.Unreachable;
+    await harness.goOnline();
+    await harness.engine.pull();
+    const kinds = harness.reported.map((r) => r.kind);
+    expect(kinds).not.toContain(SYNC_ERROR_KIND.Pull);
+    expect(kinds).not.toContain(SYNC_ERROR_KIND.DeviceRegistration);
+  });
 });

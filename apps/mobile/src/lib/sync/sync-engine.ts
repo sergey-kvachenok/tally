@@ -65,10 +65,11 @@ export const startSyncEngine = (deps: SyncEngineDeps): SyncEngine => {
     realtime.stop,
     gate.stop,
   ];
-  if (gate.isActive()) realtime.start();
+  // Subscribes only with the stored user's token (session-gateway.ts), else nothing.
+  realtime.start();
   projectInto(store, createSqliteReadModel(db, deps.userId));
   refreshPending(store, db);
-  const quarantine = createQuarantineActions(deps, report, scheduler.now, gate.ensure);
+  const quarantine = createQuarantineActions(deps, report, scheduler.now);
   return {
     requestSend: scheduler.request,
     refresh,

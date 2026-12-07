@@ -43,6 +43,8 @@ export type FakeServer = {
    * answer [] and the Edge Function refuses the call.
    */
   anonymous: boolean;
+  /** Realtime subscriptions alive now. */
+  subscriptions: number;
 };
 
 /** The fake server's clock unless a test sets one: a day after TEST_NOW. */
@@ -67,6 +69,7 @@ export const createFakeServer = (): FakeServer => ({
   devices: [],
   throws: null,
   anonymous: false,
+  subscriptions: 0,
 });
 
 export const fakeInvoke =

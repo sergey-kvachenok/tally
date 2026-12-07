@@ -9,8 +9,9 @@ import type { SyncEngineDeps } from './sync-engine-deps';
 // command the queue waits on is reported once, when it reaches SAVE_RETRY_ALERT_ATTEMPTS
 // failed sends, and from then on the store's `retrying` is on, unless it is telemetry
 // (nothing of the user's waits). A flush that failed before sending anything (registration,
-// a local error, deferred rows) is reported once per run of that failure; a flush that goes
-// through ends every run and turns `retrying` off.
+// a local error, deferred rows) is reported once per run of that failure; a send in between
+// or a flush that goes through ends the run, and the latter turns `retrying` off. A flush
+// without the stored user's session is not reported here: the session gate reports it once.
 
 export const createFlushReport = (
   deps: Pick<SyncEngineDeps, 'store'>,
@@ -24,6 +25,7 @@ export const createFlushReport = (
       return;
     }
     const { waiting } = result;
+    if (result.failure === SENDER_FAILURE.NoSession) return; // the gate reports a lost session
     if (waiting === undefined) {
       if (unsent === result.failure) return;
       unsent = result.failure;
@@ -32,6 +34,7 @@ export const createFlushReport = (
       report(kind, `${result.failure}: ${result.detail}`);
       return;
     }
+    unsent = null; // a send went out: the next failure before sending is a new run
     const stuck = waiting.attempts >= SAVE_RETRY_ALERT_ATTEMPTS;
     patchSync(deps.store, { retrying: stuck && !waiting.telemetry });
     if (waiting.attempts === SAVE_RETRY_ALERT_ATTEMPTS) {

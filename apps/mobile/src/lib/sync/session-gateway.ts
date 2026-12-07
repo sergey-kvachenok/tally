@@ -15,6 +15,9 @@ export type SessionToken = () => Promise<string | null>;
 
 export const NO_SESSION_DETAIL = 'no session of the stored user';
 
+/** A call refused here (not by the server): the session's condition, not a failure of its own. */
+export const isNoSession = (detail: string): boolean => detail === NO_SESSION_DETAIL;
+
 /** The function call answered like a failed request (transport: rejected, retried). */
 const noSessionError = (): Error =>
   Object.assign(new Error(NO_SESSION_DETAIL), { name: 'NoSessionError' });

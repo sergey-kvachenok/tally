@@ -42,15 +42,10 @@ const restoreOf =
   };
 
 /** One discard: the server's copies, or nothing and a toast that says so. Never rejects. */
-const discardWithUndo = async (
-  deps: SyncEngineDeps,
-  report: ReportSyncError,
-  hasSession: () => Promise<boolean>,
-): Promise<void> => {
+const discardWithUndo = async (deps: SyncEngineDeps, report: ReportSyncError): Promise<void> => {
   const { db } = deps;
-  const result = (await hasSession())
-    ? await discardQuarantine({ db, selectByIds: deps.gateway.selectByIds, report })
-    : { ok: false as const, detail: 'no session for the stored user' };
+  // Without the stored user's session the gateway refuses the selects: nothing changes.
+  const result = await discardQuarantine({ db, selectByIds: deps.gateway.selectByIds, report });
   if (!result.ok) {
     report(SYNC_ERROR_KIND.Quarantine, `discard: ${result.detail}`);
     const message = { key: MESSAGE_KEY.ToastDiscardFailed };
@@ -69,8 +64,6 @@ export const createQuarantineActions = (
   deps: SyncEngineDeps,
   report: ReportSyncError,
   sendNow: () => void,
-  /** Whether the stored user's session is there (without it the server shows no rows). */
-  hasSession: () => Promise<boolean>,
 ): QuarantineActions => {
   // A "Retry" while a discard runs would send what the discard is about to remove.
   let discarding = false;
@@ -87,7 +80,7 @@ export const createQuarantineActions = (
   const discard = joinRunning(async (): Promise<void> => {
     discarding = true;
     try {
-      await discardWithUndo(deps, report, hasSession);
+      await discardWithUndo(deps, report);
     } finally {
       discarding = false;
     }

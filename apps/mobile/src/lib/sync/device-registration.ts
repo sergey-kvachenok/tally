@@ -5,6 +5,7 @@ import type { LocalDb } from '../db/local-db';
 import { clearSyncMeta, readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import type { CommandOutcome } from './apply-commands-transport';
 import { type FlushResult, SENDER_FAILURE } from './outbox-sender';
+import { isNoSession } from './session-gateway';
 import type { GatewayResult, SyncGateway } from './supabase-gateway';
 
 // The server refuses StartWorkout / ClaimWorkout from a device without a devices row, so the
@@ -92,7 +93,11 @@ export const flushAsRegistered =
     const once = async (): Promise<FlushResult> => {
       const registered = await registrar.ensure();
       if (registered.ok) return flush();
-      return { ok: false, failure: SENDER_FAILURE.Unregistered, detail: registered.detail };
+      // Without the stored user's session nothing was tried: that is the session's condition.
+      const failure = isNoSession(registered.detail)
+        ? SENDER_FAILURE.NoSession
+        : SENDER_FAILURE.Unregistered;
+      return { ok: false, failure, detail: registered.detail };
     };
     const first = await once();
     if (first.ok || first.failure !== SENDER_FAILURE.Resend) return first;

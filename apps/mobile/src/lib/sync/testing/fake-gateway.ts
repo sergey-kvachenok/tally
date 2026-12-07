@@ -97,8 +97,10 @@ export const fakeBearerGateway = (server: FakeServer): BearerGateway => ({
   subscribeForeignCommands: (_deviceId, onRecord) => {
     if (server.anonymous) return () => undefined;
     server.listener = onRecord;
+    server.subscriptions += 1;
     return () => {
       server.listener = null;
+      server.subscriptions -= 1;
     };
   },
 });

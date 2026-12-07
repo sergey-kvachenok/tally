@@ -44,7 +44,10 @@ export const createSessionGate = (
   onActiveChange: (active: boolean) => void,
 ): SessionGate => {
   let state: SessionState | null = null;
+  // After stop() a check still in flight changes nothing (no Realtime after the engine).
+  let stopped = false;
   const enter = (next: SessionState): void => {
+    if (stopped) return;
     const lost = next === SESSION_STATE.SignedOut && state !== SESSION_STATE.SignedOut;
     const wasActive = state === SESSION_STATE.Active;
     const known = state !== null;
@@ -69,6 +72,9 @@ export const createSessionGate = (
     ensure,
     restore,
     guard: (flush) => async () => ((await ensure()) ? flush() : NO_SESSION),
-    stop: unsubscribe,
+    stop: () => {
+      stopped = true;
+      unsubscribe();
+    },
   };
 };
