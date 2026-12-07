@@ -40,6 +40,8 @@ export const DISPATCH_FAILURE = {
   NotReady: 'not_ready',
   /** The local apply threw (SQLite, a bug): nothing was written; reported, never thrown. */
   LocalApplyFailed: 'local_apply_failed',
+  /** The envelope exceeds ENVELOPE_BUDGET_BYTES: nothing was written; reported. */
+  TooLarge: 'too_large',
 } as const;
 
 export type DispatchResult =
@@ -57,7 +59,7 @@ export type DispatchResult =
   | { readonly ok: false; readonly reason: typeof DISPATCH_FAILURE.NotReady }
   | {
       readonly ok: false;
-      readonly reason: typeof DISPATCH_FAILURE.LocalApplyFailed;
+      readonly reason: typeof DISPATCH_FAILURE.LocalApplyFailed | typeof DISPATCH_FAILURE.TooLarge;
       readonly detail: string;
     };
 

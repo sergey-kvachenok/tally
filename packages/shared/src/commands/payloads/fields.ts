@@ -52,6 +52,19 @@ export const workoutStartOf = (workout: WorkoutStart): WorkoutStart => ({
   displayUnit: workout.displayUnit,
 });
 
+/** What a pending set is before it is logged: its number, type, unit and plan. */
+export const setPlanShape = setSchema.pick({
+  setNo: true,
+  roundNo: true,
+  setType: true,
+  typeSource: true,
+  inputUnit: true,
+  plannedWeightKg: true,
+  plannedReps: true,
+  plannedSeconds: true,
+  plannedRestSec: true,
+}).shape;
+
 /** Identifies a set and the card it belongs to; a mismatch is refused, never guessed. */
 export const setRefShape = { setId: setSchema.shape.id, workoutExerciseId: setSchema.shape.id };
 

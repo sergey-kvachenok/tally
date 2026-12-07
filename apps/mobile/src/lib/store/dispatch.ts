@@ -2,6 +2,8 @@ import {
   type Command,
   COMMAND_SPECS,
   describeCommand,
+  envelopeBytes,
+  fitsEnvelope,
   type ImplementedKind,
   type InverseCommand,
   type ParseResult,
@@ -29,10 +31,11 @@ import {
   type DispatchResult,
 } from './dispatch-types';
 import { projectInto, refreshPending } from './store-writes';
-import { showToast, TOAST_KIND } from './toast-store';
+import { showToast, TOAST_KIND, type ToastRequest } from './toast-store';
 
 // dispatch: the single mutation point (state-model.md). Envelope → Zod → describe → apply on
-// SQLite → outbox (unless local) in one transaction → store projection → "Undo" toast.
+// SQLite → outbox (unless local) in one transaction → store projection → "Undo" toast. A command
+// or an "Undo" too large for one envelope is refused or not offered, and reported.
 
 const buildCommand = <K extends ImplementedKind>(
   deps: DispatchDeps,
@@ -58,21 +61,35 @@ export const isOutboxKind = (kind: Command['kind']): boolean => !COMMAND_SPECS[k
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
-/** Store projection, pending counts and the "Undo" toast after a committed apply. */
+/**
+ * The toast after a committed apply: "Undo" when its inverse fits one envelope, else the same
+ * message without "Undo", reported (an undo the server would refuse is never offered).
+ */
+const toastOf = (
+  command: Command,
+  inverse: InverseCommand,
+  message: MessageRef,
+  report: ReportSyncError,
+): ToastRequest => {
+  const id = command.commandId;
+  if (fitsEnvelope(withEnvelope(inverse, command))) {
+    return { id, kind: TOAST_KIND.Undo, message, inverse };
+  }
+  report(SYNC_ERROR_KIND.EnvelopeTooLarge, `${command.kind}: its undo does not fit an envelope`);
+  return { id, kind: TOAST_KIND.Info, message };
+};
+
+/** Store projection, pending counts and the toast after a committed apply. */
 const showApplied = (
   deps: DispatchDeps,
   command: Command,
   applied: { model: ReadModel; inverse: InverseCommand | undefined; message: MessageRef | null },
+  report: ReportSyncError,
 ): void => {
   projectInto(deps.store, applied.model);
   refreshPending(deps.store, deps.db);
   if (applied.inverse !== undefined && applied.message !== null) {
-    showToast(deps.toasts, {
-      id: command.commandId,
-      kind: TOAST_KIND.Undo,
-      message: applied.message,
-      inverse: applied.inverse,
-    });
+    showToast(deps.toasts, toastOf(command, applied.inverse, applied.message, report));
   }
 };
 
@@ -93,7 +110,7 @@ const run = (
   // Committed from here on: a failure to show it is reported, the answer stays applied.
   try {
     const message = undoable && description.ok ? description.message : null;
-    showApplied(deps, command, { model, inverse: result.inverse, message });
+    showApplied(deps, command, { model, inverse: result.inverse, message }, report);
   } catch (error) {
     report(SYNC_ERROR_KIND.LocalApply, `${command.kind} applied, not shown: ${messageOf(error)}`);
   }
@@ -108,7 +125,14 @@ export const createDispatcher = (deps: DispatchDeps): Dispatch => {
     try {
       const parsed = buildCommand(deps, input);
       if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
-      return run(deps, parsed.command, options.undoable ?? true, report);
+      const { command } = parsed;
+      if (isOutboxKind(command.kind) && !fitsEnvelope(command)) {
+        // Checked before the local apply: a command the server would refuse is never applied.
+        const detail = `${command.kind}: ${String(envelopeBytes(command))} bytes`;
+        report(SYNC_ERROR_KIND.EnvelopeTooLarge, detail);
+        return { ok: false, reason: DISPATCH_FAILURE.TooLarge, detail };
+      }
+      return run(deps, command, options.undoable ?? true, report);
     } catch (error) {
       // Thrown before or inside applyLocally, which rolled back: nothing was written.
       const detail = `${input.kind}: ${messageOf(error)}`;

@@ -8,3 +8,4 @@ export * from './memory-model';
 export * from './round-trip';
 export * from './scenarios';
 export * from './card-payloads';
+export * from './large-workout';

@@ -5,7 +5,8 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 // The toast channel: dispatch posts an "Undo" toast, the sender posts a refusal once; the
 // toast host shows the current one and dismisses it. UI state only, never persisted.
 
-export const TOAST_KIND = { Undo: 'undo', Refusal: 'refusal' } as const;
+/** Info: an applied command whose "Undo" could not be offered (too large to send). */
+export const TOAST_KIND = { Undo: 'undo', Refusal: 'refusal', Info: 'info' } as const;
 export type ToastKind = (typeof TOAST_KIND)[keyof typeof TOAST_KIND];
 
 export type ToastRequest =
@@ -15,7 +16,11 @@ export type ToastRequest =
       readonly message: MessageRef;
       readonly inverse: InverseCommand;
     }
-  | { readonly id: string; readonly kind: typeof TOAST_KIND.Refusal; readonly message: MessageRef };
+  | {
+      readonly id: string;
+      readonly kind: typeof TOAST_KIND.Refusal | typeof TOAST_KIND.Info;
+      readonly message: MessageRef;
+    };
 
 export type ToastState = { readonly current: ToastRequest | null };
 export type ToastStore = StoreApi<ToastState>;

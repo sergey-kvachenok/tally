@@ -89,16 +89,30 @@ Binding rules of the command vocabulary. Design authority: plan §5 and
   `active_workout_exists` (voice "start" while running). So no set of either phone is lost and
   exactly one workout is active: the new one.
 - **"Undo" of "Start new" brings the old workout back.** The inverse is DiscardWorkout of the
-  new workout with `replaced`: the replaced workout whole (start fields, cards in order with
-  sets, card notes and the exercise their place first had, workout notes, the phone's draft;
-  the server ignores the draft). Chosen over a new kind: DiscardWorkout is already the inverse
-  of StartWorkout, and the snapshot follows RemoveExercise ↔ AddExercise (the inverse carries
-  the content). Applied after the discard: the workout is made again running on the undoing
-  device, or reopened if it is there (finished by the start, or brought back by another
-  phone's set); cards, sets and notes it lacks return (missing cards after its cards in their
-  old order, a taken set number moves the set last), rows written meanwhile stay. Refused
-  before anything is written: another running workout (`active_workout_exists`, never two),
-  the workout in the trash, a card now in another workout, an exercise gone.
+  new workout with `replaced`, sized for one envelope. The start finished the old workout (it
+  had a done set; the server has it): `{kind: reopen, workoutId}`, the undo reopens it and
+  writes nothing else, so rows deleted in its history stay deleted and the result does not
+  depend on delivery order. The start deleted it (no done set): `{kind: restore, ...}`, a
+  compact snapshot (start fields; cards' own fields in order; pending sets as id, number, type,
+  unit and plan; notes as they are; the phone's draft, which the server ignores). The workout
+  is made again, or reopened when another phone's set brought it back; what it lacks returns
+  (missing cards after its cards in their old order, a taken set number moves the set last, a
+  snapshot note only where the card or workout has none), what was written meanwhile stays.
+  Reopening hands the workout to the undoing device. Refused before anything is written:
+  another running workout (`active_workout_exists`, never two), the workout gone (reopen) or
+  in the trash, a template, version or round item not the caller's (SQL; the shared model has
+  no templates yet), a card now in another workout, an exercise gone. Forged snapshots never
+  parse: `replaced` is not the discarded workout, ids repeat nowhere, one workout note. Chosen
+  over a new kind: DiscardWorkout is already the inverse of StartWorkout, and the restore
+  follows RemoveExercise ↔ AddExercise (the inverse carries the content). An undo has no
+  expiry: arriving after another phone finished the old workout by hand, it still reopens it
+  (the later intent).
+- **One envelope, never refused for its size.** The server stores an envelope up to
+  `MAX_ENVELOPE_BYTES` (16 KiB jsonb, `cmd_max_envelope_bytes`); the phone lets a command weigh
+  at most `ENVELOPE_BUDGET_BYTES` (3/4 of it, as UTF-8 JSON) and checks it in dispatch before
+  the local apply: a larger command is refused (`too_large`) and reported; an "Undo" that does
+  not fit is not offered (the toast shows the message without it) and reported. So an undo is
+  never applied on the phone and refused by the server for its size.
 - **Offline work of a second device merges, never refused** (ClaimWorkout: the previous
   device's unsent commands still apply). AddExercise clamps its position to the end
   (`min(position, n)`), the other cards shift. ReorderExercise orders the cards it names that

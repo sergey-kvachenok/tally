@@ -25,6 +25,9 @@ export const REORDER_SOURCE = { Manual: 'manual', Auto: 'auto' } as const;
 export type ReorderSource = (typeof REORDER_SOURCE)[keyof typeof REORDER_SOURCE];
 
 export const FINISH_KIND = { Manual: 'manual', Auto: 'auto' } as const;
+
+/** How "Undo" of "Start new" brings the old workout back: reopen it, or make it again. */
+export const REPLACED_UNDO = { Reopen: 'reopen', Restore: 'restore' } as const;
 export type FinishKind = (typeof FINISH_KIND)[keyof typeof FINISH_KIND];
 
 /** RPE 1..10 in steps of 0.5; "to failure" = 10. */

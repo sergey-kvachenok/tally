@@ -20,6 +20,8 @@ export const SYNC_ERROR_KIND = {
   DeviceRegistration: 'device_registration',
   Runtime: 'runtime',
   LocalApply: 'local_apply',
+  /** A command, or the "Undo" of one, too large for one envelope: refused or not offered. */
+  EnvelopeTooLarge: 'envelope_too_large',
 } as const;
 export type SyncErrorKind = (typeof SYNC_ERROR_KIND)[keyof typeof SYNC_ERROR_KIND];
 

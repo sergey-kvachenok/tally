@@ -1,6 +1,7 @@
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
-import { TABLE_NAME, type TableName } from '@tally/shared/model';
+import { NOTE_TEXT_MAX_LENGTH, TABLE_NAME, type TableName } from '@tally/shared/model';
 import {
+  largeWorkout,
   makeNote,
   makeSet,
   makeUserExercise,
@@ -17,7 +18,10 @@ import { fromSqlRow } from '../db/row-mapper';
 import { MIRRORED_TABLES } from '../db/table-schemas';
 import { seedChanges } from '../db/testing/seed';
 import { writeRowChanges } from '../db/write-row-changes';
+import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
+import { DISPATCH_FAILURE } from './dispatch-types';
 import { createHarness, startWorkoutInput } from './testing/harness';
+import { TOAST_KIND } from './toast-store';
 
 // "Start new" then "Undo" on this phone (decisions/commands.md): the old workout runs again
 // with the same cards, sets, notes and draft, the new one is gone, one workout is active.
@@ -76,5 +80,44 @@ describe('"Start new", then "Undo"', () => {
     expect(phoneState(h)).toEqual(before);
     expect(h.db.all('select id from workouts where finished_at is null')).toEqual([{ id: W }]);
     expect(h.store.getState().workout?.id).toBe(W);
+  });
+});
+
+describe('envelope size', () => {
+  const seedRunning = () => {
+    const h = createHarness();
+    writeRowChanges(
+      h.db,
+      seedChanges({ user_exercises: [makeUserExercise()], workouts: [makeWorkout()] }),
+    );
+    return h;
+  };
+
+  it('"Start new" of a large workout applies; its toast has no "Undo" and it is reported', () => {
+    const h = seedRunning();
+    const big = largeWorkout(W, { cards: 10, sets: 5, noteLength: NOTE_TEXT_MAX_LENGTH });
+    for (const payload of big.cards) {
+      expect(
+        h.dispatch({ kind: COMMAND_KIND.AddExercise, source: COMMAND_SOURCE.Ui, payload }).ok,
+      ).toBe(true);
+    }
+    expect(h.dispatch(startWorkoutInput(W)).ok).toBe(true);
+    expect(h.toasts.getState().current?.kind).toBe(TOAST_KIND.Info);
+    expect(h.reported).toContain(SYNC_ERROR_KIND.EnvelopeTooLarge);
+    expect(h.store.getState().workout?.id).not.toBe(W);
+  });
+
+  it('a command too large for one envelope is refused before it applies, and reported', () => {
+    const h = seedRunning();
+    const [card] = largeWorkout(W, { cards: 1, sets: 40, noteLength: NOTE_TEXT_MAX_LENGTH }).cards;
+    if (card === undefined) throw new Error('one card');
+    const result = h.dispatch({
+      kind: COMMAND_KIND.AddExercise,
+      source: COMMAND_SOURCE.Ui,
+      payload: card,
+    });
+    expect(result).toMatchObject({ ok: false, reason: DISPATCH_FAILURE.TooLarge });
+    expect(h.db.all('select id from workout_exercises')).toEqual([]);
+    expect(h.reported).toContain(SYNC_ERROR_KIND.EnvelopeTooLarge);
   });
 });

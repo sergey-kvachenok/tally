@@ -2,16 +2,11 @@ import { TABLE_NAME } from '../../model/table-name';
 import type { Workout } from '../../model/workout';
 import { FINISH_KIND } from '../../model/workout-constants';
 import type { Command } from '../command';
-import type { ReplacedWorkout } from '../payloads/replaced-workout';
-import { workoutStartOf } from '../payloads/fields';
-import { cardContentOf } from './card-rows';
 import { clearDraft } from './draft-rows';
 import { lastDoneAtOf } from './lookups';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
 
-/** Row keys of a draft that the snapshot leaves out: the workout and the clocks name them. */
-const DRAFT_ROW_KEYS: readonly string[] = ['id', 'userId', 'createdAt', 'updatedAt', 'clientTs'];
 import { deleteRow, isLater, updateRow } from './row-change-builders';
 
 /**
@@ -58,27 +53,4 @@ export const closeReplacedWorkout = (
       command,
     ),
   ];
-};
-
-/** The replaced workout whole, as the undo of the start brings it back (bringBackReplaced). */
-export const replacedWorkoutOf = (model: ReadModel, workout: Workout): ReplacedWorkout => {
-  const draft = model.getWorkoutDraft(workout.id);
-  return {
-    workoutId: workout.id,
-    workout: workoutStartOf(workout),
-    cards: model.getExercisesOfWorkout(workout.id).map((card) => ({
-      ...cardContentOf(model, card, true),
-      replacedFromExerciseId: card.replacedFromExerciseId,
-    })),
-    notes: model
-      .getNotesOfWorkout(workout.id)
-      .filter((note) => note.workoutExerciseId === null)
-      .map((note) => ({ noteId: note.id, text: note.text })),
-    draft:
-      draft === null
-        ? null
-        : (Object.fromEntries(
-            Object.entries(draft).filter(([key]) => !DRAFT_ROW_KEYS.includes(key)),
-          ) as ReplacedWorkout['draft']),
-  };
 };

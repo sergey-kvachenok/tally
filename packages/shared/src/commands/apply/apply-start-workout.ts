@@ -3,7 +3,8 @@ import type { Workout } from '../../model/workout';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
-import { closeReplacedWorkout, replacedWorkoutOf } from './close-replaced-workout';
+import { closeReplacedWorkout } from './close-replaced-workout';
+import { replacedWorkoutOf } from './replaced-workout-of';
 import { applied, newRowClocks, refuse, upsertRow } from './row-change-builders';
 
 /**

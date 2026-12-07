@@ -94,7 +94,8 @@ logged on another phone in a workout this phone discarded ("Start new") brings t
 back into history, finished automatically; the new workout stays active (LogSet carries the
 workout's start fields in `restore`); a set done offline in a workout finished meanwhile is
 kept. Row 2 is one StartWorkout with `replaces`: the old workout is finished automatically
-(done sets) or deleted; "Undo" brings it back whole (DiscardWorkout carries it as `replaced`). Voice `yes` rows of S3 get their grammar
+(done sets) or deleted; "Undo" brings it back (DiscardWorkout `replaced`: reopen, or a compact
+snapshot); an undo too large for one envelope is not offered. Voice `yes` rows of S3 get their grammar
 in S12 (no grammar exists yet).
 
 ## Table 2 — deliberately withheld from voice

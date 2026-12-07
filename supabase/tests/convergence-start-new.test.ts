@@ -124,6 +124,31 @@ describe('"Start new", then "Undo"', () => {
     }
   });
 
+  it('a snapshot note is skipped where B wrote one meanwhile, on both sides', async () => {
+    const { db, b, twin, undo } = await setup([]);
+    try {
+      const log = makeCommand(
+        K.LogSet,
+        { ...logSetPayload(S2, testIsoAt(210)), workoutExerciseId: C, restore: restoreOn(b, S2) },
+        on(B, 210),
+      );
+      const note = (id: number, card: string | null, n: number) =>
+        makeCommand(
+          K.AddNote,
+          { noteId: testUuid(id), workoutId: W, workoutExerciseId: card, text: 'B' },
+          on(B, n),
+        );
+      await deliver(db, twin, [[start], [log, note(93, null, 211), note(94, C, 212)], [undo]]);
+      const notes = twin
+        .getNotesOfWorkout(W)
+        .map((n) => n.id)
+        .sort();
+      expect(notes).toEqual([testUuid(93), testUuid(94)]);
+    } finally {
+      await db.close();
+    }
+  });
+
   it('a malformed snapshot is refused on both sides', async () => {
     const { db, twin, undo } = await setup([]);
     try {

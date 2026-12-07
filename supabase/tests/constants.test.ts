@@ -29,7 +29,7 @@ import {
   WEIGHT_UNIT,
   WORKOUT_EXERCISE_STATUS,
 } from '@tally/shared/model';
-import { COMMAND_PRIORITY, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_PRIORITY, COMMAND_SOURCE, MAX_ENVELOPE_BYTES } from '@tally/shared/commands';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { SchemaDb } from './harness';
@@ -120,5 +120,12 @@ describe('numeric columns mirror the shared decimal constants', () => {
       [table, column],
     );
     expect(rows).toEqual([decimal]);
+  });
+});
+
+describe('the envelope cap mirrors the shared constant', () => {
+  it('cmd_max_envelope_bytes() = MAX_ENVELOPE_BYTES', async () => {
+    const rows = await db.admin<{ n: number }>('select public.cmd_max_envelope_bytes() as n');
+    expect(rows).toEqual([{ n: MAX_ENVELOPE_BYTES }]);
   });
 });

@@ -90,6 +90,7 @@ date. Verified on a dev build on the phone unless marked "CI".
 | "Start new" (StartWorkout `replaces`) closes the old workout if it still runs: no set of either phone lost, the new one is the only active                                                                                                                                    | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
 | A set done offline is kept when the other phone starts new, deletes it or finishes the workout (LogSet into a finished workout), both orders                                                                                                                                  | `pnpm test` | 2026-12-07 (PGlite)              |
 | "Undo" after "Start new" brings the old workout back with the same content; one active workout, also with another phone's set in between                                                                                                                                      | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
+| Every command and every offered "Undo" fits one envelope (checked in dispatch before the local apply); a large "Start new" shows no "Undo" and is reported                                                                                                                    | `pnpm test` | 2026-12-07 (PGlite, node:sqlite) |
 
 ## S4 — supersets (open items from S3)
 
