@@ -4,7 +4,10 @@ Read before every task. This file holds the global rules. `.claude/rules/` holds
 of one area and loads with its files; `docs/knowledge-map/decisions/` holds product and design
 decisions with their reasons; `.claude/agents/` holds the developer and reviewer procedure.
 WHAT to build lives in the requirements and the development plan (Claude Docs), acceptance per
-slice in `docs/acceptance.md`. A rule lives in exactly one of these files and the others link
+slice in `docs/acceptance.md`. The clickable prototype (`.handoff/prototype-v3/`) shows behaviour
+only — what the user sees and what a tap does; its code is never ported, copied or translated into
+the app (it computes statistics on the page, keeps state in globals, reads `Date.now()`). How to
+build comes from this file and `docs/knowledge-map/decisions/`. A rule lives in exactly one of these files and the others link
 to it; two files that disagree are a bug to report, never a choice.
 
 Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo, expo-router),
@@ -129,9 +132,12 @@ The user profile is one person with one phone; a second phone rarely, and online
 - **User-initiated domain changes go through `dispatch(command)`:** UI, notification and voice
   call the same command (vocabulary: `.claude/rules/commands.md`; mechanics:
   `state-model.md`). Sync and the sync-queue gestures never dispatch: `decisions/offline.md`.
-- **No confirmation dialogs.** A destructive action applies at once and shows an "Undo" toast
-  for `UNDO_WINDOW_MS` that dispatches the inverse command (the sync-queue exception:
-  `decisions/offline.md`). The only confirm round trip is `DeleteAccount`.
+- **Undo instead of confirmation.** A destructive action applies at once and shows an "Undo"
+  toast for `UNDO_WINDOW_MS` that dispatches the inverse command (the sync-queue exception:
+  `decisions/offline.md`). Only the few big or irreversible actions listed in the requirements
+  (section 1 «Общее»: owner decision, 8 Dec 2026) are preceded by a sheet that says what will
+  happen; nothing else asks for confirmation. The only confirm round trip in the command protocol
+  is `DeleteAccount`.
 - **Secrets never enter the repo or the app:** service-role and model keys live only in Edge
   Function secrets. What the app ships is decided by `app.config.ts` (build) and
   `src/config/env.ts` (runtime); a new variable goes to `.env.example` and GitHub / EAS
