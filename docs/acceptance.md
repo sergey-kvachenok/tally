@@ -3,24 +3,25 @@
 Rows come from the development plan, step by step; what a row checks is the requirements'
 (`.handoff/prototype-v3/requirements.md`). A step is done when its rows carry a date or a reason
 (CLAUDE.md, "Definition of done"). Verified on a dev build on the phone unless marked otherwise.
-The pilot is the whole prototype UI without voice, the in-app rest timer included.
+The pilot is the whole prototype UI without voice; the lock-screen card's device check is a
+separate open point (`docs/knowledge-map/decisions/workout-screen.md`).
 
 Rows kept from earlier steps keep their date where the criterion is a part of what was verified
 then; a criterion that changed is pending.
 
 ## Repository, environments, CI/CD, rules
 
-| Criterion                                                                               | Where            | Verified                  |
-| --------------------------------------------------------------------------------------- | ---------------- | ------------------------- |
-| A PR with a deliberately committed fake key is blocked by gitleaks                      | CI               | pending (first PR)        |
-| Merge into `develop` produces an OTA update of "Tally Dev" on next launch               | CI + phone       | pending (`eas init`)      |
-| "Tally" and "Tally Dev" installed side by side, pointing at different Supabase projects | phone            | pending                   |
-| Switching theme in settings changes the colours of every component without restart      | phone            | pending (settings screen) |
-| A new theme is one new token file; the type refuses a missing field                     | code             | 2026-12-06                |
-| Every palette passes 4.5:1 text contrast in 4 themes × 2 modes                          | `pnpm test`      | 2026-12-06                |
-| Stepper: long press accelerates, tap on number opens keyboard, dot and comma equal      | phone            | pending (dev build)       |
-| Interface strings exist in ru/en/pl through keys                                        | `pnpm typecheck` | 2026-12-06                |
-| `pnpm typecheck`, `lint`, `test`, `dup`, `map:check` green                              | CI               | 2026-12-06 (local)        |
+| Criterion                                                                                                                                      | Where            | Verified                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------- |
+| A PR with a deliberately committed fake key is blocked by gitleaks                                                                             | CI               | pending (first PR)        |
+| Merge into `develop` produces an OTA update of "Tally Dev" on next launch                                                                      | CI + phone       | pending (`eas init`)      |
+| "Tally" and "Tally Dev" installed side by side, pointing at different Supabase projects                                                        | phone            | pending                   |
+| Settings theme (requirements 8): «Мел» light and dark through «Оформление», without restart; the other themes show «· позже» and their message | phone            | pending (settings screen) |
+| A new theme is one new token file; the type refuses a missing field                                                                            | code             | 2026-12-06                |
+| Every palette passes 4.5:1 text contrast in 4 themes × 2 modes                                                                                 | `pnpm test`      | 2026-12-06                |
+| Stepper: a tap on the number opens the keyboard, dot and comma are equal (requirements 4.6)                                                    | phone            | pending (dev build)       |
+| Interface strings exist in ru/en/pl through keys                                                                                               | `pnpm typecheck` | 2026-12-06                |
+| `pnpm typecheck`, `lint`, `test`, `dup`, `map:check` green                                                                                     | CI               | 2026-12-06 (local)        |
 
 ## Server: schema, access, command layer
 
