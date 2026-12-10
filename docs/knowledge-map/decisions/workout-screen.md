@@ -13,9 +13,11 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   phone-only record: phase, exercise and set, end time, mode and the ±15 s already applied. A
   killed app resumes from it when reopened; it is never sent to the server. The rest recorded
   with a set is computed from it when the set is done (requirements 5.3).
-- **Signals and the forgotten-workout question are scheduled system notifications**
-  (requirements 5.4, 5.8), so they fire with the screen off and the app killed, without the
-  server; rescheduled whenever the timer record or the last action changes.
+- **The end signal is a scheduled system notification**, so it fires with the screen off and
+  the app killed, without the server; it is rescheduled whenever the timer record changes. How
+  the other signals of requirements 5.4 (three short and a long one, their vibration pattern
+  and exact timing on iOS and Android) and the forgotten-workout question of 5.8 are delivered
+  is open until checked on a device, like the lock-screen card below.
 - **The lock-screen card** (requirements 5.7) is the Android persistent notification first;
   the iOS Live Activity comes only after it is checked on a device. Its buttons and the
   notification's buttons call the same commands as the screen (CLAUDE.md, "Invariants").
