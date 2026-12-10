@@ -15,8 +15,9 @@ account and the erase: `account.md`.
   works offline; pictures or videos, if they ever come, are network only.
 - **Queue.** Every change applies locally first, then enters the outbox. It is sent only while
   the network and the session are there and no refusal is open (requirements 8: one "not
-  sending" state with three reasons); the unsent count is the outbox's changes, telemetry
-  excluded. Batches go to `apply_commands`, applied in `clientTs` order, one transaction per
+  sending" state with three reasons). The unsent count («Не отправлено») is the waiting
+  changes: a refused change is counted on the refusal plaque instead, and telemetry is never a
+  change (requirements 8). Batches go to `apply_commands`, applied in `clientTs` order, one transaction per
   command. A batch holds at most `OUTBOX_BATCH_SIZE` commands and `OUTBOX_BATCH_BODY_BYTES` of
   envelopes, so the largest envelope the server stores always fits and the Edge Function's body
   ceiling is never reached; a send answered 413 or 5xx, or not answered, halves the next batch

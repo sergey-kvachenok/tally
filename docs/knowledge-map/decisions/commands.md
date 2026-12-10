@@ -57,5 +57,3 @@ command adds its rules here. History lives in git log, never here.
 - **Library row and catalog.** A command naming an unknown catalog exercise is refused
   (`catalog_exercise_not_found`) on both sides: the read model answers `hasCatalogExercise`
   from the phone's catalog copy.
-- **Telemetry kinds** (vocabulary flag `telemetry`, envelope `priority: low`) are sent after
-  normal commands and are never a change the user waits for (`offline.md`, "Queue").
