@@ -91,7 +91,6 @@ old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
 
 ## Statistics
 
-- **Statistics are SQL's**: the measures, records and «Лучший раз» (requirements 7.3, 3.2),
-  durations and the body-weight change (requirements 7.1). The phone reads them when the server
-  answers and stores none (`offline.md`). The TS copies in `packages/shared/src/stats` are
+- **Statistics are SQL's** (CLAUDE.md, "Who owns what"), durations included; the phone reads
+  them when the server answers (`offline.md`). The TS copies in `packages/shared/src/stats` are
   debt (`deliberate-twins.md`). Views are security invoker.

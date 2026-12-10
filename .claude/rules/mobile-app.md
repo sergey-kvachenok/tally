@@ -24,9 +24,8 @@ paths:
   are complete by type. No abbreviations in UI copy except those the requirements write.
 - Every interactive element comes from `components/ui` and is built on `TapArea` (a `testID`,
   a TalkBack label and a `LogUiEvent` tap through `trackTap`).
-- Nothing keeps the screen awake and nothing loops in the background: signals and the
-  forgotten-workout question are scheduled system notifications, the timer is a persisted
-  record (`decisions/workout-screen.md`).
+- Nothing keeps the screen awake and nothing loops in the background (timers, signals and the
+  lock screen: `decisions/workout-screen.md`).
 - Fonts are bundled through the `expo-font` config plugin (`app.config.ts`), never fetched.
 - A change to the fingerprint policy or to the build requirements (a new development build,
   a new profile) is recorded in `docs/knowledge-map/decisions/platform.md`; a native

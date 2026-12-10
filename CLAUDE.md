@@ -40,8 +40,8 @@ one needs the author's approval first.
   the violation (a second active workout); local validation never replaces the server's.
   Shared validation and SQL agree on common scalar and row-local domains.
 - Statistics (the measures, records and «Лучший раз» of requirements 7.3 and 3.2, the
-  body-weight change of 7.1) → SQL. The phone keeps no copy and computes none, so it shows none
-  offline (requirements 7, «Без сети»).
+  body-weight change of 7.1) → SQL; the phone computes none and shows none offline (what it
+  keeps: `decisions/offline.md`).
 - Paid features come later (requirements 9). Access to them will be decided on the server (SQL)
   and the phone will ask one place. The first version builds no table or check for them, and
   nothing may assume that everything stays free in a way that would need rewriting.
@@ -147,8 +147,7 @@ at a time; moving it to another phone is a transfer that erases the old one
   toast for `UNDO_WINDOW_MS` that dispatches the inverse command (the sync-queue exception:
   `decisions/offline.md`). Only the few big or irreversible actions listed in the requirements
   (section 1 «Общее»: owner decision, 8 Dec 2026) are preceded by a sheet that says what will
-  happen; nothing else asks for confirmation. Account actions are not commands and have no
-  "Undo": they wait for the server's answer (`decisions/account.md`).
+  happen; nothing else asks for confirmation. Account actions: `decisions/account.md`.
 - **Secrets never enter the repo or the app:** service-role and model keys live only in Edge
   Function secrets. What the app ships is decided by `app.config.ts` (build) and
   `src/config/env.ts` (runtime); a new variable goes to `.env.example` and GitHub / EAS

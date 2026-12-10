@@ -41,11 +41,9 @@
 - **Haptics.** `expo-haptics` is a native module: it changes the fingerprint; a new
   development build is needed before the workout screen's haptics reach a phone. Web previews
   and tests play none (`src/lib/haptics`, the gestures take `haptic` as a dependency).
-- **Lock screen and signals.** The workout's lock-screen card is an Android persistent
-  notification first; an iOS Live Activity only after a device check (`workout-screen.md`).
-  Signals and the forgotten-workout question are scheduled system notifications; the sound
-  signal needs an audio path besides haptics. Each such native module arrives with its step
-  and its row in `docs/dependencies.md`.
+- **Lock screen, notifications and sound** (what they do: `workout-screen.md`) need native
+  modules besides haptics: each arrives with its step and its row in `docs/dependencies.md`, and
+  changes the fingerprint (a new development build).
 - **React Compiler is not enabled:** `babel-plugin-react-compiler` is not a dependency of the
   Expo template here and adding it is a build change of its own. Memo, stable callbacks and
   per-id selectors are written by hand and held by render tests.

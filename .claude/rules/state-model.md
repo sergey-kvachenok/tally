@@ -25,9 +25,8 @@ paths:
 - **Ephemeral state** (the expanded set, a collapsed stack, an open sheet) never enters the
   persistent store and is never a command. The current timer is not ephemeral: it is a
   persisted phone-only record (`decisions/workout-screen.md`).
-- **Derived numbers are never persisted** on the phone, not even as a cache of the server's
-  statistics (`decisions/offline.md`; `restOverrunSec` in set rows is the one violation left:
-  `decisions/deliberate-twins.md`).
+- **Derived numbers are never persisted** on the phone (what it keeps: `decisions/offline.md`;
+  `restOverrunSec` in set rows is the one violation left: `decisions/deliberate-twins.md`).
 - **Stable selector identity:** selectors return referentially stable results for unchanged
   inputs; no inline object/array/lambda props on hot-path components.
 - **Normalized store, point updates for commands.** Entities by id plus ordered id lists.

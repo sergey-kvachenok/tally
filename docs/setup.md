@@ -286,16 +286,16 @@ Create the repository, push `main` and `develop`, then:
    list (emails or a Google group), share the opt-in link.
 5. Before publishing the test: privacy policy URL, Data safety form (workouts, body weight,
    the account id and the e-mail of the Apple or Google sign-in; no microphone: voice comes after
-   the first version), account deletion inside the app (required before the first store build,
-   `docs/knowledge-map/decisions/account.md`).
-   Whether Google Play also asks for a deletion link on a website: to check at this step.
+   the first version), account deletion inside the app; check here whether Google Play also
+   asks for a deletion link on a website (`docs/knowledge-map/decisions/account.md`,
+   "Deletion is confirmed by the server").
 
 ## 7. Every day
 
 ```bash
 pnpm mobile:start        # Metro for the dev client ("Tally Dev" on the phone)
 pnpm check               # before every commit
-git push                 # a merged step goes to develop only with the owner's approval
+git push                 # when: docs/knowledge-map/decisions/platform.md, "Branches"
 ```
 
 A merge into `develop` ships a JS update to channel `dev` on the next app launch. If the
