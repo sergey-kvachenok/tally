@@ -22,24 +22,26 @@ The vocabulary is `packages/shared/src/commands/vocabulary.ts` (`COMMAND_KIND`,
   `APPLIERS`;
 - a `DESCRIBERS` row (`describeCommand`). `APPLIERS` and `DESCRIBERS` are keyed by
   `ImplementedKind`, so the type refuses a missing row; decided target: inverse and describe
-  only for gestures with "Undo" (plan work order item 4);
+  only for gestures with "Undo";
 - tests of its apply, and of its inverse when it has one;
-- `voice: true` → grammar templates and fixtures in ru, en and pl, from the slice that builds
-  the grammar (S12) on;
-- no server code of its own: it reaches the server only as row changes, so it ships once the
-  normal send path carries them (`.claude/rules/supabase.md`, "Client-switch cutover").
+- `voice: true` → grammar templates and fixtures in ru, en and pl, once voice is built
+  (`decisions/voice.md`);
+- no server code of its own: it reaches the server only as row changes (`decisions/offline.md`,
+  "Row changes").
 
 **Rules.**
 
 - `source` (`COMMAND_SOURCE`) is recorded in `command_log`; the only "assistant mark" is that
   column.
 - Unknown payload keys are refused; defaults are the app's defaults.
-- Payload and schema changes are additive only (expand → contract): a new field is optional
-  first; a field is removed only after no client sends it and no outbox can still hold it
-  (strict keys would refuse such a command). Never drop a field in the same release that
-  stops sending it.
-- **Retire a capability in two steps.** First stop offering it (screen, notification,
-  grammar). Its command and applier keep processing supported builds and queued envelopes
-  until a task proves them drained, upgraded or explicitly retired; then the command, its
-  applier and its grammar go in one change. Never keep a command "for compatibility" past that
-  proof.
+- **Compatibility starts at the first install** (the moment: `.claude/rules/supabase.md`,
+  "Migrations"). Before it, payloads, kinds and schemas change freely and nothing is kept for
+  compatibility. From it on:
+  - payload and schema changes are additive only (expand → contract): a new field is optional
+    first; a field is removed only after no installed build sends it and no outbox can still
+    hold it (strict keys would refuse such a command). Never drop a field in the same release
+    that stops sending it;
+  - a capability is retired in two steps. First stop offering it (screen, notification,
+    grammar). Its command and applier keep processing installed builds and queued envelopes
+    until a task proves them drained, upgraded or explicitly retired; then the command, its
+    applier and its grammar go in one change.

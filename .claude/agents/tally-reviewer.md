@@ -28,8 +28,9 @@ report claims: read the code.
    your own owner record naming the head SHA. A new copy, or a separation that fails the
    separation test, is a finding that names the owner.
 5. **Single-phone data safety.** Walk the scenarios the change can affect (offline, killed
-   app, refusal mid-batch, Retry, Discard and Undo, a local migration over live rows) against
-   `CLAUDE.md`, "Invariants": only the paths the change touches or relies on.
+   app, refusal mid-batch, Retry, Discard and Undo, an erase of the phone, a local migration
+   over live rows) against `CLAUDE.md`, "Invariants", and `decisions/account.md`: only the
+   paths the change touches or relies on.
 6. Everything else the rules require of the touched areas, and whether rule and decision
    files still tell the truth about the code after this change.
 
