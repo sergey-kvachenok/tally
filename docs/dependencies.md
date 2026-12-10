@@ -1,6 +1,6 @@
 # Dependencies — why each one is here
 
-Policy (requirements, plan §3): open source (MIT / Apache / BSD / OFL), latest release not older than
+Policy: open source (MIT / Apache / BSD / OFL), latest release not older than
 6 months, living issues, TypeScript types. Checked when added and once a quarter (`pnpm deps:check`
 offline verifies every dependency has a row; `pnpm deps:check --online` verifies release age; CI runs
 it on every dependency change and monthly). A dead library is replaced, not kept.
@@ -26,12 +26,12 @@ Last full check: 2026-12-06.
 | `expo-crypto`                       | `~58.0.9`  | UUID v4 for commandId / entity ids inside dispatch (S2)                                                                                                                                | MIT        | 58.0.9 (2026-11-26)  | 2026-12-06 |
 | `expo-dev-client`                   | `~58.0.22` | Development build with a custom native runtime (Expo Go is not supported)                                                                                                              | MIT        | 58.0.22 (2026-11-26) | 2026-12-06 |
 | `expo-doctor`                       | `1.21.9`   | Checks SDK / dependency compatibility (`pnpm --filter @tally/mobile doctor`)                                                                                                           | MIT        | 1.21.9 (2026-11-26)  | 2026-12-06 |
-| `expo-font`                         | `~58.0.12` | Config plugin that bundles the six theme fonts natively                                                                                                                                | MIT        | 58.0.12 (2026-11-11) | 2026-12-06 |
+| `expo-font`                         | `~58.0.12` | Config plugin that bundles the vendored fonts natively                                                                                                                                 | MIT        | 58.0.12 (2026-11-11) | 2026-12-06 |
 | `expo-haptics`                      | `~58.0.8`  | Haptics of the UI principles: light on steppers and choices, medium on "✓", the timed set's signal (native module)                                                                     | MIT        | 58.0.8 (2026-11-11)  | 2026-12-07 |
 | `expo-linking`                      | `~58.0.17` | Deep links and the app scheme required by expo-router                                                                                                                                  | MIT        | 58.0.17 (2026-11-11) | 2026-12-06 |
 | `expo-localization`                 | `~58.0.5`  | System locale → ru/en/pl                                                                                                                                                               | MIT        | 58.0.5 (2026-10-19)  | 2026-12-06 |
 | `expo-network`                      | `~58.0.6`  | Connectivity state and change listener: triggers the outbox sender when the network returns, drives the offline indicator (native module)                                              | MIT        | 58.0.6 (2026-11-26)  | 2026-12-06 |
-| `expo-router`                       | `~58.0.34` | File-based navigation: four tabs, workout / template / settings stacks                                                                                                                 | MIT        | 58.0.34 (2026-12-02) | 2026-12-06 |
+| `expo-router`                       | `~58.0.34` | File-based navigation: the tabs of requirements 1 and the full-screen stacks                                                                                                           | MIT        | 58.0.34 (2026-12-02) | 2026-12-06 |
 | `expo-splash-screen`                | `~58.0.15` | Splash config plugin                                                                                                                                                                   | MIT        | 58.0.15 (2026-11-26) | 2026-12-06 |
 | `expo-sqlite`                       | `~58.0.18` | Local database and command outbox (S2)                                                                                                                                                 | MIT        | 58.0.18 (2026-11-17) | 2026-12-06 |
 | `expo-status-bar`                   | `~58.0.5`  | Status bar style following the theme                                                                                                                                                   | MIT        | 58.0.5 (2026-11-11)  | 2026-12-06 |
@@ -75,6 +75,8 @@ Last full check: 2026-12-06.
 | IBM Plex Sans 400–700, IBM Plex Mono 500–700 | `apps/mobile/assets/fonts` | Steel theme text and numbers (passport B) | OFL-1.1                                             |
 | Golos Text 400–700, Unbounded 500–700        | `apps/mobile/assets/fonts` | Night theme text and numbers (passport D) | OFL-1.1                                             |
 
+The per-theme typefaces are what the code ships today; themes now differ only by palette
+(`docs/knowledge-map/decisions/platform.md`), so which fonts stay is decided with requirements 10.
 Font files come from the `@expo-google-fonts/*` packages (MIT wrapper, OFL fonts); they are copied
 rather than depended on because those packages ship every weight and some are released rarely.
 
