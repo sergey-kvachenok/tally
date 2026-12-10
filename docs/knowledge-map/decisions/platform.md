@@ -15,6 +15,11 @@
 - **TypeScript 6.0.x, not 7.** typescript-eslint's type-aware rules support `<6.1`; the
   native compiler (7.x) is adopted when that range opens. Re-check each quarter
   (`docs/dependencies.md`).
+- **Themes.** Four themes («Мел» by default, «Глина», «Сталь», «Ночь»), each light and
+  dark (requirements 1, 8; the colours of all but «Мел» are open, 8.1). For now they differ only by
+  palette and share one set of fonts and shapes; that is the current state, not a limit: a theme
+  stays one `ThemeTokens` file that can carry its own fonts and shapes, and no code assumes a
+  palette-only theme. The look itself is requirements 10, a proposal not accepted yet.
 - **Fonts are vendored** (`apps/mobile/assets/fonts`, OFL-1.1) and registered by the
   `expo-font` config plugin; font family names equal file names without extension.
 - **Icons.** One app icon (Chalk colours) plus a monochrome layer for Android 13+ themed
@@ -22,8 +27,9 @@
   mark lands.
 - **Dependency policy:** `docs/dependencies.md`.
 - **Branches.** Work goes through PRs into `develop`. `develop` deploys to dev and `main` to
-  prod (merging `develop` → `main` is a release); the steps are the deploy workflows'. Branch
-  protection on both; red scans block merge.
+  prod (merging `develop` → `main` is a release); deployment runs only through CI, the steps are
+  the deploy workflows'. A merged step is pushed to `develop` only with the owner's approval.
+  Branch protection on both; red scans block merge.
 - **Native modules and the fingerprint.** `expo-network` is a native module: it changes
   the fingerprint, so the first merge after it needs a new development build (`eas build
 --profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
@@ -35,6 +41,14 @@
 - **Haptics.** `expo-haptics` is a native module (S3.2): it changes the fingerprint; a new
   development build is needed before the workout screen's haptics reach a phone. Web previews
   and tests play none (`src/lib/haptics`, the gestures take `haptic` as a dependency).
+- **Lock screen and signals.** The workout's lock-screen card is an Android persistent
+  notification first; an iOS Live Activity only after a device check (`workout-screen.md`).
+  Signals and the forgotten-workout question are scheduled system notifications; the sound
+  signal needs an audio path besides haptics. Each such native module arrives with its step
+  and its row in `docs/dependencies.md`.
+- **React Compiler is not enabled:** `babel-plugin-react-compiler` is not a dependency of the
+  Expo template here and adding it is a build change of its own. Memo, stable callbacks and
+  per-id selectors are written by hand and held by render tests.
 - **Error reporting: Sentry.** `@sentry/react-native` (version bundled by SDK 58) is a native
   module plus the `@sentry/react-native/expo` config plugin: it changes the fingerprint, so a
   new development build (`eas build --profile development`) is needed before it reaches a
