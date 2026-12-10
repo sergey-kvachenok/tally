@@ -53,24 +53,22 @@ old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
   a catalog exercise are a field-level overlay: only the changed fields are set, an unset field
   follows the catalog; «Сбросить свои правки» clears the overlay (requirements 4.7). Own
   exercises are user rows that no catalog update touches.
-- **Ready programs** live like the exercise catalog: server-side reference data, versioned, a
-  copy inside the app; taking one copies it into the user's programs (requirements 6.5).
+- **Ready programs** are reference data versioned like the exercise catalog (the copy in the
+  app: `offline.md`); taking one copies it into the user's programs (requirements 6.5).
 - **One group per exercise**, or none (requirements 2.2): a catalog muscle group or an own
   group. The order of the groups and which groups are archived belong to the account on the
   server (requirements «4.1а»). An archived group remembers which exercises went with it
   (requirements 4.9).
-- **Every recorded number stores its unit** (weight, distance) in history, programs and the
-  library, and a past workout keeps each exercise's type and cardio fields as they were
-  (requirements 3.2 «Единицы», «Тип в истории»). Body weight is stored in kg, one entry a day
-  (requirements 7.1).
+- **Units and types are stored as recorded**: requirements 3.2 «Единицы» and «Тип в истории»
+  say what each number and each past workout keep; body weight: requirements 7.1.
 - **Programs store differences only.** A program workout names the exercise by id and stores
   only what differs from the library (requirements 3.2, 6.3). Each program keeps its own place
   in its round and the round's done and skipped workouts (requirements 5.1, 6.1). A finished
   workout names the program workout it started from by its permanent id, never by name
   (requirements 3.2 «История»).
-- **A done set stores the rest before it** in seconds and whether it is approximate; nothing is
-  stored with the notebook mode on (requirements 5.3). A forgotten workout stores its pauses,
-  which the duration leaves out (requirements 5.8).
+- **The rest before a set is a fact of the set**, stored with it as requirements 5.3
+  «Что записывается» says, never a statistic. A forgotten workout stores its pauses, which the
+  duration leaves out (requirements 5.8).
 - **The exercise note is a library field** (requirements 2.3); there is no workout note or note
   per workout card in the first version (requirements 9).
 - **The number of workouts of an exercise** is a property of the library row, known offline,
@@ -82,10 +80,11 @@ old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
 
 - **Archive, not delete,** for catalog exercises, own exercises with workouts and groups
   (`archived_at`; requirements 4.7, 4.9). Catalog rows are retired, never deleted.
-- **Everything else is deleted for real**, with "Undo" (CLAUDE.md, "Invariants"): an own
-  exercise without workouts, a program, a program workout, a workout, a set, a body-weight
-  entry (requirements 1, 4.7, 6.1, 6.2, 7.1). The inverse brings the rows back
-  (`commands.md`, "Restore = the same create command"); there is no trash and no soft delete.
+- **Everything else is deleted for real**: an own exercise without workouts, a program, a
+  program workout, a workout, a set, a body-weight entry (requirements 4.7, 6.1, 6.2, 7.1; which
+  of them have an "Undo" or a sheet: requirements 1 and those sections). Where an "Undo"
+  follows, the inverse brings the rows back (`commands.md`, "Restore = the same create
+  command"); there is no trash and no soft delete.
 - **Account deletion** removes the account's rows and its sign-in on the server
   (`account.md`); nothing is kept for later anonymization.
 

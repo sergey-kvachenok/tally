@@ -13,10 +13,8 @@ session and the refusal plaque: `offline.md`.
   leaves it open on none. A call from any other phone is answered `moved`; a call for a deleted
   account is answered `deleted`. What these answers and the user's actions erase, and that
   nothing else does: CLAUDE.md, "Invariants".
-- **Erasing is local and total.** It deletes every user row of the phone and the outbox
-  (unsent changes included), resets the settings to the defaults, closes an open "Undo" and
-  leaves the phone as at the first launch (requirements 8 «Стирание телефона»). When it runs:
-  CLAUDE.md, "Invariants".
+- **Erasing is local.** What it erases and resets: requirements 8 «Стирание телефона»; the
+  phone-only rows and the outbox go with the user rows. When it runs: CLAUDE.md, "Invariants".
 - **Account actions are online operations, not commands.** Sign-in (link, sign-in into an
   existing account, transfer), sign-out and account deletion never dispatch, never enter the
   outbox and have no inverse; each waits for the server's answer and settles. No answer or an
