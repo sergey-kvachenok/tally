@@ -32,7 +32,7 @@ paths:
   inputs; no inline object/array/lambda props on hot-path components.
 - **Normalized store, point updates for commands.** Entities by id plus ordered id lists.
   dispatch applies its `RowChange[]` through `applyTouchedRows` (cards before sets, one
-  statement per table). Sync (pull, Realtime, a discard) still runs the full projection with
+  statement per table). Sync (pull, a discard) still runs the full projection with
   `history: true`. A property test
   (`features/workout/actions/point-update.property.test.ts`) holds point update = full
   projection after every step (`decisions/deliberate-twins.md`). No command re-reads more

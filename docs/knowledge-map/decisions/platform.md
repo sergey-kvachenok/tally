@@ -36,9 +36,9 @@
   `@supabase/supabase-js` and `zustand` are JavaScript only. The Supabase session persists in
   `expo-sqlite/kv-store` (already native), so no AsyncStorage module is added.
 - **Local database.** One `tally.db` opened with expo-sqlite's synchronous API (appliers read
-  synchronously); WAL journal; foreign keys stay off because pull and Realtime deliver rows in
+  synchronously); WAL journal; foreign keys stay off because a pull delivers rows in
   any order. Migrations run on start, versioned by `PRAGMA user_version`.
-- **Haptics.** `expo-haptics` is a native module (S3.2): it changes the fingerprint; a new
+- **Haptics.** `expo-haptics` is a native module: it changes the fingerprint; a new
   development build is needed before the workout screen's haptics reach a phone. Web previews
   and tests play none (`src/lib/haptics`, the gestures take `haptic` as a dependency).
 - **Lock screen and signals.** The workout's lock-screen card is an Android persistent
