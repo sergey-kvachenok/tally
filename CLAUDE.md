@@ -135,8 +135,13 @@ at a time; moving it to another phone is a transfer that erases the old one
   are injected (`state-model.md`; the clock as `clock: () => Date`). All stored timestamps are
   UTC; `clientTs` orders commands and decides last-write-wins, nothing else.
 - **Settle, don't hang:** every async path ends in success or an error-shaped value.
-- **The phone never deletes user data because of a server answer;** server errors retry, rule
-  refusals quarantine until the user decides.
+- **The phone erases user data only on the user's action or on the server's explicit account
+  answer.** User actions: sign-out (unavailable while changes are unsent) and in-app account
+  deletion (erases only after the server confirmed the deletion). Server answers: "this account
+  moved to another phone" and "this account was deleted" erase the phone at once, unsent changes
+  included (requirements 8 «Аккаунт»). Nothing else erases anything: not an error, a timeout, an
+  empty or partial read, or a missing row. Server errors retry; a refused change stays on the
+  phone until the user decides.
 - **Degradation is loud:** a cut capability asserts and reports; nothing silently clamps,
   guesses or falls back. Validation refuses, never clamps.
 - **User-initiated domain changes go through `dispatch(command)`:** UI, notification and voice
@@ -219,16 +224,15 @@ Wire-format and malformed-input tests may spell protocol values literally. Area 
 
 ## 8. Definition of done
 
-- **Merge gate.** The orchestrator gives the developer and the reviewer an immutable base and
-  head SHA (and the plan excerpt when the plan is external). Both write an owner record (§1)
-  naming that head; the reviewer hands in its record and an initial verdict before it sees the
-  developer's. Then the two records are reconciled entry by entry, by the reviewer or by the
-  orchestrator: every difference and every piece of material owner evidence marked unverified
-  is resolved, and every blocking finding is closed. Whoever reconciled records the final
-  sign-off. The orchestrator merges that head only with the final sign-off and with the
-  repository checks (`pnpm check`, `pnpm format:check`) green at every commit of the range,
-  each result with its SHA, from CI or a check job pinned to that SHA, and with CI
-  (`.github/workflows/ci.yml`) green.
+- **Merge gate.** The orchestrator gives the developer and the reviewer an immutable base and head
+  SHA (and the plan excerpt when the plan is external). Only the developer writes an owner record
+  (§1), naming that head. The reviewer first searches the code for duplicates itself, without the
+  developer's record, then checks that record against the code: an entry the code does not
+  confirm, or a fact in scope the record misses, is a finding. The reviewer hands in findings only
+  and records the final sign-off once every blocking finding is closed. The orchestrator merges
+  that head only with the final sign-off and with the repository checks (`pnpm check`,
+  `pnpm format:check`) green at every commit of the range, each result with its SHA, from CI or a
+  check job pinned to that SHA, and with CI (`.github/workflows/ci.yml`) green.
 - The slice's rows in `docs/acceptance.md` carry a date or a reason.
 - A schema change: a migration in `supabase/migrations` and, for a table the phone stores, a
   local SQLite migration.

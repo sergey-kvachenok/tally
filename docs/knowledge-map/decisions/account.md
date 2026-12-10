@@ -11,13 +11,12 @@ session and the refusal plaque: `offline.md`.
 - **One open phone per account.** The server records which phone the account is open on: the
   phone that created it, then the phone of the sign-in that took it over (transfer); a sign-out
   leaves it open on none. A call from any other phone is answered `moved`; a call for a deleted
-  account is answered `deleted`. These two answers say that the phone's data no longer belongs to
-  an account on the server, and they are the only server answers that erase the phone.
+  account is answered `deleted`. What these answers and the user's actions erase, and that
+  nothing else does: CLAUDE.md, "Invariants".
 - **Erasing is local and total.** It deletes every user row of the phone and the outbox
   (unsent changes included), resets the settings to the defaults, closes an open "Undo" and
-  leaves the phone as at the first launch (requirements 8 «Стирание телефона»). It runs after a
-  confirmed sign-out or deletion and on `moved` or `deleted`. No timer erases anything: without
-  an answer from the server nothing is erased.
+  leaves the phone as at the first launch (requirements 8 «Стирание телефона»). When it runs:
+  CLAUDE.md, "Invariants".
 - **Account actions are online operations, not commands.** Sign-in (link, sign-in into an
   existing account, transfer), sign-out and account deletion never dispatch, never enter the
   outbox and have no inverse; each waits for the server's answer and settles. No answer or an
@@ -31,7 +30,7 @@ session and the refusal plaque: `offline.md`.
   workout included (requirements 8). The old phone is never asked; it learns at its next call
   (`moved`).
 - **Deletion is confirmed by the server.** The server deletes the account's rows and its
-  sign-in; the phone erases only after the answer that the account is deleted. In-app deletion
+  sign-in, then answers the phone (CLAUDE.md, "Invariants"). In-app deletion
   is required before the first store build (Google Play or TestFlight). Whether a store also asks
   for a deletion link on a website is to check at that step; a deletion made outside the app
   reaches the phone as `deleted`.

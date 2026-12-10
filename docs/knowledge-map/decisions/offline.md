@@ -30,7 +30,7 @@ account and the erase: `account.md`.
   A flush that failed before sending anything (registration, a local error, deferred rows) is
   reported once per run of that failure (a send or a success ends the run).
   A call refused for want of the stored user's session is the session's loss (below). `moved`
-  and `deleted` erase the phone (`account.md`). Any other refusal is a rule refusal: the command
+  and `deleted` erase the phone (CLAUDE.md, "Invariants"; `account.md`). Any other refusal is a rule refusal: the command
   stays in the outbox with its `refusal_reason` and its rows (nothing overwrites them), and the
   queue waits behind it. A refused telemetry kind (vocabulary flag `telemetry`; no user data)
   leaves the outbox and is reported.

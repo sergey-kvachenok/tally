@@ -17,8 +17,7 @@ paths:
   and typing are UI state; one command per completed gesture.
 - **The outbox is ordered by `clientTs`**, sent in batches to `apply_commands`; confirmed
   commands are removed. What each server answer does to the queue, the refusal and the user's
-  decision about it: `decisions/offline.md`; the answers that erase the phone:
-  `decisions/account.md`. Telemetry kinds (vocabulary flag `telemetry`, the one owner; the
+  decision about it: `decisions/offline.md`; what erases the phone: CLAUDE.md, "Invariants". Telemetry kinds (vocabulary flag `telemetry`, the one owner; the
   envelope's `priority: low` is derived from it) go after normal ones and are never counted as
   unsent changes.
 - **Last write wins** through `mergeRowChange` (`decisions/data-model.md`).
