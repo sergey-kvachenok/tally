@@ -1,72 +1,97 @@
 # Decisions — data model
 
+What each entity holds and how it behaves: requirements 2, 3.2, 4, 6, 7 and 8. The rules below
+are what the schema adds. The schema is rebuilt step by step from these rules; nothing of the
+old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
+
+## Access and integrity
+
 - **Every user-owned state table** has `id` (client uuid), `user_id`, `created_at`,
-  `updated_at`, `client_ts` (`user_settings`: keyed by `user_id`, no `created_at`).
-  `updated_at` is the server clock (trigger) and only drives sync pulls; `client_ts` is the
-  device clock of the last write and decides last-write-wins: a change older than the row's
-  `client_ts` writes only its own fields and never moves a clock back. The rule runs in
-  `mergeRowChange` and in the SQL merge of `apply_row_changes` (`deliberate-twins.md`).
+  `updated_at`, `client_ts` (a table keyed by `user_id` alone has no `id`). `updated_at` is the
+  server clock (trigger) and only drives pulls; `client_ts` is the device clock of the last
+  write and decides last-write-wins: a change older than the row's `client_ts` writes only its
+  own fields and never moves a clock back. The rule runs in `mergeRowChange` and in the SQL
+  merge of `apply_row_changes` (`deliberate-twins.md`).
 - **Client reads are RLS policies** (the live set: `pg_policy` after the migrations replay).
-  Owner tables use `add_owner_policies`: the active owner (`is_active_user(user_id)`) reads
-  own rows; a few earlier tables carry the same policy written by hand. `profiles` and
-  `user_settings` are read by their owner without `is_active_user` (0001), so a blocked
-  account still reads them (whether that is intended is open). Reference tables (catalog,
-  plans, features) use `add_reference_policies`: every signed-in user reads. `admin_actions`
-  is read by administrators only (`is_admin()`, 0010). `admin_users` and `promo_codes` have no
-  policy and no read grant (server functions only).
-- **One write path.** Clients write no table, view or sequence directly (0053 revoked every
-  write privilege from `anon` and `authenticated`, for later objects too by default
-  privileges): workout state changes only through `apply_commands`. The one direct client
-  write is the device upsert before the first send (`devices`: insert and update, owner
-  policies). Server-side writers: the sign-up trigger `handle_new_user` (profile and
-  settings, 0001) and maintenance functions such as `purge_trash` (0007). The test harness grants like
-  Supabase's defaults, so a missing revoke fails `client-grants.test.ts`; the hosted project
-  is checked after deployment (`docs/setup.md`).
+  Owner tables use `add_owner_policies`: the owner reads own rows. Reference tables (the
+  exercise catalog, the ready programs) use `add_reference_policies`: every signed-in user
+  reads.
+- **One write path.** Clients write no table, view or sequence directly (write privileges are
+  revoked from `anon` and `authenticated`, for later objects too by default privileges): state
+  changes only through `apply_commands`. The one direct client write is the device upsert
+  before the first send (`devices`: insert and update, owner policies). Server-side writers:
+  the sign-up trigger and the account functions (`account.md`). The test harness grants like
+  Supabase's defaults, so a missing revoke fails a test; the hosted project is checked after
+  deployment (`docs/setup.md`).
 - **References stay inside one account.** Every key between two user-owned tables is
-  composite, `(ref, user_id)` → `parent (id, user_id)` (0052), keeping its ON DELETE rule
-  (SET NULL clears only the reference); `same-account-references.test.ts` finds a plain one.
-  Plain keys remain to shared reference data and to the owner (`profiles`); the one exception
-  between user-owned tables is `entitlements.admin_action_id` (written by administrators;
-  0052 says when it becomes composite).
+  composite, `(ref, user_id)` → `parent (id, user_id)`, keeping its ON DELETE rule (SET NULL
+  clears only the reference); a test finds a plain one. Plain keys remain only to shared
+  reference data and to the owner.
 - **Function grants are explicit.** New functions are executable by no client by default
   (default privileges revoked for PUBLIC, `anon`, `authenticated`); a migration grants the
-  ones clients call (`apply_commands`, `sync_pull_bound`) and every helper an RLS policy or
-  a client view calls. Column defaults and extension functions that client writes evaluate
-  need explicit grants too. Schema helpers (`add_*_policies`, `add_updated_at_trigger`,
-  trigger functions) are revoked from clients. Tests assert no `apply_` / `cmd_` function
-  but `apply_commands` is callable by clients, and every function a policy or a public view
-  calls is executable by `authenticated`. Column defaults (`pg_attrdef`) and functions a
-  later `create extension` adds are outside that test: grant them explicitly in the same
-  migration.
-- **Administrators are rows of `admin_users`**, not a GUC: visible and editable in the panel
-  per environment, no superuser, survives restarts. `is_admin()` is the only check. In the SQL
-  editor set `request.jwt.claim.sub` to your id before reading `v_admin_user_summary`.
+  ones clients call (`apply_commands`, `sync_pull_bound`, the account functions) and every
+  helper an RLS policy or a client view calls. Column defaults and extension functions that
+  client writes evaluate need explicit grants too. Schema helpers (`add_*_policies`,
+  `add_updated_at_trigger`, trigger functions) are revoked from clients. Tests assert which
+  functions clients can call and that every function a policy or a public view calls is
+  executable by `authenticated`; column defaults (`pg_attrdef`) and functions a later
+  `create extension` adds are outside that test: grant them explicitly in the same migration.
 - **Enum-like columns are text + check**, a safety net under the `as const` constants of
-  `packages/shared` (the owner; the two agree); a deliberate twin
-  (`deliberate-twins.md`), compared by `supabase/tests/constants.test.ts`.
-- **Soft delete.** Workouts: `deleted_at`; `purge_trash(clock)` (0007, the owner of the
-  retention) removes them; nothing schedules it yet.
-  Templates, programs, exercises: `archived_at`; catalog rows: `retired_at`. Hard deletes
-  happen only inside a workout (sets, notes) and cascade from the parent.
-- **Anonymization** (S11; only the columns exist). `profiles.deleted_at` marks a deleted
-  account; after 30 days the identity is unlinked and `anonymized_at` set; rows stay (no email
-  or name exists anywhere).
-- **Placeholder context** = (exercise, template id, user), any template version, latest
-  first: index `workouts(user_id, template_id, started_at desc)` + `workout_exercises(user_id,
-exercise_id, workout_id)` + `sets(workout_exercise_id, set_no)`.
-- **Muscles live only in `*_exercise_muscles`** with a role; at most one primary (partial
-  unique index). A user override row set replaces the catalog set as a whole.
-- **Notes are one table** (`notes`): workout note when `workout_exercise_id` is null,
-  exercise note otherwise; one of each per target.
-- **Catalog delta.** Every seed run stamps changed rows with the JSON `catalogVersion`;
-  removed entries are retired, never deleted. A phone pulls rows with
-  `catalog_version > local`.
-- **Statistics are SQL's** (`e1rm_kg`, `set_volume_kg`, the stats views); the TS copies in
-  `packages/shared/src/stats` are being removed (`deliberate-twins.md`). Views are security
-  invoker; only `v_admin_user_summary` is owner-rights.
+  `packages/shared` (the owner); a deliberate twin (`deliberate-twins.md`).
 - **Write functions bypass RLS** (security definer, callable only inside `apply_commands`):
   every read and write filters by the caller's id; a reference to another account's row is
-  refused by the composite keys. Numeric values with more decimals than the column stores,
-  or beyond its range, are refused, never rounded; the Zod bounds come from the shared
-  `DecimalColumn` constants of each numeric(p, s) column. The legacy per-kind functions are
-  frozen: `.claude/rules/supabase.md`.
+  refused by the composite keys. Numeric values with more decimals than the column stores, or
+  beyond its range, are refused, never rounded; the Zod bounds come from the shared
+  `DecimalColumn` constants of each numeric(p, s) column.
+
+## Entities
+
+- **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is
+  reference data, versioned: every seed run stamps changed rows with the JSON
+  `catalogVersion`; removed entries are retired, never deleted; a phone pulls rows with
+  `catalog_version > local`. A copy ships inside the app (`offline.md`). The user's changes to
+  a catalog exercise are a field-level overlay: only the changed fields are set, an unset field
+  follows the catalog; «Сбросить свои правки» clears the overlay (requirements 4.7). Own
+  exercises are user rows that no catalog update touches.
+- **Ready programs** live like the exercise catalog: server-side reference data, versioned, a
+  copy inside the app; taking one copies it into the user's programs (requirements 6.5).
+- **One group per exercise**, or none (requirements 2.2): a catalog muscle group or an own
+  group. The order of the groups and which groups are archived belong to the account on the
+  server (requirements «4.1а»). An archived group remembers which exercises went with it
+  (requirements 4.9).
+- **Every recorded number stores its unit** (weight, distance) in history, programs and the
+  library, and a past workout keeps each exercise's type and cardio fields as they were
+  (requirements 3.2 «Единицы», «Тип в истории»). Body weight is stored in kg, one entry a day
+  (requirements 7.1).
+- **Programs store differences only.** A program workout names the exercise by id and stores
+  only what differs from the library (requirements 3.2, 6.3). Each program keeps its own place
+  in its round and the round's done and skipped workouts (requirements 5.1, 6.1). A finished
+  workout names the program workout it started from by its permanent id, never by name
+  (requirements 3.2 «История»).
+- **A done set stores the rest before it** in seconds and whether it is approximate; nothing is
+  stored with the notebook mode on (requirements 5.3). A forgotten workout stores its pauses,
+  which the duration leaves out (requirements 5.8).
+- **The exercise note is a library field** (requirements 2.3); there is no workout note or note
+  per workout card in the first version (requirements 9).
+- **The number of workouts of an exercise** is a property of the library row, known offline,
+  not a statistic (requirements 3.2, 4.7, 4.10).
+- **A user merge** moves the whole history to the chosen exercise and turns the duplicate's
+  name and synonyms into synonyms of the chosen one (requirements 4.10).
+
+## Deletes
+
+- **Archive, not delete,** for catalog exercises, own exercises with workouts and groups
+  (`archived_at`; requirements 4.7, 4.9). Catalog rows are retired, never deleted.
+- **Everything else is deleted for real**, with "Undo" (CLAUDE.md, "Invariants"): an own
+  exercise without workouts, a program, a program workout, a workout, a set, a body-weight
+  entry (requirements 1, 4.7, 6.1, 6.2, 7.1). The inverse brings the rows back
+  (`commands.md`, "Restore = the same create command"); there is no trash and no soft delete.
+- **Account deletion** removes the account's rows and its sign-in on the server
+  (`account.md`); nothing is kept for later anonymization.
+
+## Statistics
+
+- **Statistics are SQL's**: the measures, records and «Лучший раз» (requirements 7.3, 3.2),
+  durations and the body-weight change (requirements 7.1). The phone reads them when the server
+  answers and stores none (`offline.md`). The TS copies in `packages/shared/src/stats` are
+  debt (`deliberate-twins.md`). Views are security invoker.
