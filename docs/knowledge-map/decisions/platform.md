@@ -26,10 +26,11 @@
   icons; dev icon carries a DEV plate. `pnpm icons` regenerates placeholders until the real
   mark lands.
 - **Dependency policy:** `docs/dependencies.md`.
-- **Branches.** Work goes through PRs into `develop`. `develop` deploys to dev and `main` to
-  prod (merging `develop` → `main` is a release); deployment runs only through CI, the steps are
-  the deploy workflows'. A merged step is pushed to `develop` only with the owner's approval.
-  Branch protection on both; red scans block merge.
+- **Branches.** A step is merged into the local `develop` by the merge gate (CLAUDE.md,
+  "Definition of done"). Pushing `develop` is a separate step and needs the owner's approval.
+  Deployment runs only through CI on what is pushed: `develop` deploys to dev and `main` to prod
+  (merging `develop` → `main` is a release); the steps are the deploy workflows'. Branch
+  protection on both; red scans block merge.
 - **Native modules and the fingerprint.** `expo-network` is a native module: it changes
   the fingerprint, so the first merge after it needs a new development build (`eas build
 --profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
