@@ -3,12 +3,16 @@
 Read before every task. This file holds the global rules. `.claude/rules/` holds the procedure
 of one area and loads with its files; `docs/knowledge-map/decisions/` holds product and design
 decisions with their reasons; `.claude/agents/` holds the developer and reviewer procedure.
-WHAT to build lives in the requirements and the development plan (Claude Docs), acceptance per
-slice in `docs/acceptance.md`. The clickable prototype (`.handoff/prototype-v3/`) shows behaviour
-only — what the user sees and what a tap does; its code is never ported, copied or translated into
-the app (it computes statistics on the page, keeps state in globals, reads `Date.now()`). How to
-build comes from this file and `docs/knowledge-map/decisions/`. A rule lives in exactly one of these files and the others link
-to it; two files that disagree are a bug to report, never a choice.
+Three sources of truth, one question each: WHAT to build — the requirements
+(`.handoff/prototype-v3/requirements.md`, the only source of requirements); how it looks and what
+a tap does — the clickable prototype (`.handoff/prototype-v3/prototype.html`), which always says
+the same as the requirements (`.claude/rules/prototype.md`); in what order and with what proof —
+the development plan, with the acceptance rows of each step in `docs/acceptance.md`. The
+prototype's code is never ported, copied or translated into the app (it computes statistics on
+the page, keeps state in globals, reads `Date.now()`). How to build comes from this file and
+`docs/knowledge-map/decisions/`, which add only what the requirements leave to the
+implementation and link to them for the rest. A rule lives in exactly one of these files and the
+others link to it; two files that disagree are a bug to report, never a choice.
 
 Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo, expo-router),
 `supabase/` (migrations, RLS, views, Edge Functions). Branches and environments:
@@ -35,8 +39,12 @@ one needs the author's approval first.
   (`.claude/rules/supabase.md`). A command may still refuse locally when its read model shows
   the violation (a second active workout); local validation never replaces the server's.
   Shared validation and SQL agree on common scalar and row-local domains.
-- Statistics (e1RM, tonnage, rest overrun), entitlements and the trash purge → SQL; the phone
-  shows their results and may show nothing offline.
+- Statistics (the measures, records and «Лучший раз» of requirements 7.3 and 3.2, the
+  body-weight change of 7.1) → SQL. The phone keeps no copy and computes none, so it shows none
+  offline (requirements 7, «Без сети»).
+- Paid features come later (requirements 9). Access to them will be decided on the server (SQL)
+  and the phone will ask one place. The first version builds no table or check for them, and
+  nothing may assume that everything stays free in a way that would need rewriting.
 
 ### Finding the owner
 
@@ -100,7 +108,9 @@ owner, and why is the other not imported, generated or deleted?"
 
 ## 2. How much to build
 
-The user profile is one person with one phone; a second phone rarely, and online.
+The user profile is one person with one phone (requirements 1). An account is open on one phone
+at a time; moving it to another phone is a transfer that erases the old one
+(`decisions/account.md`).
 
 - Probability × harm for that profile decides whether a new mechanism is warranted. A likely
   case or data loss on one phone is handled now; a rare case with small harm becomes a line in
@@ -131,13 +141,14 @@ The user profile is one person with one phone; a second phone rarely, and online
   guesses or falls back. Validation refuses, never clamps.
 - **User-initiated domain changes go through `dispatch(command)`:** UI, notification and voice
   call the same command (vocabulary: `.claude/rules/commands.md`; mechanics:
-  `state-model.md`). Sync and the sync-queue gestures never dispatch: `decisions/offline.md`.
+  `state-model.md`). Sync, the sync-queue gestures and the account actions never dispatch:
+  `decisions/offline.md`, `decisions/account.md`.
 - **Undo instead of confirmation.** A destructive action applies at once and shows an "Undo"
   toast for `UNDO_WINDOW_MS` that dispatches the inverse command (the sync-queue exception:
   `decisions/offline.md`). Only the few big or irreversible actions listed in the requirements
   (section 1 «Общее»: owner decision, 8 Dec 2026) are preceded by a sheet that says what will
-  happen; nothing else asks for confirmation. The only confirm round trip in the command protocol
-  is `DeleteAccount`.
+  happen; nothing else asks for confirmation. Account actions are not commands and have no
+  "Undo": they wait for the server's answer (`decisions/account.md`).
 - **Secrets never enter the repo or the app:** service-role and model keys live only in Edge
   Function secrets. What the app ships is decided by `app.config.ts` (build) and
   `src/config/env.ts` (runtime); a new variable goes to `.env.example` and GitHub / EAS

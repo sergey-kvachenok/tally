@@ -1,6 +1,6 @@
 # Knowledge Map — index of decisions
 
-Last updated: 2026-12-07
+Last updated: 2026-12-10
 
 Index of the decision files in `docs/knowledge-map/decisions/`: topic, link and search terms
 only. How to use and keep it: CLAUDE.md, "Docs and the knowledge map".
@@ -9,6 +9,7 @@ only. How to use and keep it: CLAUDE.md, "Docs and the knowledge map".
 
 | Topic            | Decision                                                                | Search terms                                                                                                                                               |
 | ---------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account          | [account.md](docs/knowledge-map/decisions/account.md)                   | account, anonymous, sign-in, link, sign-out, transfer, open phone, moved, deleted, erase, account deletion, lost session                                   |
 | Commands         | [commands.md](docs/knowledge-map/decisions/commands.md)                 | command, kind, envelope, idempotency, inverse, undo, applier, describe, card position, restore, offline merge, second device                               |
 | Data model       | [data-model.md](docs/knowledge-map/decisions/data-model.md)             | schema, client_ts, last write wins, RLS, read policy, write path, composite key, grant, soft delete, trash, anonymize, catalog, muscles, notes, statistics |
 | Deliberate twins | [deliberate-twins.md](docs/knowledge-map/decisions/deliberate-twins.md) | twin, mirror, duplicate, exception, removal, parity, corpus, owner                                                                                         |
