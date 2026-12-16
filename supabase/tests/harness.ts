@@ -31,7 +31,7 @@ $$;
 create role anon nologin;
 create role ${AUTHENTICATED_ROLE} nologin;
 -- Supabase's defaults: every object the migration role creates in public is granted to the
--- API roles; migrations must revoke what clients may not do (0021 functions, 0053 tables).
+-- API roles; migrations must revoke what clients may not do.
 alter default privileges in schema public grant all on tables to anon, ${AUTHENTICATED_ROLE};
 alter default privileges in schema public grant all on sequences to anon, ${AUTHENTICATED_ROLE};
 alter default privileges in schema public grant all on functions to anon, ${AUTHENTICATED_ROLE};
@@ -43,15 +43,6 @@ export const migrationFiles = (): string[] =>
     .sort();
 
 export type Row = Record<string, unknown>;
-
-/** One entry of the apply_commands answer (0020). */
-export type CommandResult = {
-  commandId: unknown;
-  result: 'applied' | 'refused';
-  refusalReason?: string;
-  duplicate?: true;
-};
-export type ApplyBatchResult = { results: CommandResult[] };
 
 export class SchemaDb {
   private constructor(readonly pg: PGlite) {}
@@ -74,41 +65,6 @@ export class SchemaDb {
     await this.pg.exec('reset role;');
     const result = await this.pg.query<T>(sql, params);
     return result.rows;
-  }
-
-  /** Runs as the signed-in user through PostgREST's role: RLS applies. */
-  async as<T extends Row = Row>(userId: string, sql: string, params: unknown[] = []): Promise<T[]> {
-    await this.pg.exec(
-      `set role ${AUTHENTICATED_ROLE}; select set_config('${JWT_SUB_SETTING}', '${userId}', false);`,
-    );
-    try {
-      const result = await this.pg.query<T>(sql, params);
-      return result.rows;
-    } finally {
-      await this.pg.exec(`reset role; select set_config('${JWT_SUB_SETTING}', '', false);`);
-    }
-  }
-
-  /** Calls the apply_commands RPC as the signed-in user, as the Edge Function does. */
-  async applyCommands(userId: string, commands: readonly unknown[]): Promise<ApplyBatchResult> {
-    const rows = await this.as<{ r: ApplyBatchResult }>(
-      userId,
-      'select public.apply_commands($1::jsonb) as r',
-      [JSON.stringify(commands)],
-    );
-    const [row] = rows;
-    if (row === undefined) throw new Error('apply_commands returned no row');
-    return row.r;
-  }
-
-  /** Inserts an auth user; the trigger of 0001 creates profile and settings. */
-  async createUser(id: string, provider = 'anonymous'): Promise<string> {
-    await this.admin('insert into auth.users (id) values ($1)', [id]);
-    await this.admin('insert into auth.identities (user_id, provider) values ($1, $2)', [
-      id,
-      provider,
-    ]);
-    return id;
   }
 
   async close(): Promise<void> {

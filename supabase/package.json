@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Schema tests: migrations, RLS and views run against an embedded Postgres (PGlite) so pnpm test needs no network.",
+  "description": "Schema tests: migrations run against an embedded Postgres (PGlite) so pnpm test needs no network.",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
