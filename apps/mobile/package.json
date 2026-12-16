@@ -46,7 +46,7 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@babel/core": "7.29.17",
+    "@babel/core": "8.1.7",
     "@types/jsdom": "30.0.0",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
