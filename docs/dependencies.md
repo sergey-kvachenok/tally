@@ -10,6 +10,17 @@ Versions of Expo modules, react, react-native and their peers are the ones Expo 
 
 Last full check: 2026-12-06.
 
+## Vulnerability scan exceptions
+
+The `vulnerable dependencies` job (`.github/workflows/ci.yml`, osv-scanner) fails on any known
+vulnerability in `pnpm-lock.yaml`. A finding is first removed by updating the parent that pulls the
+vulnerable version in, within the policy above. Only what no such update removes may become an
+exception in [`osv-scanner.toml`](../osv-scanner.toml): one `[[IgnoredVulns]]` entry per advisory,
+never a package-wide or blanket ignore and never a forced override of a transitive version. Each
+entry carries an `effectiveUntil` date, so the scan turns red again by itself, and a `reason` that
+states why the finding is acceptable (only what was verified, such as a dependency path that is
+build-time only and absent from the app bundle) and which upstream release removes it.
+
 ## npm packages
 
 | Package                             | Version    | Why                                                                                                                                                                                    | License    | Latest release       | Checked    |
@@ -78,7 +89,10 @@ Last full check: 2026-12-06.
 Font files come from the `@expo-google-fonts/*` packages (MIT wrapper, OFL fonts); they are copied
 rather than depended on because those packages ship every weight and some are released rarely.
 
-## GitHub Actions (pinned to major tags, or to an exact release tag when the action publishes no major tag; Dependabot keeps them current)
+## GitHub Actions
+
+Pinned to major tags, or to an exact release tag when the action publishes no major tag; Dependabot
+keeps them current.
 
 | Action                                                        | Why                                                  |
 | ------------------------------------------------------------- | ---------------------------------------------------- |
