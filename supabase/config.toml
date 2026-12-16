@@ -1,5 +1,5 @@
 # Supabase CLI config (written by hand; equivalent to `supabase init`). Project refs come
-# from the environment (repository variables in CI), never the repo; keys never in the repo.
+# from the environment (docs/setup.md, "Identifiers"), never the repo; keys never in the repo.
 project_id = "tally"
 
 [api]

@@ -95,7 +95,10 @@ rather than depended on because those packages ship every weight and some are re
 ## GitHub Actions
 
 Pinned to major tags, or to an exact release tag when the action publishes no major tag; Dependabot
-keeps them current.
+keeps them current. The Supabase CLI that `supabase/setup-cli` installs is pinned to an exact
+release by the `version` input in both deploy workflows, which Dependabot does not update: the
+author bumps it by hand at the quarterly check (or when a needed fix ships), in a PR into
+`develop` that changes both workflows after reading the release notes for breaking changes.
 
 | Action                                                        | Why                                                  |
 | ------------------------------------------------------------- | ---------------------------------------------------- |
@@ -103,5 +106,5 @@ keeps them current.
 | `gitleaks/gitleaks-action`                                    | secret scanning on every PR                          |
 | `google/osv-scanner-action`                                   | dependency vulnerability scan                        |
 | `semgrep/semgrep-action` (`semgrep ci`)                       | static analysis                                      |
-| `supabase/setup-cli`                                          | `supabase db push`, `functions deploy`, `test db`    |
+| `supabase/setup-cli`                                          | `supabase db push`, `functions deploy`               |
 | `expo/expo-github-action`                                     | `eas update`, `eas build`, `eas submit`, fingerprint |
