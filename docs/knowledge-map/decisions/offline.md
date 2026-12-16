@@ -58,8 +58,8 @@ extends none of it.
   waiting command wrote are deferred) and removes the commands in one transaction; its "Undo"
   (`UNDO_WINDOW_MS`) restores the rows and the outbox rows exactly. Without the server's copies
   nothing changes and a toast says so. Phone-only rows are never asked of the server.
-- **System writers never dispatch.** Pull, the deferred retry, the session gate and the account
-  load write SQLite and the store through the sync write helpers (`writeServerRows`,
+- **System writers never dispatch.** Pull (the account load, below), the deferred retry and the
+  session gate write SQLite and the store through the sync write helpers (`writeServerRows`,
   `projectInto`, `patchSync`, the outbox helpers). The sync-queue gestures ("Retry", "Discard"
   and its "Undo") are the one exception among user gestures to "user-initiated changes go
   through dispatch" (CLAUDE.md, "Invariants"): they change the outbox and bring back server

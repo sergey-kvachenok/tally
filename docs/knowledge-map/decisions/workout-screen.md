@@ -10,9 +10,10 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   only from the server's answer, so without it the next source is used and the menu choice is
   inactive (requirements 5.5).
 - **One current timer, persisted on the phone.** The preparation, a timed set or a rest is one
-  phone-only record: phase, exercise and set, end time, mode and the ±15 s already applied. A
-  killed app resumes from it when reopened; it is never sent to the server. The rest recorded
-  with a set is computed from it when the set is done (requirements 5.3).
+  phone-only record: phase, exercise and set, end time, mode and the adjustments already applied
+  (requirements 5.3, 5.7). A killed app resumes from it when reopened; it is never sent to the
+  server. The rest recorded with a set is computed from it when the set is done (requirements
+  5.3).
 - **The end signal is a scheduled system notification**, so it fires with the screen off and
   the app killed, without the server; it is rescheduled whenever the timer record changes. How
   the other signals of requirements 5.4 (three short and a long one, their vibration pattern

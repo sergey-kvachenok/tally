@@ -39,9 +39,9 @@ one needs the author's approval first.
   (`.claude/rules/supabase.md`). A command may still refuse locally when its read model shows
   the violation (a second active workout); local validation never replaces the server's.
   Shared validation and SQL agree on common scalar and row-local domains.
-- Statistics (the measures, records and «Лучший раз» of requirements 7.3 and 3.2, the
-  body-weight change of 7.1) → SQL; the phone computes none and shows none offline (what it
-  keeps: `decisions/offline.md`).
+- Statistics (what requirements 7 says the server counts, and «Лучший раз» of 3.2) → SQL; the
+  phone computes none and shows none when requirements 7 «Без сети» says so (what it keeps:
+  `decisions/offline.md`).
 - Paid features come later (requirements 9). Access to them will be decided on the server (SQL)
   and the phone will ask one place. The first version builds no table or check for them, and
   nothing may assume that everything stays free in a way that would need rewriting.
@@ -137,11 +137,11 @@ at a time; moving it to another phone is a transfer that erases the old one
   UTC; `clientTs` orders commands and decides last-write-wins, nothing else.
 - **Settle, don't hang:** every async path ends in success or an error-shaped value.
 - **The phone erases user data only on the user's action or on the server's explicit account
-  answer.** User actions: sign-out (unavailable while changes are unsent) and in-app account
-  deletion (erases only after the server confirmed the deletion). Server answers: "this account
-  moved to another phone" and "this account was deleted" erase the phone at once, unsent changes
-  included (requirements 8 «Аккаунт»). Nothing else erases anything: not an error, a timeout, an
-  empty or partial read, or a missing row. Server errors retry; a refused change stays on the
+  answer.** User actions: sign-out (when it is offered: requirements 8 «Выйти») and in-app
+  account deletion (erases only after the server confirmed the deletion). Server answers: "this
+  account moved to another phone" and "this account was deleted" erase the phone at once, unsent
+  changes included (requirements 8 «Аккаунт»). Nothing else erases the phone: not an error, a
+  timeout, an empty or partial read, or a missing row. Server errors retry; a refused change stays on the
   phone until the user decides.
 - **Degradation is loud:** a cut capability asserts and reports; nothing silently clamps,
   guesses or falls back. Validation refuses, never clamps.

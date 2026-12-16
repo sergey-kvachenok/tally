@@ -90,6 +90,6 @@ old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
 
 ## Statistics
 
-- **Statistics are SQL's** (CLAUDE.md, "Who owns what"), durations included; the phone reads
+- **Statistics are SQL's** (CLAUDE.md, "Who owns what"); the phone reads
   them when the server answers (`offline.md`). The TS copies in `packages/shared/src/stats` are
   debt (`deliberate-twins.md`). Views are security invoker.
