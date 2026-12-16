@@ -15,26 +15,53 @@
 - **TypeScript 6.0.x, not 7.** typescript-eslint's type-aware rules support `<6.1`; the
   native compiler (7.x) is adopted when that range opens. Re-check each quarter
   (`docs/dependencies.md`).
+- **Themes.** The themes, each light and dark: requirements 1 and 8, registry `THEMES`
+  (`apps/mobile/src/lib/theme/themes/index.ts`). The colours of all but the first, and whether
+  the themes differ only by palette or by fonts and shapes too, are open (requirements 1, 8.1). A theme stays one
+  `ThemeTokens` file that can carry its own fonts and shapes, and no code assumes a palette-only
+  theme; the token files today carry their own fonts and radii (`themes/chalk.ts`, `clay.ts`,
+  `steel.ts`, `night.ts`). The look itself is requirements 10, a proposal not accepted yet.
 - **Fonts are vendored** (`apps/mobile/assets/fonts`, OFL-1.1) and registered by the
   `expo-font` config plugin; font family names equal file names without extension.
 - **Icons.** One app icon (Chalk colours) plus a monochrome layer for Android 13+ themed
   icons; dev icon carries a DEV plate. `pnpm icons` regenerates placeholders until the real
   mark lands.
 - **Dependency policy:** `docs/dependencies.md`.
-- **Branches.** Work goes through PRs into `develop`. `develop` deploys to dev and `main` to
-  prod (merging `develop` → `main` is a release); the steps are the deploy workflows'. Branch
-  protection on both; red scans block merge.
+- **Branches** (owner, 16 Dec 2026). Each step is its own branch. The orchestrator pushes it and
+  opens a pull request into `develop`, so CI (`.github/workflows/ci.yml`) runs at its head;
+  developer agents never push, and pushing a step branch needs no separate approval. `develop` is
+  protected on GitHub, so nothing reaches it but a merged pull request (what the protection
+  requires: `docs/setup.md`, "GitHub"); `main` does not exist on the remote yet and is protected
+  when it is first pushed. The orchestrator merges a step by merging its pull request
+  on GitHub with a merge commit, never a squash, so the step's commits keep their SHAs, and only
+  after the merge gate (CLAUDE.md, "Definition of done") is met and the owner says so; the local
+  `develop` is then fast-forwarded from the remote. Deployment runs only through the deploy
+  workflows: a merge into `develop` runs `.github/workflows/deploy-dev.yml`; `main` deploys to
+  prod (`deploy-prod.yml`), and anything that reaches it is a release (merging `develop` →
+  `main`) that needs the owner's approval.
+- **First install.** The first build on which the owner logs real workouts, a development build
+  included. It ends rewritable migrations and a resettable dev database
+  (`.claude/rules/supabase.md`, "Migrations") and free payload changes
+  (`.claude/rules/commands.md`). The owner records it here with its date and build; an agent
+  reads this line before rewriting a migration or resetting the dev database. Recorded: none
+  (16 Dec 2026).
 - **Native modules and the fingerprint.** `expo-network` is a native module: it changes
   the fingerprint, so the first merge after it needs a new development build (`eas build
 --profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
   `@supabase/supabase-js` and `zustand` are JavaScript only. The Supabase session persists in
   `expo-sqlite/kv-store` (already native), so no AsyncStorage module is added.
 - **Local database.** One `tally.db` opened with expo-sqlite's synchronous API (appliers read
-  synchronously); WAL journal; foreign keys stay off because pull and Realtime deliver rows in
+  synchronously); WAL journal; foreign keys stay off because a pull delivers rows in
   any order. Migrations run on start, versioned by `PRAGMA user_version`.
-- **Haptics.** `expo-haptics` is a native module (S3.2): it changes the fingerprint; a new
+- **Haptics.** `expo-haptics` is a native module: it changes the fingerprint; a new
   development build is needed before the workout screen's haptics reach a phone. Web previews
   and tests play none (`src/lib/haptics`, the gestures take `haptic` as a dependency).
+- **Lock screen, notifications and sound** (what they do: `workout-screen.md`) need native
+  modules besides haptics: each arrives with its step and its row in `docs/dependencies.md`, and
+  changes the fingerprint (a new development build).
+- **React Compiler is not enabled:** `app.config.ts` sets no `reactCompiler` (the Babel plugin
+  arrives only through `babel-preset-expo`), and enabling it is a build change of its own. Memo,
+  stable callbacks and per-id selectors are written by hand and held by render tests.
 - **Error reporting: Sentry.** `@sentry/react-native` (version bundled by SDK 58) is a native
   module plus the `@sentry/react-native/expo` config plugin: it changes the fingerprint, so a
   new development build (`eas build --profile development`) is needed before it reaches a

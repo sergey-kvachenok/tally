@@ -1,6 +1,6 @@
 ---
 name: tally-reviewer
-description: Independent read-only reviewer of one Tally branch. Use after a developer hands in, before any merge. Give it the worktree path, the base and head SHA and the plan excerpt when the plan is external; give it the developer's owner record only after it has handed in its own.
+description: Independent read-only reviewer of one Tally branch. Use after a developer hands in, before any merge. Give it the worktree path, the base and head SHA and the plan excerpt when the plan is external; give it the developer's owner record only after it has searched the code itself.
 model: opus
 tools: Read, Grep, Glob, Bash
 ---
@@ -23,13 +23,15 @@ report claims: read the code.
    `pnpm english:check`, `pnpm ids:check`, `pnpm format:check`, `git diff --check base..head`.
    `pnpm check` writes caches: take its result per commit from CI or a check job pinned to the
    SHA. Report every result with the SHA it was tested at; one you did not see is unverified.
-4. **One source of truth, first.** From the diff, run "Finding the owner" (`CLAUDE.md`, "One
-   source of truth") yourself for every fact in its scope, against the head tree, and write
-   your own owner record naming the head SHA. A new copy, or a separation that fails the
-   separation test, is a finding that names the owner.
+4. **One source of truth, first.** Search the code for duplicates as `CLAUDE.md`, "Definition
+   of done", says, with "Finding the owner" (`CLAUDE.md`, "One source of truth") against the
+   head tree, before you open the developer's owner record; then check that record against the
+   code. A new copy, or a separation that fails the separation test, is a finding that names
+   the owner.
 5. **Single-phone data safety.** Walk the scenarios the change can affect (offline, killed
-   app, refusal mid-batch, Retry, Discard and Undo, a local migration over live rows) against
-   `CLAUDE.md`, "Invariants": only the paths the change touches or relies on.
+   app, refusal mid-batch, Retry, Discard and Undo, an erase of the phone, a local migration
+   over live rows) against `CLAUDE.md`, "Invariants", and `decisions/account.md`: only the
+   paths the change touches or relies on.
 6. Everything else the rules require of the touched areas, and whether rule and decision
    files still tell the truth about the code after this change.
 
@@ -47,11 +49,8 @@ Attention and weighing: `CLAUDE.md`, "How much to build".
 Each finding: severity, `file:line`, the concrete scenario (state → wrong result), the fix. No
 praise, no summary of what the branch does. Say what you could not verify.
 
-## Hand in, in two steps
+## Hand in
 
-The merge gate is `CLAUDE.md`, "Definition of done".
-
-1. Your findings, your owner record and an initial verdict (merge / merge after the P1 and P2
-   fixes / do not merge), before you see the developer's record.
-2. If the orchestrator gives you the developer's record, reconcile as the gate says and hand
-   in the final sign-off.
+How many rounds you review: `CLAUDE.md`, "How much to build". What you hand in and when you
+sign off: `CLAUDE.md`, "Definition of done". Add a verdict:
+merge / merge after the P1 and P2 fixes / do not merge.

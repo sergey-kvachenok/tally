@@ -31,7 +31,7 @@ set -a; . /path/to/your-local-ids.env; set +a
 corepack enable && corepack prepare pnpm@12.26.0 --activate   # or: npm i -g pnpm@12
 pnpm install
 cp .env.example .env            # fill in the dev project URL and anon key
-pnpm check                      # typecheck + lint + test + dup + map:check + english:check + ids:check
+pnpm check                      # the repository checks (the `check` script of package.json)
 ```
 
 Node ≥ 22.13. Android Studio with an SDK and USB debugging on the phone (Expo Go does not
@@ -69,10 +69,7 @@ work: the app uses native modules).
    `supabase functions deploy apply_commands --project-ref "$SUPABASE_PROJECT_REF_DEV"`. Keep
    "Verify JWT" on (the default): the function forwards the caller's token and needs no secret
    of its own (`SUPABASE_URL` / `SUPABASE_ANON_KEY` are injected by the platform).
-6. Realtime: migration 0020 adds `public.command_log` to the `supabase_realtime`
-   publication. Check Database → Publications → `supabase_realtime` lists `command_log` in
-   both projects; if the publication did not exist when 0020 ran, add the table there by hand.
-7. Pull bound: `sync_pull_bound()` (0022, 0023) is security definer and reads
+6. Pull bound: `sync_pull_bound()` is security definer and reads
    `pg_stat_activity` for other sessions' `xact_start`; its owner must see them. Check once
    per project in the SQL editor: `select pg_has_role('postgres', 'pg_read_all_stats',
 'member');` is `true` (it is on Supabase). If it were `false`, every pull fails with
@@ -123,8 +120,8 @@ hosted projects.
      and pg_get_userbyid(relowner) <> 'postgres';
    ```
 
-5. Security definer functions clients may call: only `apply_commands`, `sync_pull_bound`,
-   `is_active_user`, `is_admin`.
+5. Security definer functions clients may call: only those
+   `docs/knowledge-map/decisions/data-model.md`, "Function grants are explicit", lists.
 
    ```sql
    select p.oid::regprocedure from pg_proc p
@@ -133,8 +130,8 @@ hosted projects.
        or has_function_privilege('authenticated', p.oid, 'EXECUTE'));
    ```
 
-6. `show server_version;` is 15 or later (`on delete set null (column)` of 0052), and every
-   table has RLS on: no rows.
+6. `show server_version;` is 15 or later (the composite keys need it), and every table has RLS
+   on: no rows.
 
    ```sql
    select relname from pg_class
@@ -247,7 +244,8 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
 
 ## 5. GitHub
 
-Create the repository, push `main` and `develop`, then:
+Create the repository, push `develop` and make it the default branch (`.github/dependabot.yml`
+names no target branch, so Dependabot's pull requests go to the default branch). Then:
 
 - Settings → Secrets and variables → Actions — add:
 
@@ -276,7 +274,10 @@ Create the repository, push `main` and `develop`, then:
   A repository variable of the same name left from an earlier setup is no longer read; delete
   it (`gh variable delete SUPABASE_PROJECT_REF_DEV`).
 
-- Branch protection on `develop` and `main`: require the `ci` checks, no direct pushes.
+- Protect each branch that `docs/knowledge-map/decisions/platform.md`, "Branches", names as
+  protected (why, and how a step is merged, are there): changes only through a pull request;
+  the jobs of `.github/workflows/ci.yml` are required status checks; no direct push and no force
+  push; the rule applies to administrators too.
 - Security → enable Dependabot alerts (the config in `.github/dependabot.yml` opens weekly PRs).
 
 ## 6. Google Play closed testing
@@ -287,15 +288,18 @@ Create the repository, push `main` and `develop`, then:
 3. Upload the first AAB by hand (Play requires one manual upload before API uploads).
 4. Closed testing → create a track (`internal` is what `eas.json` submits to), add a tester
    list (emails or a Google group), share the opt-in link.
-5. Before publishing the test: privacy policy URL, Data safety form (workouts, anonymous id,
-   microphone for voice), account deletion inside the app and via a web link.
+5. Before publishing the test: privacy policy URL, Data safety form (workouts, body weight,
+   the account id and the e-mail of the Apple or Google sign-in; no microphone: voice comes after
+   the first version), account deletion inside the app; check here whether Google Play also
+   asks for a deletion link on a website (`docs/knowledge-map/decisions/account.md`,
+   "Deletion is confirmed by the server").
 
 ## 7. Every day
 
 ```bash
 pnpm mobile:start        # Metro for the dev client ("Tally Dev" on the phone)
 pnpm check               # before every commit
-git push                 # after every slice: PR into develop; develop → main is a release
+git push                 # when: docs/knowledge-map/decisions/platform.md, "Branches"
 ```
 
 A merge into `develop` ships a JS update to channel `dev` on the next app launch. If the
