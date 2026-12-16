@@ -5,19 +5,19 @@
 [[IgnoredVulns]]
 id = "GHSA-c6wh-w8c3-cv3g"
 effectiveUntil = 2027-01-31
-reason = "glob 13.0.7 comes only through @sentry/react-native -> @sentry/bundler-plugins, which globs build artifact paths in Node during the source-map upload; it is not in the app bundle and gets no untrusted ignore pattern or root path. @sentry/react-native 8.39.0 still pins @sentry/bundler-plugins 10.78.0 with glob ^13.0.6, and SDK 58 bundles ~8.28.1. Removed by an SDK 58 @sentry/react-native release whose bundler plugins depend on glob >= 14.0.6."
+reason = "glob 13.0.7 comes only through @sentry/react-native -> @sentry/bundler-plugins, which @sentry/react-native loads only as its Metro babel plugin; the glob-using core (upload paths for webpack, rollup, vite and esbuild) is never loaded here; it is not in the app bundle and gets no untrusted ignore pattern or root path. @sentry/react-native 8.39.0 still pins @sentry/bundler-plugins 10.78.0 with glob ^13.0.6, and SDK 58 bundles ~8.28.1. Removed by an SDK 58 @sentry/react-native release whose bundler plugins depend on glob >= 14.0.6."
 
 [[IgnoredVulns]]
 id = "GHSA-qxr8-q827-836c"
 effectiveUntil = 2027-01-31
-reason = "glob 13.0.7 comes only through @sentry/react-native -> @sentry/bundler-plugins, which globs build artifact paths in Node during the source-map upload; it is not in the app bundle and gets no untrusted ignore pattern. @sentry/react-native 8.39.0 still pins @sentry/bundler-plugins 10.78.0 with glob ^13.0.6, and SDK 58 bundles ~8.28.1. Removed by an SDK 58 @sentry/react-native release whose bundler plugins depend on glob >= 14.0.6."
+reason = "glob 13.0.7 comes only through @sentry/react-native -> @sentry/bundler-plugins, which @sentry/react-native loads only as its Metro babel plugin; the glob-using core (upload paths for webpack, rollup, vite and esbuild) is never loaded here; it is not in the app bundle and gets no untrusted ignore pattern. @sentry/react-native 8.39.0 still pins @sentry/bundler-plugins 10.78.0 with glob ^13.0.6, and SDK 58 bundles ~8.28.1. Removed by an SDK 58 @sentry/react-native release whose bundler plugins depend on glob >= 14.0.6."
 
 [[IgnoredVulns]]
 id = "GHSA-c859-jr93-m5j4"
 effectiveUntil = 2027-01-31
-reason = "minimatch 10.2.6 comes only through expo -> @expo/fingerprint (runtime-version hashing of project files in Node) and the build-time glob 13.0.7 above; it is not in the app bundle and gets no untrusted pattern. expo 58.1.3 still requires @expo/fingerprint ^0.22.0, and 0.22.0 and 0.23.0 require minimatch ^10.2.6. Removed by an SDK 58 expo release whose @expo/fingerprint depends on minimatch >= 11.0.8, together with the glob fix above."
+reason = "minimatch 10.2.6 comes only through expo -> @expo/fingerprint (runtime-version hashing of project files in Node) and the build-time glob 13.0.7 above; it is not in the app bundle and no untrusted text reaches minimatch (patterns or escaped literals). expo 58.1.3 still requires @expo/fingerprint ^0.22.0, and 0.22.0 and 0.23.0 require minimatch ^10.2.6. Removed by an SDK 58 expo release whose @expo/fingerprint depends on minimatch >= 11.0.8, together with the glob fix above."
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
 effectiveUntil = 2027-01-31
-reason = "minimatch 10.2.6 comes only through expo -> @expo/fingerprint (runtime-version hashing of project files in Node) and the build-time glob 13.0.7 above; it is not in the app bundle and gets no untrusted pattern. expo 58.1.3 still requires @expo/fingerprint ^0.22.0, and 0.22.0 and 0.23.0 require minimatch ^10.2.6. Removed by an SDK 58 expo release whose @expo/fingerprint depends on minimatch >= 11.0.8, together with the glob fix above."
+reason = "minimatch 10.2.6 comes only through expo -> @expo/fingerprint (runtime-version hashing of project files in Node) and the build-time glob 13.0.7 above; it is not in the app bundle and no untrusted text reaches minimatch (patterns or escaped literals). expo 58.1.3 still requires @expo/fingerprint ^0.22.0, and 0.22.0 and 0.23.0 require minimatch ^10.2.6. Removed by an SDK 58 expo release whose @expo/fingerprint depends on minimatch >= 11.0.8, together with the glob fix above."
