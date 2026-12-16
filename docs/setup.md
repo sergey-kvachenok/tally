@@ -243,7 +243,8 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
 
 ## 5. GitHub
 
-Create the repository, push `main` and `develop`, then:
+Create the repository, push `develop` and make it the default branch (`.github/dependabot.yml`
+names no target branch, so Dependabot's pull requests go to the default branch). Then:
 
 - Settings → Secrets and variables → Actions — add:
 
@@ -273,7 +274,10 @@ Create the repository, push `main` and `develop`, then:
   gh variable set SUPABASE_PROJECT_REF_PROD --body "$SUPABASE_PROJECT_REF_PROD"
   ```
 
-- Branch protection on `develop` and `main`: require the `ci` checks, no direct pushes.
+- Protect each branch that `docs/knowledge-map/decisions/platform.md`, "Branches", names as
+  protected (why, and how a step is merged, are there): changes only through a pull request;
+  the jobs of `.github/workflows/ci.yml` are required status checks; no direct push and no force
+  push; the rule applies to administrators too.
 - Security → enable Dependabot alerts (the config in `.github/dependabot.yml` opens weekly PRs).
 
 ## 6. Google Play closed testing

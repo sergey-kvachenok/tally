@@ -27,13 +27,18 @@
   icons; dev icon carries a DEV plate. `pnpm icons` regenerates placeholders until the real
   mark lands.
 - **Dependency policy:** `docs/dependencies.md`.
-- **Branches.** Each step is its own branch. It is pushed and a pull request is opened, so CI
-  (`.github/workflows/ci.yml`) runs at its head; pushing a step branch needs no separate approval
-  (owner, 16 Dec 2026). The merge gate (CLAUDE.md, "Definition of done") merges the step into the
-  local `develop`. Pushing `develop` is a separate step and needs the owner's approval.
-  Deployment runs only through CI on what is pushed: `develop` deploys to dev and `main` to prod
-  (merging `develop` → `main` is a release); the steps are the deploy workflows'. Branch
-  protection on both; red scans block merge.
+- **Branches** (owner, 16 Dec 2026). Each step is its own branch. The orchestrator pushes it and
+  opens a pull request into `develop`, so CI (`.github/workflows/ci.yml`) runs at its head;
+  developer agents never push, and pushing a step branch needs no separate approval. `develop` is
+  protected on GitHub, so nothing reaches it but a merged pull request (what the protection
+  requires: `docs/setup.md`, "GitHub"); `main` does not exist on the remote yet and is protected
+  when it is first pushed. The orchestrator merges a step by merging its pull request
+  on GitHub with a merge commit, never a squash, so the step's commits keep their SHAs, and only
+  after the merge gate (CLAUDE.md, "Definition of done") is met and the owner says so; the local
+  `develop` is then fast-forwarded from the remote. Deployment runs only through the deploy
+  workflows: a merge into `develop` runs `.github/workflows/deploy-dev.yml`; `main` deploys to
+  prod (`deploy-prod.yml`), and anything that reaches it is a release (merging `develop` →
+  `main`) that needs the owner's approval.
 - **First install.** The first build on which the owner logs real workouts, a development build
   included. It ends rewritable migrations and a resettable dev database
   (`.claude/rules/supabase.md`, "Migrations") and free payload changes

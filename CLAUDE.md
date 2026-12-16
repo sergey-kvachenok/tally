@@ -230,12 +230,11 @@ Wire-format and malformed-input tests may spell protocol values literally. Area 
   (§1), naming that head. The reviewer first searches the code for duplicates itself, without the
   developer's record, then checks that record against the code: an entry the code does not
   confirm, or a fact in scope the record misses, is a finding. The reviewer hands in findings only
-  and records the final sign-off once every blocking finding is closed. The orchestrator merges
-  that head only with the final sign-off and with the repository checks (`pnpm check`,
-  `pnpm format:check`) green at every commit of the range, each result with its SHA, from CI or a
-  check job pinned to that SHA, and with CI (`.github/workflows/ci.yml`) green at that head.
-- Pushing the step branch for CI and pushing the merged `develop`: `decisions/platform.md`,
-  "Branches".
+  and records the final sign-off once every blocking finding is closed. That head is merged only
+  with the final sign-off and with the repository checks (`pnpm check`, `pnpm format:check`)
+  green at every commit of the range, each result with its SHA, from CI or a check job pinned to
+  that SHA, and with CI (`.github/workflows/ci.yml`) green at that head. Who pushes the step
+  branch, and how and on whose word it is merged: `decisions/platform.md`, "Branches".
 - The step's rows in `docs/acceptance.md` carry a date or a reason.
 - A schema change: a migration in `supabase/migrations` and, for a table the phone stores, a
   local SQLite migration.
