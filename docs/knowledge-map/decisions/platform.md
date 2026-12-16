@@ -33,6 +33,11 @@
   Deployment runs only through CI on what is pushed: `develop` deploys to dev and `main` to prod
   (merging `develop` → `main` is a release); the steps are the deploy workflows'. Branch
   protection on both; red scans block merge.
+- **First install.** The first build on which the owner logs real workouts, a development build
+  included. It ends rewritable migrations and a resettable dev database
+  (`.claude/rules/supabase.md`, "Migrations") and free payload changes
+  (`.claude/rules/commands.md`). The owner records it here with its date and build; an agent
+  reads this line before rewriting a migration or resetting the dev database. Recorded: none (16 Dec 2026).
 - **Native modules and the fingerprint.** `expo-network` is a native module: it changes
   the fingerprint, so the first merge after it needs a new development build (`eas build
 --profile development`) before OTA updates reach phones; CI runs EAS Build on the change.

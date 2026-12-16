@@ -23,9 +23,10 @@ integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions)
   constraints; no JSON columns in place of fields. `command_log.payload` is the single
   documented exception (audit, not state).
 - **Migrations are the schema** (`migrations/NNNN_<topic>.sql`), deployed by CI
-  (`decisions/platform.md`). Until the first install on the owner's phone, migrations may be
-  rewritten and the dev database reset; the phone's local SQLite migrations follow the same
-  rule. From that install on they are forward-only, with compatibility for the installed
+  (`decisions/platform.md`). Until the first install (what counts and whether it happened:
+  `decisions/platform.md`, "First install"; read it before rewriting a migration or resetting
+  the dev database), migrations may be rewritten and the dev database reset; the phone's local
+  SQLite migrations follow the same rule. From that install on they are forward-only, with compatibility for the installed
   version: a shipped definition is superseded in a forward migration. Read the live definitions
   after all migrations (the replayed catalog), not an old migration's text; new work reuses a
   domain, a catalog fact, a policy helper or an existing function.

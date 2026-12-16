@@ -34,8 +34,8 @@ The vocabulary is `packages/shared/src/commands/vocabulary.ts` (`COMMAND_KIND`,
 - `source` (`COMMAND_SOURCE`) is recorded in `command_log`; the only "assistant mark" is that
   column.
 - Unknown payload keys are refused; defaults are the app's defaults.
-- **Compatibility starts at the first install** (the moment: `.claude/rules/supabase.md`,
-  "Migrations"). Before it, payloads, kinds and schemas change freely and nothing is kept for
+- **Compatibility starts at the first install** (what counts and whether it happened:
+  `decisions/platform.md`, "First install"). Before it, payloads, kinds and schemas change freely and nothing is kept for
   compatibility. From it on:
   - payload and schema changes are additive only (expand → contract): a new field is optional
     first; a field is removed only after no installed build sends it and no outbox can still
