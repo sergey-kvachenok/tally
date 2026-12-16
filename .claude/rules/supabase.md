@@ -17,8 +17,10 @@ integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions)
   own schema rules). Other writers: `data-model.md`, "One write path". An Edge Function checks
   only that a credential is present and well-formed; every authorization decision is SQL's.
 - **One generic write path.** The dispatcher, the envelope checks, `apply_row_changes` and its
-  helpers and the integrity rules stay generic: nothing in them names a command kind, and there
-  is never a per-command SQL applier.
+  helpers and the integrity rules stay generic: nothing in them names a command kind, and no
+  per-command SQL applier is added. The per-kind path still in 0051 (`cmd_apply_kind_legacy`) is
+  debt (`decisions/deliberate-twins.md`, "Removal"): until its step deletes it, an agent keeps it
+  working for envelopes without `changes` and neither extends it nor adds a caller.
 - **Schema is normalized:** one table per entity, snake_case, explicit columns with check
   constraints; no JSON columns in place of fields. `command_log.payload` is the single
   documented exception (audit, not state).

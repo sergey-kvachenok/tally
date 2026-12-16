@@ -15,11 +15,12 @@
 - **TypeScript 6.0.x, not 7.** typescript-eslint's type-aware rules support `<6.1`; the
   native compiler (7.x) is adopted when that range opens. Re-check each quarter
   (`docs/dependencies.md`).
-- **Themes.** Four themes («Мел» by default, «Глина», «Сталь», «Ночь»), each light and
-  dark (requirements 1, 8; the colours of all but «Мел» are open, 8.1). For now they differ only by
-  palette and share one set of fonts and shapes; that is the current state, not a limit: a theme
-  stays one `ThemeTokens` file that can carry its own fonts and shapes, and no code assumes a
-  palette-only theme. The look itself is requirements 10, a proposal not accepted yet.
+- **Themes.** The themes, each light and dark: requirements 1 and 8, registry `THEMES`
+  (`apps/mobile/src/lib/theme/themes/index.ts`). The colours of all but the first, and whether
+  the themes differ only by palette or by fonts and shapes too, are open (requirements 1, 8.1). A theme stays one
+  `ThemeTokens` file that can carry its own fonts and shapes, and no code assumes a palette-only
+  theme; the token files today carry their own fonts and radii (`themes/chalk.ts`, `clay.ts`,
+  `steel.ts`, `night.ts`). The look itself is requirements 10, a proposal not accepted yet.
 - **Fonts are vendored** (`apps/mobile/assets/fonts`, OFL-1.1) and registered by the
   `expo-font` config plugin; font family names equal file names without extension.
 - **Icons.** One app icon (Chalk colours) plus a monochrome layer for Android 13+ themed
@@ -37,7 +38,8 @@
   included. It ends rewritable migrations and a resettable dev database
   (`.claude/rules/supabase.md`, "Migrations") and free payload changes
   (`.claude/rules/commands.md`). The owner records it here with its date and build; an agent
-  reads this line before rewriting a migration or resetting the dev database. Recorded: none (16 Dec 2026).
+  reads this line before rewriting a migration or resetting the dev database. Recorded: none
+  (16 Dec 2026).
 - **Native modules and the fingerprint.** `expo-network` is a native module: it changes
   the fingerprint, so the first merge after it needs a new development build (`eas build
 --profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
@@ -52,9 +54,9 @@
 - **Lock screen, notifications and sound** (what they do: `workout-screen.md`) need native
   modules besides haptics: each arrives with its step and its row in `docs/dependencies.md`, and
   changes the fingerprint (a new development build).
-- **React Compiler is not enabled:** `babel-plugin-react-compiler` is not a dependency of the
-  Expo template here and adding it is a build change of its own. Memo, stable callbacks and
-  per-id selectors are written by hand and held by render tests.
+- **React Compiler is not enabled:** `app.config.ts` sets no `reactCompiler` (the Babel plugin
+  arrives only through `babel-preset-expo`), and enabling it is a build change of its own. Memo,
+  stable callbacks and per-id selectors are written by hand and held by render tests.
 - **Error reporting: Sentry.** `@sentry/react-native` (version bundled by SDK 58) is a native
   module plus the `@sentry/react-native/expo` config plugin: it changes the fingerprint, so a
   new development build (`eas build --profile development`) is needed before it reaches a

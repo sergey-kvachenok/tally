@@ -4,6 +4,11 @@ What the user sees, when each action is offered and every text: requirements 8 Â
 sheets of requirements 1. The rules below are what the implementation adds. The queue, the
 session and the refusal plaque: `offline.md`.
 
+Target per the requirements; the code does not have this yet: the open-phone record and the
+`moved` and `deleted` answers (`apps/mobile/src/lib/sync/outcome-class.ts`), and every account
+action but the anonymous sign-in (`apps/mobile/src/lib/sync/session.ts`). Until their step lands
+an agent keeps the old behaviour working and extends none of it.
+
 - **The account appears with the network.** The app works without an account from the first
   launch; the anonymous account is created at the first contact with the network and the queued
   changes are sent then (requirements 8). A phone with a stored user id never creates another

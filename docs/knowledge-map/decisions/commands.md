@@ -5,6 +5,10 @@ names, inverses and voice flags: `packages/shared/src/commands/vocabulary.ts` (`
 This file holds only what the requirements leave to the implementation; a step that adds a
 command adds its rules here. History lives in git log, never here.
 
+Target per the requirements; the code does not have this yet: remove keeping done sets
+(`packages/shared/src/commands/apply/apply-remove-exercise.ts` deletes the card with all its
+sets). Until its step lands an agent keeps the old behaviour working and extends none of it.
+
 - **Envelope.** The phone's command is `commandEnvelopeSchema` plus the kind's payload
   (`packages/shared/src/commands/envelope.ts`) and the `changes` its shared applier wrote
   (`offline.md`, "Row changes"). All entity ids are client UUID v4 inside the payload, so a

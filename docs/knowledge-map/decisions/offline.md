@@ -4,6 +4,21 @@ The app works fully without the network from the first launch (requirements 8). 
 sees without it: requirements 1 (an inactive action names its reason), 7 «Без сети» and 8. The
 account and the erase: `account.md`.
 
+Target per the requirements; the code does not have this yet: the queue waiting behind an open
+refusal (the phone still sends the changes after it: `SENDABLE_SQL` in
+`apps/mobile/src/lib/db/outbox.ts`, `apps/mobile/src/lib/sync/outbox-sender.ts`; the server still
+applies the rest of a batch: `apply_commands` in
+`supabase/migrations/0032_upsert_lww_merge_guard_user_lock.sql`); the `moved` and `deleted`
+answers (`classifyOutcome` has no such class: `apps/mobile/src/lib/sync/outcome-class.ts`); no
+other phone's commands reaching this one (the Realtime subscription and the replay of other
+phones' `command_log` still run, in `apps/mobile/src/lib/`: `sync/engine-realtime.ts`,
+`sync/pull-command-log.ts`, `sync/foreign-command.ts`, `db/applied-foreign.ts`; `ClaimWorkout`,
+`packages/shared/src/commands/apply/apply-claim-workout.ts`, still moves a running workout between
+phones); `changes` in every envelope (one without them still takes the per-command SQL path,
+`cmd_apply_kind_legacy` in `supabase/migrations/0051_apply_row_changes.sql`: `deliberate-twins.md`,
+"Removal"). Each item lands with its step; until then an agent keeps the old behaviour working and
+extends none of it.
+
 - **Source of truth** is Postgres state tables; `command_log` is audit and analytics raw
   material, never state.
 - **What the phone keeps** (SQLite, expo-sqlite): the library (the catalog copy, the user's
@@ -82,7 +97,9 @@ account and the erase: `account.md`.
   orders a batch by `clientTs`, then position. Each command runs in its own subtransaction: a
   refusal rolls back that command only and is logged. Copies of one command id are serialized
   by a transaction-scoped advisory lock; a logged id answers its replay (`commands.md`,
-  "Idempotency"). The `command_log` row is inserted once, with its final result.
+  "Idempotency"). The `command_log` row is inserted once, with its final result. After a rule
+  refusal the rest of the batch is not applied: those changes wait (requirements 8,
+  «Сервер не принял изменение»; target, above).
 - **Row changes.** Every envelope carries `changes` (the `RowChange[]` its shared applier
   wrote), applied by `apply_row_changes`; the kind is audit only (a PascalCase name). Tables
   and ops: the server-owned allowlist `cmd_row_change_tables()`; `ui_events` rows are inserted
