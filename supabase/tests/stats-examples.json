@@ -45,7 +45,7 @@
   "expected": {
     "perExercise": {
       "bench": {
-        "rule": "Only done work sets count (not the warm-up, not the not-done set). e1RM = weight x (1 + reps / 30), best of 100x8, 100x6, 105x3. Volume = sum of weight x reps. Best set: heaviest weight, then most reps.",
+        "rule": "Only done work sets count (not the warm-up, not the not-done set): 100x8, 100x6, 105x3. e1RM and volume as requirements 7.3 defines them; e1RM is the best of the three sets. Best set: heaviest weight, then most reps.",
         "setsDone": 3,
         "bestWeightKg": 105,
         "bestReps": 3,
