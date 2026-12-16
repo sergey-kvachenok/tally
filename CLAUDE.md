@@ -3,12 +3,16 @@
 Read before every task. This file holds the global rules. `.claude/rules/` holds the procedure
 of one area and loads with its files; `docs/knowledge-map/decisions/` holds product and design
 decisions with their reasons; `.claude/agents/` holds the developer and reviewer procedure.
-WHAT to build lives in the requirements and the development plan (Claude Docs), acceptance per
-slice in `docs/acceptance.md`. The clickable prototype (`.handoff/prototype-v3/`) shows behaviour
-only — what the user sees and what a tap does; its code is never ported, copied or translated into
-the app (it computes statistics on the page, keeps state in globals, reads `Date.now()`). How to
-build comes from this file and `docs/knowledge-map/decisions/`. A rule lives in exactly one of these files and the others link
-to it; two files that disagree are a bug to report, never a choice.
+Three sources of truth, one question each: WHAT to build — the requirements
+(`.handoff/prototype-v3/requirements.md`, the only source of requirements); how it looks and what
+a tap does — the clickable prototype (`.handoff/prototype-v3/prototype.html`), which always says
+the same as the requirements (`.claude/rules/prototype.md`); in what order and with what proof —
+the development plan, with the acceptance rows of each step in `docs/acceptance.md`. The
+prototype's code is never ported, copied or translated into the app (it computes statistics on
+the page, keeps state in globals, reads `Date.now()`). How to build comes from this file and
+`docs/knowledge-map/decisions/`, which add only what the requirements leave to the
+implementation and link to them for the rest. A rule lives in exactly one of these files and the
+others link to it; two files that disagree are a bug to report, never a choice.
 
 Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo, expo-router),
 `supabase/` (migrations, RLS, views, Edge Functions). Branches and environments:
@@ -35,8 +39,12 @@ one needs the author's approval first.
   (`.claude/rules/supabase.md`). A command may still refuse locally when its read model shows
   the violation (a second active workout); local validation never replaces the server's.
   Shared validation and SQL agree on common scalar and row-local domains.
-- Statistics (e1RM, tonnage, rest overrun), entitlements and the trash purge → SQL; the phone
-  shows their results and may show nothing offline.
+- Statistics (what requirements 7 says the server counts, and «Лучший раз» of 3.2) → SQL; the
+  phone computes none and shows none when requirements 7 «Без сети» says so (what it keeps:
+  `decisions/offline.md`).
+- Paid features come later (requirements 9). Access to them will be decided on the server (SQL)
+  and the phone will ask one place. The first version builds no table or check for them, and
+  nothing may assume that everything stays free in a way that would need rewriting.
 
 ### Finding the owner
 
@@ -100,7 +108,9 @@ owner, and why is the other not imported, generated or deleted?"
 
 ## 2. How much to build
 
-The user profile is one person with one phone; a second phone rarely, and online.
+The user profile is one person with one phone (requirements 1). An account is open on one phone
+at a time; moving it to another phone is a transfer that erases the old one
+(`decisions/account.md`).
 
 - Probability × harm for that profile decides whether a new mechanism is warranted. A likely
   case or data loss on one phone is handled now; a rare case with small harm becomes a line in
@@ -111,13 +121,14 @@ The user profile is one person with one phone; a second phone rarely, and online
   changing acceptance, architecture, an approved exception or the migration / release
   contract, and before a new mechanism for a rare case (a migration, a payload field, a
   decision rule). Report unrelated existing debt and continue the independent work.
-- No code, schema or table before the slice that uses it; a shared owner that slice needs is
-  part of the slice.
+- No code, schema or table before the step that uses it; a shared owner that step needs is
+  part of the step.
 - A test is written only if the bug it catches can come back in normal work; the proof is
   proportional to the change (the area rules name the proofs that apply).
 - Review priority: access isolation, single-phone data safety, build failure, new duplication.
-  At most 2 full review rounds per step; after the second, the orchestrator verifies focused
-  fixes of the open blockers itself; a third full round only for a P1 finding.
+  At most 2 full review rounds per step; after the second, the reviewer verifies only the
+  focused fixes of the open blockers, not a full round (the sign-off: "Definition of done"); a
+  third full round only for a P1 finding.
 
 ## 3. Invariants (violating one is a correctness bug)
 
@@ -125,19 +136,24 @@ The user profile is one person with one phone; a second phone rarely, and online
   are injected (`state-model.md`; the clock as `clock: () => Date`). All stored timestamps are
   UTC; `clientTs` orders commands and decides last-write-wins, nothing else.
 - **Settle, don't hang:** every async path ends in success or an error-shaped value.
-- **The phone never deletes user data because of a server answer;** server errors retry, rule
-  refusals quarantine until the user decides.
+- **The phone erases user data only on the user's action or on the server's explicit account
+  answer.** User actions: sign-out (when it is offered: requirements 8 «Выйти») and in-app
+  account deletion (erases only after the server confirmed the deletion). Server answers: "this
+  account moved to another phone" and "this account was deleted" erase the phone at once, unsent
+  changes included (requirements 8 «Аккаунт»). Nothing else erases the phone: not an error, a
+  timeout, an empty or partial read, or a missing row. Server errors retry; a refused change stays on the
+  phone until the user decides.
 - **Degradation is loud:** a cut capability asserts and reports; nothing silently clamps,
   guesses or falls back. Validation refuses, never clamps.
 - **User-initiated domain changes go through `dispatch(command)`:** UI, notification and voice
   call the same command (vocabulary: `.claude/rules/commands.md`; mechanics:
-  `state-model.md`). Sync and the sync-queue gestures never dispatch: `decisions/offline.md`.
+  `state-model.md`). Sync, the sync-queue gestures and the account actions never dispatch:
+  `decisions/offline.md`, `decisions/account.md`.
 - **Undo instead of confirmation.** A destructive action applies at once and shows an "Undo"
   toast for `UNDO_WINDOW_MS` that dispatches the inverse command (the sync-queue exception:
   `decisions/offline.md`). Only the few big or irreversible actions listed in the requirements
   (section 1 «Общее»: owner decision, 8 Dec 2026) are preceded by a sheet that says what will
-  happen; nothing else asks for confirmation. The only confirm round trip in the command protocol
-  is `DeleteAccount`.
+  happen; nothing else asks for confirmation. Account actions: `decisions/account.md`.
 - **Secrets never enter the repo or the app:** service-role and model keys live only in Edge
   Function secrets. What the app ships is decided by `app.config.ts` (build) and
   `src/config/env.ts` (runtime); a new variable goes to `.env.example` and GitHub / EAS
@@ -201,7 +217,7 @@ Wire-format and malformed-input tests may spell protocol values literally. Area 
   implementation details are linked (file, constant, function), never restated; an acceptance
   example is labelled as one; an exact contract table readers need is generated.
 - Global rules live here, area procedure in `.claude/rules/`, product and design decisions with
-  their reasons in `docs/knowledge-map/decisions/` (binding only, never the story of a slice:
+  their reasons in `docs/knowledge-map/decisions/` (binding only, never the story of a step:
   git log is the history). Other files refer to a section of this file by its heading.
 - `KNOWLEDGE_MAP.md` indexes the decision files by topic, link and search terms only; read the
   topic's file before changing behaviour in that area, never all of them. A new, renamed or
@@ -209,17 +225,17 @@ Wire-format and malformed-input tests may spell protocol values literally. Area 
 
 ## 8. Definition of done
 
-- **Merge gate.** The orchestrator gives the developer and the reviewer an immutable base and
-  head SHA (and the plan excerpt when the plan is external). Both write an owner record (§1)
-  naming that head; the reviewer hands in its record and an initial verdict before it sees the
-  developer's. Then the two records are reconciled entry by entry, by the reviewer or by the
-  orchestrator: every difference and every piece of material owner evidence marked unverified
-  is resolved, and every blocking finding is closed. Whoever reconciled records the final
-  sign-off. The orchestrator merges that head only with the final sign-off and with the
-  repository checks (`pnpm check`, `pnpm format:check`) green at every commit of the range,
-  each result with its SHA, from CI or a check job pinned to that SHA, and with CI
-  (`.github/workflows/ci.yml`) green.
-- The slice's rows in `docs/acceptance.md` carry a date or a reason.
+- **Merge gate.** The orchestrator gives the developer and the reviewer an immutable base and head
+  SHA (and the plan excerpt when the plan is external). Only the developer writes an owner record
+  (§1), naming that head. The reviewer first searches the code for duplicates itself, without the
+  developer's record, then checks that record against the code: an entry the code does not
+  confirm, or a fact in scope the record misses, is a finding. The reviewer hands in findings only
+  and records the final sign-off once every blocking finding is closed. That head is merged only
+  with the final sign-off and with the repository checks (`pnpm check`, `pnpm format:check`)
+  green at every commit of the range, each result with its SHA, from CI or a check job pinned to
+  that SHA, and with CI (`.github/workflows/ci.yml`) green at that head. Who pushes the step
+  branch, and how and on whose word it is merged: `decisions/platform.md`, "Branches".
+- The step's rows in `docs/acceptance.md` carry a date or a reason.
 - A schema change: a migration in `supabase/migrations` and, for a table the phone stores, a
   local SQLite migration.
 - A new dependency follows the policy in `docs/dependencies.md` (`pnpm deps:check`).

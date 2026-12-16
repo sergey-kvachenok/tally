@@ -16,23 +16,22 @@ paths:
 - **Writes at gesture frequency, never input-event frequency.** Stepper taps, drag positions
   and typing are UI state; one command per completed gesture.
 - **The outbox is ordered by `clientTs`**, sent in batches to `apply_commands`; confirmed
-  commands are removed. A server error keeps the command in place and the queue retries in
-  order; a rule refusal quarantines it (kept, marked, its rows untouched, not pending) until
-  the user taps "Retry" or "Discard" (`classifyOutcome`, decisions/offline.md). The phone
-  never deletes user data on a server answer alone. Telemetry kinds (vocabulary flag
-  `telemetry`, the one owner; the envelope's `priority: low` is derived from it) go after
-  normal ones and never keep the offline indicator on.
+  commands are removed. What each server answer does to the queue, the refusal, the user's
+  decision about it and what counts as unsent: `decisions/offline.md`; what erases the phone:
+  CLAUDE.md, "Invariants". Telemetry kinds are marked by the vocabulary flag `telemetry` (the
+  one owner; the envelope's `priority: low` is derived from it) and go after normal ones.
 - **Last write wins** through `mergeRowChange` (`decisions/data-model.md`).
-- **Ephemeral state** (expanded card, accordion, rest countdown derived from `doneAt + restSec`)
-  never enters the persistent store and is never a command.
-- **Derived numbers are never persisted** on the phone beyond cached snapshots of server
-  views, which are marked as cache and refreshed online (`restOverrunSec` in set rows is the
-  one violation left: `decisions/deliberate-twins.md`).
+- **Ephemeral state** (the expanded set, a collapsed stack, an open sheet) never enters the
+  persistent store and is never a command. The current timer is not ephemeral: it is a
+  persisted phone-only record (`decisions/workout-screen.md`).
+- **Derived numbers are never persisted** on the phone (what it keeps: `decisions/offline.md`;
+  `restOverrunSec` in set rows is the one violation left: `decisions/deliberate-twins.md`).
 - **Stable selector identity:** selectors return referentially stable results for unchanged
   inputs; no inline object/array/lambda props on hot-path components.
 - **Normalized store, point updates for commands.** Entities by id plus ordered id lists.
   dispatch applies its `RowChange[]` through `applyTouchedRows` (cards before sets, one
-  statement per table). Sync (pull, Realtime, a discard) still runs the full projection with
+  statement per table). Sync (pull, a discard, and a Realtime record of another phone while
+  that replay still exists: `decisions/offline.md`) still runs the full projection with
   `history: true`. A property test
   (`features/workout/actions/point-update.property.test.ts`) holds point update = full
   projection after every step (`decisions/deliberate-twins.md`). No command re-reads more
@@ -42,8 +41,8 @@ paths:
   appliers read each row once (`readThrough`).
 - **No history queries on the hot path.** SetDraft, LogSet, EditSet, ActivateRow and taps
   read no history; last time's sets are read for all card exercises in one statement, cached
-  per workout and exercise (with the ids merged into it), and re-read when a history row,
-  an alias or the active workout changes. Caches and queues are bounded.
+  per workout and exercise, and re-read when a history row or the running workout changes.
+  Caches and queues are bounded.
 - **One gesture = one transaction, one store notification, one toast** (`GestureRunner`). All
   or nothing: a throw rolls back SQLite, re-projects the store and restores the toast. A
   group (`dispatchGroup`) and an Undo run in one savepoint; a refusal or a missing inverse

@@ -1,5 +1,8 @@
 # Decisions — voice
 
+Voice comes after the first version (requirements 9), so these decisions are dormant until a
+plan step builds it; they are reviewed then.
+
 - **Two parsing paths.** Primary: on the phone, offline — system speech recognition with an
   offline language pack plus our own narrow grammar in ru/en/pl. Fallback: online through
   the `voice_intent` Edge Function and a model, only for phrases the grammar did not
@@ -11,12 +14,10 @@
   shown as a filled active row; the toast offers "Undo" when the command has an inverse.
 - **Voice flag.** `COMMAND_SPECS` is the one list of what voice may call: `voice: true` only
   when an inverse exists or the command is local. Commands whose `voice` flag is false are
-  never called by voice; `voice_intent` (planned, S14) refuses them with `voice_forbidden`.
-- **Partial and withheld voice.** EditWorkout by voice changes `displayUnit` only; EditSuperset
-  rounds and rest only; voice never starts a new workout while one runs ("Start new" is screen
-  only). Withheld although an inverse exists (their flag is `voice: false`): device-bound,
-  history- or undo-only, spatial, structural and automatic commands, and DeleteWorkout
-  (requirement).
+  never called by voice; `voice_intent` (planned) refuses them with `voice_forbidden`.
+- **Withheld voice.** Withheld although an inverse exists (their flag is `voice: false`):
+  device-bound, history- or undo-only, spatial, structural and automatic commands, and deleting
+  a workout.
 - **Server side.** Model key only on the server; per-user daily request limit is a constant;
   the provider sits behind an `IntentModel` interface.
 - **Accuracy** of both paths is measured on the grammar fixtures; the grammar is asserted in
