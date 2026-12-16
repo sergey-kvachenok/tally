@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # A secret, not a variable, so GitHub masks the ref in the public log.
+  # A repository secret, not a variable: docs/setup.md, "Identifiers".
   SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_DEV }}
   APP_ENV: dev
   EAS_UPDATE_CHANNEL: dev
