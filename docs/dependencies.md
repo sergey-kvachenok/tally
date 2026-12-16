@@ -78,7 +78,7 @@ Last full check: 2026-12-06.
 Font files come from the `@expo-google-fonts/*` packages (MIT wrapper, OFL fonts); they are copied
 rather than depended on because those packages ship every weight and some are released rarely.
 
-## GitHub Actions (pinned to major tags; Dependabot keeps them current)
+## GitHub Actions (pinned to major tags, or to an exact release tag when the action publishes no major tag; Dependabot keeps them current)
 
 | Action                                                        | Why                                                  |
 | ------------------------------------------------------------- | ---------------------------------------------------- |
