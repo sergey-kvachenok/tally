@@ -1,86 +1,224 @@
 {
-  "description": "Independent examples of server statistics: one finished workout as input and the numbers expected from it, worked out by hand. Kept for the statistics step; see tests/README.md.",
-  "compareDecimals": 2,
-  "bodyWeight": [{ "measuredAt": "2026-02-27T08:00:00Z", "weightKg": 80 }],
-  "workout": {
-    "startedAt": "2026-03-02T10:00:00Z",
-    "finishedAt": "2026-03-02T11:00:00Z",
-    "pauses": [{ "startedAt": "2026-03-02T10:20:00Z", "endedAt": "2026-03-02T10:25:00Z" }],
-    "exercises": [
-      {
-        "key": "bench",
-        "type": "weight_reps",
-        "perSide": false,
-        "sets": [
-          { "setNo": 1, "weightKg": 60, "reps": 10, "setType": "warmup", "status": "done" },
-          { "setNo": 2, "weightKg": 100, "reps": 8, "setType": "work", "status": "done" },
-          { "setNo": 3, "weightKg": 100, "reps": 6, "setType": "work", "status": "done" },
-          { "setNo": 4, "weightKg": 105, "reps": 3, "setType": "work", "status": "done" },
-          { "setNo": 5, "weightKg": 105, "reps": 3, "setType": "work", "status": "not_done" }
-        ]
-      },
-      {
-        "key": "pullUp",
-        "type": "bodyweight",
-        "perSide": false,
-        "sets": [
-          { "setNo": 1, "weightKg": 10, "reps": 5, "setType": "work", "status": "done" },
-          { "setNo": 2, "weightKg": 0, "reps": 8, "setType": "work", "status": "done" }
-        ]
-      },
-      {
-        "key": "plank",
-        "type": "time",
-        "perSide": false,
-        "sets": [{ "setNo": 1, "seconds": 75, "setType": "work", "status": "done" }]
-      },
-      {
-        "key": "lunge",
-        "type": "weight_reps",
-        "perSide": true,
-        "sets": [{ "setNo": 1, "weightKg": 20, "reps": 10, "setType": "work", "status": "done" }]
-      }
-    ]
+  "description": "Historical examples of the deleted old schema's statistics: one finished workout and the numbers the old SQL views returned for it, worked out by hand. They follow the old schema's rules (oldRules), not necessarily the current requirements. Each example says whether it still holds under the requirements (status). derivedFromRequirements is a number read from the requirements text for the statistics step to confirm; it is not binding. See tests/README.md.",
+  "oldRules": {
+    "doneSetsOnly": "Only done sets count; not-done sets are counted apart.",
+    "warmupExcluded": "Warm-up sets count in no statistic. The requirements have no warm-up set.",
+    "perSideDoubles": "A per-side exercise doubles its volume. The requirements have no per-side exercise.",
+    "bodyweightLoad": "A bodyweight set's load is the body weight logged within the old schema's lookup window around the workout plus the add-on; e1RM and volume use that load. The requirements measure a bodyweight exercise by reps (7.3).",
+    "grossMonthDuration": "The month line sums each workout's duration from start to finish, pauses included. The requirements leave pauses out of the duration (5.8)."
   },
-  "expected": {
-    "perExercise": {
-      "bench": {
-        "rule": "Only done work sets count (not the warm-up, not the not-done set): 100x8, 100x6, 105x3. e1RM and volume as requirements 7.3 defines them; e1RM is the best of the three sets. Best set: heaviest weight, then most reps.",
-        "setsDone": 3,
-        "bestWeightKg": 105,
-        "bestReps": 3,
-        "bestE1rmKg": 126.67,
-        "volumeKg": 1715,
-        "sessions": 1
-      },
-      "pullUp": {
-        "rule": "Bodyweight load = the body weight logged within 14 days of the workout (80) plus the add-on: 90x5 and 80x8. The best weight is the add-on.",
-        "bestWeightKg": 10,
-        "bestE1rmKg": 105,
-        "volumeKg": 1090,
-        "sessions": 1
-      },
-      "plank": {
-        "rule": "A time exercise reports its longest set and has no e1RM.",
-        "bestSeconds": 75,
-        "bestE1rmKg": null,
-        "sessions": 1
-      },
-      "lunge": {
-        "rule": "A per-side exercise doubles its volume: 20 x 10 x 2.",
-        "volumeKg": 400,
-        "sessions": 1
+  "statusValues": {
+    "follows": "The old number is also what the requirements text gives.",
+    "replace": "The old number rests on an old rule the requirements do not have; derivedFromRequirements is the candidate.",
+    "decide": "The requirements name no such number; the statistics step decides whether it exists."
+  },
+  "input": {
+    "bodyWeight": [
+      {
+        "measuredAt": "2026-02-27T08:00:00Z",
+        "weightKg": 80,
+        "note": "Inside the old lookup window of the workout below."
       }
-    },
+    ],
     "workout": {
-      "rule": "Duration from start to finish; pauses are subtracted for the net time. Done sets exclude warm-ups; the not-done set is counted apart.",
-      "totalSec": 3600,
-      "pausedSec": 300,
-      "netSec": 3300,
-      "setsDone": 7,
-      "setsNotDone": 1
+      "startedAt": "2026-03-02T10:00:00Z",
+      "finishedAt": "2026-03-02T11:00:00Z",
+      "pauses": [{ "startedAt": "2026-03-02T10:20:00Z", "endedAt": "2026-03-02T10:25:00Z" }],
+      "exercises": [
+        {
+          "key": "bench",
+          "type": "weight_reps",
+          "perSide": false,
+          "sets": [
+            { "setNo": 1, "weightKg": 60, "reps": 10, "setType": "warmup", "status": "done" },
+            { "setNo": 2, "weightKg": 100, "reps": 8, "setType": "work", "status": "done" },
+            { "setNo": 3, "weightKg": 100, "reps": 6, "setType": "work", "status": "done" },
+            { "setNo": 4, "weightKg": 105, "reps": 3, "setType": "work", "status": "done" },
+            { "setNo": 5, "weightKg": 105, "reps": 3, "setType": "work", "status": "not_done" }
+          ]
+        },
+        {
+          "key": "pullUp",
+          "type": "bodyweight",
+          "perSide": false,
+          "sets": [
+            { "setNo": 1, "weightKg": 10, "reps": 5, "setType": "work", "status": "done" },
+            { "setNo": 2, "weightKg": 0, "reps": 8, "setType": "work", "status": "done" }
+          ]
+        },
+        {
+          "key": "plank",
+          "type": "time",
+          "perSide": false,
+          "sets": [{ "setNo": 1, "seconds": 75, "setType": "work", "status": "done" }]
+        },
+        {
+          "key": "lunge",
+          "type": "weight_reps",
+          "perSide": true,
+          "sets": [{ "setNo": 1, "weightKg": 20, "reps": 10, "setType": "work", "status": "done" }]
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "of": "bench",
+      "measure": "bestE1rmKg",
+      "oldExpected": 126.67,
+      "exact": "380/3, from 100x8",
+      "oldRules": ["doneSetsOnly", "warmupExcluded"],
+      "status": "follows",
+      "note": "The warm-up (60x10) would give less, so the result does not depend on it."
     },
-    "day": { "date": "2026-03-02", "setsDone": 7 },
-    "month": { "month": "2026-03", "workouts": 1, "totalSec": 3600 }
-  }
+    {
+      "of": "bench",
+      "measure": "bestWeightKg",
+      "oldExpected": 105,
+      "oldRules": ["doneSetsOnly"],
+      "status": "follows"
+    },
+    {
+      "of": "bench",
+      "measure": "bestReps",
+      "oldExpected": 3,
+      "oldRules": ["doneSetsOnly"],
+      "status": "decide",
+      "note": "Reps of the old best set (heaviest weight, then most reps); the requirements do not say how the best set is chosen."
+    },
+    {
+      "of": "bench",
+      "measure": "volumeKg",
+      "oldExpected": 1715,
+      "oldRules": ["doneSetsOnly", "warmupExcluded"],
+      "status": "replace",
+      "derivedFromRequirements": 2315,
+      "note": "With the warm-up as an ordinary done set: 600 + 800 + 600 + 315."
+    },
+    {
+      "of": "bench",
+      "measure": "setsDone",
+      "oldExpected": 3,
+      "oldRules": ["doneSetsOnly", "warmupExcluded"],
+      "status": "replace",
+      "derivedFromRequirements": 4
+    },
+    {
+      "of": "pullUp",
+      "measure": "bestWeightKg",
+      "oldExpected": 10,
+      "oldRules": ["doneSetsOnly"],
+      "status": "decide",
+      "note": "The best add-on; the requirements measure a bodyweight exercise by reps."
+    },
+    {
+      "of": "pullUp",
+      "measure": "bestE1rmKg",
+      "oldExpected": 105,
+      "oldRules": ["doneSetsOnly", "bodyweightLoad"],
+      "status": "replace",
+      "derivedFromRequirements": { "measure": "mostRepsInASet", "value": 8 }
+    },
+    {
+      "of": "pullUp",
+      "measure": "volumeKg",
+      "oldExpected": 1090,
+      "oldRules": ["doneSetsOnly", "bodyweightLoad"],
+      "status": "replace",
+      "derivedFromRequirements": { "measure": "repsInTheWorkout", "value": 13 }
+    },
+    {
+      "of": "plank",
+      "measure": "bestSeconds",
+      "oldExpected": 75,
+      "oldRules": ["doneSetsOnly"],
+      "status": "follows"
+    },
+    {
+      "of": "plank",
+      "measure": "bestE1rmKg",
+      "oldExpected": null,
+      "oldRules": [],
+      "status": "follows",
+      "note": "A time exercise has no e1RM."
+    },
+    {
+      "of": "lunge",
+      "measure": "volumeKg",
+      "oldExpected": 400,
+      "oldRules": ["doneSetsOnly", "perSideDoubles"],
+      "status": "replace",
+      "derivedFromRequirements": 200
+    },
+    {
+      "of": "bench",
+      "measure": "workoutsWithTheExercise",
+      "oldExpected": 1,
+      "oldRules": [],
+      "status": "follows",
+      "note": "The same for pullUp, plank and lunge: each was done in one workout."
+    },
+    {
+      "of": "workout",
+      "measure": "netSec",
+      "oldExpected": 3300,
+      "oldRules": [],
+      "status": "follows",
+      "note": "Start to finish less the pause."
+    },
+    {
+      "of": "workout",
+      "measure": "totalSec",
+      "oldExpected": 3600,
+      "oldRules": [],
+      "status": "decide",
+      "note": "Start to finish with the pause."
+    },
+    {
+      "of": "workout",
+      "measure": "pausedSec",
+      "oldExpected": 300,
+      "oldRules": [],
+      "status": "decide"
+    },
+    {
+      "of": "workout",
+      "measure": "setsDone",
+      "oldExpected": 7,
+      "oldRules": ["doneSetsOnly", "warmupExcluded"],
+      "status": "replace",
+      "derivedFromRequirements": 8
+    },
+    {
+      "of": "workout",
+      "measure": "setsNotDone",
+      "oldExpected": 1,
+      "oldRules": ["doneSetsOnly"],
+      "status": "follows"
+    },
+    {
+      "of": "day 2026-03-02",
+      "measure": "setsDone",
+      "oldExpected": 7,
+      "oldRules": ["doneSetsOnly", "warmupExcluded"],
+      "status": "replace",
+      "derivedFromRequirements": 8
+    },
+    {
+      "of": "month 2026-03",
+      "measure": "workouts",
+      "oldExpected": 1,
+      "oldRules": [],
+      "status": "follows"
+    },
+    {
+      "of": "month 2026-03",
+      "measure": "totalSec",
+      "oldExpected": 3600,
+      "oldRules": ["grossMonthDuration"],
+      "status": "replace",
+      "derivedFromRequirements": 3300,
+      "note": "Whether a month total exists at all is for the statistics step to decide."
+    }
+  ]
 }
