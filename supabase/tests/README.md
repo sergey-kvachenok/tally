@@ -1,8 +1,8 @@
 # Tests
 
 `pnpm test` runs the tests here without a Supabase CLI or network, and passes when the package
-has no test file. There is no migration yet, so there is no schema test: the step that adds the
-first migration brings back an embedded Postgres (PGlite) that applies every migration in order.
+has no test file. There is no migration yet, so there is no schema test (when it comes back:
+`.claude/rules/supabase.md`, "Tests").
 `catalog-seed.test.ts` validates the catalog source (`seed/catalog.json`) without a database.
 
 `stats-examples.json` holds historical examples of the deleted old schema's statistics: one
