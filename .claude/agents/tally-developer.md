@@ -35,3 +35,8 @@ Never push, never merge. Report, in plain prose:
 - deviations from the task, things not done, known limitations, questions for the author —
   stated plainly, never left out;
 - `git status --short` (empty).
+
+Before you send the report, check every statement in it about the tree against the head SHA:
+what a file contains, where a name still occurs, what a deleted name's last consumer was. Each
+one carries the command that showed it at that head; one you did not check there is marked
+unverified, never stated as fact.
