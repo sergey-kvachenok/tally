@@ -53,7 +53,7 @@
     "expo-doctor": "1.21.9",
     "fast-check": "4.11.0",
     "jsdom": "31.0.1",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
 }
