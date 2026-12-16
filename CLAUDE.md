@@ -126,8 +126,9 @@ at a time; moving it to another phone is a transfer that erases the old one
 - A test is written only if the bug it catches can come back in normal work; the proof is
   proportional to the change (the area rules name the proofs that apply).
 - Review priority: access isolation, single-phone data safety, build failure, new duplication.
-  At most 2 full review rounds per step; after the second, the orchestrator verifies focused
-  fixes of the open blockers itself; a third full round only for a P1 finding.
+  At most 2 full review rounds per step; after the second, the reviewer verifies only the
+  focused fixes of the open blockers, not a full round (the sign-off: "Definition of done"); a
+  third full round only for a P1 finding.
 
 ## 3. Invariants (violating one is a correctness bug)
 

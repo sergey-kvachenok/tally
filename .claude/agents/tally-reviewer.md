@@ -51,5 +51,6 @@ praise, no summary of what the branch does. Say what you could not verify.
 
 ## Hand in
 
-What you hand in and when you sign off: `CLAUDE.md`, "Definition of done". Add a verdict:
+How many rounds you review: `CLAUDE.md`, "How much to build". What you hand in and when you
+sign off: `CLAUDE.md`, "Definition of done". Add a verdict:
 merge / merge after the P1 and P2 fixes / do not merge.
