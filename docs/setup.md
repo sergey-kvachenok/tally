@@ -8,12 +8,13 @@ the local `.env`.
 
 Account and project identifiers are not secrets (the Supabase URL ships in the app), but they
 never appear in tracked files (`pnpm ids:check` refuses them). Each lives in the environment;
-the commands below read it from the shell:
+the commands below read it from the shell. GitHub stores them as secrets, not variables: the
+repository is public and only a secret's value is masked in the workflow logs.
 
 | Variable                    | What                                   | Lives in                                                        |
 | --------------------------- | -------------------------------------- | --------------------------------------------------------------- |
-| `SUPABASE_PROJECT_REF_DEV`  | ref of the dev Supabase project        | GitHub repository variable; your local env file                 |
-| `SUPABASE_PROJECT_REF_PROD` | ref of the prod Supabase project       | GitHub repository variable; your local env file                 |
+| `SUPABASE_PROJECT_REF_DEV`  | ref of the dev Supabase project        | GitHub secret; your local env file                              |
+| `SUPABASE_PROJECT_REF_PROD` | ref of the prod Supabase project       | GitHub secret; your local env file                              |
 | `SENTRY_ORG`                | slug of the Sentry organization        | GitHub secret; EAS `preview`, `production`; your local env file |
 | `EAS_PROJECT_ID`            | EAS project id (`eas init`, §2 step 3) | GitHub secret; EAS environment; `.env`                          |
 
@@ -62,8 +63,8 @@ work: the app uses native modules).
    `SUPABASE_DB_PASSWORD_PROD`.
 3. Enable anonymous sign-ins (Authentication → Providers) in both projects.
 4. Locally: `supabase link --project-ref "$SUPABASE_PROJECT_REF_DEV"`, then
-   `supabase db push` applies `supabase/migrations` to dev (CI does this on every merge to
-   `develop`).
+   `supabase db push --remote` applies `supabase/migrations` to dev; without `--remote` the
+   CLI targets the local stack. CI does this on every merge to `develop`.
 5. Edge Functions: CI runs `supabase functions deploy` after `db push`; by hand:
    `supabase functions deploy apply_commands --project-ref "$SUPABASE_PROJECT_REF_DEV"`. Keep
    "Verify JWT" on (the default): the function forwards the caller's token and needs no secret
@@ -257,24 +258,23 @@ Create the repository, push `main` and `develop`, then:
   | `SUPABASE_ACCESS_TOKEN`            | deploy-dev, deploy-prod (`supabase link`, `db push`, `functions deploy`) |
   | `SUPABASE_DB_PASSWORD_DEV`         | deploy-dev                                                               |
   | `SUPABASE_DB_PASSWORD_PROD`        | deploy-prod                                                              |
+  | `SUPABASE_PROJECT_REF_DEV`         | deploy-dev (see "Identifiers")                                           |
+  | `SUPABASE_PROJECT_REF_PROD`        | deploy-prod (see "Identifiers")                                          |
   | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`)                                               |
   | `SEMGREP_APP_TOKEN`                | ci (optional; without it `semgrep ci` runs with the public rule packs)   |
   | `SENTRY_AUTH_TOKEN`                | deploy-dev, deploy-prod (source maps after `eas update`; optional)       |
   | `SENTRY_ORG`                       | deploy-dev, deploy-prod (organization slug)                              |
   | `SENTRY_PROJECT`                   | deploy-dev, deploy-prod (`tally-mobile`)                                 |
 
-- Settings → Secrets and variables → Actions → **Variables** — add (see "Identifiers"; without
-  its variable a deploy workflow stops with an error before touching anything):
-
-  | Variable                    | Used by     |
-  | --------------------------- | ----------- |
-  | `SUPABASE_PROJECT_REF_DEV`  | deploy-dev  |
-  | `SUPABASE_PROJECT_REF_PROD` | deploy-prod |
+  Without its project ref a deploy workflow stops with an error before touching anything:
 
   ```bash
-  gh variable set SUPABASE_PROJECT_REF_DEV --body "$SUPABASE_PROJECT_REF_DEV"
-  gh variable set SUPABASE_PROJECT_REF_PROD --body "$SUPABASE_PROJECT_REF_PROD"
+  gh secret set SUPABASE_PROJECT_REF_DEV --body "$SUPABASE_PROJECT_REF_DEV"
+  gh secret set SUPABASE_PROJECT_REF_PROD --body "$SUPABASE_PROJECT_REF_PROD"
   ```
+
+  A repository variable of the same name left from an earlier setup is no longer read; delete
+  it (`gh variable delete SUPABASE_PROJECT_REF_DEV`).
 
 - Branch protection on `develop` and `main`: require the `ci` checks, no direct pushes.
 - Security → enable Dependabot alerts (the config in `.github/dependabot.yml` opens weekly PRs).
