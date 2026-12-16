@@ -64,7 +64,10 @@ work: the app uses native modules).
 3. Enable anonymous sign-ins (Authentication → Providers) in both projects.
 4. Locally: `supabase link --project-ref "$SUPABASE_PROJECT_REF_DEV"`, then
    `supabase db push --remote` applies `supabase/migrations` to dev; without `--remote` the
-   CLI targets the local stack. CI does this on every merge to `develop`.
+   CLI targets the local stack. The hosted push, by hand or by the deploy workflow, waits for
+   the owner-led reset of the hosted database and its migration history; the deploy workflow
+   is switched on with it (`docs/knowledge-map/decisions/platform.md`, "Branches" and "First
+   install"). Once it is on, CI does this on every merge to `develop`.
 5. Edge Functions (once there is a function): CI runs `supabase functions deploy` after
    `db push`; by hand:
    `supabase functions deploy <function> --project-ref "$SUPABASE_PROJECT_REF_DEV"`. Keep
@@ -73,12 +76,11 @@ work: the app uses native modules).
 
 ### After the first deployment: security checks
 
-These checks apply once a migration creates tables, functions and grants; there is no migration
-yet. Run each query in the SQL editor of both projects after the first `db push` (as `postgres`,
-the migration role) and again after any migration that creates tables or changes grants. Items 1
-and 3 cannot be verified in the schema test database (PGlite has none of Supabase's default
-grants or roles): they must be run on Supabase, locally after `supabase db reset` and on the
-hosted projects.
+There is no migration yet; a check that needs tables or functions says so. Run each query in the
+SQL editor of both projects after the first `db push` (as `postgres`, the migration role) and
+again after any migration that creates tables or changes grants. Items 1 and 3 cannot be
+verified in the schema test database (PGlite has none of Supabase's default grants or roles):
+they must be run on Supabase, locally after `supabase db reset` and on the hosted projects.
 
 1. Default privileges: for role `postgres` (schema `public` and global), type `r` gives `anon`
    and `authenticated` no write privilege (no `a`, `w`, `d`, `D`, `x`, `t` in their entries).
@@ -109,8 +111,8 @@ hosted projects.
    rollback;
    ```
 
-4. Every table and view is owned by `postgres` (the role the default privileges belong to):
-   no rows.
+4. Every table and view is owned by `postgres` (the role the default privileges belong to;
+   once there are tables or views): no rows.
 
    ```sql
    select relname, pg_get_userbyid(relowner) from pg_class
@@ -118,7 +120,7 @@ hosted projects.
      and pg_get_userbyid(relowner) <> 'postgres';
    ```
 
-5. Security definer functions clients may call: only those
+5. Security definer functions clients may call (once there are functions): only those
    `docs/knowledge-map/decisions/data-model.md`, "Function grants are explicit", lists.
 
    ```sql
@@ -129,7 +131,7 @@ hosted projects.
    ```
 
 6. `show server_version;` is 15 or later (the composite keys need it), and every table has RLS
-   on: no rows.
+   on (once there are tables): no rows.
 
    ```sql
    select relname from pg_class
