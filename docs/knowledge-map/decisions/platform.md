@@ -26,8 +26,10 @@
   icons; dev icon carries a DEV plate. `pnpm icons` regenerates placeholders until the real
   mark lands.
 - **Dependency policy:** `docs/dependencies.md`.
-- **Branches.** A step is merged into the local `develop` by the merge gate (CLAUDE.md,
-  "Definition of done"). Pushing `develop` is a separate step and needs the owner's approval.
+- **Branches.** Each step is its own branch. It is pushed and a pull request is opened, so CI
+  (`.github/workflows/ci.yml`) runs at its head; pushing a step branch needs no separate approval
+  (owner, 16 Dec 2026). The merge gate (CLAUDE.md, "Definition of done") merges the step into the
+  local `develop`. Pushing `develop` is a separate step and needs the owner's approval.
   Deployment runs only through CI on what is pushed: `develop` deploys to dev and `main` to prod
   (merging `develop` → `main` is a release); the steps are the deploy workflows'. Branch
   protection on both; red scans block merge.

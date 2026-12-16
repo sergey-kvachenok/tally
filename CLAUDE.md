@@ -232,8 +232,9 @@ Wire-format and malformed-input tests may spell protocol values literally. Area 
   and records the final sign-off once every blocking finding is closed. The orchestrator merges
   that head only with the final sign-off and with the repository checks (`pnpm check`,
   `pnpm format:check`) green at every commit of the range, each result with its SHA, from CI or a
-  check job pinned to that SHA, and with CI (`.github/workflows/ci.yml`) green.
-- Pushing the merged `develop` is a separate step: `decisions/platform.md`, "Branches".
+  check job pinned to that SHA, and with CI (`.github/workflows/ci.yml`) green at that head.
+- Pushing the step branch for CI and pushing the merged `develop`: `decisions/platform.md`,
+  "Branches".
 - The slice's rows in `docs/acceptance.md` carry a date or a reason.
 - A schema change: a migration in `supabase/migrations` and, for a table the phone stores, a
   local SQLite migration.
