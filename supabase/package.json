@@ -3,13 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Schema tests: migrations run against an embedded Postgres (PGlite) so pnpm test needs no network.",
+  "description": "The Supabase project (migrations, Edge Functions, seed) and its tests, run in pnpm test without a Supabase CLI or network.",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.1",
     "@tally/shared": "workspace:*",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

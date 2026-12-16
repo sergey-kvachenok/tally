@@ -32,8 +32,9 @@ integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions)
   domain, a catalog fact, a policy helper or an existing function.
 - **Edge Functions are thin routers over SQL functions.** The dispatcher:
   `decisions/offline.md`, "Server dispatcher"; idempotency: `decisions/commands.md`.
-- **Tests:** `tests/*.test.ts` run every migration on an embedded Postgres (PGlite) in
-  `pnpm test` (`tests/README.md`). pgTAP is not run (it needs a local Supabase in CI).
+- **Tests:** schema tests (`tests/*.test.ts`) run every migration on an embedded Postgres
+  (PGlite) in `pnpm test`; the step that adds the first migration brings that harness back
+  (`tests/README.md`). pgTAP is not run (it needs a local Supabase in CI).
 - **Time.** Timestamps are `timestamptz` in UTC. Wall time (`now()`) never decides what a
   command writes: a function that takes a client time uses it. `now()` stamps bookkeeping
   columns (`created_at`, `updated_at`, `applied_at`) and bounds a pull (`sync_pull_bound()`).
