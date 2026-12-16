@@ -1,8 +1,9 @@
 # Acceptance — one line per criterion, with the date it was last verified
 
-Rows come from the development plan, step by step; what a row checks is the requirements'
-(`.handoff/prototype-v3/requirements.md`). A step is done when its rows carry a date or a reason
-(CLAUDE.md, "Definition of done"). Verified on a dev build on the phone unless marked otherwise.
+Rows are grouped by topic; each row belongs to a step of the development plan, and what it
+checks is the requirements' (`.handoff/prototype-v3/requirements.md`). A step is done when its
+rows carry a date or a reason (CLAUDE.md, "Definition of done"). Verified on a dev build on the
+phone unless marked otherwise.
 The pilot is the whole prototype UI without voice; the lock-screen card's device check is a
 separate open point (`docs/knowledge-map/decisions/workout-screen.md`).
 

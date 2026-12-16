@@ -41,4 +41,4 @@ paths:
 - **The workout screen has** a render-count test (`src/testing/render-harness.tsx`,
   `useRenderProbe`), a query-count test (`countingDb`) and a mount / unmount leak test, in
   `features/workout`; they are required there, not for every new screen. Its hot-path time is
-  measured by hand after a slice (`pnpm --filter @tally/mobile perf`), never a gate.
+  measured by hand after a step (`pnpm --filter @tally/mobile perf`), never a gate.

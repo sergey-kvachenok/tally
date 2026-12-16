@@ -121,8 +121,8 @@ at a time; moving it to another phone is a transfer that erases the old one
   changing acceptance, architecture, an approved exception or the migration / release
   contract, and before a new mechanism for a rare case (a migration, a payload field, a
   decision rule). Report unrelated existing debt and continue the independent work.
-- No code, schema or table before the slice that uses it; a shared owner that slice needs is
-  part of the slice.
+- No code, schema or table before the step that uses it; a shared owner that step needs is
+  part of the step.
 - A test is written only if the bug it catches can come back in normal work; the proof is
   proportional to the change (the area rules name the proofs that apply).
 - Review priority: access isolation, single-phone data safety, build failure, new duplication.
@@ -217,7 +217,7 @@ Wire-format and malformed-input tests may spell protocol values literally. Area 
   implementation details are linked (file, constant, function), never restated; an acceptance
   example is labelled as one; an exact contract table readers need is generated.
 - Global rules live here, area procedure in `.claude/rules/`, product and design decisions with
-  their reasons in `docs/knowledge-map/decisions/` (binding only, never the story of a slice:
+  their reasons in `docs/knowledge-map/decisions/` (binding only, never the story of a step:
   git log is the history). Other files refer to a section of this file by its heading.
 - `KNOWLEDGE_MAP.md` indexes the decision files by topic, link and search terms only; read the
   topic's file before changing behaviour in that area, never all of them. A new, renamed or
@@ -236,7 +236,7 @@ Wire-format and malformed-input tests may spell protocol values literally. Area 
   check job pinned to that SHA, and with CI (`.github/workflows/ci.yml`) green at that head.
 - Pushing the step branch for CI and pushing the merged `develop`: `decisions/platform.md`,
   "Branches".
-- The slice's rows in `docs/acceptance.md` carry a date or a reason.
+- The step's rows in `docs/acceptance.md` carry a date or a reason.
 - A schema change: a migration in `supabase/migrations` and, for a table the phone stores, a
   local SQLite migration.
 - A new dependency follows the policy in `docs/dependencies.md` (`pnpm deps:check`).
