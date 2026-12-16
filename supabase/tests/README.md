@@ -11,3 +11,7 @@ table, refusals, ownership, clocks, order, atomicity, and the convergence sessio
 changes the memory model wrote: `row-changes.ts`), the `apply_commands` dispatcher (order, idempotency,
 per-command atomicity, grants), last-write-wins, and the Edge Function handler. `pnpm test` runs them without a
 Supabase CLI or network. pgTAP on a local Supabase is added in CI when the CLI is available.
+
+`stats-examples.json` holds independent examples of server statistics (one finished workout and
+the numbers expected from it, worked out by hand, not computed by any implementation) for the
+step that builds statistics in SQL; nothing reads it yet.

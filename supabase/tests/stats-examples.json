@@ -1,0 +1,86 @@
+{
+  "description": "Independent examples of server statistics: one finished workout as input and the numbers expected from it, worked out by hand. Kept for the statistics step; see tests/README.md.",
+  "compareDecimals": 2,
+  "bodyWeight": [{ "measuredAt": "2026-02-27T08:00:00Z", "weightKg": 80 }],
+  "workout": {
+    "startedAt": "2026-03-02T10:00:00Z",
+    "finishedAt": "2026-03-02T11:00:00Z",
+    "pauses": [{ "startedAt": "2026-03-02T10:20:00Z", "endedAt": "2026-03-02T10:25:00Z" }],
+    "exercises": [
+      {
+        "key": "bench",
+        "type": "weight_reps",
+        "perSide": false,
+        "sets": [
+          { "setNo": 1, "weightKg": 60, "reps": 10, "setType": "warmup", "status": "done" },
+          { "setNo": 2, "weightKg": 100, "reps": 8, "setType": "work", "status": "done" },
+          { "setNo": 3, "weightKg": 100, "reps": 6, "setType": "work", "status": "done" },
+          { "setNo": 4, "weightKg": 105, "reps": 3, "setType": "work", "status": "done" },
+          { "setNo": 5, "weightKg": 105, "reps": 3, "setType": "work", "status": "not_done" }
+        ]
+      },
+      {
+        "key": "pullUp",
+        "type": "bodyweight",
+        "perSide": false,
+        "sets": [
+          { "setNo": 1, "weightKg": 10, "reps": 5, "setType": "work", "status": "done" },
+          { "setNo": 2, "weightKg": 0, "reps": 8, "setType": "work", "status": "done" }
+        ]
+      },
+      {
+        "key": "plank",
+        "type": "time",
+        "perSide": false,
+        "sets": [{ "setNo": 1, "seconds": 75, "setType": "work", "status": "done" }]
+      },
+      {
+        "key": "lunge",
+        "type": "weight_reps",
+        "perSide": true,
+        "sets": [{ "setNo": 1, "weightKg": 20, "reps": 10, "setType": "work", "status": "done" }]
+      }
+    ]
+  },
+  "expected": {
+    "perExercise": {
+      "bench": {
+        "rule": "Only done work sets count (not the warm-up, not the not-done set). e1RM = weight x (1 + reps / 30), best of 100x8, 100x6, 105x3. Volume = sum of weight x reps. Best set: heaviest weight, then most reps.",
+        "setsDone": 3,
+        "bestWeightKg": 105,
+        "bestReps": 3,
+        "bestE1rmKg": 126.67,
+        "volumeKg": 1715,
+        "sessions": 1
+      },
+      "pullUp": {
+        "rule": "Bodyweight load = the body weight logged within 14 days of the workout (80) plus the add-on: 90x5 and 80x8. The best weight is the add-on.",
+        "bestWeightKg": 10,
+        "bestE1rmKg": 105,
+        "volumeKg": 1090,
+        "sessions": 1
+      },
+      "plank": {
+        "rule": "A time exercise reports its longest set and has no e1RM.",
+        "bestSeconds": 75,
+        "bestE1rmKg": null,
+        "sessions": 1
+      },
+      "lunge": {
+        "rule": "A per-side exercise doubles its volume: 20 x 10 x 2.",
+        "volumeKg": 400,
+        "sessions": 1
+      }
+    },
+    "workout": {
+      "rule": "Duration from start to finish; pauses are subtracted for the net time. Done sets exclude warm-ups; the not-done set is counted apart.",
+      "totalSec": 3600,
+      "pausedSec": 300,
+      "netSec": 3300,
+      "setsDone": 7,
+      "setsNotDone": 1
+    },
+    "day": { "date": "2026-03-02", "setsDone": 7 },
+    "month": { "month": "2026-03", "workouts": 1, "totalSec": 3600 }
+  }
+}
