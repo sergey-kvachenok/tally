@@ -23,7 +23,8 @@ build-time only and absent from the app bundle) and which upstream release remov
 
 ## npm packages
 
-A row says why a package is here; the version it is pinned to lives only where it is declared:
+A row says why a package is here; the authoritative place to look up its pinned version is where
+it is declared:
 the `package.json` of the root and of each workspace that `pnpm-workspace.yaml` lists (resolved
 in `pnpm-lock.yaml`), or, for a package imported through an `npm:` specifier, that specifier (the
 row names the file). "Latest release" and "Checked" are what the registry showed on the checked
@@ -76,7 +77,7 @@ date.
 | `@types/jsdom`                      | Types of jsdom for the render-test setup                                                                                                                                               | MIT        | 30.0.0 (2026-10-04)  | 2026-12-07 |
 | `@types/react`                      | React types for TSX in apps/mobile                                                                                                                                                     | MIT        | 19.3.3 (2026-11-25)  | 2026-12-06 |
 | `@types/react-dom`                  | Types of react-dom/client used by the render-test harness                                                                                                                              | MIT        | 19.3.0 (2026-09)     | 2026-12-07 |
-| `typescript`                        | Type checker; strict flags in tsconfig.base.json — **exception:** kept on 6.0: typescript-eslint supports `<6.1`; 7.0.2 (2026-07-08) adopted when the range opens                      | Apache-2.0 | 7.0.2 (2026-07-08)   | 2026-12-06 |
+| `typescript`                        | Type checker; strict flags in tsconfig.base.json — **exception:** series and when it moves: [decisions/platform.md](knowledge-map/decisions/platform.md), "TypeScript 6.0.x, not 7"    | Apache-2.0 | 7.0.2 (2026-07-08)   | 2026-12-06 |
 | `typescript-eslint`                 | Type-aware lint rules (strictTypeChecked, no-floating-promises)                                                                                                                        | MIT        | 8.74.0 (2026-11-23)  | 2026-12-06 |
 | `vite`                              | Peer of vitest                                                                                                                                                                         | MIT        | 8.4.1 (2026-12-02)   | 2026-12-06 |
 | `vitest`                            | Unit tests in packages/shared and apps/mobile pure modules                                                                                                                             | MIT        | 5.1.2 (2026-11-25)   | 2026-12-06 |
