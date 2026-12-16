@@ -14,7 +14,7 @@ then; a criterion that changed is pending.
 
 | Criterion                                                                                                                                      | Where            | Verified                  |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------- |
-| A PR with a deliberately committed fake key is blocked by gitleaks                                                                             | CI               | pending (first PR)        |
+| A PR with a deliberately committed fake key is blocked by gitleaks                                                                             | CI               | 2026-12-16                |
 | Merge into `develop` produces an OTA update of "Tally Dev" on next launch                                                                      | CI + phone       | pending (`eas init`)      |
 | "Tally" and "Tally Dev" installed side by side, pointing at different Supabase projects                                                        | phone            | pending                   |
 | Settings theme (requirements 8): «Мел» light and dark through «Оформление», without restart; the other themes show «· позже» and their message | phone            | pending (settings screen) |
