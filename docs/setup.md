@@ -299,7 +299,7 @@ names no target branch, so Dependabot's pull requests go to the default branch).
 ```bash
 pnpm mobile:start        # Metro for the dev client ("Tally Dev" on the phone)
 pnpm check               # before every commit
-git push                 # when: docs/knowledge-map/decisions/platform.md, "Branches"
+git push                 # the step branch, never develop: docs/knowledge-map/decisions/platform.md, "Branches"
 ```
 
 A merge into `develop` ships a JS update to channel `dev` on the next app launch. If the

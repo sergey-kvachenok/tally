@@ -13,8 +13,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # A repository secret, not a variable: docs/setup.md, "Identifiers".
-  SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
   APP_ENV: prod
   EAS_UPDATE_CHANNEL: prod
   EAS_ENVIRONMENT: production
@@ -23,6 +21,9 @@ jobs:
   database:
     name: supabase db push (prod)
     runs-on: ubuntu-latest
+    env:
+      # A repository secret, not a variable: docs/setup.md, "Identifiers".
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
     steps:
       - name: Require the Supabase project ref (repository secret SUPABASE_PROJECT_REF_PROD)
         run: |

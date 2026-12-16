@@ -106,5 +106,5 @@ author bumps it by hand at the quarterly check (or when a needed fix ships), in 
 | `gitleaks/gitleaks-action`                                    | secret scanning on every PR                          |
 | `google/osv-scanner-action`                                   | dependency vulnerability scan                        |
 | `semgrep/semgrep-action` (`semgrep ci`)                       | static analysis                                      |
-| `supabase/setup-cli`                                          | `supabase db push`, `functions deploy`, `test db`    |
+| `supabase/setup-cli`                                          | `supabase db push`, `functions deploy`               |
 | `expo/expo-github-action`                                     | `eas update`, `eas build`, `eas submit`, fingerprint |
