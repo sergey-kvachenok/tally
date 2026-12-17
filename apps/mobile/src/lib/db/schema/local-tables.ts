@@ -3,7 +3,7 @@ import { TABLE_KEY, TABLE_NAME, type TableName } from '@tally/shared/model';
 import { SYNC_META_TABLE, syncMetaRowSchema } from '../sync-meta';
 import { ROW_SCHEMAS } from '../table-schemas';
 import { type ColumnSpec, columnSpecsOf } from './column-spec';
-import { createTableSql } from './ddl';
+import { createIndexSql, createTableSql } from './ddl';
 import { LOCAL_INDEXES, OUTBOX_TABLE, outboxRowSchema } from './local';
 
 // Every table the phone keeps, with the columns its row schema gives it: the device-side keys,
@@ -35,5 +35,5 @@ export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [
  */
 export const localSchemaStatements = (): readonly string[] => [
   ...LOCAL_TABLE_SHAPES.map((table) => createTableSql(table.name, table.columns)),
-  ...LOCAL_INDEXES,
+  ...LOCAL_INDEXES.map(createIndexSql),
 ];

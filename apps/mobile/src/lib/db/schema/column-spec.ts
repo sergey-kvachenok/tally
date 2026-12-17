@@ -9,7 +9,6 @@ import { snakeOf } from '../column-case';
 export const STORAGE_KIND = {
   Text: 'text',
   Integer: 'integer',
-  Real: 'real',
   Boolean: 'boolean',
 } as const;
 export type StorageKind = (typeof STORAGE_KIND)[keyof typeof STORAGE_KIND];
@@ -21,31 +20,29 @@ export type ColumnSpec = {
   readonly primaryKey: boolean;
 };
 
-/** A field's storage kind; a field of any other type is refused loudly, never guessed. */
-const kindOf = (field: z.core.$ZodType): StorageKind => {
-  const type = field._zod.def.type;
-  switch (type) {
-    case 'string':
-    case 'enum':
-      return STORAGE_KIND.Text;
-    case 'boolean':
-      return STORAGE_KIND.Boolean;
-    case 'number':
-      return field instanceof z.ZodNumber && field.format === 'safeint'
-        ? STORAGE_KIND.Integer
-        : STORAGE_KIND.Real;
-    default:
-      throw new TypeError(`A row field of type ${type} has no storage kind`);
-  }
-};
-
 type Storage = { readonly kind: StorageKind; readonly nullable: boolean };
 
-/** How one row field is stored: its kind, and whether it may be null. */
-export const storageOf = (field: z.core.$ZodType): Storage =>
-  field instanceof z.ZodNullable
-    ? { kind: kindOf(field.unwrap()), nullable: true }
-    : { kind: kindOf(field), nullable: false };
+/**
+ * How one row field is stored: its kind, and whether it may be null. The one reader of Zod's
+ * internals. It supports only the forms the row schemas use (strings of any format, enums of
+ * strings, booleans, safe integers, each optionally nullable) and refuses every other form
+ * loudly, never guessing; column-spec.test.ts probes each form, so a Zod update that changes
+ * them fails there.
+ */
+export const storageOf = (field: z.core.$ZodType): Storage => {
+  const nullable = field instanceof z.ZodNullable;
+  const inner: z.core.$ZodType = field instanceof z.ZodNullable ? field.unwrap() : field;
+  const type = inner._zod.def.type;
+  if (type === 'string') return { kind: STORAGE_KIND.Text, nullable };
+  if (type === 'boolean') return { kind: STORAGE_KIND.Boolean, nullable };
+  if (inner instanceof z.ZodEnum && inner.options.every((value) => typeof value === 'string')) {
+    return { kind: STORAGE_KIND.Text, nullable };
+  }
+  if (inner instanceof z.ZodNumber && inner.format === 'safeint') {
+    return { kind: STORAGE_KIND.Integer, nullable };
+  }
+  throw new TypeError(`A row field of type ${type} has no storage kind`);
+};
 
 /** The columns of a row schema in field order; `key` is the primary key's field. */
 export const columnSpecsOf = <S extends z.ZodRawShape>(

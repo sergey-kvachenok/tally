@@ -1,13 +1,12 @@
 import { type ColumnSpec, STORAGE_KIND, type StorageKind } from './column-spec';
 
-// SQLite DDL rendered from column specs (column-spec.ts), never written by hand. Types follow
-// SQLite affinity: text -> TEXT, integer and boolean (0/1) -> INTEGER, real -> REAL.
+// SQLite DDL rendered from column and index specs, never written by hand. Types follow SQLite
+// affinity: text -> TEXT, integer and boolean (0/1) -> INTEGER.
 
 export const SQLITE_TYPE: Readonly<Record<StorageKind, string>> = {
   [STORAGE_KIND.Text]: 'TEXT',
   [STORAGE_KIND.Integer]: 'INTEGER',
   [STORAGE_KIND.Boolean]: 'INTEGER',
-  [STORAGE_KIND.Real]: 'REAL',
 };
 
 const columnSql = (column: ColumnSpec): string =>
@@ -20,5 +19,13 @@ const columnSql = (column: ColumnSpec): string =>
 export const createTableSql = (name: string, columns: readonly ColumnSpec[]): string =>
   `CREATE TABLE IF NOT EXISTS ${name} (\n${columns.map(columnSql).join(',\n')}\n);`;
 
-export const index = (name: string, tableName: string, columns: string): string =>
-  `CREATE INDEX IF NOT EXISTS ${name} ON ${tableName} (${columns});`;
+/** An index the phone declares: its name, its table, its columns in order, whether unique. */
+export type IndexSpec = {
+  readonly name: string;
+  readonly table: string;
+  readonly columns: readonly string[];
+  readonly unique: boolean;
+};
+
+export const createIndexSql = (index: IndexSpec): string =>
+  `CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${index.name} ON ${index.table} (${index.columns.join(', ')});`;
