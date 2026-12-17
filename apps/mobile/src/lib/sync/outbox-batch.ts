@@ -1,21 +1,33 @@
-import { OUTBOX_BATCH_BODY_BYTES, utf8Length } from '@tally/shared/commands';
-
 import type { LocalDb } from '../db/local-db';
 import { type OutboxEntry, readOutboxBatch } from '../db/outbox';
 import { type TransportResult, TRANSPORT_FAILURE } from './apply-commands-transport';
-import { OUTBOX_BATCH_SIZE } from './constants';
+import { OUTBOX_BATCH_BODY_BYTES, OUTBOX_BATCH_SIZE } from './constants';
 
 // How much of the outbox one request carries (decisions/offline.md): at most `limit` commands
-// and at most OUTBOX_BATCH_BODY_BYTES (256 KiB) of body, so one envelope (≤ 64 KiB) always
-// fits and the server's 1 MB ceiling is never reached. A batch the server or the network
-// could not take (413, 5xx, no answer, a request timeout) makes the next try half of what was
-// sent, down to one command, so one batch never stalls the queue; each delivered batch
-// doubles the limit back up to OUTBOX_BATCH_SIZE.
+// and at most OUTBOX_BATCH_BODY_BYTES of body; an envelope larger than that goes alone. A batch
+// the server or the network could not take (413, 5xx, no answer, a request timeout) makes the
+// next try half of what was sent, down to one command, so one batch never stalls the queue;
+// each delivered batch doubles the limit back up to OUTBOX_BATCH_SIZE.
 
 /** The `{"commands":[...]}` around the envelopes, with room to spare. */
 const BODY_WRAPPER_BYTES = 1_024;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
 const HTTP_SERVER_ERROR = 500;
+
+const ONE_BYTE_BELOW = 0x80;
+const TWO_BYTES_BELOW = 0x800;
+const THREE_BYTES_BELOW = 0x10000;
+
+/** Bytes of a string in UTF-8. */
+export const utf8Length = (text: string): number => {
+  let bytes = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    bytes +=
+      code < ONE_BYTE_BELOW ? 1 : code < TWO_BYTES_BELOW ? 2 : code < THREE_BYTES_BELOW ? 3 : 4;
+  }
+  return bytes;
+};
 
 /** The next commands to send: the outbox's first ones, cut where the body would grow too big. */
 export const nextBatch = (db: LocalDb, limit: number): readonly OutboxEntry[] => {

@@ -34,7 +34,7 @@ cp .env.example .env            # fill in the dev project URL and anon key
 pnpm check                      # the repository checks (the `check` script of package.json)
 ```
 
-Node ≥ 22.13. Android Studio with an SDK and USB debugging on the phone (Expo Go does not
+Node: the version `engines.node` of the root `package.json` requires. Android Studio with an SDK and USB debugging on the phone (Expo Go does not
 work: the app uses native modules).
 
 ## 2. Expo / EAS
@@ -137,7 +137,7 @@ they must be run on Supabase, locally after `supabase db reset` and on the hoste
    ```
 
 7. Smoke test on a phone (once the server write path and the pull exist): a fresh install
-   upserts its device, the first StartWorkout applies, a full pull reads every table.
+   upserts its device, the first command applies, a full pull reads every table.
 
 ## 4. Sentry: projects, DSN, token, where they go
 

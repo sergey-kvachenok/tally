@@ -4,7 +4,7 @@
   of native modules), TypeScript, expo-router; Supabase (Postgres, Auth, Edge Functions) on
   the free tier; Android first, iOS after the gym test.
 - **Two environments on one phone.** `APP_ENV` (dev / prod) selects `app.tally.dev` / `app.tally`,
-  the name "Tally Dev" / "Tally", the icon with the DEV plate, and the EAS Update channel
+  the name "Tally Dev" / "Tally" and the EAS Update channel
   `dev` / `prod`. One Supabase project per environment; its ref comes from the environment,
   never the repository (CLAUDE.md, "Invariants"); keys live in GitHub / EAS Secrets.
 - **Runtime version policy `fingerprint`.** An OTA update never reaches an incompatible
@@ -23,9 +23,13 @@
   `steel.ts`, `night.ts`). The look itself is requirements 10, a proposal not accepted yet.
 - **Fonts are vendored** (`apps/mobile/assets/fonts`, OFL-1.1) and registered by the
   `expo-font` config plugin; font family names equal file names without extension.
-- **Icons.** One app icon (Chalk colours) plus a monochrome layer for Android 13+ themed
-  icons; dev icon carries a DEV plate. `pnpm icons` regenerates placeholders until the real
-  mark lands.
+- **Icons.** The app icon is the approved logo, an SVG file used as it is
+  (`apps/mobile/assets/icons/logo.svg`); nothing draws or transcribes the sign. The PNG files
+  beside it are renders of that file for the launchers, which accept only raster icons: the
+  icon, the Android adaptive foreground (the logo scaled into the safe zone, on the logo's
+  ground colour, which `app.config.ts` reads from the SVG) and a monochrome layer for Android
+  13+ themed icons. They are replaced together with the SVG. Both apps use the same icon files;
+  the dev app is told apart by its name.
 - **Dependency policy:** `docs/dependencies.md`.
 - **Branches** (owner, 16 Dec 2026). Each step is its own branch. The orchestrator pushes it and
   opens a pull request into `develop`, so CI (`.github/workflows/ci.yml`) runs at its head;
@@ -45,19 +49,20 @@
   (`.claude/rules/commands.md`). The owner records it here with its date and build; an agent
   reads this line before rewriting a migration or resetting the dev database. Recorded: none
   (16 Dec 2026).
-- **Native modules and the fingerprint.** `expo-network` is a native module: it changes
-  the fingerprint, so the first merge after it needs a new development build (`eas build
+- **Native modules and the fingerprint.** Adding or removing a native module changes the
+  fingerprint, so the first merge after it needs a new development build (`eas build
 --profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
   `@supabase/supabase-js` and `zustand` are JavaScript only. The Supabase session persists in
   `expo-sqlite/kv-store` (already native), so no AsyncStorage module is added.
 - **Local database.** One `tally.db` opened with expo-sqlite's synchronous API (appliers read
   synchronously); WAL journal; foreign keys stay off because a pull delivers rows in
-  any order. Migrations run on start, versioned by `PRAGMA user_version`.
-- **Haptics.** `expo-haptics` is a native module: it changes the fingerprint; a new
-  development build is needed before the workout screen's haptics reach a phone. Web previews
-  and tests play none (`src/lib/haptics`, the gestures take `haptic` as a dependency).
-- **Lock screen, notifications and sound** (what they do: `workout-screen.md`) need native
-  modules besides haptics: each arrives with its step and its row in `docs/dependencies.md`, and
+  any order. Migrations run on start, versioned by `PRAGMA user_version`. Until the first
+  install a migration may be rewritten in place, and an install whose `user_version` is already
+  at or past the rewritten one never runs it: such an install (a development build used before
+  the rewrite) needs a clean install (its app data cleared, or the app reinstalled) before the
+  new build runs on it. No migration code handles it.
+- **Haptics, the lock screen, notifications and sound** (what they do: `workout-screen.md`)
+  need native modules: each arrives with its step and its row in `docs/dependencies.md`, and
   changes the fingerprint (a new development build).
 - **React Compiler is not enabled:** `app.config.ts` sets no `reactCompiler` (the Babel plugin
   arrives only through `babel-preset-expo`), and enabling it is a build change of its own. Memo,
@@ -75,9 +80,13 @@
   exist for screenshots of the screens (`pnpm screenshots`, `web.output: 'single'`); no user
   runs the web build. On web there is no SQLite, session or sync:
   `src/lib/runtime/use-app-runtime.web.ts` fills the store from `src/lib/preview` (a fixture
-  on the shared memory model, picked by `?s=<scenario>&theme=&mode=`) and dispatch runs on
-  that model. Production logic never branches on the platform; only `.web.ts` files differ.
+  on the shared memory model, picked by `?theme=&mode=` on any screen: the keys and the page
+  state that answers them, `src/lib/preview/preview-query.ts`); there is no dispatcher. Production logic never branches on the platform; only
+  `.web.ts` files differ.
   Hermes bytecode is not built in the screenshot path.
 - **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script
-  (`scripts/screenshots.mjs`) writes every theme × mode × scenario. Playwright's Chromium is installed separately
-  (`npx playwright install chromium`) or taken from `PLAYWRIGHT_BROWSERS_PATH`.
+  (`scripts/screenshots.mjs`) writes every tab × theme × mode and fails on a capture
+  without its screen's content or in another theme or mode than it asked for, both checked
+  right before the capture; it first checks that the start route opens the first tab.
+  Playwright's Chromium is installed separately (`npx playwright install chromium`) or taken
+  from `PLAYWRIGHT_BROWSERS_PATH`.

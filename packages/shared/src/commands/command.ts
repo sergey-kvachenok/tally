@@ -17,7 +17,7 @@ type AnyVariantSchema = { [K in ImplementedKind]: VariantSchema<K> }[Implemented
 
 // The options are built from the registry, so adding a kind never edits this file; the cast
 // only restores the tuple type z.discriminatedUnion needs (the registry is never empty).
-export const knownCommandSchema = z.discriminatedUnion(
+const knownCommandSchema = z.discriminatedUnion(
   'kind',
   IMPLEMENTED_KINDS.map(variantOf) as unknown as [AnyVariantSchema, ...AnyVariantSchema[]],
 );
@@ -27,10 +27,7 @@ export type CommandOf<K extends ImplementedKind> = Extract<Command, { kind: K }>
 export type PayloadOf<K extends ImplementedKind> = CommandOf<K>['payload'];
 
 /** The envelope fields dispatch fills; an applier never invents them. */
-export type CommandEnvelopeFields = Pick<
-  Command,
-  'commandId' | 'clientTs' | 'deviceId' | 'source' | 'priority'
->;
+export type CommandEnvelopeFields = Pick<Command, 'commandId' | 'clientTs' | 'deviceId' | 'source'>;
 
 /** An inverse as an applier returns it: kind + payload; dispatch adds a fresh envelope. */
 export type InverseCommand = {

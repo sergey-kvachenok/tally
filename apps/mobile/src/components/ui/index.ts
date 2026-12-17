@@ -4,7 +4,6 @@ export { BodyText } from './body-text';
 export { PrimaryButton } from './primary-button';
 export { UndoToast } from './undo-toast';
 export { StatusBanner, type BannerAction } from './status-banner';
-export { OfflineCloud } from './offline-cloud';
 export { UiText, type TextTone, type TextSize, type TextWeight } from './ui-text';
 export { TapArea, type TapAreaProps } from './tap-area';
 export { Chip } from './chip';

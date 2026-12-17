@@ -6,7 +6,7 @@ import {
   withEnvelope,
 } from '../commands/command';
 import type { ApplyResult } from '../commands/apply/apply-result';
-import { COMMAND_PRIORITY, COMMAND_SOURCE } from '../commands/envelope';
+import { COMMAND_SOURCE } from '../commands/envelope';
 import type { ImplementedKind } from '../commands/payloads';
 import { TEST_NOW } from './clock';
 import { TEST_ID } from './ids';
@@ -17,7 +17,6 @@ export const TEST_ENVELOPE: CommandEnvelopeFields = {
   clientTs: TEST_NOW,
   deviceId: TEST_ID.Device,
   source: COMMAND_SOURCE.Ui,
-  priority: COMMAND_PRIORITY.Normal,
 };
 
 export const makeCommand = <K extends ImplementedKind>(

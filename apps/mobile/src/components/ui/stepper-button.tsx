@@ -1,6 +1,5 @@
 import { View } from 'react-native';
 
-import { trackTap } from '@/lib/analytics/track-tap';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { TapArea } from './tap-area';
@@ -13,7 +12,7 @@ type Props = {
   readonly testID: string;
   /** Each step: on press and on every repeat while held (the caller keeps the number). */
   readonly onStep: () => void;
-  /** Press began (one haptic) and ended (one commit of the number). */
+  /** Press began and ended (one commit of the number). */
   readonly onPressStart?: () => void;
   readonly onRelease: () => void;
 };
@@ -35,7 +34,6 @@ export const StepperButton = ({
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       onPressIn={() => {
-        trackTap(testID);
         onPressStart?.();
         press.onPressIn();
       }}

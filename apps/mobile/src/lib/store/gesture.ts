@@ -8,26 +8,24 @@ import { TOAST_KIND, type ToastRequest, type ToastStore } from './toast-store';
 // toast. All or nothing: if the gesture throws, SQLite rolls back, the store is projected
 // again from the rolled-back database and the toast shown before it comes back. Toasts the
 // gesture's commands posted merge into one: the last message, and an "Undo" that runs every
-// inverse newest first (decisions/workout-screen.md: the first "✓" with its lift).
+// inverse newest first.
 
 export type GestureRunner = <T>(fn: () => T) => T;
 
-export type GestureDeps = {
+type GestureDeps = {
   readonly db: LocalDb;
   readonly store: AppStore;
   readonly toasts: ToastStore;
   readonly userId: string;
 };
 
-/** One toast for several: refusal wins, an Info (no undo) makes the whole one Info. */
+/** One toast for several: a refusal wins, else one "Undo" of every inverse, newest first. */
 export const mergeToasts = (shown: readonly ToastRequest[]): ToastRequest | null => {
   const last = shown.at(-1);
   if (last === undefined || shown.length === 1) return last ?? null;
   const refusal = shown.findLast((t) => t.kind === TOAST_KIND.Refusal);
   if (refusal !== undefined) return refusal;
   const undos = shown.flatMap((t) => (t.kind === TOAST_KIND.Undo ? [t] : []));
-  if (undos.length < shown.length)
-    return { id: last.id, kind: TOAST_KIND.Info, message: last.message };
   const inverses = [...undos].reverse().flatMap((t) => t.inverses);
   return { id: last.id, kind: TOAST_KIND.Undo, message: last.message, inverses };
 };
@@ -35,7 +33,7 @@ export const mergeToasts = (shown: readonly ToastRequest[]): ToastRequest | null
 export const createGestureRunner = (deps: GestureDeps): GestureRunner => {
   let depth = 0;
   const restore = () => {
-    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId), { history: true });
+    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
     refreshPending(deps.store, deps.db);
   };
   return (fn) => {

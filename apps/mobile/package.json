@@ -8,7 +8,6 @@
     "android": "expo run:android",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "perf": "vitest run --config vitest.perf.config.ts",
     "doctor": "expo-doctor",
     "prebuild:dev": "APP_ENV=dev expo prebuild --platform android --clean",
     "fingerprint": "npx @expo/fingerprint ."
@@ -23,10 +22,8 @@
     "expo-crypto": "~58.0.9",
     "expo-dev-client": "~58.0.23",
     "expo-font": "~58.0.12",
-    "expo-haptics": "~58.0.8",
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
-    "expo-network": "~58.0.6",
     "expo-router": "~58.1.0",
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.19",
@@ -51,7 +48,6 @@
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
     "expo-doctor": "1.21.9",
-    "fast-check": "4.11.0",
     "jsdom": "31.0.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

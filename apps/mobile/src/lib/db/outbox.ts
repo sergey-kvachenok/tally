@@ -1,48 +1,54 @@
-import { type Command, COMMAND_PRIORITY } from '@tally/shared/commands';
+import type { Command } from '@tally/shared/commands';
 
-import type { LocalDb, SqlRow } from './local-db';
+import type { LocalDb, SqlRow, SqlValue } from './local-db';
+import { OUTBOX_COLUMN as C, OUTBOX_SEND_ORDER, OUTBOX_TABLE } from './schema/local';
 import { chunked, sqlList } from './sql-list';
-import { parseTouched, touchedKey, type TouchedRow } from './touched-rows';
 
-// The command outbox: unconfirmed commands in send order (normal priority first, then
-// clientTs). A command a rule refused is quarantined: it keeps its reason, leaves the send
-// order and keeps holding the rows it wrote until the user retries or discards it
-// (outbox-quarantine.ts); nothing removes it on a server answer alone.
+// The command outbox: unconfirmed commands in send order (OUTBOX_SEND_ORDER). A command a rule
+// refused is marked refused: it keeps its reason, leaves the send order and stays on the phone
+// until the user decides about it; nothing removes it on a server answer alone.
 
-/** The one spelling of "this outbox row is quarantined" (a rule refused it) and its opposite. */
-export const QUARANTINED_SQL = 'refusal_reason IS NOT NULL';
-export const SENDABLE_SQL = 'refusal_reason IS NULL';
+/** The one spelling of "this outbox row is refused" (a rule refused it) and its opposite. */
+export const REFUSED_SQL = `${C.RefusalReason} IS NOT NULL`;
+const SENDABLE_SQL = `${C.RefusalReason} IS NULL`;
 
 export type OutboxEntry = {
   readonly commandId: string;
   readonly kind: string;
-  readonly priority: string;
   readonly envelope: string;
-  /** Sends so far (each request that carried it, answered or not). */
-  readonly attempts: number;
 };
 
-export type PendingCounts = { readonly normal: number; readonly low: number };
+/** The columns a send reads, per entry field: the query and the entry are built from it. */
+const SENT_COLUMN: Readonly<Record<keyof OutboxEntry, string>> = {
+  commandId: C.CommandId,
+  kind: C.Kind,
+  envelope: C.Envelope,
+};
 
-/** Sendable commands per priority and the quarantined ones, from one statement. */
-export type OutboxCounts = PendingCounts & { readonly quarantined: number };
+const entryOf = (row: SqlRow): OutboxEntry => ({
+  commandId: String(row[SENT_COLUMN.commandId]),
+  kind: String(row[SENT_COLUMN.kind]),
+  envelope: String(row[SENT_COLUMN.envelope]),
+});
 
-export const enqueueCommand = (
-  db: LocalDb,
-  command: Command,
-  touched: readonly TouchedRow[],
-): void => {
+/** Sendable commands and the refused ones, from one statement. */
+type OutboxCounts = { readonly pending: number; readonly refused: number };
+
+/** What one queued command writes, per column: the insert takes its columns and values from it. */
+const queuedRowOf = (command: Command): Readonly<Record<string, SqlValue>> => ({
+  [C.CommandId]: command.commandId,
+  [C.Kind]: command.kind,
+  [C.ClientTs]: command.clientTs,
+  [C.Envelope]: JSON.stringify(command),
+});
+
+export const enqueueCommand = (db: LocalDb, command: Command): void => {
+  const row = queuedRowOf(command);
+  const columns = Object.keys(row);
   db.run(
-    `INSERT INTO outbox (command_id, kind, priority, client_ts, envelope, touched)
-     VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (command_id) DO NOTHING`,
-    [
-      command.commandId,
-      command.kind,
-      command.priority,
-      command.clientTs,
-      JSON.stringify(command),
-      JSON.stringify(touched),
-    ],
+    `INSERT INTO ${OUTBOX_TABLE} (${columns.join(', ')})
+     VALUES (${sqlList(columns)}) ON CONFLICT (${C.CommandId}) DO NOTHING`,
+    Object.values(row),
   );
 };
 
@@ -50,98 +56,36 @@ export const enqueueCommand = (
 export const readOutboxBatch = (db: LocalDb, size: number): readonly OutboxEntry[] =>
   db
     .all(
-      `SELECT command_id, kind, priority, envelope, attempts FROM outbox
+      `SELECT ${Object.values(SENT_COLUMN).join(', ')} FROM ${OUTBOX_TABLE}
        WHERE ${SENDABLE_SQL}
-       ORDER BY CASE priority WHEN ? THEN 0 ELSE 1 END, client_ts, command_id LIMIT ?`,
-      [COMMAND_PRIORITY.Normal, size],
+       ORDER BY ${OUTBOX_SEND_ORDER} LIMIT ?`,
+      [size],
     )
-    .map((row) => ({
-      commandId: String(row.command_id),
-      kind: String(row.kind),
-      priority: String(row.priority),
-      envelope: String(row.envelope),
-      attempts: Number(row.attempts),
-    }));
+    .map(entryOf);
 
 export const removeFromOutbox = (db: LocalDb, commandIds: readonly string[]): void => {
   for (const piece of chunked(commandIds)) {
-    db.run(`DELETE FROM outbox WHERE command_id IN (${sqlList(piece)})`, piece);
+    db.run(`DELETE FROM ${OUTBOX_TABLE} WHERE ${C.CommandId} IN (${sqlList(piece)})`, piece);
   }
 };
 
-/** Quarantines a command a rule refused: out of the send order, its rows still held. */
+/** Marks a command a rule refused: out of the send order, kept on the phone. */
 export const markOutboxRefused = (db: LocalDb, commandId: string, reason: string): void => {
-  db.run('UPDATE outbox SET refusal_reason = ? WHERE command_id = ?', [reason, commandId]);
+  db.run(`UPDATE ${OUTBOX_TABLE} SET ${C.RefusalReason} = ? WHERE ${C.CommandId} = ?`, [
+    reason,
+    commandId,
+  ]);
 };
 
-export const bumpOutboxAttempts = (db: LocalDb, commandIds: readonly string[]): void => {
-  if (commandIds.length === 0) return;
-  db.run(
-    `UPDATE outbox SET attempts = attempts + 1 WHERE command_id IN (${sqlList(commandIds)})`,
-    commandIds,
-  );
-};
-
-/** Sendable entries per priority and quarantined ones (one statement). */
+/** Sendable entries and refused ones (one statement). */
 export const countOutbox = (db: LocalDb): OutboxCounts => {
   const rows = db.all(
-    `SELECT priority, ${QUARANTINED_SQL} AS quarantined, COUNT(*) AS n FROM outbox
-     GROUP BY priority, quarantined`,
+    `SELECT ${REFUSED_SQL} AS refused, COUNT(*) AS n FROM ${OUTBOX_TABLE} GROUP BY refused`,
   );
-  const sum = (match: (row: SqlRow) => boolean): number =>
-    rows.filter(match).reduce((total, row) => total + Number(row.n), 0);
-  const sendable = (priority: string) => (row: SqlRow) =>
-    row.priority === priority && Number(row.quarantined) === 0;
-  return {
-    normal: sum(sendable(COMMAND_PRIORITY.Normal)),
-    low: sum(sendable(COMMAND_PRIORITY.Low)),
-    quarantined: sum((row) => Number(row.quarantined) === 1),
-  };
+  const count = (refused: number): number =>
+    Number(rows.find((row) => Number(row.refused) === refused)?.n ?? 0);
+  return { pending: count(0), refused: count(1) };
 };
 
-/** Sendable entries per priority; quarantined ones never count. */
-export const countPending = (db: LocalDb): PendingCounts => {
-  const { normal, low } = countOutbox(db);
-  return { normal, low };
-};
-
-/** Whose rows are held: every outbox command (default), the sendable or the quarantined. */
-export const HELD_BY = {
-  Outbox: 'outbox',
-  Sendable: 'sendable',
-  Quarantined: 'quarantined',
-} as const;
-export type HeldBy = (typeof HELD_BY)[keyof typeof HELD_BY];
-
-const HELD_WHERE: Readonly<Record<HeldBy, string>> = {
-  [HELD_BY.Outbox]: '',
-  [HELD_BY.Sendable]: ` WHERE ${SENDABLE_SQL}`,
-  [HELD_BY.Quarantined]: ` WHERE ${QUARANTINED_SQL}`,
-};
-
-/**
- * touchedKey of every row an outbox command wrote locally: a pending or a quarantined one
- * (no server copy overwrites them), or only those of the sendable or quarantined commands.
- */
-export const readHeldTouched = (db: LocalDb, by: HeldBy = HELD_BY.Outbox): ReadonlySet<string> =>
-  new Set(
-    db
-      .all(`SELECT touched FROM outbox${HELD_WHERE[by]}`)
-      .flatMap((row) => (parseTouched(String(row.touched)) ?? []).map(touchedKey)),
-  );
-
-/**
- * Outbox rows whose touched column cannot be read are reset to [] (their rows are no longer
- * protected from pull nor put back by a discard); returns their ids so the caller reports
- * each once. Never breaks a pull or a discard.
- */
-export const healCorruptTouched = (db: LocalDb): readonly string[] => {
-  const corrupt = db
-    .all('SELECT command_id, touched FROM outbox')
-    .filter((row) => parseTouched(String(row.touched)) === null)
-    .map((row) => String(row.command_id));
-  for (const piece of chunked(corrupt)) {
-    db.run(`UPDATE outbox SET touched = '[]' WHERE command_id IN (${sqlList(piece)})`, piece);
-  }
-  return corrupt;
-};
+/** Sendable entries; refused ones never count. */
+export const countPending = (db: LocalDb): number => countOutbox(db).pending;

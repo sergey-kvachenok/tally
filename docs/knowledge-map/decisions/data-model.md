@@ -42,8 +42,8 @@ old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
 - **Write functions bypass RLS** (security definer, callable only inside `apply_commands`):
   every read and write filters by the caller's id; a reference to another account's row is
   refused by the composite keys. Numeric values with more decimals than the column stores, or
-  beyond its range, are refused, never rounded; the Zod bounds come from the shared
-  `DecimalColumn` constants of each numeric(p, s) column.
+  beyond its range, are refused, never rounded; the Zod bounds come from one shared precision
+  and scale per numeric(p, s) column.
 
 ## Entities
 
@@ -92,5 +92,4 @@ old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
 ## Statistics
 
 - **Statistics are SQL's** (CLAUDE.md, "Who owns what"); the phone reads
-  them when the server answers (`offline.md`). The TS copies in `packages/shared/src/stats` are
-  debt (`deliberate-twins.md`). Views are security invoker.
+  them when the server answers (`offline.md`). Views are security invoker.

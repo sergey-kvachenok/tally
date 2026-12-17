@@ -6,7 +6,6 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { trackTap } from '@/lib/analytics/track-tap';
 import { useTheme } from '@/lib/theme/use-theme';
 
 export type TapAreaProps = {
@@ -29,39 +28,16 @@ export type TapAreaProps = {
 };
 
 /**
- * Every tappable thing: a TalkBack label, a testID, a tap event (LogUiEvent) and the pressed
- * look. The touch zone is at least 48 dp; callers size bigger actions.
+ * Every tappable thing: a TalkBack label, a testID and the pressed look. The touch zone is at
+ * least 48 dp; callers size bigger actions.
  */
-export const TapArea = ({
-  testID,
-  onPress,
-  onLongPress,
-  style,
-  children,
-  ...rest
-}: TapAreaProps) => {
+export const TapArea = ({ testID, style, children, ...rest }: TapAreaProps) => {
   const { theme } = useTheme();
   return (
     <Pressable
       testID={testID}
       accessibilityRole={rest.accessibilityRole ?? 'button'}
       {...rest}
-      {...(onPress === undefined
-        ? {}
-        : {
-            onPress: () => {
-              trackTap(testID);
-              onPress();
-            },
-          })}
-      {...(onLongPress === undefined
-        ? {}
-        : {
-            onLongPress: () => {
-              trackTap(`${testID}-long`);
-              onLongPress();
-            },
-          })}
       style={({ pressed }) => [
         { minHeight: theme.touch.minDp, minWidth: theme.touch.minDp, justifyContent: 'center' },
         style,

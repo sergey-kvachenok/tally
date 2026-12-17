@@ -8,7 +8,7 @@ const channel = (hex: string): number => {
   return c <= SRGB_LINEAR_THRESHOLD ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 };
 
-export const relativeLuminance = (hex: string): number => {
+const relativeLuminance = (hex: string): number => {
   const m = HEX_CHANNELS.exec(hex);
   const [, r, g, b] = m ?? [];
   if (r === undefined || g === undefined || b === undefined) {

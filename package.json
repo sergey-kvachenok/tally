@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@12.26.0",
   "engines": {
-    "node": ">=22.13.0",
+    "node": ">=22.18.0",
     "pnpm": ">=12"
   },
   "scripts": {
@@ -17,10 +17,9 @@
     "english:check": "node scripts/check-english.mjs",
     "deps:check": "node scripts/check-dependencies.mjs",
     "ids:check": "node scripts/check-account-ids.mjs",
-    "icons": "node scripts/make-app-icons.mjs",
     "mobile:start": "pnpm --filter @tally/mobile start",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm dup && pnpm map:check && pnpm english:check && pnpm ids:check",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -2,10 +2,9 @@ import type { TableName } from '../../model/table-name';
 import type { TableRow } from './read-model';
 
 // What an applier produces: row writes in camelCase row-schema shape. The phone's SQLite
-// writer, the in-memory model and the server convergence suite all consume this list.
+// writer and the in-memory model consume this list; the envelope carries it as `changes`.
 
 export const ROW_CHANGE_OP = { Upsert: 'upsert', Update: 'update', Delete: 'delete' } as const;
-export type RowChangeOp = (typeof ROW_CHANGE_OP)[keyof typeof ROW_CHANGE_OP];
 
 type ChangeOf<T extends TableName> =
   | {
@@ -29,5 +28,5 @@ type ChangeOf<T extends TableName> =
       readonly clientTs: string;
     };
 
-/** One row write. `id` is the primary key (user_settings: the user id). */
+/** One row write. `id` is the value of the table's key (TABLE_KEY). */
 export type RowChange = { [T in TableName]: ChangeOf<T> }[TableName];

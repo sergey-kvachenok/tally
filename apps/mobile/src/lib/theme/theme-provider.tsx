@@ -14,7 +14,7 @@ import { useAppStore } from '../store/use-app-store';
 import { THEMES } from './themes';
 import { GESTURE, LAYOUT, MOTION, OPACITY, SPACING, type Theme, TOUCH, TYPE_SCALE } from './tokens';
 
-export type ThemeSelection = { readonly theme: ThemeName; readonly mode: ThemeMode };
+type ThemeSelection = { readonly theme: ThemeName; readonly mode: ThemeMode };
 
 export type ThemeContextValue = {
   readonly theme: Theme;
@@ -27,7 +27,7 @@ export const ThemeContext = createContext<ThemeContextValue | null>(null);
 const resolveScheme = (mode: ThemeMode, system: ColorScheme): ColorScheme =>
   mode === THEME_MODE.System ? system : mode;
 
-export const resolveTheme = (selection: ThemeSelection, system: ColorScheme): Theme => {
+const resolveTheme = (selection: ThemeSelection, system: ColorScheme): Theme => {
   const tokens = THEMES[selection.theme];
   const scheme = resolveScheme(selection.mode, system);
   return {

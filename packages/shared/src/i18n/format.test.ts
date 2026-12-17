@@ -8,15 +8,17 @@ import { MESSAGE_KEY } from './keys';
 describe('formatMessage', () => {
   it('fills parameters, formats numbers and translates nested messages', () => {
     const ref = {
-      key: MESSAGE_KEY.ToastLogSetWeightReps,
-      params: { setNo: 2, weight: 82.5, unit: { key: MESSAGE_KEY.UnitKg }, reps: 8 },
+      key: MESSAGE_KEY.SyncNotSaved,
+      params: { count: 3, actions: { key: MESSAGE_KEY.ActionsFew } },
     };
-    expect(formatMessage('ru', ref)).toBe('Подход 2 записан: 82,5 кг × 8');
-    expect(formatMessage('en', ref)).toBe('Set 2 logged: 82.5 kg × 8');
+    expect(formatMessage('ru', ref)).toBe('Не сохранено: 3 действия');
+    expect(formatMessage('en', ref)).toBe('3 actions not saved');
   });
 
   it('leaves a missing parameter visible instead of guessing', () => {
-    expect(formatMessage('en', { key: MESSAGE_KEY.ToastAddSet })).toBe('Set {setNo} added');
+    expect(formatMessage('en', { key: MESSAGE_KEY.SyncNotSaved })).toBe(
+      '{count} {actions} not saved',
+    );
   });
 
   it('every locale uses the same parameters for every key', () => {

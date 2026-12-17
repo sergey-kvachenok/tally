@@ -1,17 +1,12 @@
 export * from './vocabulary';
 export * from './envelope';
-export * from './envelope-size';
 export * from './refusal';
 export * from './payloads';
 export * from './command';
-export * from './narrow-command';
 export * from './apply/read-model';
 export * from './apply/row-change';
 export * from './apply/apply-result';
 export * from './apply/merge-row-change';
-export { deleteRow, updateRow, upsertRow } from './apply/row-change-builders';
+export { updateRow } from './apply/row-change-builders';
 export * from './apply/apply-command';
-export * from './apply/deleted-rows';
-export { lostSetFromRows, lostSetOf } from './apply/restore-lost-set';
 export * from './describe/describe-command';
-export { exerciseNameOf } from './describe/exercise-name';

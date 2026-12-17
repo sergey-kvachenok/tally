@@ -12,10 +12,10 @@ plan step builds it; they are reviewed then.
   a fixed on-device phrase list, never from the model.
 - **Dry-run first.** A voice command is validated and applied on a copy, then dispatched and
   shown as a filled active row; the toast offers "Undo" when the command has an inverse.
-- **Voice flag.** `COMMAND_SPECS` is the one list of what voice may call: `voice: true` only
-  when an inverse exists or the command is local. Commands whose `voice` flag is false are
-  never called by voice; `voice_intent` (planned) refuses them with `voice_forbidden`.
-- **Withheld voice.** Withheld although an inverse exists (their flag is `voice: false`):
+- **Voice flag.** One registry of the vocabulary, built with voice, says what voice may call:
+  a command is allowed only when an inverse exists or the command is local. Commands it does
+  not allow are never called by voice; `voice_intent` refuses them with `voice_forbidden`.
+- **Withheld voice.** Withheld although an inverse exists (the registry does not allow them):
   device-bound, history- or undo-only, spatial, structural and automatic commands, and deleting
   a workout.
 - **Server side.** Model key only on the server; per-user daily request limit is a constant;

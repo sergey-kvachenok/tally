@@ -3,12 +3,14 @@ import { COMMAND_RESULT } from '@tally/shared/model';
 import { z } from 'zod';
 
 import { APPLY_COMMANDS_FUNCTION } from './constants';
+import { REQUEST_TIMEOUT_ERROR, withinDeadline } from './request-timeout';
+import type { Timers } from '../runtime/system-timers';
 
 // The wire contract with the apply_commands Edge Function, in one place: request
 // `{ commands }`, response `{ results: [{ commandId, result, refusalReason?, duplicate? }] }`.
 // If the server shape changes, this file is the only one to adjust.
 
-export const commandOutcomeSchema = z.object({
+const commandOutcomeSchema = z.object({
   commandId: z.string().nullable(),
   result: z.enum(COMMAND_RESULT),
   refusalReason: z.string().nullish(),
@@ -16,12 +18,12 @@ export const commandOutcomeSchema = z.object({
 });
 export type CommandOutcome = z.infer<typeof commandOutcomeSchema>;
 
-export const applyCommandsResponseSchema = z.object({ results: z.array(commandOutcomeSchema) });
+const applyCommandsResponseSchema = z.object({ results: z.array(commandOutcomeSchema) });
 
 export const TRANSPORT_FAILURE = {
   /** No network or the request did not complete: retry later. */
   Network: 'network',
-  /** The function answered an error status (auth, server error): retry with backoff. */
+  /** The function answered an error status (auth, server error): sent again later. */
   Rejected: 'rejected',
   /** The function answered a body this client cannot read: a contract break, reported. */
   Malformed: 'malformed',
@@ -46,7 +48,12 @@ export type InvokeFunction = (
   body: unknown,
 ) => Promise<{ readonly data: unknown; readonly error: unknown }>;
 
-const NETWORK_ERROR_NAMES: ReadonlySet<string> = new Set(['FunctionsFetchError', 'TypeError']);
+/** A fetch that failed, or a call with no answer within its deadline (request-timeout.ts). */
+const NETWORK_ERROR_NAMES: ReadonlySet<string> = new Set([
+  'FunctionsFetchError',
+  'TypeError',
+  REQUEST_TIMEOUT_ERROR,
+]);
 
 /** The status of a FunctionsHttpError (its `context` is the Response), if any. */
 const statusOf = (error: unknown): number | undefined => {
@@ -65,11 +72,15 @@ const failureOf = (error: unknown): TransportResult => {
     : { ok: false, failure: TRANSPORT_FAILURE.Rejected, detail, status };
 };
 
+/** The send of a batch; it settles within the request deadline even if `invoke` never does. */
 export const createApplyCommandsTransport =
-  (invoke: InvokeFunction): SendCommands =>
+  (invoke: InvokeFunction, timers: Timers): SendCommands =>
   async (commands) => {
     try {
-      const { data, error } = await invoke(APPLY_COMMANDS_FUNCTION, { commands });
+      const { data, error } = await withinDeadline(
+        () => invoke(APPLY_COMMANDS_FUNCTION, { commands }),
+        timers,
+      );
       if (error) return failureOf(error);
       const parsed = applyCommandsResponseSchema.safeParse(data);
       return parsed.success

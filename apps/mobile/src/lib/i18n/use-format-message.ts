@@ -3,7 +3,7 @@ import type { Locale } from '@tally/shared/model';
 
 import { detectLocale } from './use-messages';
 
-export type FormatMessage = (ref: MessageRef) => string;
+type FormatMessage = (ref: MessageRef) => string;
 
 const formatters = new Map<Locale, FormatMessage>();
 

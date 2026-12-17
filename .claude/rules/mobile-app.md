@@ -22,8 +22,8 @@ paths:
   label, animations respect reduced motion.
 - All interface strings are `MESSAGE_KEY` entries rendered through `useMessages()`; ru/en/pl
   are complete by type. No abbreviations in UI copy except those the requirements write.
-- Every interactive element comes from `components/ui` and is built on `TapArea` (a `testID`,
-  a TalkBack label and a `LogUiEvent` tap through `trackTap`).
+- Every interactive element comes from `components/ui` and is built on `TapArea` (a `testID`
+  and a TalkBack label).
 - Nothing keeps the screen awake and nothing loops in the background (timers, signals and the
   lock screen: `decisions/workout-screen.md`).
 - Fonts are bundled through the `expo-font` config plugin (`app.config.ts`), never fetched.
@@ -38,7 +38,6 @@ paths:
   calls `getLocales`, only the shared formatters create `Intl` objects.
 - **Ticking things** (clock, stopwatch) are their own small components: a tick re-renders only
   them.
-- **The workout screen has** a render-count test (`src/testing/render-harness.tsx`,
-  `useRenderProbe`), a query-count test (`countingDb`) and a mount / unmount leak test, in
-  `features/workout`; they are required there, not for every new screen. Its hot-path time is
-  measured by hand after a step (`pnpm --filter @tally/mobile perf`), never a gate.
+- **The workout screen gets** a render-count test (`src/testing/render-harness.tsx`,
+  `useRenderProbe`), a query-count test (`countingDb`) and a mount / unmount leak test; they
+  are required there, not for every new screen.

@@ -14,7 +14,7 @@ export type LocalDb = {
 };
 
 /** The driver primitives an adapter supplies; transaction() is built on them once. */
-export type LocalDbDriver = Omit<LocalDb, 'transaction'>;
+type LocalDbDriver = Omit<LocalDb, 'transaction'>;
 
 /** Adds nestable transactions (SAVEPOINT per level) to a driver. */
 export const withTransactions = (driver: LocalDbDriver): LocalDb => {

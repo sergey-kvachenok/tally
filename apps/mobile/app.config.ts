@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-// Two apps on one phone: APP_ENV selects applicationId, name, icon and update channel.
+// Two apps on one phone: APP_ENV selects applicationId, name and update channel.
 // Secrets never live here; EXPO_PUBLIC_* come from .env locally and EAS Secrets in CI.
 const APP_ENV = process.env.APP_ENV === 'prod' ? 'prod' : 'dev';
-const IS_DEV = APP_ENV === 'dev';
 
 // Filled once by `eas init` (docs/setup.md). Empty until then; EAS Update needs it.
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? '';
@@ -23,10 +25,21 @@ const APP = {
   prod: { name: 'Tally', applicationId: 'app.tally', scheme: 'tally', channel: 'prod' },
 }[APP_ENV];
 
-const ICON = IS_DEV ? './assets/icons/icon-dev.png' : './assets/icons/icon.png';
-const ADAPTIVE_FOREGROUND = IS_DEV
-  ? './assets/icons/adaptive-foreground-dev.png'
-  : './assets/icons/adaptive-foreground.png';
+// The approved logo (logo.svg) and, beside it, its PNG renders for the launchers; both apps
+// use the same ones.
+const ICONS_DIR = 'assets/icons';
+const iconPath = (file: string): string => `./${ICONS_DIR}/${file}`;
+const ICON = iconPath('icon.png');
+
+const SVG_FILL = /\bfill="(#[0-9A-Fa-f]{6})"/;
+
+/** The logo's ground colour: the fill of its first painted element, the tile under the sign. */
+function logoGround(projectRoot: string): string {
+  const svg = readFileSync(join(projectRoot, ICONS_DIR, 'logo.svg'), 'utf8');
+  const ground = SVG_FILL.exec(svg)?.[1];
+  if (ground === undefined) throw new Error('logo.svg: no fill colour for the ground');
+  return ground;
+}
 
 const FONTS = [
   './assets/fonts/Onest_500Medium.ttf',
@@ -54,7 +67,7 @@ const FONTS = [
 ];
 
 // eslint-disable-next-line no-restricted-exports -- Expo reads the default export
-export default ({ config }: ConfigContext): ExpoConfig => ({
+export default ({ config, projectRoot }: ConfigContext): ExpoConfig => ({
   ...config,
   name: APP.name,
   slug: 'tally',
@@ -72,9 +85,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: APP.applicationId,
     adaptiveIcon: {
-      foregroundImage: ADAPTIVE_FOREGROUND,
-      monochromeImage: './assets/icons/adaptive-monochrome.png',
-      backgroundColor: '#0B0B0B',
+      foregroundImage: iconPath('adaptive-foreground.png'),
+      monochromeImage: iconPath('adaptive-monochrome.png'),
+      // The adaptive foreground sits on the logo's own ground, read from the logo.
+      backgroundColor: logoGround(projectRoot),
     },
     predictiveBackGestureEnabled: true,
   },

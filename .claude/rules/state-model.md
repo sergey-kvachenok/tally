@@ -18,49 +18,43 @@ paths:
 - **The outbox is ordered by `clientTs`**, sent in batches to `apply_commands`; confirmed
   commands are removed. What each server answer does to the queue, the refusal, the user's
   decision about it and what counts as unsent: `decisions/offline.md`; what erases the phone:
-  CLAUDE.md, "Invariants". Telemetry kinds are marked by the vocabulary flag `telemetry` (the
-  one owner; the envelope's `priority: low` is derived from it) and go after normal ones.
+  CLAUDE.md, "Invariants". The pending count is counted up by dispatch, not queried per
+  command.
 - **Last write wins** through `mergeRowChange` (`decisions/data-model.md`).
 - **Ephemeral state** (the expanded set, a collapsed stack, an open sheet) never enters the
   persistent store and is never a command. The current timer is not ephemeral: it is a
   persisted phone-only record (`decisions/workout-screen.md`).
-- **Derived numbers are never persisted** on the phone (what it keeps: `decisions/offline.md`;
-  `restOverrunSec` in set rows is the one violation left: `decisions/deliberate-twins.md`).
+- **Derived numbers are never persisted** on the phone (what it keeps: `decisions/offline.md`).
 - **Stable selector identity:** selectors return referentially stable results for unchanged
   inputs; no inline object/array/lambda props on hot-path components.
 - **Normalized store, point updates for commands.** Entities by id plus ordered id lists.
-  dispatch applies its `RowChange[]` through `applyTouchedRows` (cards before sets, one
-  statement per table). Sync (pull, a discard, and a Realtime record of another phone while
-  that replay still exists: `decisions/offline.md`) still runs the full projection with
-  `history: true`. A property test
-  (`features/workout/actions/point-update.property.test.ts`) holds point update = full
-  projection after every step (`decisions/deliberate-twins.md`). No command re-reads more
-  than it changed.
+  dispatch applies its `RowChange[]` through `applyTouchedRows`: only the slices of the tables
+  the command touched are read back, one statement per table. The full projection
+  (`projectInto`) runs on start and after a rolled-back gesture; a write that comes from no
+  command (a pull or a discard once they are built: `decisions/offline.md`) runs it too. No
+  command re-reads more than it changed.
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
   appliers read each row once (`readThrough`).
-- **No history queries on the hot path.** SetDraft, LogSet, EditSet, ActivateRow and taps
-  read no history; last time's sets are read for all card exercises in one statement, cached
-  per workout and exercise, and re-read when a history row or the running workout changes.
-  Caches and queues are bounded.
+- **No history queries on the hot path.** The gestures of a running workout must read no
+  history: the step that builds the workout reads last time's sets for all its exercises in
+  one statement, keeps them per workout and exercise, and reads them again when a history row
+  or the running workout changes. Caches and queues are bounded.
 - **One gesture = one transaction, one store notification, one toast** (`GestureRunner`). All
   or nothing: a throw rolls back SQLite, re-projects the store and restores the toast. A
   group (`dispatchGroup`) and an Undo run in one savepoint; a refusal or a missing inverse
   rolls it back with an error, never compensating commands in the outbox. On the server a
   group's commands are ordered so any prefix is valid.
-- **Telemetry never wakes the screen.** Taps are buffered in memory and written in one
-  transaction (`UI_EVENT_BUFFER`, or going to the background); telemetry kinds touch no
-  store. The pending count is counted up by dispatch, not queried per command.
 - **Subscriptions by slice.** Components read through `useAppStore` / `useAppStoreShallow`
   with a selector of their own slice; never the whole store or a whole collection, never a
-  selector that builds a new object without equality (lint catches the patterns in
+  selector that builds a new object without equality (lint catches an inline object selector:
   `eslint.config.mjs`).
 - **Proof proportional to the change.** A command whose statements can grow with the number
   of rows, or that runs on the workout hot path, gets a query-count case (`countingDb`: the
-  total statements per operation under a ceiling tight enough that a loop over cards or sets
-  breaks it; zero history reads on the hot path). Offline, restart and local-migration
+  statements per operation under a ceiling tight enough that a loop over rows breaks it).
+  Offline, restart and local-migration
   scenarios are tested where the change touches that path.
-- **Convergence and idempotency are proved once, not per command:** a few tests show that a
-  queue replayed on the server ends in the phone's rows, and that a repeated `commandId`
-  changes nothing; the server-side tests come back with the server write path. A new command
-  adds no convergence or parity case.
+- **Convergence and idempotency are proved once, not per command,** with the server write
+  path: a few tests show that a queue replayed on the server ends in the phone's rows, and
+  that a repeated `commandId` changes nothing. A new command adds no convergence or parity
+  case.

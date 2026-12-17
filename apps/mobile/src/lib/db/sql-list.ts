@@ -11,7 +11,7 @@ export const sqlTuples = (count: number, width: number): string =>
   ).join(', ');
 
 /** Ids per IN (…) list: SQLite allows 32766 parameters per statement. */
-export const SQL_LIST_CHUNK = 500;
+const SQL_LIST_CHUNK = 500;
 
 /** `list` in pieces of at most `size` (one statement per piece, never per item). */
 export const chunked = <T>(list: readonly T[], size: number = SQL_LIST_CHUNK): readonly T[][] => {

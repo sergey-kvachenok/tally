@@ -1,88 +1,63 @@
-import { COMMAND_KIND, COMMAND_PRIORITY } from '@tally/shared/commands';
-import { makeCommand, testIsoAt, testUuid, TEST_ID } from '@tally/shared/testing';
+import { COMMAND_KIND, REFUSAL_REASON } from '@tally/shared/commands';
+import { makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import {
-  bumpOutboxAttempts,
   countOutbox,
   countPending,
-  HELD_BY,
   enqueueCommand,
-  healCorruptTouched,
   markOutboxRefused,
-  readHeldTouched,
   readOutboxBatch,
   removeFromOutbox,
 } from './outbox';
 import { openMigratedNodeDb } from './testing/node-local-db';
-import { touchedKey } from './touched-rows';
 
-const command = (n: number, seconds: number, priority: 'normal' | 'low') =>
+const command = (n: number, seconds: number) =>
   makeCommand(
-    COMMAND_KIND.DiscardWorkout,
-    { workoutId: TEST_ID.Workout },
-    { commandId: testUuid(n), clientTs: testIsoAt(seconds), priority },
+    COMMAND_KIND.UpdateSettings,
+    { soundEnabled: n % 2 === 0 },
+    { commandId: testUuid(n), clientTs: testIsoAt(seconds) },
   );
 
 const filled = () => {
   const db = openMigratedNodeDb();
-  enqueueCommand(db, command(103, 1, COMMAND_PRIORITY.Low), []);
-  enqueueCommand(db, command(102, 3, COMMAND_PRIORITY.Normal), []);
-  enqueueCommand(db, command(101, 2, COMMAND_PRIORITY.Normal), []);
-  enqueueCommand(db, command(104, 0, COMMAND_PRIORITY.Low), []);
+  enqueueCommand(db, command(103, 1));
+  enqueueCommand(db, command(102, 3));
+  enqueueCommand(db, command(101, 2));
+  enqueueCommand(db, command(104, 0));
   return db;
 };
 
 describe('outbox', () => {
-  it('orders normal priority first, then by clientTs', () => {
-    const ids = readOutboxBatch(filled(), 10).map((e) => e.commandId);
-    expect(ids).toEqual([testUuid(101), testUuid(102), testUuid(104), testUuid(103)]);
+  it('orders by clientTs, then by command id', () => {
+    const db = filled();
+    enqueueCommand(db, command(100, 2));
+    const ids = readOutboxBatch(db, 10).map((e) => e.commandId);
+    expect(ids).toEqual([
+      testUuid(104),
+      testUuid(103),
+      testUuid(100),
+      testUuid(101),
+      testUuid(102),
+    ]);
   });
 
   it('limits a batch and keeps the full envelope', () => {
     const [first] = readOutboxBatch(filled(), 1);
-    expect(JSON.parse(first!.envelope)).toEqual(command(101, 2, COMMAND_PRIORITY.Normal));
+    expect(JSON.parse(first!.envelope)).toEqual(command(104, 0));
   });
 
   it('enqueues a command id once', () => {
     const db = filled();
-    enqueueCommand(db, command(101, 2, COMMAND_PRIORITY.Normal), []);
-    expect(countPending(db)).toEqual({ normal: 2, low: 2 });
+    enqueueCommand(db, command(101, 2));
+    expect(countPending(db)).toBe(4);
   });
 
-  it('removes confirmed rows and keeps refused ones out of the send order and counts', () => {
+  it('removes confirmed rows and keeps refused ones out of the send order', () => {
     const db = filled();
     removeFromOutbox(db, [testUuid(101)]);
-    markOutboxRefused(db, testUuid(102), 'workout_not_found');
+    markOutboxRefused(db, testUuid(102), REFUSAL_REASON.SettingsNotFound);
     expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(104), testUuid(103)]);
-    expect(countPending(db)).toEqual({ normal: 0, low: 2 });
-  });
-
-  it('counts quarantined rows apart, and holds their rows like pending ones', () => {
-    const db = openMigratedNodeDb();
-    const set = { table: 'sets' as const, id: TEST_ID.Set };
-    const card = { table: 'workout_exercises' as const, id: TEST_ID.Card };
-    enqueueCommand(db, command(101, 1, COMMAND_PRIORITY.Normal), [set]);
-    enqueueCommand(db, command(102, 2, COMMAND_PRIORITY.Normal), [card]);
-    markOutboxRefused(db, testUuid(101), 'workout_not_found');
-    expect(countOutbox(db)).toEqual({ normal: 1, low: 0, quarantined: 1 });
-    expect([...readHeldTouched(db)].sort()).toEqual([touchedKey(set), touchedKey(card)].sort());
-    expect([...readHeldTouched(db, HELD_BY.Sendable)]).toEqual([touchedKey(card)]);
-    expect([...readHeldTouched(db, HELD_BY.Quarantined)]).toEqual([touchedKey(set)]);
-  });
-
-  it('counts attempts', () => {
-    const db = filled();
-    bumpOutboxAttempts(db, [testUuid(101), testUuid(102)]);
-    bumpOutboxAttempts(db, [testUuid(101)]);
-    expect(readOutboxBatch(db, 2).map((e) => e.attempts)).toEqual([2, 1]);
-  });
-
-  it('resets an unreadable touched column once, never throwing on read', () => {
-    const db = filled();
-    db.run("UPDATE outbox SET touched = 'not json' WHERE command_id = ?", [testUuid(101)]);
-    expect(readHeldTouched(db).size).toBe(0);
-    expect(healCorruptTouched(db)).toEqual([testUuid(101)]);
-    expect(healCorruptTouched(db)).toEqual([]);
+    expect(countOutbox(db)).toEqual({ pending: 2, refused: 1 });
   });
 });

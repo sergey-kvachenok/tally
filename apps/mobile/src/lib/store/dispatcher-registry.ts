@@ -18,7 +18,7 @@ export const registerDispatcher = (dispatch: Dispatch | null, gesture?: GestureR
 };
 
 /** One gesture of several dispatches: one transaction, one store notification. */
-export const runGesture: GestureRunner = (fn) => gestureRunner(fn);
+const runGesture: GestureRunner = (fn) => gestureRunner(fn);
 
 /** Dispatch through the registered dispatcher; stable function identity for hooks. */
 export const dispatchCommand: Dispatch = (input, options) =>
