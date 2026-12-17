@@ -62,10 +62,10 @@ of the step that builds it.
   holds only the changed fields of requirements 2.3; «Сбросить свои правки» (requirements 4.7)
   clears them and leaves the number of workouts. When the same catalog exercise has such a row on
   the phone and in the account at a sign-in with the phone's own data (requirements 8,
-  «Вход на телефоне со своими данными»), the two become the account's one row (owner, 17 Dec
-  2026): a field changed on one side only keeps that change, a field changed on both sides takes
-  the later change, the numbers of workouts of both sides add up, and a repeated sign-in doubles
-  nothing.
+  «Вход на телефоне со своими данными»), the two become the account's one row, and the account
+  has precedence (owner, 17 Dec 2026): an exercise setting the account has changed keeps the
+  account's value, one it has not changed takes the phone's value, and nothing is compared by
+  time; the numbers of workouts of both sides add up; a repeated sign-in doubles nothing.
   Example: the account has rest 2:00 and 5 workouts of the exercise, the phone renamed it «Жим»
   and did 2 workouts; after the sign-in the row holds «Жим», rest 2:00 and 7 workouts.
 - **Ready programs** are reference data versioned like the exercise catalog (the copy in the
