@@ -100,7 +100,7 @@ rows: they add no client table, user data, «Отменить» or screen of the
 | 20v  | pending | pending | n/a (N) | n/a (N) | n/a (R) | pending | n/a (U) | pending | pending | pending   | pending |
 | 20g  | pending | pending | n/a (N) | n/a (N) | n/a (R) | pending | n/a (U) | pending | pending | pending   | pending |
 | 20d  | pending | pending | n/a (R) | n/a (R) | n/a (R) | pending | n/a (U) | pending | pending | pending   | pending |
-| 20e  | pending | pending | n/a (N) | n/a (N) | pending | pending | n/a (U) | pending | pending | pending   | pending |
+| 20e  | pending | pending | pending | pending | pending | pending | n/a (U) | pending | pending | pending   | pending |
 | 20zh | pending | pending | n/a (N) | n/a (N) | pending | pending | n/a (U) | pending | pending | pending   | pending |
 
 ## Stage A — Foundation
