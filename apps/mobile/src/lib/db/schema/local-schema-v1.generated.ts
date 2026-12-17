@@ -1,0 +1,29 @@
+// Generated from the Zod row schemas. Never edit by hand.
+
+export const LOCAL_SCHEMA_V1: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS sync_meta (
+  key TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL
+);`,
+  `CREATE TABLE IF NOT EXISTS user_settings (
+  user_id TEXT NOT NULL PRIMARY KEY,
+  locale TEXT NOT NULL,
+  theme TEXT NOT NULL,
+  theme_mode TEXT NOT NULL,
+  timer_signal TEXT NOT NULL,
+  weight_unit TEXT NOT NULL,
+  distance_unit TEXT NOT NULL,
+  rest_timer_enabled INTEGER NOT NULL,
+  default_rest_sec INTEGER NOT NULL,
+  client_ts TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);`,
+  `CREATE TABLE IF NOT EXISTS outbox (
+  command_id TEXT NOT NULL PRIMARY KEY,
+  kind TEXT NOT NULL,
+  client_ts TEXT NOT NULL,
+  envelope TEXT NOT NULL,
+  refusal_reason TEXT
+);`,
+  `CREATE INDEX IF NOT EXISTS outbox_order_idx ON outbox (client_ts, command_id);`,
+];

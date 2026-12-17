@@ -1,10 +1,14 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
+import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { describe, expect, it } from 'vitest';
 
 import { countPending } from '../db/outbox';
+import { columnNamesOf } from '../db/schema/column-spec';
 import { mergeToasts } from './gesture';
 import { createHarness, settingsInput } from './testing/harness';
 import { TOAST_KIND } from './toast-store';
+
+const REST_TIMER_COLUMN = columnNamesOf(userSettingsSchema).restTimerEnabled;
 
 describe('a gesture', () => {
   it('that throws after a dispatch rolls back SQLite, the store, the count and the toast', () => {
@@ -18,12 +22,14 @@ describe('a gesture', () => {
     });
     expect(() =>
       h.gesture(() => {
-        h.dispatch(settingsInput({ soundEnabled: false }));
+        h.dispatch(settingsInput({ restTimerEnabled: false }));
         throw new Error('bug in the gesture');
       }),
     ).toThrow('bug in the gesture');
-    expect(h.db.all('SELECT sound_enabled FROM user_settings')).toEqual([{ sound_enabled: 1 }]);
-    expect(h.store.getState().settings?.soundEnabled).toBe(true);
+    expect(h.db.all(`SELECT ${REST_TIMER_COLUMN} FROM ${TABLE_NAME.UserSettings}`)).toEqual([
+      { [REST_TIMER_COLUMN]: 1 },
+    ]);
+    expect(h.store.getState().settings?.restTimerEnabled).toBe(true);
     expect(h.store.getState().sync.pending).toBe(pending);
     expect(countPending(h.db)).toBe(pending);
     expect(h.toasts.getState().current).toBe(toast);
@@ -33,14 +39,14 @@ describe('a gesture', () => {
   it("shows one toast whose Undo runs every command's inverse, newest first", () => {
     const h = createHarness();
     h.gesture(() => {
-      h.dispatch(settingsInput({ soundEnabled: false }));
+      h.dispatch(settingsInput({ restTimerEnabled: false }));
       h.gesture(() => h.dispatch(settingsInput({ theme: 'night' })));
     });
     const toast = h.toasts.getState().current;
     if (toast?.kind !== TOAST_KIND.Undo) throw new Error('expected one undo toast');
     expect(toast.inverses.map((i) => i.payload)).toEqual([
       { theme: 'chalk' },
-      { soundEnabled: true },
+      { restTimerEnabled: true },
     ]);
   });
 });
@@ -50,7 +56,7 @@ describe('mergeToasts', () => {
     id,
     kind: TOAST_KIND.Undo,
     message: { key: 'ToastUpdateSettings' },
-    inverses: [{ kind: COMMAND_KIND.UpdateSettings, payload: { soundEnabled: true } }],
+    inverses: [{ kind: COMMAND_KIND.UpdateSettings, payload: { restTimerEnabled: true } }],
   });
   it('one toast stays as it is; a refusal wins', () => {
     const one = undo('a') as never;

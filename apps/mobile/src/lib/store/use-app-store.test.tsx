@@ -20,7 +20,7 @@ import { TEST_ID } from '@tally/shared/testing';
 const SettingsReader = () => {
   useRenderProbe('SettingsReader');
   const settings = useAppStore(selectSettings);
-  return <>{String(settings?.soundEnabled)}</>;
+  return <>{String(settings?.restTimerEnabled)}</>;
 };
 
 const RefusedReader = () => {
@@ -51,7 +51,7 @@ afterEach(() => {
 describe('useAppStore under dispatch', () => {
   it('re-renders a settings reader once per UpdateSettings and nothing else', () => {
     act(() => {
-      h.dispatch(settingsInput({ soundEnabled: false }));
+      h.dispatch(settingsInput({ restTimerEnabled: false }));
     });
     expect(m.container.textContent).toBe('false0');
     expect(Object.fromEntries(m.renders)).toEqual({ SettingsReader: 1 });
@@ -60,8 +60,8 @@ describe('useAppStore under dispatch', () => {
   it('re-renders it once for a gesture of two UpdateSettings', () => {
     act(() => {
       h.gesture(() => {
-        h.dispatch(settingsInput({ soundEnabled: false }));
-        h.dispatch(settingsInput({ vibrationEnabled: false }));
+        h.dispatch(settingsInput({ restTimerEnabled: false }));
+        h.dispatch(settingsInput({ defaultRestSec: 60 }));
       });
     });
     expect(Object.fromEntries(m.renders)).toEqual({ SettingsReader: 1 });

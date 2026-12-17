@@ -10,7 +10,7 @@ describe('command vocabulary', () => {
       clientTs: '2026-01-01T00:00:00.000Z',
       deviceId: '0f3b0b8e-2b1a-4c3d-9e8f-1a2b3c4d5e6f',
       source: 'ui',
-      payload: { soundEnabled: false },
+      payload: { restTimerEnabled: false },
     };
     expect(
       commandEnvelopeSchema.safeParse({ ...base, kind: COMMAND_KIND.UpdateSettings }).success,

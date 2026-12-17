@@ -13,7 +13,7 @@ import { createOutboxSender } from './outbox-sender';
 const command = (n: number): Command =>
   makeCommand(
     COMMAND_KIND.UpdateSettings,
-    { soundEnabled: false },
+    { restTimerEnabled: false },
     { commandId: testUuid(n), clientTs: testIsoAt(n) },
   );
 
@@ -32,7 +32,7 @@ describe('batch size', () => {
     for (let n = 0; n < OUTBOX_BATCH_SIZE; n += 1) {
       const command = makeCommand(
         COMMAND_KIND.UpdateSettings,
-        { soundEnabled: false, padding } as never,
+        { restTimerEnabled: false, padding } as never,
         { commandId: testUuid(8000 + n), clientTs: testIsoAt(n) },
       );
       enqueueCommand(db, command);

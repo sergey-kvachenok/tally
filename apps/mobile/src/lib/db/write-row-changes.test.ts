@@ -18,16 +18,19 @@ const settingsUpdate = (patch: Record<string, unknown>, clientTs: string): RowCh
 
 const withSettings = () => {
   const db = openMigratedNodeDb();
-  writeRowChanges(db, seedChanges({ user_settings: [makeSettings({ defaultRestSec: 90 })] }));
+  writeRowChanges(
+    db,
+    seedChanges({ [TABLE_NAME.UserSettings]: [makeSettings({ defaultRestSec: 90 })] }),
+  );
   return { db, model: createSqliteReadModel(db, TEST_ID.User) };
 };
 
 describe('writeRowChanges (last write wins through mergeRowChange)', () => {
   it('inserts an upsert and patches only the fields of an update', () => {
     const { db, model } = withSettings();
-    writeRowChanges(db, [settingsUpdate({ soundEnabled: false }, testIsoAt(10))]);
+    writeRowChanges(db, [settingsUpdate({ restTimerEnabled: false }, testIsoAt(10))]);
     expect(model.getSettings(TEST_ID.User)).toMatchObject({
-      soundEnabled: false,
+      restTimerEnabled: false,
       defaultRestSec: 90,
       clientTs: testIsoAt(10),
     });
@@ -35,10 +38,10 @@ describe('writeRowChanges (last write wins through mergeRowChange)', () => {
 
   it('lets an older command write its own fields but never move the clocks back', () => {
     const { db, model } = withSettings();
-    writeRowChanges(db, [settingsUpdate({ soundEnabled: false }, testIsoAt(10))]);
+    writeRowChanges(db, [settingsUpdate({ restTimerEnabled: false }, testIsoAt(10))]);
     writeRowChanges(db, [settingsUpdate({ defaultRestSec: 60 }, testIsoAt(5))]);
     expect(model.getSettings(TEST_ID.User)).toMatchObject({
-      soundEnabled: false,
+      restTimerEnabled: false,
       defaultRestSec: 60,
       clientTs: testIsoAt(10),
       updatedAt: testIsoAt(10),
@@ -53,7 +56,7 @@ describe('writeRowChanges (last write wins through mergeRowChange)', () => {
       id: TEST_ID.User,
       clientTs: testIsoAt(1),
     };
-    writeRowChanges(db, [del, settingsUpdate({ soundEnabled: false }, testIsoAt(2))]);
+    writeRowChanges(db, [del, settingsUpdate({ restTimerEnabled: false }, testIsoAt(2))]);
     expect(model.getSettings(TEST_ID.User)).toBeNull();
   });
 
@@ -72,7 +75,7 @@ describe('writeRowChanges (last write wins through mergeRowChange)', () => {
   it('drops columns the phone does not have', () => {
     const db = openMigratedNodeDb();
     const settings = { ...makeSettings(), futureColumn: 'x' };
-    writeRowChanges(db, seedChanges({ user_settings: [settings] }));
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }));
     const model = createSqliteReadModel(db, TEST_ID.User);
     expect(model.getSettings(TEST_ID.User)).toMatchObject({
       ...makeSettings(),

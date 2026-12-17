@@ -50,7 +50,7 @@ const DEFAULT_SELECTION: ThemeSelection = { theme: DEFAULT_THEME, mode: DEFAULT_
 
 type Props = { readonly children: ReactNode; readonly initial?: ThemeSelection };
 
-// user_settings.theme / theme_mode decide once the settings row is in the store; until then
+// The settings row's theme and mode decide once the row is in the store; until then
 // (first launch, tests) the local selection does.
 export const ThemeProvider = ({ children, initial = DEFAULT_SELECTION }: Props) => {
   const [local, setSelection] = useState<ThemeSelection>(initial);

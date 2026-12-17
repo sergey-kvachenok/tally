@@ -1,9 +1,10 @@
-import { TABLE_NAME } from '@tally/shared/model';
+import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { makeSettings } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { camelOf, snakeOf } from './column-case';
 import { fromSqlRow, toSqlRow } from './row-mapper';
+import { columnNamesOf } from './schema/column-spec';
 
 describe('row mapper', () => {
   it('converts keys both ways', () => {
@@ -12,20 +13,10 @@ describe('row mapper', () => {
   });
 
   it('round-trips a settings row with booleans as 0/1', () => {
-    const settings = makeSettings({ soundEnabled: false });
+    const settings = makeSettings({ restTimerEnabled: false });
     const sql = toSqlRow(settings);
-    expect(sql.sound_enabled).toBe(0);
-    expect(sql.progression_enabled).toBe(1);
+    expect(sql[columnNamesOf(userSettingsSchema).restTimerEnabled]).toBe(0);
     expect(fromSqlRow(TABLE_NAME.UserSettings, sql)).toEqual(settings);
-  });
-
-  it('round-trips the overtime signal, null included (off)', () => {
-    for (const overtimeSignalSec of [15, null]) {
-      const settings = makeSettings({ overtimeSignalSec });
-      const sql = toSqlRow(settings);
-      expect(sql.overtime_signal_sec).toBe(overtimeSignalSec);
-      expect(fromSqlRow(TABLE_NAME.UserSettings, sql)).toEqual(settings);
-    }
   });
 
   it('refuses a nested value instead of storing it', () => {

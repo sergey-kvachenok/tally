@@ -1,8 +1,54 @@
 import { describe, expect, it } from 'vitest';
 
+import type { LocalDb } from './local-db';
 import { migrateLocalDb } from './migrate';
 import { LOCAL_MIGRATIONS } from './migrations';
+import type { ColumnSpec } from './schema/column-spec';
+import { type IndexSpec, SQLITE_TYPE } from './schema/ddl';
+import { LOCAL_INDEXES } from './schema/local';
+import { LOCAL_TABLE_SHAPES } from './schema/local-tables';
 import { openNodeLocalDb } from './testing/node-local-db';
+
+// The replayed migrations against what the owners declare: every table, column and index. The
+// SQLite types themselves are checked apart, by literal examples (sqlite-read-model.test.ts).
+
+type TableInfo = { name: string; type: string; notnull: number; pk: number; dflt_value: unknown };
+type IndexList = { name: string; unique: number; origin: string };
+type IndexInfo = { seqno: number; name: string };
+
+/** CREATE INDEX statements, not the indexes SQLite adds for a primary key. */
+const CREATED_INDEX = 'c';
+
+const expectedColumn = (column: ColumnSpec) => ({
+  name: column.name,
+  type: SQLITE_TYPE[column.kind],
+  notnull: column.nullable ? 0 : 1,
+  pk: column.primaryKey ? 1 : 0,
+  dflt_value: null,
+});
+
+const replayedColumns = (db: LocalDb, table: string) =>
+  (db.all(`PRAGMA table_info(${table})`) as unknown as TableInfo[]).map(
+    ({ name, type, notnull, pk, dflt_value }) => ({ name, type, notnull, pk, dflt_value }),
+  );
+
+const replayedIndexes = (db: LocalDb, table: string) =>
+  (db.all(`PRAGMA index_list(${table})`) as unknown as IndexList[])
+    .filter((index) => index.origin === CREATED_INDEX)
+    .map((index) => ({
+      name: index.name,
+      table,
+      columns: (db.all(`PRAGMA index_info(${index.name})`) as unknown as IndexInfo[])
+        .sort((a, b) => a.seqno - b.seqno)
+        .map((column) => column.name),
+      unique: index.unique === 1,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+const declaredIndexes = (table: string): IndexSpec[] =>
+  LOCAL_INDEXES.filter((index) => index.table === table)
+    .map((index) => ({ ...index, columns: [...index.columns] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
 describe('local SQLite migrations', () => {
   it('apply from scratch once; a second run is a no-op recorded by user_version', () => {
@@ -11,12 +57,18 @@ describe('local SQLite migrations', () => {
     expect(migrateLocalDb(db)).toBe(LOCAL_MIGRATIONS.length);
   });
 
-  it('create the phone tables and nothing else', () => {
+  it('replayed, give exactly the declared tables, columns and indexes', () => {
     const db = openNodeLocalDb();
     migrateLocalDb(db);
     const tables = db
       .all("select name from sqlite_master where type = 'table' order by name")
       .map((row) => row.name);
-    expect(tables).toEqual(['outbox', 'sync_meta', 'user_settings']);
+    expect(tables).toEqual(LOCAL_TABLE_SHAPES.map((table) => table.name).sort());
+    for (const table of LOCAL_TABLE_SHAPES) {
+      expect(replayedColumns(db, table.name), table.name).toEqual(
+        table.columns.map(expectedColumn),
+      );
+      expect(replayedIndexes(db, table.name), table.name).toEqual(declaredIndexes(table.name));
+    }
   });
 });

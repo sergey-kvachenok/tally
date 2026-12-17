@@ -1,5 +1,5 @@
 import { type MessageKey, MESSAGES } from '@tally/shared/i18n';
-import { DEFAULT_LOCALE, type Locale, LOCALES } from '@tally/shared/model';
+import { FALLBACK_LOCALE, type Locale, LOCALES } from '@tally/shared/model';
 import { getLocales } from 'expo-localization';
 
 // The locale is read once at start and again when the app returns to the foreground
@@ -11,7 +11,7 @@ const isSupported = (code: string): code is Locale => (LOCALES as readonly strin
 const systemLocale = (): Locale => {
   // eslint-disable-next-line no-restricted-syntax -- the one reader of the system locale
   const code = getLocales().at(0)?.languageCode;
-  return code !== undefined && code !== null && isSupported(code) ? code : DEFAULT_LOCALE;
+  return code !== undefined && code !== null && isSupported(code) ? code : FALLBACK_LOCALE;
 };
 
 let current: Locale = systemLocale();

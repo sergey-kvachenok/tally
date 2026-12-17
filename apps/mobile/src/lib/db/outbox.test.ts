@@ -15,7 +15,7 @@ import { openMigratedNodeDb } from './testing/node-local-db';
 const command = (n: number, seconds: number) =>
   makeCommand(
     COMMAND_KIND.UpdateSettings,
-    { soundEnabled: n % 2 === 0 },
+    { restTimerEnabled: n % 2 === 0 },
     { commandId: testUuid(n), clientTs: testIsoAt(seconds) },
   );
 

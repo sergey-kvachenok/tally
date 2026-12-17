@@ -52,7 +52,7 @@ describe('implemented kinds', () => {
   });
 
   it('withEnvelope completes an inverse into a parseable command', () => {
-    const inverse = { kind: COMMAND_KIND.UpdateSettings, payload: { soundEnabled: false } };
+    const inverse = { kind: COMMAND_KIND.UpdateSettings, payload: { restTimerEnabled: false } };
     expect(parseCommand(withEnvelope(inverse, TEST_ENVELOPE)).ok).toBe(true);
   });
 });

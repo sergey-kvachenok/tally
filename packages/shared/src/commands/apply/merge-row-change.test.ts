@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import { TABLE_NAME } from '../../model/table-name';
 import { createMemoryModel, makeSettings, TEST_ID, testIsoAt } from '../../testing';
 import { mergeRowChange } from './merge-row-change';
 
 const NEWER = testIsoAt(100);
 const OLDER = testIsoAt(50);
-const settings = makeSettings({ defaultRestSec: 90, soundEnabled: true });
+const settings = makeSettings({ defaultRestSec: 90, restTimerEnabled: true });
 const row = { ...settings, createdAt: testIsoAt(0), clientTs: NEWER, updatedAt: NEWER };
-const T = 'user_settings';
+const T = TABLE_NAME.UserSettings;
 
 describe('mergeRowChange (last write wins)', () => {
   it('an older update writes only its fields and never rolls the clock back', () => {
@@ -20,7 +21,7 @@ describe('mergeRowChange (last write wins)', () => {
     });
     expect(next).toMatchObject({
       defaultRestSec: 60,
-      soundEnabled: true,
+      restTimerEnabled: true,
       clientTs: NEWER,
       updatedAt: NEWER,
     });
@@ -32,10 +33,10 @@ describe('mergeRowChange (last write wins)', () => {
       table: T,
       op: 'update',
       id: TEST_ID.User,
-      patch: { soundEnabled: false },
+      patch: { restTimerEnabled: false },
       clientTs: later,
     });
-    expect(next).toMatchObject({ soundEnabled: false, defaultRestSec: 90, clientTs: later });
+    expect(next).toMatchObject({ restTimerEnabled: false, defaultRestSec: 90, clientTs: later });
   });
 
   it('an update of a missing row changes nothing; delete removes the row', () => {
@@ -43,7 +44,7 @@ describe('mergeRowChange (last write wins)', () => {
       table: T,
       op: 'update',
       id: TEST_ID.User,
-      patch: { soundEnabled: false },
+      patch: { restTimerEnabled: false },
       clientTs: OLDER,
     } as const;
     expect(mergeRowChange(undefined, update)).toBeUndefined();
@@ -64,12 +65,18 @@ describe('mergeRowChange (last write wins)', () => {
   });
 
   it('the memory model commits with the same rule', () => {
-    const model = createMemoryModel({ user_settings: [row] });
+    const model = createMemoryModel({ [TABLE_NAME.UserSettings]: [row] });
     model.commit([
-      { table: T, op: 'update', id: TEST_ID.User, patch: { soundEnabled: false }, clientTs: OLDER },
+      {
+        table: T,
+        op: 'update',
+        id: TEST_ID.User,
+        patch: { restTimerEnabled: false },
+        clientTs: OLDER,
+      },
     ]);
     expect(model.getSettings(TEST_ID.User)).toMatchObject({
-      soundEnabled: false,
+      restTimerEnabled: false,
       defaultRestSec: 90,
       clientTs: NEWER,
     });

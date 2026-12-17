@@ -4,16 +4,14 @@ import type { z } from 'zod';
 
 import { camelOf, snakeOf } from './column-case';
 import type { SqlRow, SqlValue } from './local-db';
+import { STORAGE_KIND, storageOf } from './schema/column-spec';
 import { ROW_SCHEMAS } from './table-schemas';
 
 // The one place rows change shape: camelCase row-schema objects (appliers, store) <->
 // snake_case SQLite rows with INTEGER 0/1 booleans.
 
-const isBooleanField = (field: z.ZodType): boolean => {
-  const def = field.def;
-  if (def.type === 'boolean') return true;
-  return 'innerType' in def && isBooleanField(def.innerType as z.ZodType);
-};
+const isBooleanField = (field: z.ZodType): boolean =>
+  storageOf(field).kind === STORAGE_KIND.Boolean;
 
 const booleanKeysCache = new Map<TableName, ReadonlySet<string>>();
 

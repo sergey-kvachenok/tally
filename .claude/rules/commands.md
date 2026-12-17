@@ -33,7 +33,9 @@ it: CLAUDE.md, "Invariants". Design decisions:
 
 - `source` (`COMMAND_SOURCE`) is recorded in `command_log`, the server's log that step 2b
   builds (`decisions/offline.md`); the only "assistant mark" is that column.
-- Unknown payload keys are refused; defaults are the app's defaults.
+- Unknown payload keys are refused. A patch payload supplies no defaults: it changes only the
+  fields it names. The values a new settings row starts with are owned by `DEFAULT_SETTINGS`
+  (`packages/shared/src/model/user.ts`).
 - **Compatibility starts at the first install** (what counts and whether it happened:
   `decisions/platform.md`, "First install"). Before it, payloads, kinds and schemas change freely and nothing is kept for
   compatibility. From it on:

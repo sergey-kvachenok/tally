@@ -7,7 +7,7 @@ describe('stable rows', () => {
   it('keeps the previous row when every field is identical', () => {
     const previous = makeSettings();
     expect(reuseRow(previous, makeSettings())).toBe(previous);
-    expect(reuseRow(previous, makeSettings({ soundEnabled: false }))).not.toBe(previous);
+    expect(reuseRow(previous, makeSettings({ restTimerEnabled: false }))).not.toBe(previous);
     expect(reuseRow(previous, null)).toBeNull();
   });
 });

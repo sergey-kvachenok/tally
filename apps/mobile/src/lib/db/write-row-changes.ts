@@ -1,6 +1,7 @@
 import { mergeRowChange, type RowChange, type StoredRow } from '@tally/shared/commands';
-import type { TableName } from '@tally/shared/model';
+import { ROW_CLOCK_FIELDS, type TableName } from '@tally/shared/model';
 
+import { snakeOf } from './column-case';
 import type { LocalDb, SqlValue } from './local-db';
 import { fromSqlRow, toSqlRow } from './row-mapper';
 import { chunked, sqlList, sqlTuples } from './sql-list';
@@ -23,8 +24,8 @@ const columnsOf = (db: LocalDb, table: TableName): readonly string[] => {
   return columns;
 };
 
-/** Local clock columns a row may lack (settings have no updatedAt in the schema). */
-const LOCAL_CLOCK_COLUMNS = ['updated_at', 'client_ts'] as const;
+/** The row clock columns, which a command's row lacks: filled from the change's clientTs. */
+const LOCAL_CLOCK_COLUMNS = ROW_CLOCK_FIELDS.map(snakeOf);
 
 /** Rows per INSERT (SQLite allows 32766 parameters; tables have under 40 columns). */
 const UPSERT_CHUNK = 500;
