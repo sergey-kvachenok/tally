@@ -107,6 +107,20 @@ export class SchemaDb {
 
   /** Runs one statement as a client and rolls its transaction back. */
   async asClient(caller: Caller, sql: string, params: unknown[] = []): Promise<Row[]> {
+    return this.inClientTransaction(caller, sql, params, false);
+  }
+
+  /** Runs one statement as a client and commits it, as a request through the Data API does. */
+  async commitAs(caller: Caller, sql: string, params: unknown[] = []): Promise<Row[]> {
+    return this.inClientTransaction(caller, sql, params, true);
+  }
+
+  private async inClientTransaction(
+    caller: Caller,
+    sql: string,
+    params: unknown[],
+    commits: boolean,
+  ): Promise<Row[]> {
     return this.pg.transaction(async (tx: Transaction) => {
       await tx.exec(`set local role ${caller.role}`);
       await tx.query('select pg_catalog.set_config($1, $2, true)', [
@@ -114,7 +128,7 @@ export class SchemaDb {
         caller.userId ?? '',
       ]);
       const { rows } = await tx.query<Row>(sql, params);
-      await tx.rollback();
+      if (!commits) await tx.rollback();
       return rows;
     });
   }
