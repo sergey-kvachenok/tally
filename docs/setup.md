@@ -70,11 +70,11 @@ work: the app uses native modules).
 
 ### After the first deployment: security checks
 
-There is no migration yet; a check that needs tables or functions says so. Run each query in the
-SQL editor of both projects after the first `db push` (as `postgres`, the migration role) and
-again after any migration that creates tables or changes grants. Items 1 and 3 cannot be
-verified in the schema test database (PGlite has none of Supabase's default grants or roles):
-they must be run on Supabase, locally after `supabase db reset` and on the hosted projects.
+Run each query in the SQL editor of both projects after the first `db push` (as `postgres`, the
+migration role) and again after any migration that creates tables or changes grants. Items 1 and
+3 cannot be verified in the schema test database (it has only test stand-ins for Supabase's roles
+and default grants: `supabase/tests/README.md`): they must be run on Supabase, locally after
+`supabase db reset` and on the hosted projects.
 
 1. Default privileges: for role `postgres` (schema `public` and global), type `r` gives `anon`
    and `authenticated` no write privilege (no `a`, `w`, `d`, `D`, `x`, `t` in their entries).
@@ -84,7 +84,7 @@ they must be run on Supabase, locally after `supabase db reset` and on the hoste
    from pg_default_acl order by 1, 2, 3;
    ```
 
-2. Client write grants (once there are tables or views): only the direct client write
+2. Client write grants: only the direct client write
    `docs/knowledge-map/decisions/data-model.md`, "One write path", names.
 
    ```sql
@@ -105,8 +105,8 @@ they must be run on Supabase, locally after `supabase db reset` and on the hoste
    rollback;
    ```
 
-4. Every table and view is owned by `postgres` (the role the default privileges belong to;
-   once there are tables or views): no rows.
+4. Every table and view is owned by `postgres` (the role the default privileges belong to): no
+   rows.
 
    ```sql
    select relname, pg_get_userbyid(relowner) from pg_class
