@@ -5,12 +5,14 @@ import { withinDeadline } from './request-timeout';
 
 // Anonymous sign-in with a stable id. Only a first launch (no user id in sync_meta) signs in;
 // once a user id is stored, the phone never signs in anew and never changes that id: a new
-// anonymous sign-in would be a new, empty account. Each auth call settles within the request
-// deadline (request-timeout.ts), so a first launch without an answer fails instead of waiting.
+// anonymous sign-in would be a new, empty account. Only an answer that says no session is
+// persisted leads to the anonymous sign-in: a lookup that timed out, threw or answered an error
+// cannot tell "absent" from "unreadable", so the start fails and the next start asks again.
+// Each auth call's wait ends at the request deadline (request-timeout.ts).
 
 /** The part of supabase.auth the session needs (mocked in tests). */
 export type AuthApi = {
-  getSession(): Promise<{ data: { session: { user: { id: string } } | null } }>;
+  getSession(): Promise<{ data: { session: { user: { id: string } } | null }; error: unknown }>;
   signInAnonymously(): Promise<{ data: { user: { id: string } | null }; error: unknown }>;
 };
 
@@ -20,13 +22,17 @@ type SessionResult =
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
-const persistedUserId = async (auth: AuthApi, timers: Timers): Promise<string | null> => {
+const errorOf = (error: unknown): Error =>
+  error instanceof Error ? error : new Error(messageOf(error));
+
+/** The persisted session's user, null only when the answer says none is persisted. */
+const persistedUserId = async (auth: AuthApi, timers: Timers): Promise<string | null | Error> => {
   try {
-    const { data } = await withinDeadline(() => auth.getSession(), timers);
-    return data.session?.user.id ?? null;
-  } catch {
-    // An unreadable or unanswered stored session on a first launch: a fresh sign-in replaces it.
-    return null;
+    const { data, error } = await withinDeadline(() => auth.getSession(), timers);
+    if (data.session !== null) return data.session.user.id;
+    return error == null ? null : errorOf(error);
+  } catch (error) {
+    return errorOf(error);
   }
 };
 
@@ -38,7 +44,7 @@ const firstSignIn = async (auth: AuthApi, timers: Timers): Promise<string | Erro
     if (data.user) return data.user.id;
     return error instanceof Error ? error : new Error('anonymous sign-in returned no user');
   } catch (error) {
-    return error instanceof Error ? error : new Error(messageOf(error));
+    return errorOf(error);
   }
 };
 

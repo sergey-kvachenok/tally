@@ -12,7 +12,10 @@ const auth = (sessionUser: string | null, signInUser: string | null): FakeAuth =
   const api: FakeAuth = {
     signIns: 0,
     getSession: () =>
-      Promise.resolve({ data: { session: sessionUser ? { user: { id: sessionUser } } : null } }),
+      Promise.resolve({
+        data: { session: sessionUser ? { user: { id: sessionUser } } : null },
+        error: null,
+      }),
     signInAnonymously: () => {
       api.signIns += 1;
       return Promise.resolve({
@@ -53,16 +56,40 @@ describe('ensureSession, first launch', () => {
   });
 });
 
-describe('ensureSession without an answer', () => {
-  it('fails after the request deadline when the auth calls never settle', async () => {
+describe('ensureSession when the persisted session cannot be read', () => {
+  it('fails at the request deadline of a getSession that never settles, without a sign-in', async () => {
     const timers = manualTimers();
-    const never = (): Promise<never> => new Promise<never>(() => undefined);
-    const silent: AuthApi = { getSession: never, signInAnonymously: never };
-    const started = ensureSession(silent, openMigratedNodeDb(), timers);
+    const api = auth(null, TEST_ID.OtherUser);
+    api.getSession = () => new Promise<never>(() => undefined);
+    const db = openMigratedNodeDb();
+    const started = ensureSession(api, db, timers);
     await settle();
-    timers.runNext(); // getSession: no stored session read, so a first sign-in is tried
+    timers.runNext();
+    expect(await started).toMatchObject({ ok: false });
+    expect(api.signIns).toBe(0);
+    expect(readSyncMeta(db, SYNC_META_KEY.UserId)).toBeNull();
+    expect(timers.pending()).toEqual([]);
+  });
+
+  it.each([
+    ['throws', () => Promise.reject(new Error('storage locked'))],
+    ['answers an error', () => Promise.resolve({ data: { session: null }, error: new Error('x') })],
+  ])('fails without a sign-in when getSession %s', async (_, getSession) => {
+    const api = auth(null, TEST_ID.OtherUser);
+    api.getSession = getSession;
+    expect(await ensureSession(api, openMigratedNodeDb(), manualTimers())).toMatchObject({
+      ok: false,
+    });
+    expect(api.signIns).toBe(0);
+  });
+
+  it('fails at the request deadline of a sign-in that never settles', async () => {
+    const timers = manualTimers();
+    const api = auth(null, null);
+    api.signInAnonymously = () => new Promise<never>(() => undefined);
+    const started = ensureSession(api, openMigratedNodeDb(), timers);
     await settle();
-    timers.runNext(); // signInAnonymously
+    timers.runNext();
     expect(await started).toMatchObject({ ok: false });
     expect(timers.pending()).toEqual([]);
   });
