@@ -4,7 +4,7 @@
 -- of clients. The key is named in TypeScript too (TABLE_KEY) until the client's metadata is
 -- generated from SQL (decisions/deliberate-twins.md, Removal, "Row-change allowlist").
 
--- generated:begin user_settings (rendered from its Zod row schema; never edit by hand)
+-- generated:begin user_settings (generated; never edit by hand)
 create table public.user_settings (
   user_id uuid not null,
   locale text not null constraint user_settings_locale_check check (locale in ('ru', 'en', 'pl')),
@@ -15,9 +15,9 @@ create table public.user_settings (
   distance_unit text not null constraint user_settings_distance_unit_check check (distance_unit in ('km', 'mi')),
   rest_timer_enabled boolean not null,
   default_rest_sec integer not null constraint user_settings_default_rest_sec_check check (default_rest_sec = 0 or default_rest_sec >= 5),
-  client_ts timestamptz not null constraint user_settings_client_ts_check check (client_ts = pg_catalog.date_trunc('milliseconds', client_ts)),
-  updated_at timestamptz not null constraint user_settings_updated_at_check check (updated_at = pg_catalog.date_trunc('milliseconds', updated_at)),
-  created_at timestamptz not null constraint user_settings_created_at_check check (created_at = pg_catalog.date_trunc('milliseconds', created_at))
+  client_ts timestamptz not null constraint user_settings_client_ts_check check (client_ts is not distinct from public.stored_instant(client_ts)),
+  updated_at timestamptz not null constraint user_settings_updated_at_check check (updated_at is not distinct from public.stored_instant(updated_at)),
+  created_at timestamptz not null constraint user_settings_created_at_check check (created_at is not distinct from public.stored_instant(created_at))
 );
 -- generated:end user_settings
 
@@ -25,7 +25,7 @@ alter table public.user_settings
   add constraint user_settings_pkey primary key (user_id),
   add constraint user_settings_user_id_fkey
     foreign key (user_id) references auth.users (id) on delete cascade,
-  alter column created_at set default pg_catalog.date_trunc('milliseconds', pg_catalog.now());
+  alter column created_at set default public.stored_instant(pg_catalog.now());
 
 create trigger user_settings_updated_at
   before insert or update on public.user_settings

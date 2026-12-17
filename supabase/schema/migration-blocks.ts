@@ -2,25 +2,22 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createTableSql } from './postgres-ddl';
-import { SERVER_TABLE_SHAPES, type ServerTableShape } from './server-tables';
+import { generatedBlocks } from './generated-blocks';
 
-// The generated blocks inside the migrations: each server table's `create table`, rendered from
-// its row schema between two marker lines, in the migration of its topic. The generator rewrites
-// the blocks and nothing else; tests/table-shape.test.ts compares them and never writes. How a
-// shape change reaches a database after the first install: .claude/rules/supabase.md.
+// The generated blocks inside the migrations: each generated piece of the server schema
+// (generated-blocks.ts) between two marker lines, in the migration of its topic. The generator
+// rewrites the blocks and nothing else; tests/table-shape.test.ts compares them and never writes.
+// How a shape change reaches a database after the first install: .claude/rules/supabase.md.
 
 export const MIGRATIONS_DIR = fileURLToPath(new URL('../migrations/', import.meta.url));
-/** The schema the client-facing tables live in. */
-export const SERVER_SCHEMA = 'public';
 
 export type MigrationFile = { readonly name: string; readonly text: string };
 
 const BEGIN = '-- generated:begin';
 const END = '-- generated:end';
-const NOTE = '(rendered from its Zod row schema; never edit by hand)';
+const NOTE = '(generated; never edit by hand)';
 
-/** A generated block: its table and the indexes of its two marker lines. */
+/** A generated block: its name and the indexes of its two marker lines. */
 export type Block = { readonly table: string; readonly first: number; readonly last: number };
 type Marker = { readonly opens: boolean; readonly table: string };
 
@@ -59,13 +56,9 @@ export const blocksOf = (name: string, text: string): Block[] => {
   return blocks;
 };
 
-/** The block of a server table, markers included. */
-export const renderBlock = (shape: ServerTableShape): string =>
-  [
-    `${BEGIN} ${shape.name} ${NOTE}`,
-    createTableSql(SERVER_SCHEMA, shape.name, shape.columns),
-    `${END} ${shape.name}`,
-  ].join('\n');
+/** A generated block, markers included. */
+export const renderBlock = (name: string, body: string): string =>
+  [`${BEGIN} ${name} ${NOTE}`, body, `${END} ${name}`].join('\n');
 
 /** The migrations in the order the Supabase CLI applies them. */
 export const readMigrations = (): MigrationFile[] =>
@@ -75,25 +68,24 @@ export const readMigrations = (): MigrationFile[] =>
     .map((name) => ({ name, text: readFileSync(join(MIGRATIONS_DIR, name), 'utf8') }));
 
 /**
- * The migrations with every generated block rendered anew from its row schema. It throws when a
- * block names a table without a row schema, a marker has no partner, or a server table has no
- * block or more than one.
+ * The migrations with every generated block rendered anew. It throws when a block names nothing
+ * generated, a marker has no partner, or a generated piece has no block or more than one.
  */
 export const renderMigrations = (files: readonly MigrationFile[]): MigrationFile[] => {
-  const shapes = new Map(SERVER_TABLE_SHAPES.map((shape) => [shape.name as string, shape]));
-  const blocksPerTable = new Map<string, number>();
+  const bodies = generatedBlocks();
+  const blocksPerName = new Map<string, number>();
   const rendered = files.map((file) => {
     const lines = file.text.split('\n');
     for (const block of blocksOf(file.name, file.text).reverse()) {
-      const shape = shapes.get(block.table);
-      if (shape === undefined) throw new Error(`${file.name}: no row schema for ${block.table}`);
-      blocksPerTable.set(block.table, (blocksPerTable.get(block.table) ?? 0) + 1);
-      lines.splice(block.first, block.last - block.first + 1, renderBlock(shape));
+      const body = bodies.get(block.table);
+      if (body === undefined) throw new Error(`${file.name}: nothing generated is ${block.table}`);
+      blocksPerName.set(block.table, (blocksPerName.get(block.table) ?? 0) + 1);
+      lines.splice(block.first, block.last - block.first + 1, renderBlock(block.table, body));
     }
     return { name: file.name, text: lines.join('\n') };
   });
-  for (const name of shapes.keys()) {
-    const count = blocksPerTable.get(name) ?? 0;
+  for (const name of bodies.keys()) {
+    const count = blocksPerName.get(name) ?? 0;
     if (count !== 1) throw new Error(`${name} has ${String(count)} generated blocks; it needs one`);
   }
   return rendered;

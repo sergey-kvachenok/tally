@@ -47,8 +47,9 @@ the target of the step that builds it.
   `apps/mobile/src/lib/db`). Two outputs are generated from it. The phone's SQLite tables get
   the column names, storage types, nullability and the key (`TABLE_KEY`), and no checks: the
   phone writes only what the shared appliers built. The Postgres column set of a synced table
-  (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks, plus
-  the creation time (`rowCreatedShape`); its key, references, defaults, triggers and access are
+  (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks (a
+  timestamp's check enforces the precision of the stored instant, not the text form:
+  `.claude/rules/supabase.md`, "Time"), plus the creation time (`rowCreatedShape`); its key, references, defaults, triggers and access are
   the migration's own SQL (the key is named in TypeScript too until the allowlist metadata is
   generated: `deliberate-twins.md`, Removal, "Row-change allowlist"). How the Postgres shape
   reaches the migrations and what proves it: `.claude/rules/supabase.md`.

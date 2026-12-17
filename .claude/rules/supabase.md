@@ -52,8 +52,12 @@ what is not built yet).
   view or function for clients gets the isolation test of standing proof 1
   (`docs/acceptance.md`). pgTAP is not run (it needs a local Supabase in CI).
 - **Functions** pin `search_path` (`set search_path = ''`) and qualify every object they use.
-- **Time.** Timestamps are `timestamptz` in UTC, at the millisecond precision of
-  `timestampSchema` (`packages/shared/src/model/row-fields.ts`): the generated check refuses finer
-  digits, and server clocks are cut to milliseconds. Wall time (`now()`) never decides what a
+- **Time.** Timestamps are `timestamptz` in UTC. A stored instant has the precision of
+  `timestampSchema` (`packages/shared/src/model/row-fields.ts`), defined once in SQL by the
+  generated `public.stored_instant()` (`supabase/schema/stored-instant.ts`): the generated column
+  checks refuse an instant it would change and infinity, and server clocks are stamped through
+  it. The check sees the stored instant, not the text a client sent (the cast runs first:
+  `.1230001Z` rounds to `.123` and passes); the text form is enforced at the boundary, by Zod on
+  the phone and by the server's envelope acceptance. Wall time (`now()`) never decides what a
   command writes: a function that takes a client time uses it. `now()` stamps bookkeeping
   columns (`created_at`, `updated_at`, `applied_at`) and bounds a pull (`sync_pull_bound()`).

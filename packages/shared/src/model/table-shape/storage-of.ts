@@ -20,11 +20,11 @@ export type StorageKind = (typeof STORAGE_KIND)[keyof typeof STORAGE_KIND];
 export const COLUMN_CHECK = {
   OneOf: 'one_of',
   NoneOrAtLeast: 'none_or_at_least',
-  WholeMilliseconds: 'whole_milliseconds',
+  StoredInstant: 'stored_instant',
 } as const;
 export type ColumnCheck =
   | { readonly kind: typeof COLUMN_CHECK.OneOf; readonly values: readonly string[] }
-  | { readonly kind: typeof COLUMN_CHECK.WholeMilliseconds }
+  | { readonly kind: typeof COLUMN_CHECK.StoredInstant }
   | {
       readonly kind: typeof COLUMN_CHECK.NoneOrAtLeast;
       readonly none: number;
@@ -69,7 +69,7 @@ const stringStorage = (field: z.core.$ZodType, type: string): Omit<Storage, 'nul
   const canonicalTimestamp =
     def.precision === TIMESTAMP_FRACTION_DIGITS && def.offset === false && def.local === false;
   if (def.format === DATETIME_FORMAT && canonicalTimestamp) {
-    return { kind: STORAGE_KIND.Timestamp, check: { kind: COLUMN_CHECK.WholeMilliseconds } };
+    return { kind: STORAGE_KIND.Timestamp, check: { kind: COLUMN_CHECK.StoredInstant } };
   }
   return refuse(type, `has a ${def.format} form that no column holds exactly`);
 };

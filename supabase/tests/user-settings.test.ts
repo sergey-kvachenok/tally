@@ -52,8 +52,9 @@ describe('the settings table', () => {
     },
   );
 
-  // A column stores an instant at millisecond precision; the text form (UTC `Z`, three digits) is
-  // the row schema's, so a string with an offset or fewer digits names a storable instant.
+  // A column stores an instant at millisecond precision and refuses what is not an instant. The
+  // text form (UTC `Z`, three digits) is the row schema's: the cast runs before the check, so a
+  // string with an offset, fewer digits or a rounding tail (.1230001) names a storable instant.
   it.each([
     ['2026-01-01T00:00:00.000Z', true, true],
     ['2026-01-01T00:00:00.000z', false, true],
@@ -64,6 +65,9 @@ describe('the settings table', () => {
     ['2026-01-01T00:00:00.1234Z', false, false],
     ['2026-01-01T00:00:00.1234567Z', false, false],
     ['2026-01-01T00:00:00+16:00', false, false],
+    ['2026-01-01T00:00:00.1230001Z', false, true],
+    ['infinity', false, false],
+    ['-infinity', false, false],
   ] as const)('clientTs %s: row schema %s, Postgres %s', async (value, schemaOk, postgresOk) => {
     expect(rowClockShape.clientTs.safeParse(value).success).toBe(schemaOk);
     expect(await db.accepts(TABLE, storedRow({ clientTs: value }))).toBe(postgresOk);
@@ -94,9 +98,7 @@ describe('the settings table', () => {
        where d.adrelid = $1::regclass`,
       [TABLE],
     );
-    expect(defaults).toEqual([
-      { column: 'created_at', expression: "date_trunc('milliseconds'::text, now())" },
-    ]);
+    expect(defaults).toEqual([{ column: 'created_at', expression: 'stored_instant(now())' }]);
   });
 
   it('stamps created_at and updated_at with the server clock, whatever the row says', async () => {

@@ -14,12 +14,12 @@ describe('the storage of a row field', () => {
     [
       'a stored timestamp',
       timestampSchema,
-      { kind: 'timestamp', nullable: false, check: { kind: 'whole_milliseconds' } },
+      { kind: 'timestamp', nullable: false, check: { kind: 'stored_instant' } },
     ],
     [
       'a millisecond UTC timestamp built anew',
       z.iso.datetime({ precision: 3 }),
-      { kind: 'timestamp', nullable: false, check: { kind: 'whole_milliseconds' } },
+      { kind: 'timestamp', nullable: false, check: { kind: 'stored_instant' } },
     ],
     [
       'an enum of strings',

@@ -6,6 +6,8 @@ import {
   type StorageKind,
 } from '@tally/shared/model';
 
+import { storedInstantOf } from './stored-instant';
+
 // Postgres DDL rendered from column specs, never written by hand: the columns of a server table,
 // their types, nullability and row-local checks. The key, references, defaults, triggers and
 // access are the migration's own SQL (.claude/rules/supabase.md, "Migrations").
@@ -42,9 +44,9 @@ const predicateOf = (column: string, check: ColumnCheck): string => {
       return `${column} in (${check.values.map(literal).join(', ')})`;
     case COLUMN_CHECK.NoneOrAtLeast:
       return `${column} = ${wholeNumber(check.none)} or ${column} >= ${wholeNumber(check.min)}`;
-    case COLUMN_CHECK.WholeMilliseconds:
-      // timestamptz keeps microseconds; finer digits would be stored rounded, so they are refused.
-      return `${column} = pg_catalog.date_trunc('milliseconds', ${column})`;
+    case COLUMN_CHECK.StoredInstant:
+      // Not "=": the function gives null for infinity, and a check passes on null.
+      return `${column} is not distinct from ${storedInstantOf(column)}`;
   }
 };
 

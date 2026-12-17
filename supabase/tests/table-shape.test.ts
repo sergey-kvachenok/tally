@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { readMigrations, renderMigrations, SERVER_SCHEMA } from '../schema/migration-blocks';
+import { readMigrations, renderMigrations } from '../schema/migration-blocks';
 import { createTableSql } from '../schema/postgres-ddl';
+import { SERVER_SCHEMA } from '../schema/server-schema';
 import { SERVER_TABLE_SHAPES } from '../schema/server-tables';
 import { SchemaDb } from './harness';
 
