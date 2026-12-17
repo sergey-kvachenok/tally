@@ -15,7 +15,7 @@ export type MemoryStore = {
   domainState(): DomainState;
 };
 
-/** Tables as maps keyed by primary key (user_settings: userId). */
+/** Tables as maps keyed by primary key (TABLE_KEY). */
 export const createMemoryStore = (seed: MemorySeed): MemoryStore => {
   const store = new Map<TableName, Map<string, StoredRow>>();
   for (const name of Object.values(TABLE_NAME)) {
