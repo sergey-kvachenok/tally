@@ -1,7 +1,19 @@
 import { index, plainTable } from './ddl';
 
+/** The outbox table and its columns, each name spelled once: its DDL and its queries use these. */
+export const OUTBOX_TABLE = 'outbox';
+export const OUTBOX_COLUMN = {
+  CommandId: 'command_id',
+  Kind: 'kind',
+  ClientTs: 'client_ts',
+  Envelope: 'envelope',
+  RefusalReason: 'refusal_reason',
+} as const;
+
+const C = OUTBOX_COLUMN;
+
 /** The order the outbox is sent in: clientTs, then command id (its index follows it). */
-export const OUTBOX_SEND_ORDER = 'client_ts, command_id';
+export const OUTBOX_SEND_ORDER = `${C.ClientTs}, ${C.CommandId}`;
 
 // The phone's tables: the device-side keys, the user's settings and the command outbox.
 export const LOCAL_TABLES: readonly string[] = [
@@ -29,12 +41,12 @@ export const LOCAL_TABLES: readonly string[] = [
   // Unconfirmed commands; the full envelope travels as JSON (audit shape). A rule refusal
   // marks a command with its reason instead of removing it.
   plainTable(
-    'outbox',
-    `  command_id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL,
-  client_ts TEXT NOT NULL,
-  envelope TEXT NOT NULL,
-  refusal_reason TEXT`,
+    OUTBOX_TABLE,
+    `  ${C.CommandId} TEXT PRIMARY KEY,
+  ${C.Kind} TEXT NOT NULL,
+  ${C.ClientTs} TEXT NOT NULL,
+  ${C.Envelope} TEXT NOT NULL,
+  ${C.RefusalReason} TEXT`,
   ),
-  index('outbox_order_idx', 'outbox', OUTBOX_SEND_ORDER),
+  index('outbox_order_idx', OUTBOX_TABLE, OUTBOX_SEND_ORDER),
 ];

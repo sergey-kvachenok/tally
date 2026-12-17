@@ -3,7 +3,14 @@ import { COMMAND_RESULT } from '@tally/shared/model';
 import { makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { countOutbox, countPending, enqueueCommand, readOutboxBatch } from '../db/outbox';
+import {
+  countOutbox,
+  countPending,
+  enqueueCommand,
+  readOutboxBatch,
+  REFUSED_SQL,
+} from '../db/outbox';
+import { OUTBOX_COLUMN, OUTBOX_TABLE } from '../db/schema/local';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { type CommandOutcome, createApplyCommandsTransport } from './apply-commands-transport';
 import { OUTBOX_BATCH_SIZE } from './constants';
@@ -36,8 +43,8 @@ const setup = (count: number) => {
   });
   const refusedIds = () =>
     db
-      .all('select command_id from outbox where refusal_reason is not null')
-      .map((r) => r.command_id);
+      .all(`SELECT ${OUTBOX_COLUMN.CommandId} FROM ${OUTBOX_TABLE} WHERE ${REFUSED_SQL}`)
+      .map((r) => r[OUTBOX_COLUMN.CommandId]);
   return { db, server, sender, refusedIds, changes: () => changes };
 };
 
@@ -70,9 +77,8 @@ describe('outbox sender', () => {
     expect(server.received).toHaveLength(2);
     expect(readOutboxBatch(db, 10)).toEqual([]);
     expect(countOutbox(db)).toEqual({ pending: 0, refused: 1 });
-    expect(db.all('select refusal_reason from outbox')[0]?.refusal_reason).toBe(
-      REFUSAL_REASON.SettingsNotFound,
-    );
+    const [marked] = db.all(`SELECT ${OUTBOX_COLUMN.RefusalReason} FROM ${OUTBOX_TABLE}`);
+    expect(marked?.[OUTBOX_COLUMN.RefusalReason]).toBe(REFUSAL_REASON.SettingsNotFound);
   });
 
   it.each([
