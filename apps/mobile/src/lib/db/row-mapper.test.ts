@@ -1,10 +1,14 @@
-import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
+import {
+  camelOf,
+  columnNamesOf,
+  snakeOf,
+  TABLE_NAME,
+  userSettingsSchema,
+} from '@tally/shared/model';
 import { makeSettings } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { camelOf, snakeOf } from './column-case';
 import { fromSqlRow, toSqlRow } from './row-mapper';
-import { columnNamesOf } from './schema/column-spec';
 
 describe('row mapper', () => {
   it('converts keys both ways', () => {

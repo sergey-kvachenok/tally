@@ -1,9 +1,8 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
-import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
+import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { describe, expect, it } from 'vitest';
 
 import { countPending } from '../db/outbox';
-import { columnNamesOf } from '../db/schema/column-spec';
 import { mergeToasts } from './gesture';
 import { createHarness, settingsInput } from './testing/harness';
 import { TOAST_KIND } from './toast-store';

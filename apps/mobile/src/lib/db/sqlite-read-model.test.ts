@@ -1,8 +1,7 @@
-import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
+import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { makeSettings, TEST_ID } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { columnNamesOf } from './schema/column-spec';
 import { createSqliteReadModel } from './sqlite-read-model';
 import { openMigratedNodeDb } from './testing/node-local-db';
 import { seedChanges } from './testing/seed';

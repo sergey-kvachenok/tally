@@ -7,3 +7,6 @@ export * from './exercise-constants';
 export * from './catalog';
 export * from './catalog-seed';
 export * from './table-name';
+export * from './table-shape/column-case';
+export * from './table-shape/column-spec';
+export * from './table-shape/row-schemas';

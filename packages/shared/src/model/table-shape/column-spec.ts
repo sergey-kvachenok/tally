@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { snakeOf } from '../column-case';
+import { snakeOf } from './column-case';
 
 // Table shapes come from the Zod row schemas (their owner): a column per field, named by the one
 // spelling rule (column-case.ts), stored by the field's kind. The kinds name no database, so

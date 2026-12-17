@@ -1,7 +1,7 @@
-import { textSchema } from '@tally/shared/model';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { textSchema } from '../row-fields';
 import { columnSpecsOf, storageOf } from './column-spec';
 
 describe('the storage of a row field', () => {

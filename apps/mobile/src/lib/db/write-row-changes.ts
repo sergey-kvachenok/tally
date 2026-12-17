@@ -1,7 +1,6 @@
 import { mergeRowChange, type RowChange, type StoredRow } from '@tally/shared/commands';
-import { ROW_CLOCK_FIELDS, type TableName } from '@tally/shared/model';
+import { ROW_CLOCK_FIELDS, snakeOf, type TableName } from '@tally/shared/model';
 
-import { snakeOf } from './column-case';
 import type { LocalDb, SqlValue } from './local-db';
 import { fromSqlRow, toSqlRow } from './row-mapper';
 import { chunked, sqlList, sqlTuples } from './sql-list';

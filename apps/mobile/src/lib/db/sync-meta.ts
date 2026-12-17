@@ -1,7 +1,7 @@
+import { columnNamesOf } from '@tally/shared/model';
 import { z } from 'zod';
 
 import type { LocalDb } from './local-db';
-import { columnNamesOf } from './schema/column-spec';
 
 // Device-side keys in sync_meta (one row per key): the phone's user and its device id.
 
