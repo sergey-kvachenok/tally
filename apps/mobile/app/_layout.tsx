@@ -28,7 +28,6 @@ function RootLayout() {
           <View style={styles.screens}>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="workout/[id]" />
             </Stack>
             <ToastHost />
           </View>

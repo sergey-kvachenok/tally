@@ -1,44 +1,15 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import { TEST_ID } from '@tally/shared/testing';
 
-import { registerExerciseOptions } from '../library/exercise-option';
-import { systemClock } from '../runtime/system-clock';
 import { appStore } from '../store/app-store';
-import { registerDispatcher } from '../store/dispatcher-registry';
-import { newUuid } from '../store/new-uuid';
 import { patchSync, projectInto } from '../store/store-writes';
-import { toastStore } from '../store/toast-store';
-import { previewOptions } from './preview-catalog';
-import { createPreviewDispatch } from './preview-dispatch';
 import { previewSeed } from './preview-fixture';
 import { createPreviewModel } from './preview-model';
-import { PREVIEW_SCENARIO, type PreviewParams } from './preview-params';
+import type { PreviewParams } from './preview-params';
+import { PREVIEW_SCENARIO } from './preview-scenario';
 
-/** The skip the "toast" scenario shows: a real SkipExercise and its "Undo" toast. */
-const skipSecondCard = (dispatch: ReturnType<typeof createPreviewDispatch>): void => {
-  const cardId = appStore.getState().cardIds[1];
-  if (cardId === undefined) return;
-  dispatch({
-    kind: COMMAND_KIND.SkipExercise,
-    source: COMMAND_SOURCE.Ui,
-    payload: ({ now }) => ({ workoutExerciseId: cardId, skippedAt: now }),
-  });
-};
-
-/** Web previews only: a memory model with the fixture, its dispatcher and the store filled. */
+/** Web previews only: the store filled from a memory model of the fixture and the sync state. */
 export const startPreview = (params: PreviewParams): void => {
-  const model = createPreviewModel(previewSeed(params, systemClock().toISOString()), TEST_ID.User);
-  const dispatch = createPreviewDispatch({
-    model,
-    store: appStore,
-    toasts: toastStore,
-    clock: systemClock,
-    newId: newUuid,
-    deviceId: TEST_ID.Device,
-  });
-  registerDispatcher(dispatch, (fn) => appStore.batch(fn));
-  registerExerciseOptions(previewOptions);
-  projectInto(appStore, model);
+  projectInto(appStore, createPreviewModel(previewSeed(params), TEST_ID.User));
   const offline = params.scenario === PREVIEW_SCENARIO.Offline;
   const unsaved = params.scenario === PREVIEW_SCENARIO.Unsaved;
   patchSync(appStore, {
@@ -46,5 +17,4 @@ export const startPreview = (params: PreviewParams): void => {
     pendingNormal: offline ? 3 : 0,
     quarantined: unsaved ? 2 : 0,
   });
-  if (params.scenario === PREVIEW_SCENARIO.Toast) skipSecondCard(dispatch);
 };

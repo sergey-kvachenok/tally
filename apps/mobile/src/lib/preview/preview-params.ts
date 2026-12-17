@@ -6,30 +6,15 @@ import {
   type ThemeName,
 } from '@tally/shared/model';
 
-// Web screen previews (decisions/platform.md): the URL picks the fixture scenario, the theme
-// and the mode, e.g. /workout/preview?s=done&theme=clay&mode=dark. Never read on a phone.
+import { PREVIEW_SCENARIO, type PreviewScenario } from './preview-scenario';
 
-export const PREVIEW_SCENARIO = {
-  Feed: 'feed',
-  Done: 'done',
-  Skipped: 'skipped',
-  Search: 'search',
-  Toast: 'toast',
-  Timed: 'timed',
-  Step: 'step',
-  Menu: 'menu',
-  Offline: 'offline',
-  /** Two actions a rule refused: the sync banner with "Try again" and "Discard". */
-  Unsaved: 'unsaved',
-} as const;
-export type PreviewScenario = (typeof PREVIEW_SCENARIO)[keyof typeof PREVIEW_SCENARIO];
+// Web screen previews (decisions/platform.md): the URL picks the scenario, the theme and the
+// mode of any screen, e.g. /today?s=unsaved&theme=clay&mode=dark. Never read on a phone.
 
 export type PreviewParams = {
   readonly scenario: PreviewScenario;
   readonly theme: ThemeName;
   readonly mode: ThemeMode;
-  /** Text typed into the search sheet of the "search" scenario. */
-  readonly query: string;
 };
 
 const oneOf = <T extends string>(values: readonly T[], value: string | null, fallback: T): T =>
@@ -39,9 +24,8 @@ const oneOf = <T extends string>(values: readonly T[], value: string | null, fal
 export const parsePreviewParams = (search: string): PreviewParams => {
   const params = new URLSearchParams(search);
   return {
-    scenario: oneOf(Object.values(PREVIEW_SCENARIO), params.get('s'), PREVIEW_SCENARIO.Feed),
+    scenario: oneOf(Object.values(PREVIEW_SCENARIO), params.get('s'), PREVIEW_SCENARIO.Base),
     theme: oneOf(Object.values(THEME_NAME), params.get('theme'), DEFAULT_THEME),
     mode: oneOf(Object.values(THEME_MODE), params.get('mode'), THEME_MODE.Light),
-    query: params.get('q') ?? '',
   };
 };

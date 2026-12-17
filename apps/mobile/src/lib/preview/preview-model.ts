@@ -3,7 +3,6 @@ import { createMemoryModel, type MemoryModel } from '@tally/shared/testing';
 
 import { exerciseLookupOf } from '../db/exercise-lookup';
 import type { PhoneReadModel } from '../db/phone-read-model';
-import { previewCatalogIds, previewCatalogNames } from './preview-catalog';
 
 /** The previews' model: the shared memory model plus the batched reads the store makes. */
 export type PreviewModel = MemoryModel & PhoneReadModel;
@@ -57,6 +56,6 @@ export const createPreviewModel = (
   seed: Parameters<typeof createMemoryModel>[0],
   userId: string,
 ): PreviewModel => {
-  const model = createMemoryModel(seed, userId, previewCatalogIds(), previewCatalogNames());
+  const model = createMemoryModel(seed, userId);
   return Object.assign(model, batchReadsOf(model));
 };
