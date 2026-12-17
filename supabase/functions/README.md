@@ -3,8 +3,9 @@
 Thin routers over SQL functions; business rules live in `packages/shared`, invariants in
 SQL. The service-role key and the model key exist only here, never in the app. There is no
 function at present: the conventions below apply to the first one. Deployment: the deploy
-workflows (`.github/workflows/deploy-dev.yml`, `deploy-prod.yml`); when they run:
-`docs/knowledge-map/decisions/platform.md`, "Branches".
+workflows (`.github/workflows/deploy-dev.yml`, `deploy-prod.yml`),
+`docs/knowledge-map/decisions/platform.md`, "Branches", and the rows of steps 2g and 21a in
+`docs/acceptance.md` that gate the first dev and prod deployment.
 
 ## Conventions
 
