@@ -1,4 +1,4 @@
-import { TABLE_KEY, TABLE_NAME } from '@tally/shared/model';
+import { TABLE_KEY, TABLE_NAME, type TableName } from '@tally/shared/model';
 
 import { SYNC_META_TABLE, syncMetaRowSchema } from '../sync-meta';
 import { ROW_SCHEMAS } from '../table-schemas';
@@ -12,9 +12,17 @@ import { LOCAL_INDEXES, OUTBOX_TABLE, outboxRowSchema } from './local';
 
 export type LocalTableShape = { readonly name: string; readonly columns: readonly ColumnSpec[] };
 
+/**
+ * The command-written tables the phone keeps (decisions/offline.md, "What the phone keeps"): a
+ * policy of its own, apart from the tables commands may write (TABLE_NAME).
+ */
+export const PHONE_SYNCED_TABLES = [
+  TABLE_NAME.UserSettings,
+] as const satisfies readonly TableName[];
+
 export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [
   { name: SYNC_META_TABLE, columns: columnSpecsOf(syncMetaRowSchema, 'key') },
-  ...Object.values(TABLE_NAME).map((table) => ({
+  ...PHONE_SYNCED_TABLES.map((table) => ({
     name: table,
     columns: columnSpecsOf(ROW_SCHEMAS[table], TABLE_KEY[table]),
   })),

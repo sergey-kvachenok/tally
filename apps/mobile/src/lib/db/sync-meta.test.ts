@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { ensureSyncMeta, readSyncMeta, SYNC_META_KEY, writeSyncMeta } from './sync-meta';
+import {
+  ensureSyncMeta,
+  readSyncMeta,
+  SYNC_META_KEY,
+  SYNC_META_TABLE,
+  writeSyncMeta,
+} from './sync-meta';
 import { openMigratedNodeDb } from './testing/node-local-db';
 
-describe('sync_meta', () => {
+describe(SYNC_META_TABLE, () => {
   it('reads null until written, then the last value', () => {
     const db = openMigratedNodeDb();
     expect(readSyncMeta(db, SYNC_META_KEY.UserId)).toBeNull();

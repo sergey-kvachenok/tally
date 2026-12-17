@@ -19,7 +19,7 @@ import { restSecondsSchema, uuidSchema } from './row-fields';
 
 export const userSettingsSchema = z.object({
   userId: uuidSchema,
-  /** The language chosen, or resolved from the phone's at first launch; never null. */
+  /** The interface language, never null (requirements 8 «Язык»). */
   locale: z.enum(LOCALES),
   theme: z.enum(THEME_NAME),
   themeMode: z.enum(THEME_MODE),
@@ -32,9 +32,10 @@ export const userSettingsSchema = z.object({
 export type UserSettings = z.infer<typeof userSettingsSchema>;
 
 /**
- * The settings a new or erased phone starts with (requirements 8). The language is not among
- * them: it is resolved from the phone's at first launch (FALLBACK_LOCALE when unsupported).
- * The units are the prototype's initial state; the requirements name no default for them.
+ * The values a settings row starts with when it is created (requirements 8; the step that
+ * creates the row, 2c or 3, is not built yet). The language is not among them: that step
+ * resolves it from the phone's (FALLBACK_LOCALE when unsupported). The units are the
+ * prototype's initial state; the requirements name no default for them.
  */
 export const DEFAULT_SETTINGS: Readonly<Omit<UserSettings, 'userId' | 'locale'>> = {
   theme: DEFAULT_THEME,

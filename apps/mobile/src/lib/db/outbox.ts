@@ -1,7 +1,13 @@
 import type { Command } from '@tally/shared/commands';
+import type { z } from 'zod';
 
 import type { LocalDb, SqlRow, SqlValue } from './local-db';
-import { OUTBOX_COLUMN as C, OUTBOX_SEND_ORDER, OUTBOX_TABLE } from './schema/local';
+import {
+  OUTBOX_COLUMN as C,
+  OUTBOX_SEND_ORDER,
+  OUTBOX_TABLE,
+  outboxRowSchema,
+} from './schema/local';
 import { chunked, sqlList } from './sql-list';
 
 // The command outbox: unconfirmed commands in send order (OUTBOX_SEND_ORDER). A command a rule
@@ -12,17 +18,15 @@ import { chunked, sqlList } from './sql-list';
 export const REFUSED_SQL = `${C.refusalReason} IS NOT NULL`;
 const SENDABLE_SQL = `${C.refusalReason} IS NULL`;
 
-/** The outbox fields a send reads: the query and the entry are built from this selection. */
-const SENT_FIELDS = [
-  'commandId',
-  'kind',
-  'envelope',
-] as const satisfies readonly (keyof typeof C)[];
+/** What a send reads of an outbox row: the query, the entry type and its decoding share it. */
+const sentEntrySchema = outboxRowSchema.pick({ commandId: true, kind: true, envelope: true });
+const SENT_FIELDS = Object.keys(sentEntrySchema.shape) as readonly (keyof OutboxEntry)[];
 
-export type OutboxEntry = Readonly<Record<(typeof SENT_FIELDS)[number], string>>;
+export type OutboxEntry = z.infer<typeof sentEntrySchema>;
 
+/** Decoded through the row schema: a value of the wrong type is refused, never stringified. */
 const entryOf = (row: SqlRow): OutboxEntry =>
-  Object.fromEntries(SENT_FIELDS.map((field) => [field, String(row[C[field]])])) as OutboxEntry;
+  sentEntrySchema.parse(Object.fromEntries(SENT_FIELDS.map((field) => [field, row[C[field]]])));
 
 /** Sendable commands and the refused ones, from one statement. */
 type OutboxCounts = { readonly pending: number; readonly refused: number };

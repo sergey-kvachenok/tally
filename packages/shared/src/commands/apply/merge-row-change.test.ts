@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { TABLE_NAME } from '../../model/table-name';
 import { createMemoryModel, makeSettings, TEST_ID, testIsoAt } from '../../testing';
 import { mergeRowChange } from './merge-row-change';
 
@@ -7,7 +8,7 @@ const NEWER = testIsoAt(100);
 const OLDER = testIsoAt(50);
 const settings = makeSettings({ defaultRestSec: 90, restTimerEnabled: true });
 const row = { ...settings, createdAt: testIsoAt(0), clientTs: NEWER, updatedAt: NEWER };
-const T = 'user_settings';
+const T = TABLE_NAME.UserSettings;
 
 describe('mergeRowChange (last write wins)', () => {
   it('an older update writes only its fields and never rolls the clock back', () => {
@@ -64,7 +65,7 @@ describe('mergeRowChange (last write wins)', () => {
   });
 
   it('the memory model commits with the same rule', () => {
-    const model = createMemoryModel({ user_settings: [row] });
+    const model = createMemoryModel({ [TABLE_NAME.UserSettings]: [row] });
     model.commit([
       {
         table: T,

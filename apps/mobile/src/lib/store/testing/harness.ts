@@ -1,4 +1,5 @@
 import { COMMAND_KIND, COMMAND_SOURCE, type PayloadOf } from '@tally/shared/commands';
+import { TABLE_NAME } from '@tally/shared/model';
 import { makeSettings, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
 
 import type { LocalDb } from '../../db/local-db';
@@ -32,7 +33,7 @@ const MS_PER_TICK = 1000;
 /** A migrated in-memory database with the default settings row. */
 export const openSettingsDb = (): LocalDb => {
   const db = openMigratedNodeDb();
-  writeRowChanges(db, seedChanges({ user_settings: [makeSettings()] }));
+  writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [makeSettings()] }));
   return db;
 };
 

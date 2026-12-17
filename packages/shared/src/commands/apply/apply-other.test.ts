@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { TABLE_NAME } from '../../model/table-name';
 import { createMemoryModel, fixedClock, makeCommand, makeSettings, roundTrip } from '../../testing';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
@@ -11,7 +12,7 @@ const settings = makeCommand(COMMAND_KIND.UpdateSettings, { theme: 'night', defa
 
 describe('UpdateSettings', () => {
   it('changes only the given settings; undo restores them', () => {
-    const model = createMemoryModel({ user_settings: [makeSettings()] });
+    const model = createMemoryModel({ [TABLE_NAME.UserSettings]: [makeSettings()] });
     const trip = roundTrip(model, settings, clock);
     expect(trip.result.ok && trip.result.inverse).toEqual({
       kind: COMMAND_KIND.UpdateSettings,
@@ -30,7 +31,7 @@ describe('UpdateSettings', () => {
 
 describe('applyCommand', () => {
   it('never mutates the model it reads', () => {
-    const model = createMemoryModel({ user_settings: [makeSettings()] });
+    const model = createMemoryModel({ [TABLE_NAME.UserSettings]: [makeSettings()] });
     const before = model.domainState();
     applyCommand(model, settings, clock);
     expect(model.domainState()).toEqual(before);

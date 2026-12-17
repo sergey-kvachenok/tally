@@ -1,4 +1,4 @@
-import { ROW_CLOCK_FIELDS } from '../../model/row-fields';
+import { ROW_CLOCK_FIELDS, ROW_CREATED_FIELD } from '../../model/row-fields';
 import { ROW_CHANGE_OP, type RowChange } from './row-change';
 
 // The last-write-wins rule every consumer of RowChange applies (decisions/offline.md):
@@ -45,6 +45,6 @@ export const mergeRowChange = (
 const ownClocks = (row: StoredRow): StoredRow =>
   Object.fromEntries(
     Object.entries(row).filter(
-      ([key]) => key === 'createdAt' || (ROW_CLOCK_FIELDS as readonly string[]).includes(key),
+      ([key]) => key === ROW_CREATED_FIELD || (ROW_CLOCK_FIELDS as readonly string[]).includes(key),
     ),
   );

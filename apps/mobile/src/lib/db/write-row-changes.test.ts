@@ -18,7 +18,10 @@ const settingsUpdate = (patch: Record<string, unknown>, clientTs: string): RowCh
 
 const withSettings = () => {
   const db = openMigratedNodeDb();
-  writeRowChanges(db, seedChanges({ user_settings: [makeSettings({ defaultRestSec: 90 })] }));
+  writeRowChanges(
+    db,
+    seedChanges({ [TABLE_NAME.UserSettings]: [makeSettings({ defaultRestSec: 90 })] }),
+  );
   return { db, model: createSqliteReadModel(db, TEST_ID.User) };
 };
 
@@ -72,7 +75,7 @@ describe('writeRowChanges (last write wins through mergeRowChange)', () => {
   it('drops columns the phone does not have', () => {
     const db = openMigratedNodeDb();
     const settings = { ...makeSettings(), futureColumn: 'x' };
-    writeRowChanges(db, seedChanges({ user_settings: [settings] }));
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }));
     const model = createSqliteReadModel(db, TEST_ID.User);
     expect(model.getSettings(TEST_ID.User)).toMatchObject({
       ...makeSettings(),

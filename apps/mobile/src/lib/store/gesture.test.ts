@@ -1,10 +1,14 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
+import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { describe, expect, it } from 'vitest';
 
 import { countPending } from '../db/outbox';
+import { columnNamesOf } from '../db/schema/column-spec';
 import { mergeToasts } from './gesture';
 import { createHarness, settingsInput } from './testing/harness';
 import { TOAST_KIND } from './toast-store';
+
+const REST_TIMER_COLUMN = columnNamesOf(userSettingsSchema).restTimerEnabled;
 
 describe('a gesture', () => {
   it('that throws after a dispatch rolls back SQLite, the store, the count and the toast', () => {
@@ -22,8 +26,8 @@ describe('a gesture', () => {
         throw new Error('bug in the gesture');
       }),
     ).toThrow('bug in the gesture');
-    expect(h.db.all('SELECT rest_timer_enabled FROM user_settings')).toEqual([
-      { rest_timer_enabled: 1 },
+    expect(h.db.all(`SELECT ${REST_TIMER_COLUMN} FROM ${TABLE_NAME.UserSettings}`)).toEqual([
+      { [REST_TIMER_COLUMN]: 1 },
     ]);
     expect(h.store.getState().settings?.restTimerEnabled).toBe(true);
     expect(h.store.getState().sync.pending).toBe(pending);

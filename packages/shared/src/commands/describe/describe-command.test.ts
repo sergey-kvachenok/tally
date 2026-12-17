@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { TABLE_NAME } from '../../model/table-name';
 import { formatMessage } from '../../i18n/format';
 import { createMemoryModel, makeCommand, makeSettings } from '../../testing';
 import { COMMAND_KIND } from '../vocabulary';
 import { describeCommand } from './describe-command';
 
-const model = createMemoryModel({ user_settings: [makeSettings()] });
+const model = createMemoryModel({ [TABLE_NAME.UserSettings]: [makeSettings()] });
 
 describe('describeCommand', () => {
   it('describes UpdateSettings in three languages', () => {

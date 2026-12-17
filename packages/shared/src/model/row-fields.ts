@@ -48,3 +48,6 @@ export const timestampSchema = z.iso.datetime({ offset: true });
 export const rowClockShape = { clientTs: timestampSchema, updatedAt: timestampSchema };
 export type RowClockField = keyof typeof rowClockShape;
 export const ROW_CLOCK_FIELDS = Object.keys(rowClockShape) as readonly RowClockField[];
+
+/** The server's creation time of a row (now() on insert): no row clock, the phone never keeps it. */
+export const ROW_CREATED_FIELD = 'createdAt';

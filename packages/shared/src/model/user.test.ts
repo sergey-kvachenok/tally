@@ -5,7 +5,16 @@ import { LOCALE } from './constants';
 import { DEFAULT_SETTINGS, userSettingsSchema } from './user';
 
 describe('user settings', () => {
-  it('start from defaults the row schema accepts', () => {
+  it('start from the defaults of requirements 8 and 2.3, which the row schema accepts', () => {
+    expect(DEFAULT_SETTINGS).toEqual({
+      theme: 'chalk',
+      themeMode: 'system',
+      timerSignal: 'vibration',
+      weightUnit: 'kg',
+      distanceUnit: 'km',
+      restTimerEnabled: true,
+      defaultRestSec: 90,
+    });
     const row = { userId: TEST_ID.User, locale: LOCALE.En, ...DEFAULT_SETTINGS };
     expect(userSettingsSchema.safeParse(row).success).toBe(true);
   });

@@ -1,5 +1,5 @@
 import type { StoredRow } from '../commands/apply/merge-row-change';
-import { ROW_CLOCK_FIELDS } from '../model/row-fields';
+import { ROW_CLOCK_FIELDS, ROW_CREATED_FIELD } from '../model/row-fields';
 import { TABLE_KEY, TABLE_NAME, type TableName } from '../model/table-name';
 
 // "Same state" in tests: every table's rows without clocks, timestamps spelled as ISO UTC, in
@@ -12,7 +12,7 @@ export type DomainState = Readonly<Record<TableName, readonly StoredRow[]>>;
 type DomainRows = Readonly<Partial<Record<TableName, readonly StoredRow[]>>>;
 
 /** Row clocks plus createdAt (a server clock, now(), never matches a client replay). */
-const CLOCK_FIELDS: readonly string[] = [...ROW_CLOCK_FIELDS, 'createdAt'];
+const CLOCK_FIELDS: readonly string[] = [...ROW_CLOCK_FIELDS, ROW_CREATED_FIELD];
 
 /** Fields named *At are timestamps; Postgres spells them with an offset, the phone with Z. */
 const TIMESTAMP_SUFFIX = 'At';

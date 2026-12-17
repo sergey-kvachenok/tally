@@ -1,9 +1,10 @@
-import { TABLE_NAME } from '@tally/shared/model';
+import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { makeSettings } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { camelOf, snakeOf } from './column-case';
 import { fromSqlRow, toSqlRow } from './row-mapper';
+import { columnNamesOf } from './schema/column-spec';
 
 describe('row mapper', () => {
   it('converts keys both ways', () => {
@@ -14,7 +15,7 @@ describe('row mapper', () => {
   it('round-trips a settings row with booleans as 0/1', () => {
     const settings = makeSettings({ restTimerEnabled: false });
     const sql = toSqlRow(settings);
-    expect(sql.rest_timer_enabled).toBe(0);
+    expect(sql[columnNamesOf(userSettingsSchema).restTimerEnabled]).toBe(0);
     expect(fromSqlRow(TABLE_NAME.UserSettings, sql)).toEqual(settings);
   });
 
