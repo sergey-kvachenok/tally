@@ -10,6 +10,8 @@ command adds its rules here. History lives in git log, never here.
   (`packages/shared/src/commands/envelope.ts`) and the `changes` its shared applier wrote
   (`offline.md`, "Row changes"). All entity ids are client UUID v4 inside the payload, so a
   command applies identically on the phone and on the server without waiting for a response.
+  A cap on the stored envelope's size, if the server write path sets one, applies to the whole
+  envelope, `changes` included, and is the server's alone: the phone keeps no copy of it.
 - **Idempotency.** `command_log(command_id)` forever. Same id, kind and payload again → its
   stored result with `duplicate: true`, nothing written; same id, different kind or payload →
   `command_id_reused`, not logged. `changes` are stored with the envelope but never compared.
@@ -44,7 +46,6 @@ command adds its rules here. History lives in git log, never here.
   cross.
 - **Storable text.** Text a payload carries is storable (`textSchema`: no NUL, no lone
   surrogate, which Postgres refuses for the whole call); validation refuses it, never cleans
-  it. A cap on the stored envelope's size, if the server write path sets one, is the server's
-  alone: the phone keeps no copy of it.
+  it.
 - **Library row and catalog.** A command naming an unknown catalog exercise must be refused on
   both sides: on the phone against its catalog copy, on the server against the catalog.

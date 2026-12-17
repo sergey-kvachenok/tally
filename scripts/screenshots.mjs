@@ -32,6 +32,7 @@ import { THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.t
 import {
   PREVIEW_QUERY,
   previewSearch,
+  previewSelection,
   previewStateAttribute,
 } from '../apps/mobile/src/lib/preview/preview-query.ts';
 
@@ -92,23 +93,26 @@ const expectText = async (page, testId, what) => {
 };
 
 /** Throws unless the page root says the preview's store holds what the URL asked for. */
-const expectSelection = async (page, shot, what) => {
+const expectSelection = async (page, selection, what) => {
   const root = page.locator('html');
   for (const key of Object.values(PREVIEW_QUERY)) {
     const shown = await root.getAttribute(previewStateAttribute(key));
-    if (shown !== shot[key]) throw new Error(`${what}: the preview shows ${key} ${String(shown)}`);
+    if (shown !== selection[key]) {
+      throw new Error(`${what}: the preview shows ${key} ${String(shown)}`);
+    }
   }
 };
 
 const capture = async (page, base, shot) => {
-  const search = previewSearch(shot);
+  const selection = previewSelection(shot.theme, shot.mode);
+  const search = previewSearch(selection);
   await page.goto(`${base}${APP_ROUTES.tab(shot.tab)}${search}`);
   const what = `${shot.tab} ${search}`;
   await page.evaluate('document.fonts.ready');
   await page.waitForTimeout(SETTLE_MS);
   // Checked last, right before the capture: what the screenshot shows is what is checked.
   await expectText(page, tabScreenTestId(shot.tab), what);
-  await expectSelection(page, shot, what);
+  await expectSelection(page, selection, what);
   const file = join(out, `${shot.tab}-${shot.theme}-${shot.mode}.png`);
   await page.screenshot({ path: file });
   return file;

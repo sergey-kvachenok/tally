@@ -109,15 +109,14 @@ its step; until then an agent keeps the old behaviour working and extends none o
   last-write-wins rule of `data-model.md`. Per table one read, one delete and one upsert in list
   order; deletes run child-first, writes parent-first by the tables' depth in the foreign keys;
   a row created by an upsert gets the column defaults under its fields. The command is atomic.
-  A cap on the envelope's size, if the server sets one, applies to the whole envelope,
-  `changes` included.
+  The envelope's size cap: `commands.md`, "Envelope".
 - **Refusal mapping.** SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload`
   (logged); a unique violation of `workouts_active_idx` is `active_workout_exists`. Temporary
   classes 40, 53 and 55P03 are raised again: the batch fails and the phone retries. Anything
   else is `apply_failed`, never logged, so a resend applies. An envelope `command_log` cannot
-  hold (over the server's size cap, or `clientTs` other than the shared `z.iso.datetime()`) is
-  refused `invalid_payload`, unlogged. The phone reads back only `apply_failed` among the
-  server's own codes (`REFUSAL_REASON`).
+  hold (over the size cap of `commands.md`, "Envelope", or `clientTs` other than the shared
+  `z.iso.datetime()`) is refused `invalid_payload`, unlogged. The phone reads back only
+  `apply_failed` among the server's own codes (`REFUSAL_REASON`).
 - **Devices.** Every command's `deviceId` must be a `devices` row of the caller, else
   `device_not_registered`, unlogged. The phone upserts its `devices` row before its first send
   (remembered per user); a `device_not_registered` answer re-registers and resends that

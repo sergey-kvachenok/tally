@@ -9,6 +9,12 @@ type PreviewQueryKey = (typeof PREVIEW_QUERY)[keyof typeof PREVIEW_QUERY];
 /** A preview's selection as the URL carries it: one value per query key. */
 type PreviewSelection = Readonly<Record<PreviewQueryKey, string>>;
 
+/** The selection of a preview in `theme` and `mode`: the one place values meet their keys. */
+export const previewSelection = (theme: string, mode: string): PreviewSelection => ({
+  [PREVIEW_QUERY.Theme]: theme,
+  [PREVIEW_QUERY.Mode]: mode,
+});
+
 /** The query string that opens a preview in `selection`. */
 export const previewSearch = (selection: PreviewSelection): string =>
   `?${new URLSearchParams(

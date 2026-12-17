@@ -2,7 +2,7 @@ import { THEME_MODE, THEME_NAME } from '@tally/shared/model';
 import { describe, expect, it } from 'vitest';
 
 import { parsePreviewParams } from './preview-params';
-import { previewSearch } from './preview-query';
+import { previewSearch, previewSelection } from './preview-query';
 
 describe('parsePreviewParams', () => {
   it('reads the theme and mode', () => {
@@ -15,7 +15,10 @@ describe('parsePreviewParams', () => {
   it('reads every selection the screenshot script asks for', () => {
     for (const mode of Object.values(THEME_MODE)) {
       for (const theme of Object.values(THEME_NAME)) {
-        expect(parsePreviewParams(previewSearch({ theme, mode }))).toEqual({ theme, mode });
+        expect(parsePreviewParams(previewSearch(previewSelection(theme, mode)))).toEqual({
+          theme,
+          mode,
+        });
       }
     }
   });
