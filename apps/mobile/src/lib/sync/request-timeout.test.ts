@@ -44,7 +44,8 @@ describe('request timeout', () => {
     'a send on a dead link (%s) settles as a retryable failure',
     async (link) => {
       const { invoke, timers } = hangingClient(link);
-      const sent = createApplyCommandsTransport(invoke)([]);
+      // The transport's own deadline never fires here: the request's timeout is what settles it.
+      const sent = createApplyCommandsTransport(invoke, manualTimers())([]);
       await settle();
       timers.runNext();
       const response = await sent;

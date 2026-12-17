@@ -5,8 +5,9 @@ export const OUTBOX_BATCH_SIZE = 50;
 /** Body one request carries: the outbox batch is cut by summed envelope bytes to this. */
 export const OUTBOX_BATCH_BODY_BYTES = 262_144;
 /**
- * Longest wait for one request of the Supabase client (a batch of 256 KiB on a slow mobile
- * link included); then it is aborted and fails like the network.
+ * Longest wait for one call to the server: a request of the Supabase client (a batch of 256 KiB
+ * on a slow mobile link included) or an awaited supabase-js call (request-timeout.ts); then it
+ * is aborted and fails like the network.
  */
 export const REQUEST_TIMEOUT_MS = 30_000;
 

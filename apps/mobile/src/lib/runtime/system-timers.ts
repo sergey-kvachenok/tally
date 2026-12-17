@@ -1,4 +1,4 @@
-// Timers behind one injected shape (the sync scheduler, the request timeout); tests pass
+// Timers behind one injected shape (the request deadline: request-timeout.ts); tests pass
 // manual ones. The device's own are the one place the app reads the
 // global setTimeout outside components and hooks.
 

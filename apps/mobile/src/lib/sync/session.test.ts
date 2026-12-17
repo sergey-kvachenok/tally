@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { type AuthApi, ensureSession } from './session';
+import { manualTimers, settle } from './testing/fakes';
 
 type FakeAuth = AuthApi & { signIns: number };
 
@@ -27,21 +28,43 @@ describe('ensureSession, first launch', () => {
   it('signs in anonymously once and stores the user id', async () => {
     const db = openMigratedNodeDb();
     const api = auth(null, TEST_ID.User);
-    expect(await ensureSession(api, db)).toEqual({ ok: true, userId: TEST_ID.User });
+    expect(await ensureSession(api, db, manualTimers())).toEqual({
+      ok: true,
+      userId: TEST_ID.User,
+    });
     expect(api.signIns).toBe(1);
     expect(readSyncMeta(db, SYNC_META_KEY.UserId)).toBe(TEST_ID.User);
   });
 
   it('takes a persisted session without signing in', async () => {
     const api = auth(TEST_ID.User, null);
-    expect(await ensureSession(api, openMigratedNodeDb())).toMatchObject({ ok: true });
+    expect(await ensureSession(api, openMigratedNodeDb(), manualTimers())).toMatchObject({
+      ok: true,
+    });
     expect(api.signIns).toBe(0);
   });
 
   it('fails loudly without a network', async () => {
-    expect(await ensureSession(auth(null, null), openMigratedNodeDb())).toMatchObject({
+    expect(
+      await ensureSession(auth(null, null), openMigratedNodeDb(), manualTimers()),
+    ).toMatchObject({
       ok: false,
     });
+  });
+});
+
+describe('ensureSession without an answer', () => {
+  it('fails after the request deadline when the auth calls never settle', async () => {
+    const timers = manualTimers();
+    const never = (): Promise<never> => new Promise<never>(() => undefined);
+    const silent: AuthApi = { getSession: never, signInAnonymously: never };
+    const started = ensureSession(silent, openMigratedNodeDb(), timers);
+    await settle();
+    timers.runNext(); // getSession: no stored session read, so a first sign-in is tried
+    await settle();
+    timers.runNext(); // signInAnonymously
+    expect(await started).toMatchObject({ ok: false });
+    expect(timers.pending()).toEqual([]);
   });
 });
 
@@ -53,7 +76,10 @@ describe('ensureSession with a stored user id', () => {
     const db = openMigratedNodeDb();
     writeSyncMeta(db, SYNC_META_KEY.UserId, TEST_ID.User);
     const api = auth(sessionUser, TEST_ID.OtherUser);
-    expect(await ensureSession(api, db)).toEqual({ ok: true, userId: TEST_ID.User });
+    expect(await ensureSession(api, db, manualTimers())).toEqual({
+      ok: true,
+      userId: TEST_ID.User,
+    });
     expect(api.signIns).toBe(0);
     expect(readSyncMeta(db, SYNC_META_KEY.UserId)).toBe(TEST_ID.User);
   });

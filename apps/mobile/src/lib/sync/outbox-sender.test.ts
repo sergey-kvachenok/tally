@@ -12,10 +12,14 @@ import {
 } from '../db/outbox';
 import { OUTBOX_COLUMN, OUTBOX_TABLE } from '../db/schema/local';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
-import { type CommandOutcome, createApplyCommandsTransport } from './apply-commands-transport';
+import {
+  type CommandOutcome,
+  createApplyCommandsTransport,
+  TRANSPORT_FAILURE,
+} from './apply-commands-transport';
 import { OUTBOX_BATCH_SIZE } from './constants';
 import { createOutboxSender, SENDER_FAILURE } from './outbox-sender';
-import { createFakeServer, fakeInvoke } from './testing/fakes';
+import { createFakeServer, fakeInvoke, manualTimers, settle } from './testing/fakes';
 
 const command = (n: number): Command =>
   makeCommand(
@@ -38,7 +42,7 @@ const setup = (count: number) => {
   let changes = 0;
   const sender = createOutboxSender({
     db,
-    send: createApplyCommandsTransport(fakeInvoke(server)),
+    send: createApplyCommandsTransport(fakeInvoke(server), manualTimers()),
     onOutboxChanged: () => (changes += 1),
   });
   const refusedIds = () =>
@@ -115,8 +119,25 @@ describe('outbox sender', () => {
   it('keeps everything, in order, when the network is down', async () => {
     const { db, server, sender } = setup(2);
     server.online = false;
-    expect(await sender.flush()).toMatchObject({ ok: false, failure: 'network' });
+    expect(await sender.flush()).toMatchObject({ ok: false, failure: TRANSPORT_FAILURE.Network });
     expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(101), testUuid(102)]);
+  });
+
+  it('settles after the request deadline when the call never does, everything kept', async () => {
+    const db = openMigratedNodeDb();
+    enqueueCommand(db, command(101));
+    const timers = manualTimers();
+    const silent = () => new Promise<never>(() => undefined);
+    const sender = createOutboxSender({
+      db,
+      send: createApplyCommandsTransport(silent, timers),
+      onOutboxChanged: () => undefined,
+    });
+    const flushed = sender.flush();
+    await settle();
+    timers.runNext();
+    expect(await flushed).toMatchObject({ ok: false, failure: TRANSPORT_FAILURE.Network });
+    expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(101)]);
   });
 
   it('stops with a failure when the server leaves a command unanswered', async () => {

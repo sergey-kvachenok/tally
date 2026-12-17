@@ -12,10 +12,13 @@ import { toastStore } from '../store/toast-store';
 import { ensureSession } from '../sync/session';
 import { getSupabase } from '../sync/supabase-client';
 import { systemClock } from './system-clock';
+import { SYSTEM_TIMERS } from './system-timers';
 import { watchForeground } from './watch-foreground';
 
 // App bootstrap: database, device id, the phone's user, the store and the dispatcher. Runs
-// once per process. Nothing is sent to the server yet: the outbox only fills.
+// once per process. Its one await is the session, whose auth calls settle within the request
+// deadline (session.ts), so the start always settles. Nothing is sent to the server yet: the
+// outbox only fills.
 
 export type RuntimeResult =
   | { readonly ok: true; readonly userId: string; readonly stop: () => void }
@@ -24,7 +27,7 @@ export type RuntimeResult =
 const start = async (): Promise<RuntimeResult> => {
   const db = openLocalDb();
   const deviceId = ensureSyncMeta(db, SYNC_META_KEY.DeviceId, newUuid);
-  const session = await ensureSession(getSupabase().auth, db);
+  const session = await ensureSession(getSupabase().auth, db, SYSTEM_TIMERS);
   if (!session.ok) return session;
   const { userId } = session;
   const base = { db, store: appStore, toasts: toastStore, userId };
