@@ -31,7 +31,7 @@ export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [
 
 /**
  * The statements that create the phone's tables and indexes from their row schemas: what
- * `pnpm db:generate` writes into the committed migration (local-schema-v1.generated.ts).
+ * the generator writes into the committed migration (local-schema-module.ts).
  */
 export const localSchemaStatements = (): readonly string[] => [
   ...LOCAL_TABLE_SHAPES.map((table) => createTableSql(table.name, table.columns)),

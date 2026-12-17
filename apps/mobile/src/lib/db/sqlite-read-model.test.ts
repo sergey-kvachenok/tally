@@ -28,6 +28,14 @@ describe('the SQLite read model', () => {
          typeof(${C.restTimerEnabled}) AS boolean FROM ${TABLE_NAME.UserSettings}`,
     );
     expect(types).toEqual({ text: 'text', integer: 'integer', boolean: 'integer' });
+    const declared = new Map(
+      db.all(`PRAGMA table_info(${TABLE_NAME.UserSettings})`).map((c) => [c.name, c.type]),
+    );
+    expect([C.theme, C.defaultRestSec, C.restTimerEnabled].map((c) => declared.get(c))).toEqual([
+      'TEXT',
+      'INTEGER',
+      'INTEGER',
+    ]);
     expect(createSqliteReadModel(db, TEST_ID.User).getSettings(TEST_ID.User)).toMatchObject({
       theme: 'night',
       restTimerEnabled: true,

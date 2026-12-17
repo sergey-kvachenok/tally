@@ -24,7 +24,8 @@ paths:
 - **Local table shapes are generated** from their Zod row schemas (`decisions/data-model.md`,
   "Table shapes have one owner"; the tables and indexes the phone keeps:
   `apps/mobile/src/lib/db/schema/local-tables.ts`, `local.ts`). A shape change edits the row
-  schema and runs `pnpm db:generate`, which writes migration 1; it is never written by hand.
+  schema and runs `scripts/generate-local-schema.mjs` (its package script: the root
+  `package.json`), which writes migration 1; it is never written by hand.
   `pnpm test` fails when the committed migration differs from what the row schemas render, and
   when the replayed migrations give other tables, columns or indexes than the declared ones;
   the SQLite types are checked by literal examples. Until the first install the generator

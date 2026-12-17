@@ -14,6 +14,11 @@ describe('the storage of a row field', () => {
     ['a boolean', z.boolean(), { kind: 'boolean', nullable: false }],
     ['a safe integer', z.int(), { kind: 'integer', nullable: false }],
     ['a refined integer', z.int().refine((n) => n > 0), { kind: 'integer', nullable: false }],
+    [
+      'a string with validating checks',
+      z.string().min(1).max(9).regex(/^a/),
+      { kind: 'text', nullable: false },
+    ],
     ['a nullable string', z.string().nullable(), { kind: 'text', nullable: true }],
     ['a nullable integer', z.int().nullable(), { kind: 'integer', nullable: true }],
   ])('supports %s', (_form, field, expected) => {
@@ -35,6 +40,9 @@ describe('the storage of a row field', () => {
     ['an array', z.array(z.string())],
     ['a date', z.date()],
     ['a bigint', z.bigint()],
+    ['an integer whose check changes it', z.int().overwrite((n) => n / 1000)],
+    ['a string whose check changes it', z.string().trim()],
+    ['a nullable string whose check changes it', z.string().toLowerCase().nullable()],
   ])('refuses %s instead of guessing', (_form, field) => {
     expect(() => storageOf(field)).toThrow(TypeError);
   });

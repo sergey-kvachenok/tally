@@ -25,14 +25,20 @@ type Storage = { readonly kind: StorageKind; readonly nullable: boolean };
 /**
  * How one row field is stored: its kind, and whether it may be null. The one reader of Zod's
  * internals. It supports only the forms the row schemas use (strings of any format, enums of
- * strings, booleans, safe integers, each optionally nullable) and refuses every other form
- * loudly, never guessing; column-spec.test.ts probes each form, so a Zod update that changes
- * them fails there.
+ * strings, booleans, safe integers, each optionally nullable, with validating checks only) and
+ * refuses every other form loudly, never guessing: a check that changes the value (Zod's
+ * overwrite checks: overwrite, trim, toLowerCase, ...) is refused too, since the stored value
+ * would not be the one the kind promises. column-spec.test.ts probes each form, so a Zod update
+ * that changes them fails there.
  */
 export const storageOf = (field: z.core.$ZodType): Storage => {
   const nullable = field instanceof z.ZodNullable;
   const inner: z.core.$ZodType = field instanceof z.ZodNullable ? field.unwrap() : field;
   const type = inner._zod.def.type;
+  const overwrites = [field, inner].some((part) =>
+    (part._zod.def.checks ?? []).some((check) => check instanceof z.core.$ZodCheckOverwrite),
+  );
+  if (overwrites) throw new TypeError(`A row field of type ${type} changes its value in a check`);
   if (type === 'string') return { kind: STORAGE_KIND.Text, nullable };
   if (type === 'boolean') return { kind: STORAGE_KIND.Boolean, nullable };
   if (inner instanceof z.ZodEnum && inner.options.every((value) => typeof value === 'string')) {
