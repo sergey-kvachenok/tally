@@ -2,10 +2,13 @@
 
 What each entity holds and how it behaves: requirements 2, 3.2, 4, 6, 7 and 8. The rules below
 are what the schema adds. The schema is rebuilt step by step from these rules; nothing of the
-old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`). Built so far:
-the settings table with its owner read, the default privileges and the server-clock trigger
-(`supabase/migrations`). Every other table, column, function and policy helper named below is
-the target of the step that builds it.
+old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`). Built so far
+(`supabase/migrations`): the settings table with its owner read, the default privileges, the
+server-clock trigger, the registration tables and `register_device` (what is built of the open
+phone: `account.md`), and the row-change allowlist with the client metadata generated from it
+(`.claude/rules/supabase.md`, "The client's row-change metadata is generated from SQL"). Every
+other table, column, function and policy helper named below is the target of the step that
+builds it.
 
 ## Access and integrity
 
@@ -54,10 +57,11 @@ the target of the step that builds it.
   phone writes only what the shared appliers built. The Postgres column set of a synced table
   (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks (a
   timestamp's check enforces the precision of the stored instant, not the text form:
-  `.claude/rules/supabase.md`, "Time"), plus the creation time (`rowCreatedShape`); its key, references, defaults, triggers and access are
-  the migration's own SQL (the key is named in TypeScript too until the allowlist metadata is
-  generated: `deliberate-twins.md`, Removal, "Row-change allowlist"). How the Postgres shape
-  reaches the migrations and what proves it: `.claude/rules/supabase.md`.
+  `.claude/rules/supabase.md`, "Time"), plus the creation time (`rowCreatedShape`); its key,
+  references, defaults, triggers and access are the migration's own SQL, and the client's key
+  of the table is generated from that key (`.claude/rules/supabase.md`, "The client's row-change
+  metadata is generated from SQL"). How the Postgres shape reaches the migrations and what
+  proves it: `.claude/rules/supabase.md`.
 - **Enum-like columns are text + check**, a safety net under the `as const` constants of
   `packages/shared` (the owner), generated from them with the table's shape; a deliberate twin
   (`deliberate-twins.md`).

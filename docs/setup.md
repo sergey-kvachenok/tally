@@ -122,7 +122,7 @@ and default grants: `supabase/tests/README.md`): they must be run on Supabase, l
    ```
 
 7. Smoke test on a phone (once the server write path and the pull exist): a fresh install
-   registers its device, the first command applies, a full pull reads every table.
+   registers its device, the first command applies, a full pull reads every synced table.
 
 ## 4. Sentry: projects, DSN, token, where they go
 

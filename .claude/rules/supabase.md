@@ -25,9 +25,11 @@ what is not built yet).
   constraints; no JSON columns in place of fields. `command_log.payload` is the single
   documented exception (audit, not state).
 - **Table shapes are generated.** The columns, types, nullability and row-local checks of a
-  server table are rendered from its row schema (`decisions/data-model.md`, "Table shapes have
+  synced table (one with a row schema in `ROW_SCHEMAS`) are rendered from its row schema (`decisions/data-model.md`, "Table shapes have
   one owner") into a marked block in the migration of its topic (the markers:
-  `supabase/schema/migration-blocks.ts`); everything else in the file is hand-written. A shape change
+  `supabase/schema/migration-blocks.ts`); everything else in the file is hand-written. A
+  server-only table that no TypeScript reads or writes (the registration tables) is written in
+  its migration. A shape change
   edits the row schema and runs `scripts/generate-server-schema.mjs` (its package script: the
   root `package.json`), which rewrites the blocks and nothing else; a new table adds its two
   marker lines first. Two checks in `pnpm test` (`tests/table-shape.test.ts`): after every
