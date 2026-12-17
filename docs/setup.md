@@ -62,11 +62,11 @@ work: the app uses native modules).
    In each project's settings → Database copy the password: `SUPABASE_DB_PASSWORD_DEV`,
    `SUPABASE_DB_PASSWORD_PROD`.
 3. Enable anonymous sign-ins (Authentication → Providers) in both projects.
-4. Hosted projects are deployed only by the deploy workflows (who, when and on whose word:
-   `docs/knowledge-map/decisions/platform.md`, "Branches"); their migration and Edge Function
-   steps are in `.github/workflows/deploy-dev.yml` and `deploy-prod.yml`.
-5. Edge Functions (once there is one): keep "Verify JWT" on in both projects (the default): a
-   function passes the caller's JWT on to SQL (`supabase/functions/README.md`).
+4. Who deploys a hosted project and how: `docs/knowledge-map/decisions/platform.md`,
+   "Branches". The migration and Edge Function steps: `.github/workflows/deploy-dev.yml`,
+   `deploy-prod.yml`.
+5. Once there is an Edge Function, keep "Verify JWT" on in both projects. How the caller's
+   identity reaches SQL: `supabase/functions/README.md`.
 
 ### After the first deployment: security checks
 
