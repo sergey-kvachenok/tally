@@ -1,4 +1,4 @@
-import { TABLE_NAME } from '../../model/table-name';
+import { TABLE_NAME } from '../../model/row-change-tables';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';

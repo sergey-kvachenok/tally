@@ -9,7 +9,9 @@ import { SchemaDb } from './harness';
 // "Access and integrity"). It does not audit schema USAGE or CREATE, other schemas, the USAGE of
 // types and domains, or large objects. The query is the one docs/setup.md runs on Supabase.
 
-const CHECK = join(import.meta.dirname, '..', 'checks', 'client-privileges.sql');
+const CHECKS = join(import.meta.dirname, '..', 'checks');
+const CHECK = join(CHECKS, 'client-privileges.sql');
+const TABLES_WITHOUT_RLS = join(CHECKS, 'tables-without-rls.sql');
 
 describe('the client privileges on the objects of public', () => {
   let db: SchemaDb;
@@ -18,9 +20,19 @@ describe('the client privileges on the objects of public', () => {
   });
   afterAll(async () => db.close());
 
-  it('are exactly the read of the settings table', async () => {
+  it('are exactly the registration call and the read of the settings table', async () => {
     expect(await db.adminFile(CHECK)).toEqual([
+      {
+        kind: 'function',
+        object: 'register_device(uuid)',
+        role: 'authenticated',
+        privilege: 'EXECUTE',
+      },
       { kind: 'table', object: 'user_settings', role: 'authenticated', privilege: 'SELECT' },
     ]);
+  });
+
+  it('leave no table of public without row-level security', async () => {
+    expect(await db.adminFile(TABLES_WITHOUT_RLS)).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TABLE_NAME } from '../../model/table-name';
+import { TABLE_NAME } from '../../model/row-change-tables';
 import { formatMessage } from '../../i18n/format';
 import { createMemoryModel, makeCommand, makeSettings } from '../../testing';
 import { COMMAND_KIND } from '../vocabulary';

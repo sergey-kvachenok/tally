@@ -1,4 +1,4 @@
-import { mergeRowChange, type RowChange, type StoredRow } from '@tally/shared/commands';
+import { mergeRowChange, type RowWrite, type StoredRow } from '@tally/shared/commands';
 import { ROW_CLOCK_FIELDS, snakeOf, type TableName } from '@tally/shared/model';
 
 import type { LocalDb, SqlValue } from './local-db';
@@ -6,9 +6,10 @@ import { fromSqlRow, toSqlRow } from './row-mapper';
 import { chunked, sqlList, sqlTuples } from './sql-list';
 import { primaryKeyOf } from './table-schemas';
 
-// Writes RowChange[] into the mirror with the shared last-write-wins rule (mergeRowChange):
-// per table one read of the current rows, merge in order, one delete and one upsert. One
-// transaction for the whole list; never a statement per row.
+// Writes RowWrite[] (a command's changes, or a system writer's rows) into the mirror with the
+// shared last-write-wins rule (mergeRowChange): per table one read of the current rows, merge in
+// order, one delete and one upsert. One transaction for the whole list; never a statement per
+// row.
 
 const columnsCache = new WeakMap<LocalDb, Map<TableName, readonly string[]>>();
 
@@ -72,7 +73,7 @@ const readStoredRows = (
 };
 
 /** One table's changes: read once, merged in order, written once (deletes, then upserts). */
-const writeTable = (db: LocalDb, table: TableName, changes: readonly RowChange[]): void => {
+const writeTable = (db: LocalDb, table: TableName, changes: readonly RowWrite[]): void => {
   const ids = [...new Set(changes.map((c) => c.id))];
   const stored = readStoredRows(db, table, ids);
   const next = new Map<string, StoredRow | undefined>(stored);
@@ -93,8 +94,8 @@ const writeTable = (db: LocalDb, table: TableName, changes: readonly RowChange[]
 };
 
 /** Applies the changes in order inside one transaction. */
-export const writeRowChanges = (db: LocalDb, changes: readonly RowChange[]): void => {
-  const byTable = new Map<TableName, RowChange[]>();
+export const writeRowChanges = (db: LocalDb, changes: readonly RowWrite[]): void => {
+  const byTable = new Map<TableName, RowWrite[]>();
   for (const change of changes) {
     byTable.set(change.table, [...(byTable.get(change.table) ?? []), change]);
   }

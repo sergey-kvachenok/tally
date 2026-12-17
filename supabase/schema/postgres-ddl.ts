@@ -4,7 +4,7 @@ import {
   type ColumnSpec,
   STORAGE_KIND,
   type StorageKind,
-} from '@tally/shared/model';
+} from '@tally/shared/table-shape';
 
 import { storedInstantOf } from './stored-instant';
 

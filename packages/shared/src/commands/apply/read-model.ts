@@ -1,5 +1,5 @@
 import type { UserSettings } from '../../model/user';
-import type { TABLE_NAME } from '../../model/table-name';
+import type { TABLE_NAME } from '../../model/row-change-tables';
 
 /**
  * The synchronous lookups a pure applier needs. The phone implements it over SQLite, tests

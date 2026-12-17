@@ -4,10 +4,13 @@ What the user sees, when each action is offered and every text: requirements 8 �
 sheets of requirements 1. The rules below are what the implementation adds. The queue, the
 session and the refusal plaque: `offline.md`.
 
-Target per the requirements; the code does not have this yet: the open-phone record and the
-`moved` and `deleted` answers (`apps/mobile/src/lib/sync/outcome-class.ts`), and every account
-action but the anonymous sign-in (`apps/mobile/src/lib/sync/session.ts`). Until their step lands
-an agent keeps the old behaviour working and extends none of it.
+Built on the server: the phone's registration and the record of the open phone at the first
+registration (`register_device`, `supabase/migrations/0003_devices.sql`); the phone does not
+call it yet (step 2c). Target per the requirements; the code does not have this yet: the request
+identity below, the `moved` and `deleted` answers (`apps/mobile/src/lib/sync/outcome-class.ts`),
+the change of the open phone at a transfer or a sign-out, and every account action but the
+anonymous sign-in (`apps/mobile/src/lib/sync/session.ts`). Until their step lands an agent keeps
+the old behaviour working and extends none of it.
 
 - **The account appears with the network.** The app works without an account from the first
   launch; the anonymous account is created at the first contact with the network and the queued
@@ -17,7 +20,16 @@ an agent keeps the old behaviour working and extends none of it.
   phone that created it, then the phone of the sign-in that took it over (transfer); a sign-out
   leaves it open on none. A call from a phone while another phone is recorded is answered
   `moved`, so `moved` always means that another phone took the account (requirements 8,
-  «Старый телефон после переноса»); a call while no phone is recorded records the caller. A
+  «Старый телефон после переноса»); a call while no phone is recorded records the caller.
+- **The phone registers itself.** The phone registers its device id with the account through
+  `register_device`, the only way a client reaches the registration tables. A registration
+  records the phone as the open one when the account has none recorded, and never takes the
+  account over from another phone; it answers whether the calling phone is the open one.
+- **Every call says which phone calls** (target, step 20b). The phone sends its device id with
+  every call to the server; a command envelope carries it (`deviceId`, checked against the
+  caller's registered phones by the write path). How reads and account functions carry and
+  check it (the outline: a request header and a check before every request; its support on
+  hosted Supabase is unverified) is settled in step 4 or 20b. A
   call for a deleted account is answered `deleted`. What these answers and the user's actions erase, and
   that nothing else does: CLAUDE.md, "Invariants".
 - **Erasing is local.** What it erases and resets: requirements 8 «Стирание телефона»; the

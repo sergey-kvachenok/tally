@@ -1,7 +1,7 @@
 import { mergeRowChange, type StoredRow } from '../commands/apply/merge-row-change';
 import type { TableRow } from '../commands/apply/read-model';
-import type { RowChange } from '../commands/apply/row-change';
-import { TABLE_NAME, type TableName } from '../model/table-name';
+import type { RowWrite } from '../commands/apply/row-change';
+import { TABLE_NAME, type TableName } from '../model/row-change-tables';
 import { type DomainState, projectDomainState, rowKeyOf } from './domain-state';
 
 /** Initial rows per table for createMemoryModel. */
@@ -11,7 +11,7 @@ export type MemoryStore = {
   rows<T extends TableName>(table: T): readonly TableRow[T][];
   one<T extends TableName>(table: T, id: string): TableRow[T] | null;
   /** Writes the changes with the production LWW rule (mergeRowChange). */
-  commit(changes: readonly RowChange[]): void;
+  commit(changes: readonly RowWrite[]): void;
   domainState(): DomainState;
 };
 

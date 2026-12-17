@@ -25,9 +25,11 @@ what is not built yet).
   constraints; no JSON columns in place of fields. `command_log.payload` is the single
   documented exception (audit, not state).
 - **Table shapes are generated.** The columns, types, nullability and row-local checks of a
-  server table are rendered from its row schema (`decisions/data-model.md`, "Table shapes have
+  synced table (one with a row schema in `ROW_SCHEMAS`) are rendered from its row schema (`decisions/data-model.md`, "Table shapes have
   one owner") into a marked block in the migration of its topic (the markers:
-  `supabase/schema/migration-blocks.ts`); everything else in the file is hand-written. A shape change
+  `supabase/schema/migration-blocks.ts`); everything else in the file is hand-written. A
+  server-only table that no TypeScript reads or writes (the registration tables) is written in
+  its migration. A shape change
   edits the row schema and runs `scripts/generate-server-schema.mjs` (its package script: the
   root `package.json`), which rewrites the blocks and nothing else; a new table adds its two
   marker lines first. Two checks in `pnpm test` (`tests/table-shape.test.ts`): after every
@@ -36,6 +38,17 @@ what is not built yet).
   the rendering, the convenience while migrations are rewritten. After the first install shipped
   SQL is frozen: the first shape change after it gets a forward migration, the block check stops
   applying to shipped files, and the catalog check keeps comparing the end state.
+- **The client's row-change metadata is generated from SQL.** Which tables a command may write,
+  each table's operations and its key are owned by the private allowlist
+  `cmd_row_change_tables()` and the tables' primary keys; `scripts/generate-row-change-metadata.mjs`
+  replays the migrations and writes `packages/shared/src/model/row-change-tables.generated.ts`
+  (it refuses a key of more than one column and an operation `RowChange` lacks).
+  `tests/row-change-tables.test.ts` fails when the committed module is not what the replay gives,
+  and the shared row schemas fail to compile when the allowlist names a table without one. The
+  root package script runs the server blocks, then this, then the phone's schema. The server's
+  generators read shared code only through entry points that do not load the generated module
+  (`@tally/shared/table-shape`, `@tally/shared/row-change`), so they rebuild it when it is missing
+  or broken; `tests/generation-inputs.test.ts` fails when one loads it.
 - **Migrations are the schema** (`migrations/NNNN_<topic>.sql`), deployed by CI
   (`decisions/platform.md`). Until the first install (what counts and whether it happened:
   `decisions/platform.md`, "First install"; read it before rewriting a migration or resetting

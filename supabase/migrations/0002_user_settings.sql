@@ -1,8 +1,8 @@
 -- 0002: the user's settings (requirements 8), one row per account. Its columns, types and checks
 -- are rendered from the stored row schema (ROW_SCHEMAS in packages/shared); the SQL after the
 -- block adds the key, the reference to the account, the clocks the server keeps and the access
--- of clients. The key is named in TypeScript too (TABLE_KEY) until the client's metadata is
--- generated from SQL (decisions/deliberate-twins.md, Removal, "Row-change allowlist").
+-- of clients. The client's key of the table (TABLE_KEY) is generated from this primary key
+-- (packages/shared/src/model/row-change-tables.generated.ts).
 
 -- generated:begin user_settings (generated; never edit by hand)
 create table public.user_settings (

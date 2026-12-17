@@ -1,4 +1,4 @@
-import { TIMESTAMP_FRACTION_DIGITS } from '@tally/shared/model';
+import { TIMESTAMP_FRACTION_DIGITS } from '@tally/shared/table-shape';
 
 import { SERVER_SCHEMA } from './server-schema';
 

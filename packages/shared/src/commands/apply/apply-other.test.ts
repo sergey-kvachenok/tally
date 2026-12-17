@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TABLE_NAME } from '../../model/table-name';
+import { TABLE_NAME } from '../../model/row-change-tables';
 import { createMemoryModel, fixedClock, makeCommand, makeSettings, roundTrip } from '../../testing';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';

@@ -1,6 +1,6 @@
 import type { StoredRow } from '../commands/apply/merge-row-change';
 import { ROW_CLOCK_FIELDS, ROW_CREATED_FIELD } from '../model/row-fields';
-import { TABLE_KEY, TABLE_NAME, type TableName } from '../model/table-name';
+import { TABLE_KEY, TABLE_NAME, type TableName } from '../model/row-change-tables';
 
 // "Same state" in tests: every table's rows without clocks, timestamps spelled as ISO UTC, in
 // primary-key order.

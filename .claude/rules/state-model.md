@@ -27,7 +27,8 @@ paths:
   phone keeps: `apps/mobile/src/lib/db/schema/local-tables.ts`, `local.ts`). A shape change
   edits the row schema and runs the generators through their package script (the root
   `package.json`): `scripts/generate-local-schema.mjs` writes migration 1, never written by hand,
-  and `scripts/generate-server-schema.mjs` the server's blocks (`.claude/rules/supabase.md`).
+  after the server's generators (`.claude/rules/supabase.md`), since the phone's keys come from
+  the generated row-change metadata.
   `pnpm test` fails when the committed migration differs from what the row schemas render, and
   when the replayed migrations give other tables, columns or indexes than the declared ones;
   the SQLite types are checked by literal examples. Until the first install the generator
