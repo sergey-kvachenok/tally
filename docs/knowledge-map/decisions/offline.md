@@ -6,18 +6,15 @@ account and the erase: `account.md`.
 
 Target per the requirements; the code does not have this yet: the queue waiting behind an open
 refusal (the phone still sends the changes after it: `SENDABLE_SQL` in
-`apps/mobile/src/lib/db/outbox.ts`, `apps/mobile/src/lib/sync/outbox-sender.ts`; the server still
-applies the rest of a batch: `apply_commands` in
-`supabase/migrations/0032_upsert_lww_merge_guard_user_lock.sql`); the `moved` and `deleted`
-answers (`classifyOutcome` has no such class: `apps/mobile/src/lib/sync/outcome-class.ts`); no
-other phone's commands reaching this one (the Realtime subscription and the replay of other
-phones' `command_log` still run, in `apps/mobile/src/lib/`: `sync/engine-realtime.ts`,
-`sync/pull-command-log.ts`, `sync/foreign-command.ts`, `db/applied-foreign.ts`; `ClaimWorkout`,
+`apps/mobile/src/lib/db/outbox.ts`, `apps/mobile/src/lib/sync/outbox-sender.ts`); the `moved` and
+`deleted` answers (`classifyOutcome` has no such class:
+`apps/mobile/src/lib/sync/outcome-class.ts`); no other phone's commands reaching this one (the
+Realtime subscription and the replay of other phones' `command_log` still run, in
+`apps/mobile/src/lib/`: `sync/engine-realtime.ts`, `sync/pull-command-log.ts`,
+`sync/foreign-command.ts`, `db/applied-foreign.ts`; `ClaimWorkout`,
 `packages/shared/src/commands/apply/apply-claim-workout.ts`, still moves a running workout between
-phones); `changes` in every envelope (one without them still takes the per-command SQL path,
-`cmd_apply_kind_legacy` in `supabase/migrations/0051_apply_row_changes.sql`: `deliberate-twins.md`,
-"Removal"). Each item lands with its step; until then an agent keeps the old behaviour working and
-extends none of it.
+phones); `changes` in every envelope. Each item lands with its step; until then an agent keeps the
+old behaviour working and extends none of it.
 
 - **Source of truth** is Postgres state tables; `command_log` is audit and analytics raw
   material, never state.

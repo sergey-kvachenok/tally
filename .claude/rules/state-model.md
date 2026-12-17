@@ -62,4 +62,5 @@ paths:
   scenarios are tested where the change touches that path.
 - **Convergence and idempotency are proved once, not per command:** a few tests show that a
   queue replayed on the server ends in the phone's rows, and that a repeated `commandId`
-  changes nothing. A new command adds no convergence or parity case.
+  changes nothing; the server-side tests come back with the server write path. A new command
+  adds no convergence or parity case.

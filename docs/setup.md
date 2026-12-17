@@ -64,24 +64,21 @@ work: the app uses native modules).
 3. Enable anonymous sign-ins (Authentication → Providers) in both projects.
 4. Locally: `supabase link --project-ref "$SUPABASE_PROJECT_REF_DEV"`, then
    `supabase db push --remote` applies `supabase/migrations` to dev; without `--remote` the
-   CLI targets the local stack. CI does this on every merge to `develop`.
-5. Edge Functions: CI runs `supabase functions deploy` after `db push`; by hand:
-   `supabase functions deploy apply_commands --project-ref "$SUPABASE_PROJECT_REF_DEV"`. Keep
-   "Verify JWT" on (the default): the function forwards the caller's token and needs no secret
+   CLI targets the local stack. Who deploys to a hosted project:
+   `docs/knowledge-map/decisions/platform.md`, "Branches".
+5. Edge Functions (once there is a function): CI runs `supabase functions deploy` after
+   `db push`; by hand:
+   `supabase functions deploy <function> --project-ref "$SUPABASE_PROJECT_REF_DEV"`. Keep
+   "Verify JWT" on (the default): a function forwards the caller's token and needs no secret
    of its own (`SUPABASE_URL` / `SUPABASE_ANON_KEY` are injected by the platform).
-6. Pull bound: `sync_pull_bound()` is security definer and reads
-   `pg_stat_activity` for other sessions' `xact_start`; its owner must see them. Check once
-   per project in the SQL editor: `select pg_has_role('postgres', 'pg_read_all_stats',
-'member');` is `true` (it is on Supabase). If it were `false`, every pull fails with
-   "the owner is not a member of pg_read_all_stats" until the role is granted.
 
 ### After the first deployment: security checks
 
-Run each query in the SQL editor of both projects after the first `db push` (as `postgres`,
-the migration role) and again after any migration that creates tables or changes grants.
-Items 1 and 3 cannot be verified in the test database (PGlite has none of Supabase's default
-grants or roles): they must be run on Supabase, locally after `supabase db reset` and on the
-hosted projects.
+There is no migration yet; a check that needs tables or functions says so. Run each query in the
+SQL editor of both projects after the first `db push` (as `postgres`, the migration role) and
+again after any migration that creates tables or changes grants. Items 1 and 3 cannot be
+verified in the schema test database (PGlite has none of Supabase's default grants or roles):
+they must be run on Supabase, locally after `supabase db reset` and on the hosted projects.
 
 1. Default privileges: for role `postgres` (schema `public` and global), type `r` gives `anon`
    and `authenticated` no write privilege (no `a`, `w`, `d`, `D`, `x`, `t` in their entries).
@@ -91,7 +88,8 @@ hosted projects.
    from pg_default_acl order by 1, 2, 3;
    ```
 
-2. Client write grants: exactly two rows, `devices` / `authenticated` / `INSERT` and `UPDATE`.
+2. Client write grants (once there are tables or views): only the direct client write
+   `docs/knowledge-map/decisions/data-model.md`, "One write path", names.
 
    ```sql
    select c.relname, r, p from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -111,8 +109,8 @@ hosted projects.
    rollback;
    ```
 
-4. Every table and view is owned by `postgres` (the role the default privileges belong to):
-   no rows.
+4. Every table and view is owned by `postgres` (the role the default privileges belong to;
+   once there are tables or views): no rows.
 
    ```sql
    select relname, pg_get_userbyid(relowner) from pg_class
@@ -120,7 +118,7 @@ hosted projects.
      and pg_get_userbyid(relowner) <> 'postgres';
    ```
 
-5. Security definer functions clients may call: only those
+5. Security definer functions clients may call (once there are functions): only those
    `docs/knowledge-map/decisions/data-model.md`, "Function grants are explicit", lists.
 
    ```sql
@@ -131,20 +129,21 @@ hosted projects.
    ```
 
 6. `show server_version;` is 15 or later (the composite keys need it), and every table has RLS
-   on: no rows.
+   on (once there are tables): no rows.
 
    ```sql
    select relname from pg_class
    where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity;
    ```
 
-7. Smoke test on a phone: a fresh install upserts its device, the first StartWorkout applies,
-   a full pull reads every table.
+7. Smoke test on a phone (once the server write path and the pull exist): a fresh install
+   upserts its device, the first StartWorkout applies, a full pull reads every table.
 
 ## 4. Sentry: projects, DSN, token, where they go
 
-Errors of the app and of the Edge Function go to Sentry. Without a DSN nothing is initialised
-and nothing fails (local dev, tests, web previews), so this step can wait.
+Errors of the app go to Sentry, and so will those of Edge Functions once there is one. Without a
+DSN nothing is initialised and nothing fails (local dev, tests, web previews), so this step can
+wait.
 
 Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the EU), team
 `tally`. Sentry CLI: `curl -fsSL https://cli.sentry.dev/install | bash`, then `sentry auth login`.
@@ -157,10 +156,10 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
    sentry api projects/$SENTRY_ORG/tally-edge/ -X PUT -F scrubIPAddresses=true
    ```
 
-   `tally-mobile` is the phone app, `tally-edge` the Edge Function `apply_commands`. The two
+   `tally-mobile` is the phone app, `tally-edge` the Edge Functions (none at present). The two
    `PUT`s turn on **Prevent Storing of IP Addresses** (Project Settings → Security & Privacy);
-   **Data Scrubber** stays on (the default). The code already sends no PII (only the anonymous
-   user id); this makes the server side match. Check:
+   **Data Scrubber** stays on (the default). The mobile app already sends no PII (only the
+   anonymous user id); this makes the server side match. Check:
    `sentry api projects/$SENTRY_ORG/tally-edge/ | jq '{scrubIPAddresses, dataScrubber}'` → both
    `true`, and the same for `tally-mobile`.
 
@@ -182,7 +181,7 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
    | `SENTRY_AUTH_TOKEN`      | the token from step 3 | `app.config.ts` (upload on/off), sentry-cli in EAS Build and deploy workflows | EAS `preview`, `production` (sensitive); GitHub secret          |
    | `SENTRY_ORG`             | organization slug     | `app.config.ts`, sentry-cli in EAS Build and deploy workflows                 | EAS `preview`, `production` (plain text); GitHub secret         |
    | `SENTRY_PROJECT`         | `tally-mobile`        | `app.config.ts`, sentry-cli in EAS Build and deploy workflows                 | EAS `preview`, `production` (plain text); GitHub secret         |
-   | `SENTRY_DSN`             | DSN of `tally-edge`   | `supabase/functions/apply_commands/index.ts`                                  | Supabase function secret in **both** projects                   |
+   | `SENTRY_DSN`             | DSN of `tally-edge`   | each Edge Function's `index.ts` (none at present)                             | Supabase function secret in **both** projects                   |
 
    `eas.json` sets no `environment`, so EAS picks it per profile: `development` → development,
    `preview` (the CI dev APK) → preview, `production` → production. Source maps are uploaded
@@ -211,7 +210,8 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
    gh secret set SENTRY_PROJECT --body tally-mobile
    ```
 
-   Supabase (logged in with the account that owns both projects):
+   Supabase (logged in with the account that owns both projects; read once there is an Edge
+   Function):
 
    ```bash
    supabase secrets set SENTRY_DSN='<tally-edge DSN>' --project-ref "$SUPABASE_PROJECT_REF_DEV"
@@ -238,8 +238,9 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
 2. Source maps: after the first `deploy-dev` run with the token, an error thrown by the OTA
    update shows `apps/mobile` file names and lines in its stack trace, not
    `index.android.bundle`.
-3. Edge Function: `supabase secrets list --project-ref "$SUPABASE_PROJECT_REF_DEV"` lists
-   `SENTRY_DSN`; the first 5xx of `apply_commands` appears in
+3. Edge Function (once there is one):
+   `supabase secrets list --project-ref "$SUPABASE_PROJECT_REF_DEV"` lists
+   `SENTRY_DSN`; the first 5xx of an Edge Function appears in
    `sentry issue list $SENTRY_ORG/tally-edge --period 1h`.
 
 ## 5. GitHub

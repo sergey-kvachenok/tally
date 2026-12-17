@@ -1,13 +1,11 @@
-# Schema tests
+# Tests
 
-`vitest` boots an embedded Postgres (PGlite) per file, stubs the `auth` schema and roles,
-applies every migration in order and runs: migrations from scratch, RLS (owner, stranger,
-blocked), same-account references (every key between user-owned tables composite with
-`user_id`, found in `pg_constraint`), check constraints vs `packages/shared` constants, statistics views vs the shared
-formulas, entitlement and admin views, the catalog seed, and the command layer: refusal
-parity (malformed payloads and another account included) and convergence of every SQL `apply_<kind>` with the shared appliers (SetDraft and ActivateRow are local and have none) (`command-pair.ts`
-runs one command through both), the row-change path `apply_row_changes` (every op on every
-table, refusals, ownership, clocks, order, atomicity, and the convergence session sent with the
-changes the memory model wrote: `row-changes.ts`), the `apply_commands` dispatcher (order, idempotency,
-per-command atomicity, grants), last-write-wins, and the Edge Function handler. `pnpm test` runs them without a
-Supabase CLI or network. pgTAP on a local Supabase is added in CI when the CLI is available.
+`pnpm test` runs the tests here without a Supabase CLI or network, and passes when the package
+has no test file. There is no migration yet, so there is no schema test (when it comes back:
+`.claude/rules/supabase.md`, "Tests").
+`catalog-seed.test.ts` validates the catalog source (`seed/catalog.json`) without a database.
+
+`stats-examples.json` holds historical examples of the deleted old schema's statistics: one
+finished workout and the numbers the old views returned, worked out by hand. Each example names
+the old rules it rests on and whether it still holds under the requirements; numbers derived from
+the requirements text are candidates for the statistics step to confirm. Nothing reads it yet.

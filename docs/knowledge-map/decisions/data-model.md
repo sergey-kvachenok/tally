@@ -20,22 +20,23 @@ old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
   revoked from `anon` and `authenticated`, for later objects too by default privileges): state
   changes only through `apply_commands`. The one direct client write is the device upsert
   before the first send (`devices`: insert and update, owner policies). Server-side writers:
-  the sign-up trigger and the account functions (`account.md`). The test harness grants like
-  Supabase's defaults, so a missing revoke fails a test; the hosted project is checked after
-  deployment (`docs/setup.md`).
+  the sign-up trigger and the account functions (`account.md`). The schema test harness must
+  grant like Supabase's defaults, so that a missing revoke fails a test; the hosted project is
+  checked after deployment (`docs/setup.md`).
 - **References stay inside one account.** Every key between two user-owned tables is
   composite, `(ref, user_id)` → `parent (id, user_id)`, keeping its ON DELETE rule (SET NULL
-  clears only the reference); a test finds a plain one. Plain keys remain only to shared
-  reference data and to the owner.
+  clears only the reference); a schema test must find a plain one.
+  Plain keys remain only to shared reference data and to the owner.
 - **Function grants are explicit.** New functions are executable by no client by default
   (default privileges revoked for PUBLIC, `anon`, `authenticated`); a migration grants the
   ones clients call (`apply_commands`, `sync_pull_bound`, the account functions) and every
   helper an RLS policy or a client view calls. Column defaults and extension functions that
   client writes evaluate need explicit grants too. Schema helpers (`add_*_policies`,
-  `add_updated_at_trigger`, trigger functions) are revoked from clients. Tests assert which
-  functions clients can call and that every function a policy or a public view calls is
-  executable by `authenticated`; column defaults (`pg_attrdef`) and functions a later
-  `create extension` adds are outside that test: grant them explicitly in the same migration.
+  `add_updated_at_trigger`, trigger functions) are revoked from clients. Schema tests must
+  assert which functions clients can call and that every function a policy or a public view
+  calls is executable by `authenticated`; column defaults (`pg_attrdef`)
+  and functions a later `create extension` adds are outside that test: grant them explicitly in
+  the same migration.
 - **Enum-like columns are text + check**, a safety net under the `as const` constants of
   `packages/shared` (the owner); a deliberate twin (`deliberate-twins.md`).
 - **Write functions bypass RLS** (security definer, callable only inside `apply_commands`):

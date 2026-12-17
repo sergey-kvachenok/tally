@@ -18,9 +18,7 @@ integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions)
   only that a credential is present and well-formed; every authorization decision is SQL's.
 - **One generic write path.** The dispatcher, the envelope checks, `apply_row_changes` and its
   helpers and the integrity rules stay generic: nothing in them names a command kind, and no
-  per-command SQL applier is added. The per-kind path still in 0051 (`cmd_apply_kind_legacy`) is
-  debt (`decisions/deliberate-twins.md`, "Removal"): until its step deletes it, an agent keeps it
-  working for envelopes without `changes` and neither extends it nor adds a caller.
+  per-command SQL applier is added.
 - **Schema is normalized:** one table per entity, snake_case, explicit columns with check
   constraints; no JSON columns in place of fields. `command_log.payload` is the single
   documented exception (audit, not state).
@@ -34,8 +32,9 @@ integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions)
   domain, a catalog fact, a policy helper or an existing function.
 - **Edge Functions are thin routers over SQL functions.** The dispatcher:
   `decisions/offline.md`, "Server dispatcher"; idempotency: `decisions/commands.md`.
-- **Tests:** `tests/*.test.ts` run every migration on an embedded Postgres (PGlite) in
-  `pnpm test` (`tests/README.md`). pgTAP is not run (it needs a local Supabase in CI).
+- **Tests:** schema tests (`tests/*.test.ts`) run every migration on an embedded Postgres
+  (PGlite) in `pnpm test`; the step that adds the first migration brings that harness back
+  (`tests/README.md`). pgTAP is not run (it needs a local Supabase in CI).
 - **Time.** Timestamps are `timestamptz` in UTC. Wall time (`now()`) never decides what a
   command writes: a function that takes a client time uses it. `now()` stamps bookkeeping
   columns (`created_at`, `updated_at`, `applied_at`) and bounds a pull (`sync_pull_bound()`).
