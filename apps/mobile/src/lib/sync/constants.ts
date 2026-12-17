@@ -2,6 +2,8 @@
 
 /** Commands per apply_commands call. */
 export const OUTBOX_BATCH_SIZE = 50;
+/** Body one request carries: the outbox batch is cut by summed envelope bytes to this. */
+export const OUTBOX_BATCH_BODY_BYTES = 262_144;
 /**
  * Longest wait for one request of the Supabase client (a batch of 256 KiB on a slow mobile
  * link included); then it is aborted and fails like the network.

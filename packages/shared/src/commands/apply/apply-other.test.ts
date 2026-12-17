@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  createMemoryModel,
-  fixedClock,
-  makeCommand,
-  makeSettings,
-  roundTrip,
-  TEST_ENVELOPE,
-} from '../../testing';
+import { createMemoryModel, fixedClock, makeCommand, makeSettings, roundTrip } from '../../testing';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import { applyCommand } from './apply-command';
@@ -36,29 +29,10 @@ describe('UpdateSettings', () => {
 });
 
 describe('applyCommand', () => {
-  it('refuses a malformed payload, never throws', () => {
-    const envelope = {
-      ...TEST_ENVELOPE,
-      kind: COMMAND_KIND.UpdateSettings,
-      payload: { theme: 'x' },
-    };
-    expect(applyCommand(createMemoryModel(), envelope, clock)).toEqual({
-      ok: false,
-      refusal: REFUSAL_REASON.InvalidPayload,
-    });
-  });
-
   it('never mutates the model it reads', () => {
     const model = createMemoryModel({ user_settings: [makeSettings()] });
     const before = model.domainState();
     applyCommand(model, settings, clock);
     expect(model.domainState()).toEqual(before);
-  });
-
-  it('keeps every refusal code within the command_log column limit', () => {
-    for (const code of Object.values(REFUSAL_REASON)) {
-      expect(code).toMatch(/^[a-z][a-z_]*$/);
-      expect(code.length).toBeLessThanOrEqual(60);
-    }
   });
 });

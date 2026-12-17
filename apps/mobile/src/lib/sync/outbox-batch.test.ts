@@ -1,11 +1,4 @@
-import {
-  type Command,
-  COMMAND_KIND,
-  envelopeBytes,
-  MAX_ENVELOPE_BYTES,
-  OUTBOX_BATCH_BODY_BYTES,
-  utf8Length,
-} from '@tally/shared/commands';
+import { type Command, COMMAND_KIND } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
 import { makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
@@ -13,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { countPending, enqueueCommand } from '../db/outbox';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { type SendCommands, TRANSPORT_FAILURE } from './apply-commands-transport';
-import { OUTBOX_BATCH_SIZE } from './constants';
+import { OUTBOX_BATCH_BODY_BYTES, OUTBOX_BATCH_SIZE } from './constants';
+import { utf8Length } from './outbox-batch';
 import { createOutboxSender } from './outbox-sender';
 
 const command = (n: number): Command =>
@@ -30,21 +24,24 @@ describe('batch size', () => {
       outcomes: commands.map((c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied })),
     });
   /**
-   * Fifty envelopes of nearly the largest size. No command of the vocabulary is that big yet,
-   * so the stored envelope carries padding the sender passes through unread.
+   * Fifty envelopes of about 60 KB each. No command of the vocabulary is that big yet, so the
+   * stored envelope carries padding the sender passes through unread.
    */
   const fillWithLarge = (db: ReturnType<typeof openMigratedNodeDb>) => {
-    const padding = 'x'.repeat(MAX_ENVELOPE_BYTES - 1_024);
+    const padding = 'x'.repeat(60_000);
     for (let n = 0; n < OUTBOX_BATCH_SIZE; n += 1) {
       const command = makeCommand(
         COMMAND_KIND.UpdateSettings,
         { soundEnabled: false, padding } as never,
         { commandId: testUuid(8000 + n), clientTs: testIsoAt(n) },
       );
-      expect(envelopeBytes(command)).toBeLessThanOrEqual(MAX_ENVELOPE_BYTES);
       enqueueCommand(db, command);
     }
   };
+
+  it('counts UTF-8 bytes', () => {
+    expect(utf8Length('aЖ💪€')).toBe(1 + 2 + 4 + 3);
+  });
 
   it('fifty small commands go in one request', async () => {
     const db = openMigratedNodeDb();

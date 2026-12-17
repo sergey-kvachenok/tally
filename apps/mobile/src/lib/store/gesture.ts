@@ -19,15 +19,13 @@ export type GestureDeps = {
   readonly userId: string;
 };
 
-/** One toast for several: refusal wins, an Info (no undo) makes the whole one Info. */
+/** One toast for several: a refusal wins, else one "Undo" of every inverse, newest first. */
 export const mergeToasts = (shown: readonly ToastRequest[]): ToastRequest | null => {
   const last = shown.at(-1);
   if (last === undefined || shown.length === 1) return last ?? null;
   const refusal = shown.findLast((t) => t.kind === TOAST_KIND.Refusal);
   if (refusal !== undefined) return refusal;
   const undos = shown.flatMap((t) => (t.kind === TOAST_KIND.Undo ? [t] : []));
-  if (undos.length < shown.length)
-    return { id: last.id, kind: TOAST_KIND.Info, message: last.message };
   const inverses = [...undos].reverse().flatMap((t) => t.inverses);
   return { id: last.id, kind: TOAST_KIND.Undo, message: last.message, inverses };
 };

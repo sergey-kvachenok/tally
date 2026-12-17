@@ -10,6 +10,3 @@ export const COMMAND_PAYLOADS = {
 
 export type ImplementedKind = keyof typeof COMMAND_PAYLOADS;
 export const IMPLEMENTED_KINDS = Object.keys(COMMAND_PAYLOADS) as readonly ImplementedKind[];
-
-export const isImplementedKind = (kind: string): kind is ImplementedKind =>
-  Object.hasOwn(COMMAND_PAYLOADS, kind);

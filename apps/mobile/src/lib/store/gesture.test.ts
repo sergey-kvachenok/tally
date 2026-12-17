@@ -52,11 +52,9 @@ describe('mergeToasts', () => {
     message: { key: 'ToastUpdateSettings' },
     inverses: [{ kind: COMMAND_KIND.UpdateSettings, payload: { soundEnabled: true } }],
   });
-  it('one toast stays as it is; an Info makes the whole one Info; a refusal wins', () => {
+  it('one toast stays as it is; a refusal wins', () => {
     const one = undo('a') as never;
     expect(mergeToasts([one])).toBe(one);
-    const info = { id: 'b', kind: TOAST_KIND.Info, message: { key: 'x' } } as never;
-    expect(mergeToasts([one, info])).toMatchObject({ kind: TOAST_KIND.Info });
     const refusal = { id: 'b', kind: TOAST_KIND.Refusal, message: { key: 'r' } } as never;
     expect(mergeToasts([refusal, one])).toBe(refusal);
     expect(mergeToasts([])).toBeNull();

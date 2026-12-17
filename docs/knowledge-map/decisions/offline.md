@@ -27,9 +27,9 @@ its step; until then an agent keeps the old behaviour working and extends none o
   sending" state with three reasons). The unsent count («Не отправлено») is the waiting
   changes: a refused change is counted on the refusal plaque instead (requirements 8). Batches go to `apply_commands`, applied in `clientTs` order, one transaction per
   command. A batch holds at most `OUTBOX_BATCH_SIZE` commands and `OUTBOX_BATCH_BODY_BYTES` of
-  envelopes, so the largest envelope the server stores always fits and the Edge Function's body
-  ceiling is never reached; a send answered 413 or 5xx, or not answered, halves the next batch
-  (down to one command) and each delivered batch doubles it back.
+  envelopes (`apps/mobile/src/lib/sync/constants.ts`; a larger envelope goes alone); a send
+  answered 413 or 5xx, or not answered, halves the next batch (down to one command) and each
+  delivered batch doubles it back.
 - **One place classes a server answer** (`classifyOutcome`, `sync/outcome-class.ts`). Applied
   (a duplicate too): the command leaves the outbox. A server error (`apply_failed`, a refusal
   without a reason, a command left unanswered, any failed request: network, timeout, HTTP
@@ -109,15 +109,15 @@ its step; until then an agent keeps the old behaviour working and extends none o
   last-write-wins rule of `data-model.md`. Per table one read, one delete and one upsert in list
   order; deletes run child-first, writes parent-first by the tables' depth in the foreign keys;
   a row created by an upsert gets the column defaults under its fields. The command is atomic.
-  The envelope cap (`cmd_max_envelope_bytes()`, shared `MAX_ENVELOPE_BYTES`) applies to the
-  whole envelope, `changes` included.
+  A cap on the envelope's size, if the server sets one, applies to the whole envelope,
+  `changes` included.
 - **Refusal mapping.** SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload`
   (logged); a unique violation of `workouts_active_idx` is `active_workout_exists`. Temporary
   classes 40, 53 and 55P03 are raised again: the batch fails and the phone retries. Anything
   else is `apply_failed`, never logged, so a resend applies. An envelope `command_log` cannot
-  hold (over `cmd_max_envelope_bytes()`, or `clientTs` other than the shared
-  `z.iso.datetime()`) is refused `invalid_payload`, unlogged. Server-only codes: shared
-  `SERVER_ONLY_REFUSAL_REASONS`.
+  hold (over the server's size cap, or `clientTs` other than the shared `z.iso.datetime()`) is
+  refused `invalid_payload`, unlogged. The phone reads back only `apply_failed` among the
+  server's own codes (`REFUSAL_REASON`).
 - **Devices.** Every command's `deviceId` must be a `devices` row of the caller, else
   `device_not_registered`, unlogged. The phone upserts its `devices` row before its first send
   (remembered per user); a `device_not_registered` answer re-registers and resends that

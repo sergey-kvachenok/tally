@@ -6,11 +6,9 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 // refusal; the toast host shows the current one and dismisses it. UI state only, never
 // persisted.
 
-/** Info: an applied command whose "Undo" could not be offered (too large to send). */
 export const TOAST_KIND = {
   Undo: 'undo',
   Refusal: 'refusal',
-  Info: 'info',
 } as const;
 export type ToastKind = (typeof TOAST_KIND)[keyof typeof TOAST_KIND];
 
@@ -24,7 +22,7 @@ export type ToastRequest =
     }
   | {
       readonly id: string;
-      readonly kind: typeof TOAST_KIND.Refusal | typeof TOAST_KIND.Info;
+      readonly kind: typeof TOAST_KIND.Refusal;
       readonly message: MessageRef;
     };
 

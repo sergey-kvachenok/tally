@@ -1,4 +1,4 @@
-import { fitsEnvelope, type InverseCommand, withEnvelope } from '@tally/shared/commands';
+import type { InverseCommand } from '@tally/shared/commands';
 import { MESSAGE_KEY, type MessageRef } from '@tally/shared/i18n';
 
 import {
@@ -12,9 +12,8 @@ import type { GestureRunner } from './gesture';
 import { showToast, TOAST_KIND, type ToastStore } from './toast-store';
 
 // One gesture that is several commands, and the toast's "Undo" of such a gesture. All or
-// nothing on the phone: they run inside one savepoint; a refusal, or a command whose inverse is
-// missing or too large to send, rolls the savepoint back (SQLite, outbox and store) and shows an
-// error. Nothing is compensated by inverse commands, so the outbox never holds a pair that
+// nothing on the phone: they run inside one savepoint; a refusal, or a command without an
+// inverse, rolls the savepoint back (SQLite, outbox and store) and shows an error. Nothing is compensated by inverse commands, so the outbox never holds a pair that
 // cancels out. The server applies the commands one by one, so a group is ordered so that any
 // prefix of it is valid (state-model.md).
 
@@ -66,11 +65,6 @@ export const runInverses = (
     }
   });
 
-const undoable = (result: Applied): InverseCommand | null =>
-  result.inverse !== null && fitsEnvelope(withEnvelope(result.inverse, result.command))
-    ? result.inverse
-    : null;
-
 export const createDispatchGroup =
   (dispatch: Dispatch, toasts: ToastStore, gesture: GestureRunner): DispatchGroup =>
   (inputs, message) => {
@@ -81,7 +75,7 @@ export const createDispatchGroup =
         // The union of inputs joins Dispatch's generic; each input is one kind's own shape.
         const result = dispatch(input as DispatchInput, noUndo);
         results.push(result);
-        const inverse = result.ok ? undoable(result) : null;
+        const inverse = result.ok ? result.inverse : null;
         if (inverse === null) abort();
         else inverses.unshift(inverse);
       }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { makeCommand, TEST_ENVELOPE, TEST_ID } from '../testing';
 import { parseCommand, withEnvelope } from './command';
-import { IMPLEMENTED_KINDS, isImplementedKind } from './payloads';
+import { IMPLEMENTED_KINDS } from './payloads';
 import { COMMAND_KIND, COMMAND_KINDS } from './vocabulary';
 
 const update = makeCommand(COMMAND_KIND.UpdateSettings, { theme: 'night', defaultRestSec: 120 });
@@ -49,12 +49,6 @@ describe('parseCommand', () => {
 describe('implemented kinds', () => {
   it('are vocabulary kinds', () => {
     for (const kind of IMPLEMENTED_KINDS) expect(COMMAND_KINDS).toContain(kind);
-  });
-
-  it('narrows by isImplementedKind', () => {
-    expect(isImplementedKind(COMMAND_KIND.UpdateSettings)).toBe(true);
-    expect(isImplementedKind('Teleport')).toBe(false);
-    expect(isImplementedKind('toString')).toBe(false);
   });
 
   it('withEnvelope completes an inverse into a parseable command', () => {
