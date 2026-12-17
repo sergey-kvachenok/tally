@@ -9,13 +9,13 @@ paths:
 
 # Commands — one vocabulary for UI, notification and voice
 
-The vocabulary is `packages/shared/src/commands/vocabulary.ts` (`COMMAND_KIND`,
-`COMMAND_SPECS`); who must use it: CLAUDE.md, "Invariants". Design decisions:
+The vocabulary is `packages/shared/src/commands/vocabulary.ts` (`COMMAND_KIND`); who must use
+it: CLAUDE.md, "Invariants". Design decisions:
 `docs/knowledge-map/decisions/commands.md`; what voice may call: `decisions/voice.md`.
 
 **Add a command** (same change, all of it):
 
-- its `kind` in `COMMAND_KIND` and its flags in `COMMAND_SPECS`;
+- its `kind` in `COMMAND_KIND`;
 - a payload schema in `payloads/<kind>.ts`, registered in `COMMAND_PAYLOADS`; the
   discriminated union picks it up;
 - `apply/apply-<kind>.ts` returning `ApplyResult`, pure, clock injected, registered in
@@ -24,8 +24,8 @@ The vocabulary is `packages/shared/src/commands/vocabulary.ts` (`COMMAND_KIND`,
   `ImplementedKind`, so the type refuses a missing row; decided target: inverse and describe
   only for gestures with "Undo";
 - tests of its apply, and of its inverse when it has one;
-- `voice: true` → grammar templates and fixtures in ru, en and pl, once voice is built
-  (`decisions/voice.md`);
+- grammar templates and fixtures in ru, en and pl for a command voice may call, once voice is
+  built (`decisions/voice.md`);
 - no server code of its own: it reaches the server only as row changes (`decisions/offline.md`,
   "Row changes").
 

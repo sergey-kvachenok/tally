@@ -12,7 +12,7 @@ type Props = {
   readonly testID: string;
   /** Each step: on press and on every repeat while held (the caller keeps the number). */
   readonly onStep: () => void;
-  /** Press began (one haptic) and ended (one commit of the number). */
+  /** Press began and ended (one commit of the number). */
   readonly onPressStart?: () => void;
   readonly onRelease: () => void;
 };

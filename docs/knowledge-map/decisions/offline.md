@@ -8,12 +8,7 @@ Target per the requirements; the code does not have this yet: the queue waiting 
 refusal (the phone still sends the changes after it: `SENDABLE_SQL` in
 `apps/mobile/src/lib/db/outbox.ts`, `apps/mobile/src/lib/sync/outbox-sender.ts`); the `moved` and
 `deleted` answers (`classifyOutcome` has no such class:
-`apps/mobile/src/lib/sync/outcome-class.ts`); no other phone's commands reaching this one (the
-Realtime subscription and the replay of other phones' `command_log` still run, in
-`apps/mobile/src/lib/`: `sync/engine-realtime.ts`, `sync/pull-command-log.ts`,
-`sync/foreign-command.ts`, `db/applied-foreign.ts`; `ClaimWorkout`,
-`packages/shared/src/commands/apply/apply-claim-workout.ts`, still moves a running workout between
-phones); `changes` in every envelope. Each item lands with its step; until then an agent keeps the
+`apps/mobile/src/lib/sync/outcome-class.ts`); `changes` in every envelope. Each item lands with its step; until then an agent keeps the
 old behaviour working and extends none of it.
 
 - **Source of truth** is Postgres state tables; `command_log` is audit and analytics raw
@@ -28,8 +23,7 @@ old behaviour working and extends none of it.
 - **Queue.** Every change applies locally first, then enters the outbox. It is sent only while
   the network and the session are there and no refusal is open (requirements 8: one "not
   sending" state with three reasons). The unsent count («Не отправлено») is the waiting
-  changes: a refused change is counted on the refusal plaque instead, and telemetry is never a
-  change (requirements 8). Batches go to `apply_commands`, applied in `clientTs` order, one transaction per
+  changes: a refused change is counted on the refusal plaque instead (requirements 8). Batches go to `apply_commands`, applied in `clientTs` order, one transaction per
   command. A batch holds at most `OUTBOX_BATCH_SIZE` commands and `OUTBOX_BATCH_BODY_BYTES` of
   envelopes, so the largest envelope the server stores always fits and the Edge Function's body
   ceiling is never reached; a send answered 413 or 5xx, or not answered, halves the next batch
@@ -45,8 +39,7 @@ old behaviour working and extends none of it.
   A call refused for want of the stored user's session is the session's loss (below). `moved`
   and `deleted` erase the phone (CLAUDE.md, "Invariants"; `account.md`). Any other refusal is a rule refusal: the command
   stays in the outbox with its `refusal_reason` and its rows (nothing overwrites them), and the
-  queue waits behind it. A refused telemetry kind (vocabulary flag `telemetry`; no user data)
-  leaves the outbox and is reported.
+  queue waits behind it.
 - **The user decides about a refusal** with «Повторить» and «Убрать» (requirements 8; a count,
   no list; both need the network and the session). "Retry" clears the refusal mark and sends
   again in order; the server answers a refusal it logged by command id again, so a retry saves
@@ -83,8 +76,8 @@ old behaviour working and extends none of it.
 - **Pull** loads the account's rows into the phone (sign-in into an existing account,
   transfer, sign-in after a sign-out). It reads `sync_pull_bound()` once (the start of the oldest open transaction, or now) and reads
   strictly before it; each table after its own cursor, keyset-paged by `(updated_at, key)`,
-  never by offset. A row an outbox command (waiting or refused) wrote is never overwritten; a
-  server row wins a natural-key clash. A row not written (held by an outbox command, or refused
+  never by offset. A row an outbox command (waiting or refused) wrote is never overwritten. A
+  row not written (held by an outbox command, or refused
   by SQLite: reported once) is deferred (`pull_deferred`) and fetched again by id on every pull
   and flush until written.
 - **A fetched copy never undoes a confirm.** Pull, a discard and the deferred retry read the
@@ -99,9 +92,9 @@ old behaviour working and extends none of it.
   «Сервер не принял изменение»; target, above).
 - **Row changes.** Every envelope carries `changes` (the `RowChange[]` its shared applier
   wrote), applied by `apply_row_changes`; the kind is audit only (a PascalCase name). Tables
-  and ops: the server-owned allowlist `cmd_row_change_tables()`; `ui_events` rows are inserted
-  once. Keys are camelCase columns of the table; `createdAt`, `updatedAt` and generated columns
-  are ignored; `userId` (and a ui event's `deviceId`) is the caller's; a named `id` equals the
+  and ops: the server-owned allowlist `cmd_row_change_tables()`. Keys are camelCase columns of
+  the table; `createdAt`, `updatedAt` and generated columns are ignored; `userId` is the
+  caller's; a named `id` equals the
   change's; each change's `clientTs` is the command's. Every id is free or the caller's, and
   every reference is to a row of the caller's account (composite keys). Rows merge by the
   last-write-wins rule of `data-model.md`. Per table one read, one delete and one upsert in list
@@ -121,8 +114,8 @@ old behaviour working and extends none of it.
   (marked per user in `sync_meta`); a `device_not_registered` answer re-registers and resends
   that command (and the ones after it) once; a second one is a rule refusal.
 - **Loud degradation.** Every sync failure nothing else surfaces (send, a command stuck at the
-  head of the queue, retry or discard of a refusal, pull, an unreadable row, a dropped
-  telemetry refusal, registration, a lost session, runtime start) goes to one sink,
+  head of the queue, retry or discard of a refusal, pull, an unreadable row, registration, a
+  lost session, runtime start) goes to one sink,
   `reportSyncError`; `dispatch` never throws (`local_apply_failed`).
 - **Local deletes take phone-only rows along.** A command that deletes a set, a card or a
   workout also deletes the phone-only rows that point at it, explicitly, because the phone's

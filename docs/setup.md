@@ -137,7 +137,7 @@ they must be run on Supabase, locally after `supabase db reset` and on the hoste
    ```
 
 7. Smoke test on a phone (once the server write path and the pull exist): a fresh install
-   upserts its device, the first StartWorkout applies, a full pull reads every table.
+   upserts its device, the first command applies, a full pull reads every table.
 
 ## 4. Sentry: projects, DSN, token, where they go
 

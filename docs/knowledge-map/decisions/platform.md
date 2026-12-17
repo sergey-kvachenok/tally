@@ -23,9 +23,9 @@
   `steel.ts`, `night.ts`). The look itself is requirements 10, a proposal not accepted yet.
 - **Fonts are vendored** (`apps/mobile/assets/fonts`, OFL-1.1) and registered by the
   `expo-font` config plugin; font family names equal file names without extension.
-- **Icons.** One app icon (Chalk colours) plus a monochrome layer for Android 13+ themed
-  icons; dev icon carries a DEV plate. `pnpm icons` regenerates placeholders until the real
-  mark lands.
+- **Icons.** One app icon, the approved logo, plus a monochrome layer for Android 13+ themed
+  icons; the dev icon carries a DEV plate. Every icon file is drawn by `pnpm icons` from the
+  logo's one geometry and colours (`apps/mobile/assets/icons/logo.json`).
 - **Dependency policy:** `docs/dependencies.md`.
 - **Branches** (owner, 16 Dec 2026). Each step is its own branch. The orchestrator pushes it and
   opens a pull request into `develop`, so CI (`.github/workflows/ci.yml`) runs at its head;
@@ -53,11 +53,8 @@
 - **Local database.** One `tally.db` opened with expo-sqlite's synchronous API (appliers read
   synchronously); WAL journal; foreign keys stay off because a pull delivers rows in
   any order. Migrations run on start, versioned by `PRAGMA user_version`.
-- **Haptics.** `expo-haptics` is a native module: it changes the fingerprint; a new
-  development build is needed before the workout screen's haptics reach a phone. Web previews
-  and tests play none (`src/lib/haptics`, the gestures take `haptic` as a dependency).
-- **Lock screen, notifications and sound** (what they do: `workout-screen.md`) need native
-  modules besides haptics: each arrives with its step and its row in `docs/dependencies.md`, and
+- **Haptics, the lock screen, notifications and sound** (what they do: `workout-screen.md`)
+  need native modules: each arrives with its step and its row in `docs/dependencies.md`, and
   changes the fingerprint (a new development build).
 - **React Compiler is not enabled:** `app.config.ts` sets no `reactCompiler` (the Babel plugin
   arrives only through `babel-preset-expo`), and enabling it is a build change of its own. Memo,
@@ -75,9 +72,12 @@
   exist for screenshots of the screens (`pnpm screenshots`, `web.output: 'single'`); no user
   runs the web build. On web there is no SQLite, session or sync:
   `src/lib/runtime/use-app-runtime.web.ts` fills the store from `src/lib/preview` (a fixture
-  on the shared memory model, picked by `?s=<scenario>&theme=&mode=`) and dispatch runs on
-  that model. Production logic never branches on the platform; only `.web.ts` files differ.
+  on the shared memory model and a sync state, picked by `?s=<scenario>&theme=&mode=` on any
+  screen); there is no dispatcher. Production logic never branches on the platform; only
+  `.web.ts` files differ.
   Hermes bytecode is not built in the screenshot path.
 - **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script
-  (`scripts/screenshots.mjs`) writes every theme × mode × scenario. Playwright's Chromium is installed separately
-  (`npx playwright install chromium`) or taken from `PLAYWRIGHT_BROWSERS_PATH`.
+  (`scripts/screenshots.mjs`) writes every tab × theme × mode × scenario and fails on a capture
+  without its screen's content; it first checks that the start route opens the first tab.
+  Playwright's Chromium is installed separately (`npx playwright install chromium`) or taken
+  from `PLAYWRIGHT_BROWSERS_PATH`.

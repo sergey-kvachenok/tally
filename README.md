@@ -6,7 +6,7 @@ screen, programs and progress. React Native / Expo + Supabase, Android first.
 ## Structure
 
 ```
-packages/shared/   contract: model, Zod schemas, command vocabulary, pure calculations, i18n keys (ru/en/pl)
+packages/shared/   contract: model, Zod schemas, command vocabulary and appliers, i18n keys (ru/en/pl)
 apps/mobile/       Expo app: expo-router (tabs Today · Program · Library · Progress),
                    themes Chalk / Clay / Steel / Night via tokens, env via Zod
 supabase/          migrations, RLS, Edge Functions, seed, schema tests (PGlite)

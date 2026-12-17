@@ -168,11 +168,11 @@ at a time; moving it to another phone is a transfer that erases the old one
 ## 4. Structure and boundaries
 
 ```
-packages/shared/src/   model/ commands/ stats/ i18n/ testing/
+packages/shared/src/   model/ commands/ i18n/ testing/
 apps/mobile/
   app/                 expo-router screens only, thin
   src/features/<d>/    components/ hooks/ lib/ constants.ts index.ts
-  src/lib/             app-wide non-domain code (store, db, sync, analytics, errors, i18n, theme, runtime, …)
+  src/lib/             app-wide non-domain code (store, db, sync, errors, i18n, theme, runtime, …)
   src/components/ui/   design-system components: no domain words
   src/config/env.ts    the runtime reader of EXPO_PUBLIC_*
 supabase/              migrations/ functions/ seed/ tests/

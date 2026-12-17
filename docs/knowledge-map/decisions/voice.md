@@ -14,7 +14,9 @@ plan step builds it; they are reviewed then.
   shown as a filled active row; the toast offers "Undo" when the command has an inverse.
 - **Voice flag.** `COMMAND_SPECS` is the one list of what voice may call: `voice: true` only
   when an inverse exists or the command is local. Commands whose `voice` flag is false are
-  never called by voice; `voice_intent` (planned) refuses them with `voice_forbidden`.
+  never called by voice; `voice_intent` (planned) refuses them with `voice_forbidden`. Status:
+  `COMMAND_SPECS`, the `voice` flag and `voice_forbidden` are absent now (deleted with the
+  commands outside the first version).
 - **Withheld voice.** Withheld although an inverse exists (their flag is `voice: false`):
   device-bound, history- or undo-only, spatial, structural and automatic commands, and deleting
   a workout.
