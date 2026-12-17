@@ -13,9 +13,10 @@ import { showToast, TOAST_KIND, type ToastStore } from './toast-store';
 
 // One gesture that is several commands, and the toast's "Undo" of such a gesture. All or
 // nothing on the phone: they run inside one savepoint; a refusal, or a command without an
-// inverse, rolls the savepoint back (SQLite, outbox and store) and shows an error. Nothing is compensated by inverse commands, so the outbox never holds a pair that
-// cancels out. The server applies the commands one by one, so a group is ordered so that any
-// prefix of it is valid (state-model.md).
+// inverse, rolls the savepoint back (SQLite, outbox and store) and shows an error. Nothing is
+// compensated by inverse commands, so the outbox never holds a pair that cancels out. The
+// server is to apply the commands one by one (decisions/offline.md, "Server dispatcher"), so a
+// group is ordered so that any prefix of it is valid (state-model.md).
 
 export type DispatchGroup = (
   inputs: readonly AnyDispatchInput[],

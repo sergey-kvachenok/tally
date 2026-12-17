@@ -20,7 +20,7 @@ const settle = (result: RuntimeResult): RuntimeState => {
   return RUNTIME_READY;
 };
 
-/** Starts database, session, dispatch and sync once from the root layout; retry after a failure. */
+/** Starts database, session and dispatch once from the root layout; retry after a failure. */
 export const useAppRuntime = (): AppRuntime => {
   const [state, setState] = useState<RuntimeState>(RUNTIME_STARTING);
   useEffect(() => {

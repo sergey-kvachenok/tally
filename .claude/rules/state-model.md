@@ -29,9 +29,10 @@ paths:
   inputs; no inline object/array/lambda props on hot-path components.
 - **Normalized store, point updates for commands.** Entities by id plus ordered id lists.
   dispatch applies its `RowChange[]` through `applyTouchedRows`: only the slices of the tables
-  the command touched are read back, one statement per table. A sync write (a pull, a
-  discard: `decisions/offline.md`) runs the full projection (`projectInto`). No command
-  re-reads more than it changed.
+  the command touched are read back, one statement per table. The full projection
+  (`projectInto`) runs on start and after a rolled-back gesture; a write that comes from no
+  command (a pull or a discard once they are built: `decisions/offline.md`) runs it too. No
+  command re-reads more than it changed.
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
   appliers read each row once (`readThrough`).
@@ -53,7 +54,7 @@ paths:
   statements per operation under a ceiling tight enough that a loop over rows breaks it).
   Offline, restart and local-migration
   scenarios are tested where the change touches that path.
-- **Convergence and idempotency are proved once, not per command:** a few tests show that a
-  queue replayed on the server ends in the phone's rows, and that a repeated `commandId`
-  changes nothing; the server-side tests come back with the server write path. A new command
-  adds no convergence or parity case.
+- **Convergence and idempotency are proved once, not per command,** with the server write
+  path: a few tests show that a queue replayed on the server ends in the phone's rows, and
+  that a repeated `commandId` changes nothing. A new command adds no convergence or parity
+  case.

@@ -2,7 +2,7 @@ import type { TableName } from '../../model/table-name';
 import type { TableRow } from './read-model';
 
 // What an applier produces: row writes in camelCase row-schema shape. The phone's SQLite
-// writer, the in-memory model and the server convergence suite all consume this list.
+// writer and the in-memory model consume this list; the envelope carries it as `changes`.
 
 export const ROW_CHANGE_OP = { Upsert: 'upsert', Update: 'update', Delete: 'delete' } as const;
 

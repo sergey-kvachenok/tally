@@ -23,7 +23,7 @@ const applyCommandsResponseSchema = z.object({ results: z.array(commandOutcomeSc
 export const TRANSPORT_FAILURE = {
   /** No network or the request did not complete: retry later. */
   Network: 'network',
-  /** The function answered an error status (auth, server error): retry with backoff. */
+  /** The function answered an error status (auth, server error): sent again later. */
   Rejected: 'rejected',
   /** The function answered a body this client cannot read: a contract break, reported. */
   Malformed: 'malformed',

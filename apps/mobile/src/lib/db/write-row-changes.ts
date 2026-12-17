@@ -92,7 +92,7 @@ const writeTable = (db: LocalDb, table: TableName, changes: readonly RowChange[]
   if (kept.length > 0) upsertAll(db, table, kept);
 };
 
-/** Applies the changes in order inside one transaction; server-only tables are skipped. */
+/** Applies the changes in order inside one transaction. */
 export const writeRowChanges = (db: LocalDb, changes: readonly RowChange[]): void => {
   const byTable = new Map<TableName, RowChange[]>();
   for (const change of changes) {

@@ -4,14 +4,30 @@ The app works fully without the network from the first launch (requirements 8). 
 sees without it: requirements 1 (an inactive action names its reason), 7 «Без сети» and 8. The
 account and the erase: `account.md`.
 
-Target per the requirements; the code does not have this yet: sending the outbox from the app
-(the sender, `apps/mobile/src/lib/sync/outbox-sender.ts`, has no trigger, and nothing checks the
-network or the session before a send); reading from the server (the account load, the server's
-copies for «Убрать»); «Повторить» and «Убрать»; the queue waiting behind an open refusal (the
-sender still sends the changes after it: `SENDABLE_SQL` in `apps/mobile/src/lib/db/outbox.ts`);
-the `moved` and `deleted` answers (`classifyOutcome` has no such class:
-`apps/mobile/src/lib/sync/outcome-class.ts`); `changes` in every envelope. Each item lands with
-its step; until then an agent keeps the old behaviour working and extends none of it.
+The rules below are the target per the requirements. The code has today: dispatch and the
+outbox with its refusal mark (`apps/mobile/src/lib/db/outbox.ts`); the sender, the transport, the
+classification of an answer and the request deadline (`apps/mobile/src/lib/sync/`), proven by
+tests only; the anonymous first sign-in at start (`apps/mobile/src/lib/sync/session.ts`). Not
+built yet, each landing with its step (until then an agent keeps the present behaviour working
+and extends none of it):
+
+- everything the server does below: `apply_commands`, the row changes, the refusal mapping,
+  `devices`, `sync_pull_bound()`;
+- sending the outbox from the app: nothing triggers the sender, nothing checks the network or
+  the session before a send, and the retry backoff and the reports of failed sends are absent;
+- the one way to the server that carries the stored user's token, and the check for a lost
+  session;
+- the device registration before the first send and its re-registration;
+- reading from the server (the account load, a later fetch, the server's copies for «Убрать»),
+  so no server row reaches the phone yet;
+- «Повторить» and «Убрать»; the queue waiting behind an open refusal (the sender still sends the
+  changes after it: `SENDABLE_SQL` in `apps/mobile/src/lib/db/outbox.ts`);
+- the `moved` and `deleted` answers (`classifyOutcome` has no such class:
+  `apps/mobile/src/lib/sync/outcome-class.ts`); `changes` in every envelope;
+- reports of sync failures other than a local apply that threw and a runtime that did not start
+  (`apps/mobile/src/lib/sync/report-sync-error.ts`).
+
+## Rules
 
 - **Source of truth** is Postgres state tables; `command_log` is audit and analytics raw
   material, never state.
@@ -65,15 +81,17 @@ its step; until then an agent keeps the old behaviour working and extends none o
   send. Recovery is the user's sign-in (`account.md`), never a silent new sign-in.
 - **Every server call carries the stored user's session.** Without it supabase-js would send
   the anon key and RLS would answer "no rows", which a discard or a later fetch would read as
-  "the server has none". So the app's one way to the server takes, before every call, the
-  access token of the persisted session when it is the stored user's and sends it itself as
+  "the server has none". So the app's one way to the server must take, before every call, the
+  access token of the persisted session when it is the stored user's and send it itself as
   `Authorization` (a session dropped after the check gives 401, never the anon key). Without
   that token the call fails like an unreachable server (retried), never an empty success.
-- **Every request settles.** The Supabase client's fetch (`withRequestTimeout`) gives each
-  request `REQUEST_TIMEOUT_MS` for its headers and its whole body (PostgREST, Edge Functions
-  and the auth refresh alike); on timeout the request is aborted and fails like the network: a
-  dead link never hangs a flush, a pull, a discard or `getSession` (a timed-out refresh keeps
-  the session: unreachable, not signed out).
+- **Every call to the server settles.** The Supabase client's fetch (`withRequestTimeout`) gives
+  each request `REQUEST_TIMEOUT_MS` for its headers and its whole body (PostgREST, Edge
+  Functions and the auth refresh alike), and every awaited supabase-js call (the session's auth
+  calls, the send's Edge Function call), which can stall outside fetch too, gets the same
+  deadline (`withinDeadline`; both in `apps/mobile/src/lib/sync/request-timeout.ts`). On expiry
+  the call is aborted and fails like the network: a dead link never hangs the start or a flush
+  (a timed-out refresh keeps the session: unreachable, not signed out).
 - **Conflicts.** Last write wins (`data-model.md`). A server row that reaches the phone (a
   pull, a discard, a later fetch) wins over the phone's row, a clash on a natural key
   included, except a row an outbox command (waiting or refused) wrote: that row is never
@@ -118,13 +136,14 @@ its step; until then an agent keeps the old behaviour working and extends none o
   `z.iso.datetime()`) is refused `invalid_payload`, unlogged. The phone reads back only
   `apply_failed` among the server's own codes (`REFUSAL_REASON`).
 - **Devices.** Every command's `deviceId` must be a `devices` row of the caller, else
-  `device_not_registered`, unlogged. The phone upserts its `devices` row before its first send
-  (remembered per user); a `device_not_registered` answer re-registers and resends that
+  `device_not_registered`, unlogged. The phone must upsert its `devices` row before its first
+  send (remembered per user); a `device_not_registered` answer must re-register and resend that
   command (and the ones after it) once; a second one is a rule refusal.
-- **Loud degradation.** Every sync failure nothing else surfaces (send, a command stuck at the
-  head of the queue, retry or discard of a refusal, pull, an unreadable row, registration, a
-  lost session, runtime start) goes to one sink (`apps/mobile/src/lib/sync/report-sync-error.ts`);
-  `dispatch` never throws (`local_apply_failed`).
+- **Loud degradation.** Every sync failure nothing else surfaces goes to one sink
+  (`apps/mobile/src/lib/sync/report-sync-error.ts`): today a local apply that threw and a
+  runtime that did not start; the send, a command stuck at the head of the queue, retry or
+  discard of a refusal, pull, an unreadable row, registration and a lost session report there
+  as each is built. `dispatch` never throws (`local_apply_failed`).
 - **Local deletes take phone-only rows along.** A command that deletes a set, a card or a
   workout also deletes the phone-only rows that point at it, explicitly, because the phone's
   SQLite has no cascades; a pull, a discard or a later fetch that deletes such a row

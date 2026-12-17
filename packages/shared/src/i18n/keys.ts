@@ -12,7 +12,8 @@ export const MESSAGE_KEY = {
   Retry: 'action.retry',
   Discard: 'action.discard',
   SignInAgain: 'action.signInAgain',
-  // The sync banner: commands a rule refused, a queue that keeps failing, a lost session.
+  // The sync plaque (requirements 8): commands a rule refused, a queue that keeps failing, a
+  // lost session.
   SyncNotSaved: 'sync.notSaved',
   ActionsOne: 'plural.actions.one',
   ActionsFew: 'plural.actions.few',
@@ -23,7 +24,8 @@ export const MESSAGE_KEY = {
   // Failure screens: a render that threw (ErrorBoundary), a runtime that did not start.
   ErrorSomethingWrong: 'error.somethingWrong',
   ErrorStartFailed: 'error.startFailed',
-  // Toast after a command (the "Undo" toast) and after a sync gesture.
+  // Toasts: after a command (the "Undo" toast), after a failed gesture or undo, and the
+  // discard toasts of requirements 8.
   ToastUpdateSettings: 'toast.updateSettings',
   ToastUnsavedDiscarded: 'toast.unsavedDiscarded',
   ToastDiscardFailed: 'toast.discardFailed',
