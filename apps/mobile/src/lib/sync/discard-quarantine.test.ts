@@ -54,7 +54,7 @@ describe('"Discard" of the not-saved commands', () => {
     expect(localRest(h.db)).toEqual([{ user_id: TEST_ID.User, default_rest_sec: 60 }]);
     await engine.discardUnsaved();
     expect(localRest(h.db)).toEqual([{ user_id: TEST_ID.User, default_rest_sec: 150 }]);
-    expect(countOutbox(h.db)).toEqual({ normal: 0, low: 0, quarantined: 0 });
+    expect(countOutbox(h.db)).toEqual({ pending: 0, quarantined: 0 });
     expect(h.store.getState().sync.quarantined).toBe(0);
     expect(h.store.getState().settings?.defaultRestSec).toBe(150);
     expect(h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Restore });
@@ -88,7 +88,7 @@ describe('"Discard" of the not-saved commands', () => {
     await discarding;
     await engine.refresh();
     expect(server.received).toHaveLength(1);
-    expect(countOutbox(h.db)).toEqual({ normal: 0, low: 0, quarantined: 0 });
+    expect(countOutbox(h.db)).toEqual({ pending: 0, quarantined: 0 });
     expect(h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Restore });
   });
 

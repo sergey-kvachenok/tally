@@ -1,6 +1,5 @@
 import { Pressable, Text } from 'react-native';
 
-import { trackTap } from '@/lib/analytics/track-tap';
 import { useTheme } from '@/lib/theme/use-theme';
 
 type Props = {
@@ -10,10 +9,7 @@ type Props = {
   readonly accessibilityLabel?: string;
 };
 
-/**
- * The one main action per screen: ≥ 56 dp tall, bottom of the screen, under the thumb.
- * Every press logs a tap (LogUiEvent) with the button's testID as the element.
- */
+/** The one main action per screen: ≥ 56 dp tall, bottom of the screen, under the thumb. */
 export const PrimaryButton = ({ label, onPress, testID, accessibilityLabel }: Props) => {
   const { theme } = useTheme();
   return (
@@ -21,10 +17,7 @@ export const PrimaryButton = ({ label, onPress, testID, accessibilityLabel }: Pr
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      onPress={() => {
-        trackTap(testID);
-        onPress();
-      }}
+      onPress={onPress}
       style={({ pressed }) => ({
         minHeight: theme.touch.actionDp,
         borderRadius: theme.radii.button,

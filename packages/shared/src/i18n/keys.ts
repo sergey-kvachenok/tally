@@ -8,8 +8,6 @@ export const MESSAGE_KEY = {
   TabLibrary: 'tab.library',
   TabProgress: 'tab.progress',
   ScreenStub: 'screen.stub',
-  Offline: 'status.offline',
-  SyncPending: 'status.syncPending',
   Undo: 'action.undo',
   Retry: 'action.retry',
   Discard: 'action.discard',
@@ -26,7 +24,6 @@ export const MESSAGE_KEY = {
   ErrorSomethingWrong: 'error.somethingWrong',
   ErrorStartFailed: 'error.startFailed',
   // Toast after a command (the "Undo" toast) and after a sync gesture.
-  ToastLogUiEvent: 'toast.logUiEvent',
   ToastUpdateSettings: 'toast.updateSettings',
   ToastUnsavedDiscarded: 'toast.unsavedDiscarded',
   ToastDiscardFailed: 'toast.discardFailed',

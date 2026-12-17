@@ -1,11 +1,10 @@
-import { type Command, COMMAND_PRIORITY } from '@tally/shared/commands';
+import type { Command } from '@tally/shared/commands';
 
-import type { LocalDb, SqlRow } from './local-db';
+import type { LocalDb } from './local-db';
 import { chunked, sqlList } from './sql-list';
 import { parseTouched, touchedKey, type TouchedRow } from './touched-rows';
 
-// The command outbox: unconfirmed commands in send order (normal priority first, then
-// clientTs). A command a rule refused is quarantined: it keeps its reason, leaves the send
+// The command outbox: unconfirmed commands in send order (clientTs, then command id). A command a rule refused is quarantined: it keeps its reason, leaves the send
 // order and keeps holding the rows it wrote until the user retries or discards it
 // (outbox-quarantine.ts); nothing removes it on a server answer alone.
 
@@ -16,16 +15,13 @@ export const SENDABLE_SQL = 'refusal_reason IS NULL';
 export type OutboxEntry = {
   readonly commandId: string;
   readonly kind: string;
-  readonly priority: string;
   readonly envelope: string;
   /** Sends so far (each request that carried it, answered or not). */
   readonly attempts: number;
 };
 
-export type PendingCounts = { readonly normal: number; readonly low: number };
-
-/** Sendable commands per priority and the quarantined ones, from one statement. */
-export type OutboxCounts = PendingCounts & { readonly quarantined: number };
+/** Sendable commands and the quarantined ones, from one statement. */
+export type OutboxCounts = { readonly pending: number; readonly quarantined: number };
 
 export const enqueueCommand = (
   db: LocalDb,
@@ -33,12 +29,11 @@ export const enqueueCommand = (
   touched: readonly TouchedRow[],
 ): void => {
   db.run(
-    `INSERT INTO outbox (command_id, kind, priority, client_ts, envelope, touched)
-     VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (command_id) DO NOTHING`,
+    `INSERT INTO outbox (command_id, kind, client_ts, envelope, touched)
+     VALUES (?, ?, ?, ?, ?) ON CONFLICT (command_id) DO NOTHING`,
     [
       command.commandId,
       command.kind,
-      command.priority,
       command.clientTs,
       JSON.stringify(command),
       JSON.stringify(touched),
@@ -50,15 +45,14 @@ export const enqueueCommand = (
 export const readOutboxBatch = (db: LocalDb, size: number): readonly OutboxEntry[] =>
   db
     .all(
-      `SELECT command_id, kind, priority, envelope, attempts FROM outbox
+      `SELECT command_id, kind, envelope, attempts FROM outbox
        WHERE ${SENDABLE_SQL}
-       ORDER BY CASE priority WHEN ? THEN 0 ELSE 1 END, client_ts, command_id LIMIT ?`,
-      [COMMAND_PRIORITY.Normal, size],
+       ORDER BY client_ts, command_id LIMIT ?`,
+      [size],
     )
     .map((row) => ({
       commandId: String(row.command_id),
       kind: String(row.kind),
-      priority: String(row.priority),
       envelope: String(row.envelope),
       attempts: Number(row.attempts),
     }));
@@ -82,28 +76,18 @@ export const bumpOutboxAttempts = (db: LocalDb, commandIds: readonly string[]): 
   );
 };
 
-/** Sendable entries per priority and quarantined ones (one statement). */
+/** Sendable entries and quarantined ones (one statement). */
 export const countOutbox = (db: LocalDb): OutboxCounts => {
   const rows = db.all(
-    `SELECT priority, ${QUARANTINED_SQL} AS quarantined, COUNT(*) AS n FROM outbox
-     GROUP BY priority, quarantined`,
+    `SELECT ${QUARANTINED_SQL} AS quarantined, COUNT(*) AS n FROM outbox GROUP BY quarantined`,
   );
-  const sum = (match: (row: SqlRow) => boolean): number =>
-    rows.filter(match).reduce((total, row) => total + Number(row.n), 0);
-  const sendable = (priority: string) => (row: SqlRow) =>
-    row.priority === priority && Number(row.quarantined) === 0;
-  return {
-    normal: sum(sendable(COMMAND_PRIORITY.Normal)),
-    low: sum(sendable(COMMAND_PRIORITY.Low)),
-    quarantined: sum((row) => Number(row.quarantined) === 1),
-  };
+  const count = (quarantined: number): number =>
+    Number(rows.find((row) => Number(row.quarantined) === quarantined)?.n ?? 0);
+  return { pending: count(0), quarantined: count(1) };
 };
 
-/** Sendable entries per priority; quarantined ones never count. */
-export const countPending = (db: LocalDb): PendingCounts => {
-  const { normal, low } = countOutbox(db);
-  return { normal, low };
-};
+/** Sendable entries; quarantined ones never count. */
+export const countPending = (db: LocalDb): number => countOutbox(db).pending;
 
 /** Whose rows are held: every outbox command (default), the sendable or the quarantined. */
 export const HELD_BY = {

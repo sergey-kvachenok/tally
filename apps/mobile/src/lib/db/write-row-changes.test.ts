@@ -69,17 +69,10 @@ describe('writeRowChanges (last write wins through mergeRowChange)', () => {
     expect(model.getSettings(TEST_ID.User)?.defaultRestSec).toBe(90);
   });
 
-  it('skips server-only tables and drops columns the phone does not have', () => {
+  it('drops columns the phone does not have', () => {
     const db = openMigratedNodeDb();
-    const event = {
-      table: TABLE_NAME.UiEvents,
-      op: ROW_CHANGE_OP.Upsert,
-      id: TEST_ID.Command,
-      row: {},
-      clientTs: TEST_NOW,
-    } as unknown as RowChange;
     const settings = { ...makeSettings(), futureColumn: 'x' };
-    writeRowChanges(db, [event, ...seedChanges({ user_settings: [settings] })]);
+    writeRowChanges(db, seedChanges({ user_settings: [settings] }));
     const model = createSqliteReadModel(db, TEST_ID.User);
     expect(model.getSettings(TEST_ID.User)).toMatchObject({
       ...makeSettings(),

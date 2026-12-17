@@ -66,7 +66,7 @@ export const createHarness = (
 /** UpdateSettings input of `patch`. */
 export const settingsInput = (
   patch: PayloadOf<typeof COMMAND_KIND.UpdateSettings>,
-): DispatchInput<typeof COMMAND_KIND.UpdateSettings> => ({
+): DispatchInput => ({
   kind: COMMAND_KIND.UpdateSettings,
   source: COMMAND_SOURCE.Ui,
   payload: patch,

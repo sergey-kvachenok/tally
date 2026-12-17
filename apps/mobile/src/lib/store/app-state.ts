@@ -5,8 +5,8 @@ import type { UserSettings } from '@tally/shared/model';
 
 export type SyncStatus = {
   readonly online: boolean;
-  /** Unconfirmed normal-priority commands. */
-  readonly pendingNormal: number;
+  /** Unconfirmed commands that are not quarantined. */
+  readonly pending: number;
   readonly lastPullAt: string | null;
   /** Commands a rule refusal holds on the phone until the user retries or discards them. */
   readonly quarantined: number;
@@ -29,7 +29,7 @@ export const INITIAL_APP_STATE: AppState = {
   ...EMPTY_PROJECTION,
   sync: {
     online: false,
-    pendingNormal: 0,
+    pending: 0,
     lastPullAt: null,
     quarantined: 0,
     retrying: false,

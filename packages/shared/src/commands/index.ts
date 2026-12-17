@@ -9,6 +9,6 @@ export * from './apply/read-model';
 export * from './apply/row-change';
 export * from './apply/apply-result';
 export * from './apply/merge-row-change';
-export { updateRow, upsertRow } from './apply/row-change-builders';
+export { updateRow } from './apply/row-change-builders';
 export * from './apply/apply-command';
 export * from './describe/describe-command';

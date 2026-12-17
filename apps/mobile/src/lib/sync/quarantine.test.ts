@@ -4,7 +4,6 @@ import { makeSettings, TEST_ID } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { countOutbox } from '../db/outbox';
-import { selectIsOfflineIndicatorOn } from '../store/selectors';
 import { asServerRow, createEngineHarness } from './testing/engine-harness';
 import type { FakeServer } from './testing/fakes';
 
@@ -51,7 +50,7 @@ describe('quarantine of rule refusals', () => {
     refuseFields(harness.server, ['theme', 'soundEnabled']);
     await harness.goOnline();
     expect(localSettings(harness)).toEqual([{ theme: 'night', sound_enabled: 0 }]);
-    expect(countOutbox(harness.h.db)).toEqual({ normal: 0, low: 0, quarantined: 2 });
+    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, quarantined: 2 });
     expect(harness.h.store.getState().settings?.theme).toBe('night');
   });
 
@@ -63,16 +62,15 @@ describe('quarantine of rule refusals', () => {
       ['theme'],
       ['soundEnabled'],
     ]);
-    expect(countOutbox(harness.h.db)).toEqual({ normal: 0, low: 0, quarantined: 1 });
+    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, quarantined: 1 });
   });
 
-  it('quarantined commands are not pending: the offline indicator goes off', async () => {
+  it('quarantined commands are counted apart from the pending ones', async () => {
     const harness = changed();
     refuseFields(harness.server, ['theme']);
     await harness.goOnline();
     const { sync } = harness.h.store.getState();
-    expect(sync).toMatchObject({ pendingNormal: 0, quarantined: 1 });
-    expect(selectIsOfflineIndicatorOn(harness.h.store.getState())).toBe(false);
+    expect(sync).toMatchObject({ pending: 0, quarantined: 1 });
   });
 
   it('a pull does not overwrite a row a quarantined command holds', async () => {
@@ -105,12 +103,12 @@ describe('quarantine of rule refusals', () => {
     await harness.goOnline();
     refuseFields(harness.server, []);
     harness.engine.retryUnsaved();
-    expect(harness.h.store.getState().sync).toMatchObject({ quarantined: 0, pendingNormal: 2 });
+    expect(harness.h.store.getState().sync).toMatchObject({ quarantined: 0, pending: 2 });
     await harness.engine.refresh();
     expect(harness.server.received.slice(2).map((c) => Object.keys(c.payload))).toEqual([
       ['theme'],
       ['soundEnabled'],
     ]);
-    expect(countOutbox(harness.h.db)).toEqual({ normal: 0, low: 0, quarantined: 0 });
+    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, quarantined: 0 });
   });
 });

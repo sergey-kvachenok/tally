@@ -2,15 +2,12 @@ import type { StoredRow } from '@tally/shared/commands';
 import type { TableName } from '@tally/shared/model';
 import type { z } from 'zod';
 
+import { camelOf, snakeOf } from './column-case';
 import type { SqlRow, SqlValue } from './local-db';
 import { ROW_SCHEMAS } from './table-schemas';
 
 // The one place rows change shape: camelCase row-schema objects (appliers, store, server
 // JSON after camelizing) <-> snake_case SQLite rows with INTEGER 0/1 booleans.
-
-export const snakeOf = (key: string): string => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
-export const camelOf = (column: string): string =>
-  column.replace(/_([a-z0-9])/g, (_whole, c: string) => c.toUpperCase());
 
 const isBooleanField = (field: z.ZodType): boolean => {
   const def = field.def;

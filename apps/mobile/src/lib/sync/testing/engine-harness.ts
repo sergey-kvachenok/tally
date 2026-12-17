@@ -1,7 +1,7 @@
 import { fixedClock, makeSettings, TEST_ID } from '@tally/shared/testing';
 
 import type { LocalDb } from '../../db/local-db';
-import { snakeOf } from '../../db/row-mapper';
+import { snakeOf } from '../../db/column-case';
 import { seedChanges } from '../../db/testing/seed';
 import { writeRowChanges } from '../../db/write-row-changes';
 import { createHarness, type Harness } from '../../store/testing/harness';

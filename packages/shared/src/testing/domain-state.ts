@@ -1,5 +1,5 @@
 import { LWW_CLOCK_FIELDS, type StoredRow } from '../commands/apply/merge-row-change';
-import { TABLE_NAME, type TableName } from '../model/table-name';
+import { TABLE_KEY, TABLE_NAME, type TableName } from '../model/table-name';
 
 // "Same state" in tests: every table's rows without clocks, timestamps spelled as ISO UTC, in
 // primary-key order.
@@ -16,9 +16,8 @@ export const CLOCK_FIELDS: readonly string[] = [...LWW_CLOCK_FIELDS, 'createdAt'
 /** Fields named *At are timestamps; Postgres spells them with an offset, the phone with Z. */
 const TIMESTAMP_SUFFIX = 'At';
 
-/** Primary key of a row (user_settings: userId). */
-export const rowKeyOf = (table: TableName, row: StoredRow): string =>
-  String(table === TABLE_NAME.UserSettings ? row.userId : row.id);
+/** Primary key of a row. */
+export const rowKeyOf = (table: TableName, row: StoredRow): string => String(row[TABLE_KEY[table]]);
 
 const projectValue = (key: string, value: unknown): unknown =>
   key.endsWith(TIMESTAMP_SUFFIX) && typeof value === 'string'

@@ -1,4 +1,3 @@
-import type { UiEvent } from '../../model/ui-event';
 import type { UserSettings } from '../../model/user';
 import type { TABLE_NAME } from '../../model/table-name';
 
@@ -15,5 +14,4 @@ export type ReadModel = {
 /** Row type of every table a command writes; RowChange is typed through it. */
 export type TableRow = {
   [TABLE_NAME.UserSettings]: UserSettings;
-  [TABLE_NAME.UiEvents]: UiEvent;
 };

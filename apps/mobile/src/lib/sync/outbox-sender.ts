@@ -1,4 +1,4 @@
-import { type Command, isTelemetryKind } from '@tally/shared/commands';
+import type { Command } from '@tally/shared/commands';
 
 import type { LocalDb } from '../db/local-db';
 import {
@@ -20,7 +20,7 @@ import { classifyOutcome, OUTCOME_CLASS, type OutcomeClass, refusalOf } from './
 // Sends the outbox in batches (outbox-batch.ts: by count and body bytes, halved after a failed
 // send) until it is empty or a send stops it. Each answer is classified in outcome-class.ts:
 // confirmed commands leave the outbox, rule refusals are quarantined (kept, marked, rows
-// untouched), refused telemetry is dropped. The first command the server could not apply
+// untouched). The first command the server could not apply
 // (or a request that failed) stops the flush: it and every later command of the batch stay
 // queued in order, so nothing is sent past it; the scheduler retries with backoff.
 
@@ -51,8 +51,6 @@ export type FlushResult =
 export type WaitingCommand = {
   /** Its failed sends so far, this one included (outbox.attempts). */
   readonly attempts: number;
-  /** A telemetry kind: nothing of the user's waits behind it. */
-  readonly telemetry: boolean;
 };
 
 export type SenderDeps = {
@@ -62,8 +60,6 @@ export type SenderDeps = {
   readonly onOutboxChanged: () => void;
   /** A refusal the caller can cure (and then send again); the command stays queued. */
   readonly shouldResend?: (outcome: CommandOutcome) => boolean;
-  /** A refused telemetry kind (vocabulary flag) left the outbox (report it). */
-  readonly onDropped?: (entry: OutboxEntry, reason: string) => void;
 };
 
 type Stop = { readonly entry: OutboxEntry; readonly class: OutcomeClass };
@@ -71,15 +67,14 @@ type Stop = { readonly entry: OutboxEntry; readonly class: OutcomeClass };
 type Settled = { confirmed: number; quarantined: number; stop: Stop | null };
 
 const settleBatch = (
-  { db, shouldResend, onDropped }: SenderDeps,
+  { db, shouldResend }: SenderDeps,
   batch: readonly OutboxEntry[],
   response: TransportResult,
 ): Settled => {
   const settled: Settled = { confirmed: 0, quarantined: 0, stop: null };
-  const dropped: [OutboxEntry, string][] = [];
   db.transaction(() => {
     for (const entry of batch) {
-      const kind = classifyOutcome(response, entry.commandId, entry.kind, shouldResend);
+      const kind = classifyOutcome(response, entry.commandId, shouldResend);
       if (kind === OUTCOME_CLASS.Retry || kind === OUTCOME_CLASS.Resend) {
         // This one and every later one stay queued as they are, in order.
         settled.stop = { entry, class: kind };
@@ -91,20 +86,18 @@ const settleBatch = (
         settled.quarantined += 1;
       } else {
         removeFromOutbox(db, [entry.commandId]);
-        if (kind === OUTCOME_CLASS.Confirmed) settled.confirmed += 1;
-        else dropped.push([entry, refusalOf(response, entry.commandId)]);
+        settled.confirmed += 1;
       }
     }
     // Only the command the queue now waits on has failed a send (its attempts count).
     bumpOutboxAttempts(db, settled.stop === null ? [] : [settled.stop.entry.commandId]);
   });
-  for (const [entry, reason] of dropped) onDropped?.(entry, reason);
   return settled;
 };
 
 const stopResult = (response: TransportResult, stop: Stop): FlushResult => {
   const { commandId, kind } = stop.entry;
-  const waiting = { attempts: stop.entry.attempts + 1, telemetry: isTelemetryKind(kind) };
+  const waiting = { attempts: stop.entry.attempts + 1 };
   if (!response.ok) return { ...response, waiting };
   if (stop.class === OUTCOME_CLASS.Resend) {
     return { ok: false, failure: SENDER_FAILURE.Resend, detail: `${kind} ${commandId}`, waiting };

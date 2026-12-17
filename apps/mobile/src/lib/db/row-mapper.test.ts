@@ -2,7 +2,8 @@ import { TABLE_NAME } from '@tally/shared/model';
 import { makeSettings } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { camelizeRecord, camelOf, fromSqlRow, snakeOf, toSqlRow } from './row-mapper';
+import { camelOf, snakeOf } from './column-case';
+import { camelizeRecord, fromSqlRow, toSqlRow } from './row-mapper';
 
 describe('row mapper', () => {
   it('converts keys both ways', () => {

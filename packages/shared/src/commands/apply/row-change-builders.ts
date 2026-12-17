@@ -13,13 +13,6 @@ export const refuse = (refusal: RefusalReason): ApplyRefusal => ({ ok: false, re
 export const applied = (changes: readonly RowChange[], inverse?: InverseCommand): ApplySuccess =>
   inverse === undefined ? { ok: true, changes } : { ok: true, changes, inverse };
 
-export const upsertRow = <T extends TableName>(
-  table: T,
-  row: TableRow[T] & { readonly id: string },
-  command: Command,
-): RowChange =>
-  ({ table, op: ROW_CHANGE_OP.Upsert, id: row.id, row, clientTs: command.clientTs }) as RowChange;
-
 export const updateRow = <T extends TableName>(
   table: T,
   id: string,

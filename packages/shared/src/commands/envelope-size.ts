@@ -4,16 +4,14 @@
 // accepts by size. The server stores an envelope up to MAX_ENVELOPE_BYTES (SQL
 // cmd_max_envelope_bytes); the phone lets a command or an "Undo" weigh at most
 // ENVELOPE_BUDGET_BYTES: the cap less a fixed margin for an undo's own envelope (its source
-// and priority may be longer than the command's: "notification", "normal").
+// may be longer than the command's: "notification").
 
 export const MAX_ENVELOPE_BYTES = 65_536;
 export const ENVELOPE_MARGIN_BYTES = 64;
 export const ENVELOPE_BUDGET_BYTES = MAX_ENVELOPE_BYTES - ENVELOPE_MARGIN_BYTES;
-/** Largest apply_commands request body (= the Edge Function's MAX_BODY_BYTES): outer ceiling. */
-export const MAX_BATCH_BODY_BYTES = 1_000_000;
 /**
  * Body the phone puts in one request: it cuts its outbox batches by summed envelope bytes to
- * this (one envelope of MAX_ENVELOPE_BYTES always fits), well under MAX_BATCH_BODY_BYTES.
+ * this (one envelope of MAX_ENVELOPE_BYTES always fits).
  */
 export const OUTBOX_BATCH_BODY_BYTES = 262_144;
 

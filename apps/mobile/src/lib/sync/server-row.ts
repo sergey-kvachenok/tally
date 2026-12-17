@@ -1,8 +1,8 @@
 import { ROW_CHANGE_OP, type RowChange } from '@tally/shared/commands';
-import type { TableName } from '@tally/shared/model';
+import { TABLE_KEY, type TableName } from '@tally/shared/model';
 
-import { camelizeRecord, camelOf } from '../db/row-mapper';
-import { primaryKeyOf, ROW_SCHEMAS } from '../db/table-schemas';
+import { camelizeRecord } from '../db/row-mapper';
+import { ROW_SCHEMAS } from '../db/table-schemas';
 
 // A server row (PostgREST JSON, snake_case) as an upsert RowChange at the row's
 // own client_ts, validated by the shared row schema. Server clocks the schema does not list
@@ -28,7 +28,7 @@ export const serverRowChange = (
   const updatedAt = typeof camel.updatedAt === 'string' ? camel.updatedAt : null;
   const clientTs = typeof camel.clientTs === 'string' ? camel.clientTs : updatedAt;
   if (clientTs === null) return { ok: false, detail: `${table}: row without client_ts` };
-  const id = String(row[camelOf(primaryKeyOf(table))]);
+  const id = String(row[TABLE_KEY[table]]);
   const change = { table, op: ROW_CHANGE_OP.Upsert, id, row, clientTs } as RowChange;
   return { ok: true, change, updatedAt };
 };

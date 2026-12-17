@@ -5,7 +5,6 @@ import {
   fitsEnvelope,
   type ImplementedKind,
   type InverseCommand,
-  isTelemetryKind,
   type ParseResult,
   type ReadModel,
   type RowChange,
@@ -24,7 +23,6 @@ import {
   type ReportSyncError,
   SYNC_ERROR_KIND,
 } from '../sync/report-sync-error';
-import { defaultPriorityOf } from './command-priority';
 import {
   type Dispatch,
   DISPATCH_FAILURE,
@@ -51,11 +49,9 @@ const buildCommand = <K extends ImplementedKind>(
     clientTs: now,
     deviceId: deps.deviceId,
     source: input.source,
-    // The kind's own telemetry flag decides it; no caller can override it.
-    priority: defaultPriorityOf(input.kind),
   };
-  // kind + payload are re-validated by parseCommand; the cast only joins the union.
-  return parseCommand(withEnvelope({ kind: input.kind, payload } as InverseCommand, envelope));
+  // kind + payload are re-validated by parseCommand.
+  return parseCommand(withEnvelope({ kind: input.kind, payload }, envelope));
 };
 
 const messageOf = (error: unknown): string =>
@@ -91,12 +87,10 @@ const showApplied = (
   },
   report: ReportSyncError,
 ): void => {
-  // Telemetry touches nothing the screens read: no projection, no count, no notification.
-  if (isTelemetryKind(command.kind)) return;
   deps.store.batch(() => {
     applyTouchedRows(deps.store, applied.model, rowsOfChanges(applied.changes));
     // One more pending command: counted, not queried (the outbox may hold thousands).
-    patchSync(deps.store, { pendingNormal: deps.store.getState().sync.pendingNormal + 1 });
+    patchSync(deps.store, { pending: deps.store.getState().sync.pending + 1 });
   });
   if (applied.inverse !== undefined && applied.message !== null) {
     showToast(deps.toasts, toastOf(command, applied.inverse, applied.message, report));
@@ -113,8 +107,7 @@ const run = (
   // Describe and apply read each row once; the store then reads what was written afresh.
   const reads = readThrough(model);
   // Describe before apply (the toast names what is about to change), only for a toast.
-  const toasted = undoable && !isTelemetryKind(command.kind);
-  const description = toasted ? describeCommand(command, reads) : null;
+  const description = undoable ? describeCommand(command, reads) : null;
   const result = applyLocally(deps.db, reads, command, deps.clock, (changes) => {
     enqueueCommand(deps.db, command, touchedRowsOf(changes));
   });

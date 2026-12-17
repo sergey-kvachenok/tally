@@ -1,6 +1,5 @@
 import { View } from 'react-native';
 
-import { trackTap } from '@/lib/analytics/track-tap';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { TapArea } from './tap-area';
@@ -35,7 +34,6 @@ export const StepperButton = ({
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       onPressIn={() => {
-        trackTap(testID);
         onPressStart?.();
         press.onPressIn();
       }}

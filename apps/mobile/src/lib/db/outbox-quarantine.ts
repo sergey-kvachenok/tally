@@ -22,7 +22,6 @@ export type OutboxRow = SqlRow;
 const OUTBOX_COLUMNS = [
   'command_id',
   'kind',
-  'priority',
   'client_ts',
   'envelope',
   'attempts',

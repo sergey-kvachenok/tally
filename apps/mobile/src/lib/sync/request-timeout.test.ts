@@ -1,4 +1,3 @@
-import { COMMAND_KIND } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
 import { TEST_ID } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
@@ -54,9 +53,7 @@ describe('request timeout', () => {
       timers.runNext();
       const response = await sent;
       expect(response).toMatchObject({ ok: false, failure: TRANSPORT_FAILURE.Network });
-      expect(classifyOutcome(response, TEST_ID.Command, COMMAND_KIND.UpdateSettings)).toBe(
-        OUTCOME_CLASS.Retry,
-      );
+      expect(classifyOutcome(response, TEST_ID.Command)).toBe(OUTCOME_CLASS.Retry);
       expect(await selected).toMatchObject({ ok: false });
     },
   );

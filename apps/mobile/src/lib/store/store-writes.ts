@@ -52,6 +52,5 @@ export const patchSync = (store: AppStore, patch: Partial<SyncStatus>): void => 
  * discard of the quarantine; dispatch counts pending up itself).
  */
 export const refreshPending = (store: AppStore, db: LocalDb): void => {
-  const { normal, quarantined } = countOutbox(db);
-  patchSync(store, { pendingNormal: normal, quarantined });
+  patchSync(store, countOutbox(db));
 };

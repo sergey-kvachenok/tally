@@ -8,6 +8,5 @@ const K = COMMAND_KIND;
 
 /** describeCommand row per implemented kind; the mapped type refuses a missing one. */
 export const DESCRIBERS: { readonly [Kind in ImplementedKind]: Describer<Kind> } = {
-  [K.LogUiEvent]: () => say(M.ToastLogUiEvent),
   [K.UpdateSettings]: () => say(M.ToastUpdateSettings),
 };

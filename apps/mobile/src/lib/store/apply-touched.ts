@@ -14,7 +14,8 @@ export const applyTouched = (
   state: Projection,
   rows: readonly TouchedRow[],
 ): Projection => {
-  const settings = rows.some((row) => row.table === TABLE_NAME.UserSettings)
+  const tables = new Set(rows.map((row) => row.table));
+  const settings = tables.has(TABLE_NAME.UserSettings)
     ? reuseRow(state.settings, model.getSettings(model.userId))
     : state.settings;
   return settings === state.settings ? state : { ...state, settings };

@@ -27,10 +27,7 @@ export type CommandOf<K extends ImplementedKind> = Extract<Command, { kind: K }>
 export type PayloadOf<K extends ImplementedKind> = CommandOf<K>['payload'];
 
 /** The envelope fields dispatch fills; an applier never invents them. */
-export type CommandEnvelopeFields = Pick<
-  Command,
-  'commandId' | 'clientTs' | 'deviceId' | 'source' | 'priority'
->;
+export type CommandEnvelopeFields = Pick<Command, 'commandId' | 'clientTs' | 'deviceId' | 'source'>;
 
 /** An inverse as an applier returns it: kind + payload; dispatch adds a fresh envelope. */
 export type InverseCommand = {

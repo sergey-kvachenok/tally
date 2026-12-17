@@ -38,10 +38,6 @@ describe('parseCommand', () => {
     expect(parseCommand(settings({ theme: 'night' })).ok).toBe(true);
   });
 
-  it('refuses a payload of another kind', () => {
-    expect(parseCommand({ ...update, kind: COMMAND_KIND.LogUiEvent }).ok).toBe(false);
-  });
-
   it('reports the path of every issue and never throws', () => {
     const parsed = parseCommand(withPayload({ defaultRestSec: -1 }));
     expect(parsed.ok ? [] : parsed.issues.map((i) => i.path)).toContain('payload.defaultRestSec');

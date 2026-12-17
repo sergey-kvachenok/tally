@@ -15,8 +15,7 @@ import { SYSTEM_TIMERS } from './system-timers';
 import { watchNetwork } from '../sync/watch-network';
 import { readInstallInfo } from './install-info';
 import { systemClock } from './system-clock';
-import { watchBackground, watchForeground } from './watch-foreground';
-import { uiEvents } from '../analytics/ui-event-log';
+import { watchForeground } from './watch-foreground';
 import { refreshLocale } from '../i18n/use-messages';
 
 // App bootstrap: database, device id, session, dispatcher, sync (which registers the device
@@ -65,14 +64,10 @@ const start = async (): Promise<RuntimeResult> => {
   });
   const running = engine;
   registerSyncActions(running);
-  // Buffered telemetry reaches the outbox before the app may be killed in the background.
-  const stopFlush = watchBackground(uiEvents.flush);
   return {
     ok: true,
     userId: session.userId,
     stop: () => {
-      uiEvents.flush();
-      stopFlush();
       running.stop();
       registerSyncActions(null);
       registerDispatcher(null);

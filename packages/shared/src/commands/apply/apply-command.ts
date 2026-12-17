@@ -2,7 +2,7 @@ import type { Command } from '../command';
 import type { CommandEnvelope } from '../envelope';
 import { narrowCommand } from '../narrow-command';
 import { APPLIERS } from './appliers';
-import type { Applier, ApplyResult, Clock } from './apply-result';
+import type { ApplyResult, Clock } from './apply-result';
 import type { ReadModel } from './read-model';
 
 /**
@@ -18,7 +18,5 @@ export const applyCommand = (
   const narrowed = narrowCommand(command);
   if (!narrowed.ok) return narrowed;
   const typed = narrowed.command;
-  // The registry pairs each kind with its applier; TypeScript cannot correlate the union.
-  const applier = APPLIERS[typed.kind] as unknown as Applier<typeof typed.kind>;
-  return applier(model, typed, clock);
+  return APPLIERS[typed.kind](model, typed, clock);
 };

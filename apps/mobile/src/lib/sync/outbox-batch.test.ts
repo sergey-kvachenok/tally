@@ -89,11 +89,11 @@ describe('batch size', () => {
     };
     const sender = createOutboxSender({ db, send, onOutboxChanged: () => undefined });
     let flushes = 0;
-    while (countPending(db).normal > 0 && flushes < 300) {
+    while (countPending(db) > 0 && flushes < 300) {
       await sender.flush();
       flushes += 1;
     }
-    expect(countPending(db).normal).toBe(0);
+    expect(countPending(db)).toBe(0);
     expect(sizes.filter((n) => n > 1).length).toBeLessThan(flushes);
     expect(sizes.at(-1)).toBe(1);
   });

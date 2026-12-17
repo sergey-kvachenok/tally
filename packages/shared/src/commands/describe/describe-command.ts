@@ -3,7 +3,7 @@ import type { Command } from '../command';
 import type { CommandEnvelope } from '../envelope';
 import { narrowCommand } from '../narrow-command';
 import { DESCRIBERS } from './describers';
-import type { Describer, Description } from './description';
+import type { Description } from './description';
 
 export type { Description } from './description';
 
@@ -19,7 +19,5 @@ export const describeCommand = (
   const narrowed = narrowCommand(command);
   if (!narrowed.ok) return narrowed;
   const typed = narrowed.command;
-  // The registry pairs each kind with its describer; TypeScript cannot correlate the union.
-  const describer = DESCRIBERS[typed.kind] as unknown as Describer<typeof typed.kind>;
-  return describer(typed, model);
+  return DESCRIBERS[typed.kind](typed, model);
 };

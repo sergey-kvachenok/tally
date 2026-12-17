@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 import { countOutbox, countPending } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
-import { selectIsOfflineIndicatorOn } from '../store/selectors';
 import { createEngineHarness } from './testing/engine-harness';
 
 const OFFLINE_COMMANDS = 50;
@@ -25,20 +24,20 @@ const refusedAs = (commandId: string, refusalReason: string) => ({
 });
 
 describe('sync engine', () => {
-  it('keeps 50 offline commands, shows the indicator, then drains them when online', async () => {
+  it('keeps 50 offline commands, counts them, then drains them when online', async () => {
     const { h, server, goOnline } = setup();
     for (let n = 1; n <= OFFLINE_COMMANDS; n += 1) expect(h.dispatch(toggleSound(n)).ok).toBe(true);
-    expect(countPending(h.db).normal).toBe(OFFLINE_COMMANDS);
+    expect(countPending(h.db)).toBe(OFFLINE_COMMANDS);
     expect(createSqliteReadModel(h.db, TEST_ID.User).getSettings(TEST_ID.User)?.soundEnabled).toBe(
       true,
     );
-    expect(selectIsOfflineIndicatorOn(h.store.getState())).toBe(true);
+    expect(h.store.getState().sync.pending).toBe(OFFLINE_COMMANDS);
     await goOnline();
     expect(server.received).toHaveLength(OFFLINE_COMMANDS);
     const sent = server.received.map((c) => c.clientTs);
     expect(sent).toEqual([...sent].sort());
-    expect(countPending(h.db)).toEqual({ normal: 0, low: 0 });
-    expect(selectIsOfflineIndicatorOn(h.store.getState())).toBe(false);
+    expect(countPending(h.db)).toBe(0);
+    expect(h.store.getState().sync.pending).toBe(0);
   });
 
   it('pulls after the outbox is empty and records the bookmark in the store', async () => {
@@ -55,14 +54,14 @@ describe('sync engine', () => {
     h.dispatch(toggleSound(2));
     h.toasts.setState({ current: null });
     await goOnline();
-    expect(countOutbox(h.db)).toEqual({ normal: 2, low: 0, quarantined: 0 });
-    expect(h.store.getState().sync).toMatchObject({ pendingNormal: 2, quarantined: 0 });
+    expect(countOutbox(h.db)).toEqual({ pending: 2, quarantined: 0 });
+    expect(h.store.getState().sync).toMatchObject({ pending: 2, quarantined: 0 });
     expect(h.toasts.getState().current).toBeNull();
     server.answer = (c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied });
     await engine.refresh();
     const ids = server.received.map((c) => c.commandId);
     expect(ids.slice(-2)).toEqual(ids.slice(0, 2));
-    expect(countOutbox(h.db)).toEqual({ normal: 0, low: 0, quarantined: 0 });
+    expect(countOutbox(h.db)).toEqual({ pending: 0, quarantined: 0 });
   });
 
   it('registers the device before the first send, once', async () => {
@@ -91,7 +90,7 @@ describe('sync engine', () => {
     await goOnline();
     expect(server.devices).toHaveLength(2);
     expect(server.received).toHaveLength(2);
-    expect(countPending(h.db).normal).toBe(0);
+    expect(countPending(h.db)).toBe(0);
     expect(h.toasts.getState().current).toBeNull();
   });
 
@@ -102,7 +101,7 @@ describe('sync engine', () => {
     h.toasts.setState({ current: null });
     await goOnline();
     expect(server.received).toHaveLength(2);
-    expect(countOutbox(h.db)).toEqual({ normal: 0, low: 0, quarantined: 1 });
+    expect(countOutbox(h.db)).toEqual({ pending: 0, quarantined: 1 });
     expect(h.store.getState().sync.quarantined).toBe(1);
   });
 });

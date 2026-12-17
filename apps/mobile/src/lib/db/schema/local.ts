@@ -30,14 +30,13 @@ export const LOCAL_TABLES: readonly string[] = [
     'outbox',
     `  command_id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,
-  priority TEXT NOT NULL,
   client_ts TEXT NOT NULL,
   envelope TEXT NOT NULL,
   attempts INTEGER NOT NULL DEFAULT 0,
   refusal_reason TEXT,
   touched TEXT NOT NULL DEFAULT '[]'`,
   ),
-  index('outbox_order_idx', 'outbox', 'priority, client_ts'),
+  index('outbox_order_idx', 'outbox', 'client_ts'),
   // Server rows a pull or repair could not write, fetched again by id until they are
   // (pull-deferred.ts); an unreadable copy is reported once.
   plainTable(

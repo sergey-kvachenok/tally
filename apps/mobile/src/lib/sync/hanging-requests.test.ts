@@ -51,7 +51,7 @@ describe.each(Object.values(DEAD_LINK))('requests on a dead link: %s', (kind) =>
     expect(countOutbox(db).quarantined).toBe(1);
     expect(link.h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Info });
     link.engine.retryUnsaved();
-    expect(countOutbox(db)).toEqual({ normal: 1, low: 0, quarantined: 0 });
+    expect(countOutbox(db)).toEqual({ pending: 1, quarantined: 0 });
   });
 
   it('a flush that hangs fails, retries and reaches the retrying state with one report', async () => {
@@ -64,7 +64,7 @@ describe.each(Object.values(DEAD_LINK))('requests on a dead link: %s', (kind) =>
     }
     expect(link.h.store.getState().sync.retrying).toBe(true);
     expect(link.reported.map((r) => r.kind)).toEqual([SYNC_ERROR_KIND.SaveStuck]);
-    expect(countOutbox(link.h.db).normal).toBe(1);
+    expect(countOutbox(link.h.db).pending).toBe(1);
   });
 
   it('a pull ends as a failed pull', async () => {

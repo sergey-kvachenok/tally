@@ -6,7 +6,7 @@ import { createFlushReport } from './flush-report';
 import { joinRunning } from './join-running';
 import { createOutboxSender, type FlushResult, SENDER_FAILURE } from './outbox-sender';
 import { retryDeferred, type RetryDeferredResult } from './retry-deferred';
-import { type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
+import { type ReportSyncError } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 
 // The engine's flush: register the device (once per user), send the outbox, then fetch the
@@ -38,9 +38,6 @@ export const createEngineFlush = (
     shouldResend: registrar.shouldResend,
     onOutboxChanged: () => {
       refreshPending(deps.store, deps.db);
-    },
-    onDropped: ({ kind, commandId }, reason) => {
-      report(SYNC_ERROR_KIND.DroppedRefusal, `${kind} ${commandId}: ${reason}`);
     },
   });
   const send = flushAsRegistered(registrar, sender.flush);

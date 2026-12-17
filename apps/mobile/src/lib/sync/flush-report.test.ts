@@ -21,7 +21,7 @@ const sendFails: FlushResult = {
   ok: false,
   failure: SENDER_FAILURE.ServerError,
   detail: 'apply_failed',
-  waiting: { attempts: 1, telemetry: false },
+  waiting: { attempts: 1 },
 };
 
 describe('flush report', () => {
@@ -43,7 +43,7 @@ describe('flush report', () => {
   it('a waiting command is reported once, at the limit', () => {
     const { tell, reported } = setup();
     for (let attempts = 1; attempts <= SAVE_RETRY_ALERT_ATTEMPTS + 2; attempts += 1) {
-      tell({ ...sendFails, waiting: { attempts, telemetry: false } });
+      tell({ ...sendFails, waiting: { attempts } });
     }
     expect(reported).toEqual([SYNC_ERROR_KIND.SaveStuck]);
   });

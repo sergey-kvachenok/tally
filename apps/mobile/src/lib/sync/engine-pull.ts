@@ -49,6 +49,6 @@ export const createEnginePull = (
     return result;
   });
   const pull = (): Promise<PullResult | null> =>
-    !canPull() || countPending(deps.db).normal > 0 ? Promise.resolve(null) : run();
+    !canPull() || countPending(deps.db) > 0 ? Promise.resolve(null) : run();
   return { pull };
 };

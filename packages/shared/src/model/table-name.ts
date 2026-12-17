@@ -3,6 +3,10 @@
 
 export const TABLE_NAME = {
   UserSettings: 'user_settings',
-  UiEvents: 'ui_events',
 } as const;
 export type TableName = (typeof TABLE_NAME)[keyof typeof TABLE_NAME];
+
+/** The row field each table is keyed by (RowChange.id holds its value). */
+export const TABLE_KEY: Readonly<Record<TableName, string>> = {
+  [TABLE_NAME.UserSettings]: 'userId',
+};

@@ -7,8 +7,7 @@ import type { SyncEngineDeps } from './sync-engine-deps';
 // What a failed flush tells the user and the error sink (decisions/offline.md), so a queue
 // that keeps failing never floods either. A failed send is not reported per flush: the
 // command the queue waits on is reported once, when it reaches SAVE_RETRY_ALERT_ATTEMPTS
-// failed sends, and from then on the store's `retrying` is on, unless it is telemetry
-// (nothing of the user's waits). A flush that failed before sending anything (registration,
+// failed sends, and from then on the store's `retrying` is on. A flush that failed before sending anything (registration,
 // a local error, deferred rows) is reported once per run of that failure; a send in between
 // or a flush that goes through ends the run, and the latter turns `retrying` off. A flush
 // without the stored user's session is not reported here: the session gate reports it once.
@@ -36,7 +35,7 @@ export const createFlushReport = (
     }
     unsent = null; // a send went out: the next failure before sending is a new run
     const stuck = waiting.attempts >= SAVE_RETRY_ALERT_ATTEMPTS;
-    patchSync(deps.store, { retrying: stuck && !waiting.telemetry });
+    patchSync(deps.store, { retrying: stuck });
     if (waiting.attempts === SAVE_RETRY_ALERT_ATTEMPTS) {
       const detail = `${String(waiting.attempts)} sends failed: ${result.failure}: ${result.detail}`;
       report(SYNC_ERROR_KIND.SaveStuck, detail);

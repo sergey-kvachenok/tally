@@ -9,11 +9,6 @@ import { PREVIEW_SCENARIO } from './preview-scenario';
 /** Web previews only: the store filled from a memory model of the fixture and the sync state. */
 export const startPreview = (params: PreviewParams): void => {
   projectInto(appStore, createMemoryModel(previewSeed(params), TEST_ID.User));
-  const offline = params.scenario === PREVIEW_SCENARIO.Offline;
   const unsaved = params.scenario === PREVIEW_SCENARIO.Unsaved;
-  patchSync(appStore, {
-    online: !offline,
-    pendingNormal: offline ? 3 : 0,
-    quarantined: unsaved ? 2 : 0,
-  });
+  patchSync(appStore, { online: true, quarantined: unsaved ? 2 : 0 });
 };

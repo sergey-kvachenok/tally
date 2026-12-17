@@ -1,4 +1,4 @@
-import { isTelemetryKind, REFUSAL_REASON } from '@tally/shared/commands';
+import { REFUSAL_REASON } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
 
 import type { CommandOutcome, TransportResult } from './apply-commands-transport';
@@ -16,15 +16,12 @@ import type { CommandOutcome, TransportResult } from './apply-commands-transport
 // |                                                       |            | registers, then resent    |
 // | any other refusal (a rule)                           | Quarantine | stays, marked with the    |
 // |                                                       |            | reason; rows untouched    |
-// | any other refusal of a telemetry kind (vocabulary    | Drop       | leaves, reported: not the |
-// |   flag `telemetry`, whatever its envelope priority)  |            | user's data, no rows      |
 
 export const OUTCOME_CLASS = {
   Confirmed: 'confirmed',
   Retry: 'retry',
   Resend: 'resend',
   Quarantine: 'quarantine',
-  Drop: 'drop',
 } as const;
 export type OutcomeClass = (typeof OUTCOME_CLASS)[keyof typeof OUTCOME_CLASS];
 
@@ -38,7 +35,6 @@ const SERVER_ERROR_REASONS: ReadonlySet<string> = new Set([REFUSAL_REASON.ApplyF
 export const classifyOutcome = (
   response: TransportResult,
   commandId: string,
-  kind: string,
   shouldResend: (outcome: CommandOutcome) => boolean = () => false,
 ): OutcomeClass => {
   if (!response.ok) return OUTCOME_CLASS.Retry;
@@ -47,12 +43,10 @@ export const classifyOutcome = (
   if (outcome.result === COMMAND_RESULT.Applied) return OUTCOME_CLASS.Confirmed;
   const reason = outcome.refusalReason ?? null;
   if (reason === null || SERVER_ERROR_REASONS.has(reason)) return OUTCOME_CLASS.Retry;
-  if (shouldResend(outcome)) return OUTCOME_CLASS.Resend;
-  // By the kind's own vocabulary flag, never the envelope's priority (a caller may set it).
-  return isTelemetryKind(kind) ? OUTCOME_CLASS.Drop : OUTCOME_CLASS.Quarantine;
+  return shouldResend(outcome) ? OUTCOME_CLASS.Resend : OUTCOME_CLASS.Quarantine;
 };
 
-/** The refusal reason of a command's answer (quarantine and drop record it). */
+/** The refusal reason of a command's answer (the quarantine records it). */
 export const refusalOf = (response: TransportResult, commandId: string): string => {
   const outcome = response.ok
     ? response.outcomes.find((o) => o.commandId === commandId)

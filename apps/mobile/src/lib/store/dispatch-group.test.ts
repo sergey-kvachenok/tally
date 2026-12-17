@@ -40,15 +40,15 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
 
   it('a failing command rolls back the ones already applied and says the gesture failed', () => {
     const { h, group } = setup();
-    const pending = countPending(h.db).normal;
+    const pending = countPending(h.db);
     const results = group(
       [settingsInput({ theme: 'night' }), settingsInput({ defaultRestSec: -1 })],
       message,
     );
     expect(results.map((r) => r.ok)).toEqual([false, false]);
     expect(settingsOf(h)).toEqual({ theme: 'chalk', soundEnabled: true });
-    expect(countPending(h.db).normal).toBe(pending);
-    expect(h.store.getState().sync.pendingNormal).toBe(pending);
+    expect(countPending(h.db)).toBe(pending);
+    expect(h.store.getState().sync.pending).toBe(pending);
     expect(h.toasts.getState().current).toMatchObject({
       kind: 'refusal',
       message: { key: MESSAGE_KEY.ToastGestureFailed },
@@ -58,13 +58,13 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
   it('a failing inverse rolls the whole undo back (nothing half undone)', () => {
     const { h } = setup();
     h.dispatch(settingsInput({ theme: 'night' }));
-    const pending = countPending(h.db).normal;
+    const pending = countPending(h.db);
     const back = { kind: COMMAND_KIND.UpdateSettings, payload: { theme: 'chalk' } } as const;
     // An empty patch is refused by validation: the undo stops there.
     const broken = { kind: COMMAND_KIND.UpdateSettings, payload: {} } as InverseCommand;
     expect(runInverses(h.dispatch, [back, broken], ui, h.gesture)).toBe(false);
     expect(settingsOf(h).theme).toBe('night');
-    expect(countPending(h.db).normal).toBe(pending);
-    expect(h.store.getState().sync.pendingNormal).toBe(pending);
+    expect(countPending(h.db)).toBe(pending);
+    expect(h.store.getState().sync.pending).toBe(pending);
   });
 });

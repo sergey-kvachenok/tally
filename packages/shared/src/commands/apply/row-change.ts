@@ -29,5 +29,5 @@ type ChangeOf<T extends TableName> =
       readonly clientTs: string;
     };
 
-/** One row write. `id` is the primary key (user_settings: the user id). */
+/** One row write. `id` is the value of the table's key (TABLE_KEY). */
 export type RowChange = { [T in TableName]: ChangeOf<T> }[TableName];

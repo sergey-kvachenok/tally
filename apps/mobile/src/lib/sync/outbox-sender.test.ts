@@ -1,10 +1,5 @@
-import {
-  type Command,
-  COMMAND_KIND,
-  COMMAND_PRIORITY,
-  REFUSAL_REASON,
-} from '@tally/shared/commands';
-import { COMMAND_RESULT, UI_EVENT_KIND } from '@tally/shared/model';
+import { type Command, COMMAND_KIND, REFUSAL_REASON } from '@tally/shared/commands';
+import { COMMAND_RESULT } from '@tally/shared/model';
 import { makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -15,11 +10,11 @@ import { OUTBOX_BATCH_SIZE } from './constants';
 import { createOutboxSender, SENDER_FAILURE } from './outbox-sender';
 import { createFakeServer, fakeInvoke } from './testing/fakes';
 
-const command = (n: number, priority: 'normal' | 'low' = COMMAND_PRIORITY.Normal): Command =>
+const command = (n: number): Command =>
   makeCommand(
     COMMAND_KIND.UpdateSettings,
     { soundEnabled: false },
-    { commandId: testUuid(n), clientTs: testIsoAt(n), priority },
+    { commandId: testUuid(n), clientTs: testIsoAt(n) },
   );
 
 const refusedAs = (commandId: string, refusalReason: string): CommandOutcome => ({
@@ -51,17 +46,17 @@ describe('outbox sender', () => {
   it('removes confirmed commands and reports the outbox change', async () => {
     const { db, sender, changes } = setup(3);
     expect(await sender.flush()).toEqual({ ok: true, confirmed: 3, quarantined: 0 });
-    expect(countPending(db)).toEqual({ normal: 0, low: 0 });
+    expect(countPending(db)).toBe(0);
     expect(changes()).toBe(1);
   });
 
-  it('sends in send order and in batches of OUTBOX_BATCH_SIZE', async () => {
+  it('sends in clientTs order and in batches of OUTBOX_BATCH_SIZE', async () => {
     const { db, server, sender } = setup(OUTBOX_BATCH_SIZE + 5);
-    enqueueCommand(db, command(1, COMMAND_PRIORITY.Low), []);
+    enqueueCommand(db, command(1), []);
     await sender.flush();
     expect(server.calls).toBe(2);
-    expect(server.received.at(-1)?.commandId).toBe(testUuid(1));
-    expect(server.received[0]?.commandId).toBe(testUuid(101));
+    expect(server.received[0]?.commandId).toBe(testUuid(1));
+    expect(server.received.at(-1)?.commandId).toBe(testUuid(100 + OUTBOX_BATCH_SIZE + 5));
   });
 
   it('quarantines a rule refusal: kept, marked, never resent, later commands go on', async () => {
@@ -75,7 +70,7 @@ describe('outbox sender', () => {
     expect(refusedIds()).toEqual([testUuid(101)]);
     expect(server.received).toHaveLength(2);
     expect(readOutboxBatch(db, 10)).toEqual([]);
-    expect(countOutbox(db)).toEqual({ normal: 0, low: 0, quarantined: 1 });
+    expect(countOutbox(db)).toEqual({ pending: 0, quarantined: 1 });
     expect(db.all('select refusal_reason from outbox')[0]?.refusal_reason).toBe(
       REFUSAL_REASON.SettingsNotFound,
     );
@@ -93,7 +88,7 @@ describe('outbox sender', () => {
     expect(await sender.flush()).toMatchObject({
       ok: false,
       failure: SENDER_FAILURE.ServerError,
-      waiting: { attempts: 1, telemetry: false },
+      waiting: { attempts: 1 },
     });
     expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(102), testUuid(103)]);
     expect(refusedIds()).toEqual([]);
@@ -113,33 +108,6 @@ describe('outbox sender', () => {
     expect(readOutboxBatch(db, 10).map((e) => e.attempts)).toEqual([2, 0]);
   });
 
-  it('drops a refused telemetry kind, but quarantines user data sent at low priority', async () => {
-    const db = openMigratedNodeDb();
-    const event = {
-      eventId: testUuid(900),
-      kind: UI_EVENT_KIND.Tap,
-      screen: 'workout',
-      element: 'done',
-      occurredAt: testIsoAt(1),
-    };
-    const tap = makeCommand(COMMAND_KIND.LogUiEvent, event, { commandId: testUuid(1) });
-    enqueueCommand(db, { ...tap, priority: COMMAND_PRIORITY.Low }, []);
-    enqueueCommand(db, command(2, COMMAND_PRIORITY.Low), []);
-    const server = createFakeServer();
-    server.online = true;
-    server.answer = (c) => refusedAs(c.commandId, REFUSAL_REASON.InvalidPayload);
-    const dropped: string[] = [];
-    const sender = createOutboxSender({
-      db,
-      send: createApplyCommandsTransport(fakeInvoke(server)),
-      onOutboxChanged: () => undefined,
-      onDropped: (entry, reason) => dropped.push(`${entry.commandId} ${reason}`),
-    });
-    expect(await sender.flush()).toEqual({ ok: true, confirmed: 0, quarantined: 1 });
-    expect(countOutbox(db)).toEqual({ normal: 0, low: 0, quarantined: 1 });
-    expect(dropped).toEqual([`${testUuid(1)} ${REFUSAL_REASON.InvalidPayload}`]);
-  });
-
   it('treats an applied duplicate as confirmed', async () => {
     const { db, server, sender } = setup(1);
     server.answer = (c) => ({
@@ -148,7 +116,7 @@ describe('outbox sender', () => {
       duplicate: true,
     });
     await sender.flush();
-    expect(countPending(db).normal).toBe(0);
+    expect(countPending(db)).toBe(0);
   });
 
   it('keeps everything and counts an attempt of the head when the network is down', async () => {
@@ -166,7 +134,7 @@ describe('outbox sender', () => {
     });
     expect(await sender.flush()).toMatchObject({ ok: false, failure: SENDER_FAILURE.ServerError });
     expect(server.calls).toBe(1);
-    expect(countPending(db).normal).toBe(1);
+    expect(countPending(db)).toBe(1);
   });
 
   it('keeps a command the caller will resend, and the ones after it, and stops', async () => {

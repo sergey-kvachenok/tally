@@ -30,7 +30,7 @@ describe('a stored user without a session', () => {
     expect(harness.server.calls).toBe(0);
     expect(harness.server.pages).toEqual([]);
     expect(harness.h.store.getState().sync.signedOut).toBe(true);
-    expect(countOutbox(harness.h.db).normal).toBe(1);
+    expect(countOutbox(harness.h.db).pending).toBe(1);
     expect(lostReports(harness)).toHaveLength(1);
   });
 
@@ -44,7 +44,7 @@ describe('a stored user without a session', () => {
     session.state = SESSION_STATE.Active;
     await harness.engine.signInAgain();
     expect(harness.h.store.getState().sync.signedOut).toBe(false);
-    expect(countOutbox(harness.h.db).normal).toBe(0);
+    expect(countOutbox(harness.h.db).pending).toBe(0);
   });
 
   it('a session dropped while running stops sync', async () => {
@@ -84,6 +84,6 @@ describe('a stored user without a session', () => {
     expect(harness.h.store.getState().sync.signedOut).toBe(false);
     session.state = SESSION_STATE.Active;
     await harness.engine.refresh();
-    expect(countOutbox(harness.h.db).normal).toBe(0);
+    expect(countOutbox(harness.h.db).pending).toBe(0);
   });
 });

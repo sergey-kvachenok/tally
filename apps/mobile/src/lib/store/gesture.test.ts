@@ -11,7 +11,7 @@ describe('a gesture', () => {
     const h = createHarness();
     h.dispatch(settingsInput({ theme: 'night' }));
     const toast = h.toasts.getState().current;
-    const pending = countPending(h.db).normal;
+    const pending = countPending(h.db);
     let notified = 0;
     h.store.subscribe(() => {
       notified += 1;
@@ -24,8 +24,8 @@ describe('a gesture', () => {
     ).toThrow('bug in the gesture');
     expect(h.db.all('SELECT sound_enabled FROM user_settings')).toEqual([{ sound_enabled: 1 }]);
     expect(h.store.getState().settings?.soundEnabled).toBe(true);
-    expect(h.store.getState().sync.pendingNormal).toBe(pending);
-    expect(countPending(h.db).normal).toBe(pending);
+    expect(h.store.getState().sync.pending).toBe(pending);
+    expect(countPending(h.db)).toBe(pending);
     expect(h.toasts.getState().current).toBe(toast);
     expect(notified).toBeLessThanOrEqual(1);
   });

@@ -154,7 +154,7 @@ describe('SyncBanner', () => {
   it('is not re-rendered by a change elsewhere in the store', () => {
     sync({ quarantined: 1 });
     m.reset();
-    sync({ online: true, pendingNormal: 4, lastPullAt: '2026-12-07T10:00:00.000Z' });
+    sync({ online: true, pending: 4, lastPullAt: '2026-12-07T10:00:00.000Z' });
     act(() => {
       appStore.setState({ settings: makeSettings() });
     });

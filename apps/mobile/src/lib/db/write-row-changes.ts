@@ -4,7 +4,7 @@ import type { TableName } from '@tally/shared/model';
 import type { LocalDb, SqlValue } from './local-db';
 import { fromSqlRow, toSqlRow } from './row-mapper';
 import { chunked, sqlList, sqlTuples } from './sql-list';
-import { primaryKeyOf, SERVER_ONLY_TABLES } from './table-schemas';
+import { primaryKeyOf } from './table-schemas';
 
 // Writes RowChange[] into the mirror with the shared last-write-wins rule (mergeRowChange):
 // per table one read of the current rows, merge in order, one delete and one upsert. One
@@ -96,7 +96,6 @@ const writeTable = (db: LocalDb, table: TableName, changes: readonly RowChange[]
 export const writeRowChanges = (db: LocalDb, changes: readonly RowChange[]): void => {
   const byTable = new Map<TableName, RowChange[]>();
   for (const change of changes) {
-    if (SERVER_ONLY_TABLES.has(change.table)) continue;
     byTable.set(change.table, [...(byTable.get(change.table) ?? []), change]);
   }
   if (byTable.size === 0) return;
