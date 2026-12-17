@@ -73,9 +73,9 @@ of the step that builds it.
   say what each number and each past workout keep; body weight: requirements 7.1.
 - **Programs store differences only.** A program workout names the exercise as "A catalog
   exercise is referred to directly" says and stores only what differs from the library
-  (requirements 3.2, 6.3). Each program keeps its own place in its round and the round's done and skipped workouts (requirements 5.1, 6.1). A finished
-  workout names the program workout it started from by its permanent id, never by name
-  (requirements 3.2 «История»).
+  (requirements 3.2, 6.3). Each program keeps its own place in its round and the round's done
+  and skipped workouts (requirements 5.1, 6.1). A finished workout names the program workout it
+  started from by its permanent id, never by name (requirements 3.2 «История»).
 - **The rest before a set is a fact of the set**, stored with it as requirements 5.3
   «Что записывается» says, never a statistic. A forgotten workout stores its pauses, which the
   duration leaves out (requirements 5.8).
