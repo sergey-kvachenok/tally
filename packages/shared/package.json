@@ -11,7 +11,8 @@
     "./row-change": "./src/commands/apply/row-change.ts",
     "./stats": "./src/stats/index.ts",
     "./i18n": "./src/i18n/index.ts",
-    "./testing": "./src/testing/index.ts"
+    "./testing": "./src/testing/index.ts",
+    "./corpora": "./src/testing/corpora/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

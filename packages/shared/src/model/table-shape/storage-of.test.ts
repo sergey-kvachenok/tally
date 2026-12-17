@@ -17,9 +17,9 @@ describe('the storage of a row field', () => {
       { kind: 'timestamp', nullable: false, check: { kind: 'stored_instant' } },
     ],
     [
-      'a millisecond UTC timestamp built anew',
-      z.iso.datetime({ precision: 3 }),
-      { kind: 'timestamp', nullable: false, check: { kind: 'stored_instant' } },
+      'a nullable stored timestamp',
+      timestampSchema.nullable(),
+      { kind: 'timestamp', nullable: true, check: { kind: 'stored_instant' } },
     ],
     [
       'an enum of strings',
@@ -62,11 +62,19 @@ describe('the storage of a row field', () => {
     ['an email', z.email()],
     ['a version-specific uuid', z.uuidv4()],
     ['a guid', z.guid()],
+    [
+      'a millisecond UTC timestamp built anew, without the year bound',
+      z.iso.datetime({ precision: 3 }),
+    ],
     ['a timestamp of any precision', z.iso.datetime()],
     ['a timestamp of microseconds', z.iso.datetime({ precision: 6 })],
     ['a timestamp with an offset', z.iso.datetime({ precision: 3, offset: true })],
     ['a timestamp without a zone', z.iso.datetime({ precision: 3, local: true })],
     ['a stored timestamp with a check added', timestampSchema.max(30)],
+    [
+      'a stored timestamp with a refine on its nullable',
+      timestampSchema.nullable().refine(Boolean),
+    ],
     ['a string with a length or a pattern', z.string().min(1).max(9).regex(/^a/)],
     ['storable text, a refine with no registered domain', textSchema],
     ['an integer refined with no registered domain', z.int32().refine((n) => n > 0)],

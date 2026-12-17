@@ -43,11 +43,23 @@ export const restSecondsSchema = noneOrAtLeastSchema(
 export const TIMESTAMP_FRACTION_DIGITS = 3;
 
 /**
- * A stored timestamp and a command's clientTs: canonical UTC (`Z`, no offset) with exactly
- * TIMESTAMP_FRACTION_DIGITS fraction digits, the form Date.toISOString() gives. Postgres writes
- * timestamptz as text with an offset, so server text is in another form until it is converted.
+ * The earliest stored instant. PostgreSQL has no year 0 (a timestamptz refuses it), so a stored
+ * timestamp starts at year 1; the four-digit year of the text form ends it at year 9999.
  */
-export const timestampSchema = z.iso.datetime({ precision: TIMESTAMP_FRACTION_DIGITS });
+export const TIMESTAMP_MIN = '0001-01-01T00:00:00.000Z';
+const UNSUPPORTED_INSTANT_MESSAGE = 'unsupported_instant';
+
+/**
+ * A stored timestamp and a command's clientTs: canonical UTC (`Z`, no offset) with exactly
+ * TIMESTAMP_FRACTION_DIGITS fraction digits, the form Date.toISOString() gives, from TIMESTAMP_MIN
+ * on (the text is fixed-width, so text order is time order). Postgres writes timestamptz as text
+ * with an offset, so server text is in another form until it is converted. The server accepts a
+ * client's text by its own check (cmd_try_timestamptz); both run the corpus of
+ * @tally/shared/corpora (decisions/deliberate-twins.md, "clientTs acceptance").
+ */
+export const timestampSchema = z.iso
+  .datetime({ precision: TIMESTAMP_FRACTION_DIGITS })
+  .refine((value) => value >= TIMESTAMP_MIN, { error: UNSUPPORTED_INSTANT_MESSAGE });
 
 /**
  * The clocks a stored state row keeps (what each decides: decisions/data-model.md, "Access and
