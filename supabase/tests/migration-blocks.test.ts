@@ -24,6 +24,20 @@ describe('the generated blocks', () => {
     expect(renderMigrations([file])).toEqual([file]);
   });
 
+  it.each([
+    ['a tab for a space', '-- generated:begin\tuser_settings'],
+    ['trailing text after an end marker', '-- generated:end user_settings and more'],
+    ['a marker after other text', 'select 1; -- generated:end user_settings'],
+    ['a marker with no name', '-- generated:begin'],
+  ])('refuse %s', (_case, line) => {
+    expect(() => blocksOf('malformed', `-- before\n${line}\n-- after`)).toThrow();
+  });
+
+  it('accept the bare markers written before the first generation', () => {
+    const bare = `-- generated:begin ${first[0]}\n-- generated:end ${first[0]}`;
+    expect(blocksOf('bare', bare)).toEqual([{ table: first[0], first: 0, last: 1 }]);
+  });
+
   it('refuse a marker without its partner', () => {
     const [opening] = block.split('\n');
     expect(() => blocksOf('unclosed', `${String(opening)}\n-- after`)).toThrow();

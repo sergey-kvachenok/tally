@@ -13,27 +13,33 @@ export const MIGRATIONS_DIR = fileURLToPath(new URL('../migrations/', import.met
 
 export type MigrationFile = { readonly name: string; readonly text: string };
 
-const BEGIN = '-- generated:begin';
-const END = '-- generated:end';
+const BEGIN_TOKEN = 'generated:begin';
+const END_TOKEN = 'generated:end';
+const BEGIN = `-- ${BEGIN_TOKEN}`;
+const END = `-- ${END_TOKEN}`;
 const NOTE = '(generated; never edit by hand)';
+const NAME = '[a-z][a-z0-9_]*';
+
+const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The only forms a marker line may take: the opening one with or without its note. */
+const BEGIN_LINE = new RegExp(`^${escaped(BEGIN)} (${NAME})(?: ${escaped(NOTE)})?$`);
+const END_LINE = new RegExp(`^${escaped(END)} (${NAME})$`);
 
 /** A generated block: its name and the indexes of its two marker lines. */
 export type Block = { readonly table: string; readonly first: number; readonly last: number };
 type Marker = { readonly opens: boolean; readonly table: string };
 
-/** The marker a line holds, if any; a marker without a table is refused. */
+/**
+ * The marker a line holds, if any. A line that mentions a marker token but is not exactly a
+ * marker (another delimiter, trailing text, no name) is refused rather than ignored.
+ */
 const markerOf = (line: string): Marker | null => {
-  for (const [marker, opens] of [
-    [BEGIN, true],
-    [END, false],
-  ] as const) {
-    const rest = line.slice(marker.length);
-    if (!line.startsWith(marker) || (rest !== '' && !rest.startsWith(' '))) continue;
-    const table = rest.trim().split(' ')[0] ?? '';
-    if (table === '') throw new Error(`A generated marker names no table: ${line}`);
-    return { opens, table };
-  }
-  return null;
+  if (!line.includes(BEGIN_TOKEN) && !line.includes(END_TOKEN)) return null;
+  const opening = BEGIN_LINE.exec(line)?.[1];
+  if (opening !== undefined) return { opens: true, table: opening };
+  const closing = END_LINE.exec(line)?.[1];
+  if (closing !== undefined) return { opens: false, table: closing };
+  throw new Error(`Not a well-formed generated marker: ${JSON.stringify(line)}`);
 };
 
 /** The one parser of the markers: every block of a migration text, refusing unpartnered ones. */
