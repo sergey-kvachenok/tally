@@ -1,9 +1,8 @@
 # Edge Functions
 
 Thin routers over SQL functions; business rules live in `packages/shared`, invariants in
-SQL. Planned: `delete_account` (S11), `voice_intent` (S14), `redeem_promo` (S10a). The
-service-role key and the model key exist only here, never in the app. There is no function at
-present: the conventions below apply to the first one. CI deploys functions
+SQL. The service-role key and the model key exist only here, never in the app. There is no
+function at present: the conventions below apply to the first one. CI deploys functions
 (`supabase functions deploy`) on merge to `develop` / `main` once there are any.
 
 ## Conventions
