@@ -17,7 +17,12 @@ export const CLIENT_ROLES: readonly ClientRole[] = Object.values(CLIENT_ROLE);
 export const JWT_SUB_SETTING = 'request.jwt.claim.sub';
 const ROLES = CLIENT_ROLES.join(', ');
 
-const SUPABASE_STAND_INS = `
+/**
+ * What a Supabase project gives the migrations, as stand-ins: the auth schema, the client roles and
+ * their default grants. The schema tests (PGlite) and the races on a real PostgreSQL
+ * (supabase/races) apply this one text before the migrations.
+ */
+export const SUPABASE_STAND_INS = `
 create schema auth;
 create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$
