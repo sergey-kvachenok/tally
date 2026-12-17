@@ -12,8 +12,8 @@
   migration role, the attributes of the hosted roles (login, inheritance, RLS bypass), the
   ownership of tables, and how a request's JWT reaches `auth.uid()` (the stand-in reads only
   the `request.jwt.claim.sub` setting; Supabase also reads the JSON claims setting). These are
-  checked on Supabase itself, locally after `supabase db reset` and on the hosted projects
-  (`docs/setup.md`, "After the first deployment").
+  checked on Supabase itself, locally after `supabase db reset` and on the hosted projects, by
+  the runbook of `docs/setup.md`, "After the first deployment".
 - **`../checks/client-privileges.sql`** lists every privilege the client roles hold on the
   objects of schema `public`, the schema the Data API exposes, later objects and grant options
   included; it does not audit schema `USAGE` or `CREATE`, other schemas, the `USAGE` of types and

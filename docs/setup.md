@@ -71,9 +71,9 @@ work: the app uses native modules).
 ### After the first deployment: security checks
 
 Run each check as `postgres`, the migration role, on both projects after the first `db push`
-and again after any migration that creates objects or changes grants. Items 1 and 2 cannot be
-verified in the schema test database (it has only test stand-ins for Supabase's roles and
-default grants: `supabase/tests/README.md`): they must be run on Supabase, locally after
+and again after any migration that creates objects or changes grants. Items 1, 2, 5 and 6
+cannot be verified in the schema test database (it has only test stand-ins for Supabase's roles
+and default grants: `supabase/tests/README.md`): they must be run on Supabase, locally after
 `supabase db reset` and on the hosted projects.
 
 1. Default privileges: for role `postgres` (schema `public` and global), type `r` gives `anon`
@@ -85,12 +85,16 @@ default grants: `supabase/tests/README.md`): they must be run on Supabase, local
    ```
 
 2. Client privileges, later objects included: run `supabase/checks/client-privileges.sql` with
-   psql (`psql "<connection string>" -f supabase/checks/client-privileges.sql`), which prints the
-   rows of its query before it rolls back. The rows are exactly the client grants
-   `docs/knowledge-map/decisions/data-model.md` names ("One write path", "Function grants are
-   explicit"; the schema tests expect the same: `supabase/tests/client-privileges.test.ts`); no
-   `zz_later_probe` object appears. The check covers schema `public` only, so the project's API
-   settings must expose no schema beyond those `supabase/config.toml` (`[api] schemas`) lists.
+   psql, which stops at the first error and prints the rows of its query before it rolls back.
+   The rows are exactly the client grants `docs/knowledge-map/decisions/data-model.md` names
+   ("One write path", "Function grants are explicit"; the schema tests expect the same:
+   `supabase/tests/client-privileges.test.ts`); no `zz_later_probe` object appears. The check
+   covers schema `public` only, so the project's API settings must expose no schema beyond those
+   `supabase/config.toml` (`[api] schemas`) lists.
+
+   ```sh
+   psql -X -v ON_ERROR_STOP=1 "<connection string>" -f supabase/checks/client-privileges.sql
+   ```
 
 3. Every table and view is owned by `postgres` (the role the default privileges belong to): no
    rows.
@@ -109,11 +113,20 @@ default grants: `supabase/tests/README.md`): they must be run on Supabase, local
    where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity;
    ```
 
-5. A request's identity reaches SQL: signed in as a test user, a PostgREST read of
-   `user_settings` returns that user's row only (the schema tests cannot show this: see
-   `supabase/tests/README.md`).
+5. A request's identity reaches SQL (the schema tests cannot show this:
+   `supabase/tests/README.md`). With two test accounts that each have a known `user_settings`
+   row, a PostgREST read of `user_settings` signed in as each returns exactly that account's row
+   and nothing of the other's.
 
-6. Smoke test on a phone (once the server write path and the pull exist): a fresh install
+6. The client roles cannot log in or bypass RLS: both rows show `rolcanlogin` and `rolbypassrls`
+   false. `rolinherit` is recorded as Supabase sets it; a change from the last run is looked into.
+
+   ```sql
+   select rolname, rolcanlogin, rolinherit, rolbypassrls from pg_roles
+   where rolname in ('anon', 'authenticated') order by 1;
+   ```
+
+7. Smoke test on a phone (once the server write path and the pull exist): a fresh install
    upserts its device, the first command applies, a full pull reads every table.
 
 ## 4. Sentry: projects, DSN, token, where they go
