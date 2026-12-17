@@ -64,10 +64,8 @@ work: the app uses native modules).
 3. Enable anonymous sign-ins (Authentication → Providers) in both projects.
 4. Locally: `supabase link --project-ref "$SUPABASE_PROJECT_REF_DEV"`, then
    `supabase db push --remote` applies `supabase/migrations` to dev; without `--remote` the
-   CLI targets the local stack. The hosted push, by hand or by the deploy workflow, waits for
-   the owner-led reset of the hosted database and its migration history; the deploy workflow
-   is switched on with it (`docs/knowledge-map/decisions/platform.md`, "Branches" and "First
-   install"). Once it is on, CI does this on every merge to `develop`.
+   CLI targets the local stack. Who deploys to a hosted project:
+   `docs/knowledge-map/decisions/platform.md`, "Branches".
 5. Edge Functions (once there is a function): CI runs `supabase functions deploy` after
    `db push`; by hand:
    `supabase functions deploy <function> --project-ref "$SUPABASE_PROJECT_REF_DEV"`. Keep
@@ -90,8 +88,8 @@ they must be run on Supabase, locally after `supabase db reset` and on the hoste
    from pg_default_acl order by 1, 2, 3;
    ```
 
-2. Client write grants (once the `devices` table exists): exactly two rows, `devices` /
-   `authenticated` / `INSERT` and `UPDATE`.
+2. Client write grants (once there are tables or views): only the direct client write
+   `docs/knowledge-map/decisions/data-model.md`, "One write path", names.
 
    ```sql
    select c.relname, r, p from pg_class c join pg_namespace n on n.oid = c.relnamespace
