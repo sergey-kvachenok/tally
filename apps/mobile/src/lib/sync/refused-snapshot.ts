@@ -4,30 +4,30 @@ import type { TableName } from '@tally/shared/model';
 import type { LocalDb } from '../db/local-db';
 import {
   type OutboxRow,
-  type QuarantinedEntry,
+  type RefusedEntry,
   readOutboxRows,
   restoreOutboxRows,
-} from '../db/outbox-quarantine';
+} from '../db/outbox-refused';
 import { readStoredRows } from '../db/write-row-changes';
 import { writeServerRows } from '../db/write-server-rows';
 import { reportRowIssues, type ReportSyncError } from './report-sync-error';
 
-// What a "Discard" of the quarantine takes away, taken right before it is written: the
-// quarantined outbox rows as stored, the server rows they hold, as changes that put each row
+// What a "Discard" of the refused commands takes away, taken right before it is written: the
+// refused outbox rows as stored, the server rows they hold, as changes that put each row
 // back exactly (delete, then upsert: clocks included) or delete one the phone did not have.
 // Its "Undo" writes the rows back, then queues the outbox rows again, all in one transaction;
 // a row a newer pending command holds keeps its value.
 
-export type QuarantineSnapshot = {
+export type RefusedSnapshot = {
   readonly outbox: readonly OutboxRow[];
   readonly rows: readonly RowChange[];
 };
 
 export type RestoreResult = { readonly ok: true } | { readonly ok: false; readonly detail: string };
 
-/** Per table: touched id → clientTs of the latest quarantined command that wrote it. */
+/** Per table: touched id → clientTs of the latest refused command that wrote it. */
 export const heldRowsOf = (
-  entries: readonly QuarantinedEntry[],
+  entries: readonly RefusedEntry[],
 ): ReadonlyMap<TableName, ReadonlyMap<string, string>> => {
   const wanted = new Map<TableName, Map<string, string>>();
   for (const entry of entries) {
@@ -59,10 +59,7 @@ const storedChanges = (
 };
 
 /** The local rows and outbox rows of `entries`, as they are now. */
-export const takeSnapshot = (
-  db: LocalDb,
-  entries: readonly QuarantinedEntry[],
-): QuarantineSnapshot => {
+export const takeSnapshot = (db: LocalDb, entries: readonly RefusedEntry[]): RefusedSnapshot => {
   const rows = [...heldRowsOf(entries)].flatMap(([table, ids]) => storedChanges(db, table, ids));
   const outbox = readOutboxRows(
     db,
@@ -71,10 +68,10 @@ export const takeSnapshot = (
   return { outbox, rows };
 };
 
-/** The "Undo" of a discard: rows back, then the quarantined commands. Never throws. */
+/** The "Undo" of a discard: rows back, then the refused commands. Never throws. */
 export const restoreSnapshot = (
   db: LocalDb,
-  snapshot: QuarantineSnapshot,
+  snapshot: RefusedSnapshot,
   report: ReportSyncError,
 ): RestoreResult => {
   try {

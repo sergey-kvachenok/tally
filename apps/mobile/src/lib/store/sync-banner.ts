@@ -13,9 +13,9 @@ export type SyncBanner = (typeof SYNC_BANNER)[keyof typeof SYNC_BANNER];
 
 export const selectSyncBanner = ({ sync }: AppState): SyncBanner | null => {
   if (sync.signedOut) return SYNC_BANNER.SignedOut;
-  if (sync.quarantined > 0) return SYNC_BANNER.NotSaved;
+  if (sync.refused > 0) return SYNC_BANNER.NotSaved;
   return sync.retrying ? SYNC_BANNER.Retrying : null;
 };
 
 /** Commands waiting for "Retry" or "Discard". */
-export const selectQuarantined = (state: AppState): number => state.sync.quarantined;
+export const selectRefused = (state: AppState): number => state.sync.refused;

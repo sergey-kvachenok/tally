@@ -3,7 +3,7 @@ import { TABLE_NAME } from '@tally/shared/model';
 import { z } from 'zod';
 
 // The mirrored rows a local apply wrote, stored with its outbox row: pull never overwrites
-// them while the command is pending or quarantined, and a discard of the quarantine puts
+// them while the command is pending or refused, and a discard of the refused commands puts
 // exactly these back to the server's copies.
 
 export const touchedRowSchema = z.object({ table: z.enum(TABLE_NAME), id: z.string() });

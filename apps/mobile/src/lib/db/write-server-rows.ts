@@ -7,10 +7,10 @@ import { clearDeferred, deferRow } from './pull-deferred';
 import { touchedKey } from './touched-rows';
 import { writeRowChanges } from './write-row-changes';
 
-// Server rows (pull, the deferred retry, a discard of the quarantine and its "Undo") into
+// Server rows (pull, the deferred retry, a discard of the refused commands and its "Undo") into
 // the mirror, one row at a time inside one transaction: a row SQLite refuses is skipped and
 // returned as an issue for the caller to report (once), never a rollback of the whole batch.
-// A row an outbox command wrote (pending or quarantined) is never overwritten (read inside
+// A row an outbox command wrote (pending or refused) is never overwritten (read inside
 // the transaction). Every row not written is deferred (pull-deferred.ts) and fetched again
 // later; a written row leaves the deferred list.
 

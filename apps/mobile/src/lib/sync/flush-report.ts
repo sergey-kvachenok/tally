@@ -4,13 +4,13 @@ import { type FlushResult, SENDER_FAILURE } from './outbox-sender';
 import { type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 
-// What a failed flush tells the user and the error sink (decisions/offline.md), so a queue
-// that keeps failing never floods either. A failed send is not reported per flush: the
-// command the queue waits on is reported once, when it reaches SAVE_RETRY_ALERT_ATTEMPTS
-// failed sends, and from then on the store's `retrying` is on. A flush that failed before sending anything (registration,
-// a local error, deferred rows) is reported once per run of that failure; a send in between
-// or a flush that goes through ends the run, and the latter turns `retrying` off. A flush
-// without the stored user's session is not reported here: the session gate reports it once.
+// What a failed flush tells the user and the error sink (decisions/offline.md), so a queue that
+// keeps failing never floods either. A failed send is not reported per flush: the command the queue
+// waits on is reported once, when it reaches SAVE_RETRY_ALERT_ATTEMPTS failed sends, and from then
+// on the store's `retrying` is on. A flush that failed before sending anything (registration, a
+// local error, deferred rows) is reported once per run of that failure; a send in between or a
+// flush that goes through ends the run, and the latter turns `retrying` off. A flush without the
+// stored user's session is not reported here: the session gate reports it once.
 
 export const createFlushReport = (
   deps: Pick<SyncEngineDeps, 'store'>,

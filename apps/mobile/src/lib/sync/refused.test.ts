@@ -7,7 +7,7 @@ import { countOutbox } from '../db/outbox';
 import { asServerRow, createEngineHarness } from './testing/engine-harness';
 import type { FakeServer } from './testing/fakes';
 
-// A rule refusal never deletes what the phone wrote: the commands wait in the quarantine,
+// A rule refusal never deletes what the phone wrote: the commands wait as refused,
 // their rows stay, later commands go on, and only the user's "Retry" or "Discard" ends it.
 
 const themeNight = {
@@ -44,13 +44,13 @@ const changed = () => {
 const localSettings = (harness: ReturnType<typeof changed>) =>
   harness.h.db.all('select theme, sound_enabled from user_settings');
 
-describe('quarantine of rule refusals', () => {
+describe('rule refusals', () => {
   it('a refused change keeps its row as the phone wrote it and every outbox entry', async () => {
     const harness = changed();
     refuseFields(harness.server, ['theme', 'soundEnabled']);
     await harness.goOnline();
     expect(localSettings(harness)).toEqual([{ theme: 'night', sound_enabled: 0 }]);
-    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, quarantined: 2 });
+    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, refused: 2 });
     expect(harness.h.store.getState().settings?.theme).toBe('night');
   });
 
@@ -62,18 +62,18 @@ describe('quarantine of rule refusals', () => {
       ['theme'],
       ['soundEnabled'],
     ]);
-    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, quarantined: 1 });
+    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, refused: 1 });
   });
 
-  it('quarantined commands are counted apart from the pending ones', async () => {
+  it('refused commands are counted apart from the pending ones', async () => {
     const harness = changed();
     refuseFields(harness.server, ['theme']);
     await harness.goOnline();
     const { sync } = harness.h.store.getState();
-    expect(sync).toMatchObject({ pending: 0, quarantined: 1 });
+    expect(sync).toMatchObject({ pending: 0, refused: 1 });
   });
 
-  it('a pull does not overwrite a row a quarantined command holds', async () => {
+  it('a pull does not overwrite a row a refused command holds', async () => {
     const harness = changed();
     refuseFields(harness.server, ['theme']);
     harness.server.rows.user_settings = [
@@ -88,27 +88,27 @@ describe('quarantine of rule refusals', () => {
     expect(harness.h.db.all('select id from pull_deferred')).toEqual([{ id: TEST_ID.User }]);
   });
 
-  it('a restart shows the quarantined commands again', async () => {
+  it('a restart shows the refused commands again', async () => {
     const harness = changed();
     refuseFields(harness.server, ['theme']);
     await harness.goOnline();
     harness.engine.stop();
     const again = createEngineHarness({ db: harness.h.db });
-    expect(again.h.store.getState().sync.quarantined).toBe(1);
+    expect(again.h.store.getState().sync.refused).toBe(1);
   });
 
-  it('"Retry" sends the quarantined commands again, in order', async () => {
+  it('"Retry" sends the refused commands again, in order', async () => {
     const harness = changed();
     refuseFields(harness.server, ['theme', 'soundEnabled']);
     await harness.goOnline();
     refuseFields(harness.server, []);
     harness.engine.retryUnsaved();
-    expect(harness.h.store.getState().sync).toMatchObject({ quarantined: 0, pending: 2 });
+    expect(harness.h.store.getState().sync).toMatchObject({ refused: 0, pending: 2 });
     await harness.engine.refresh();
     expect(harness.server.received.slice(2).map((c) => Object.keys(c.payload))).toEqual([
       ['theme'],
       ['soundEnabled'],
     ]);
-    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, quarantined: 0 });
+    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, refused: 0 });
   });
 });

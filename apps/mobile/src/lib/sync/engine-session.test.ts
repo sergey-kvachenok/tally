@@ -69,7 +69,7 @@ describe('a stored user without a session', () => {
     await harness.goOnline();
     harness.session.signOut();
     await harness.engine.discardUnsaved();
-    expect(countOutbox(harness.h.db).quarantined).toBe(1);
+    expect(countOutbox(harness.h.db).refused).toBe(1);
     expect(harness.h.db.all('select sound_enabled from user_settings')).toEqual([
       { sound_enabled: 0 },
     ]);

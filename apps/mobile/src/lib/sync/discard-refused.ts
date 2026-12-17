@@ -3,7 +3,7 @@ import type { TableName } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import { HELD_BY, readHeldTouched, removeFromOutbox } from '../db/outbox';
-import { readQuarantined } from '../db/outbox-quarantine';
+import { readRefused } from '../db/outbox-refused';
 import { writeServerRows } from '../db/write-server-rows';
 import {
   healOutbox,
@@ -11,15 +11,15 @@ import {
   type ReportSyncError,
   SYNC_ERROR_KIND,
 } from './report-sync-error';
-import { heldRowsOf, type QuarantineSnapshot, takeSnapshot } from './quarantine-snapshot';
+import { heldRowsOf, type RefusedSnapshot, takeSnapshot } from './refused-snapshot';
 import { serverCopies } from './server-copies';
 import type { SelectByIds } from './supabase-gateway';
 
-// "Discard" of the not-saved commands, only on the user's tap: every server row a quarantined
+// "Discard" of the not-saved commands, only on the user's tap: every server row a refused
 // command wrote is replaced by the server's copy (deleted when the server has none), except
-// rows a still-pending command wrote (deferred, fetched again later), and the quarantined
+// rows a still-pending command wrote (deferred, fetched again later), and the refused
 // commands leave the outbox, in one transaction. What it took is returned as a snapshot for
-// the "Undo" (quarantine-snapshot.ts). Without the server's copies nothing changes.
+// the "Undo" (refused-snapshot.ts). Without the server's copies nothing changes.
 
 export type DiscardDeps = {
   readonly db: LocalDb;
@@ -29,19 +29,19 @@ export type DiscardDeps = {
 };
 
 export type DiscardResult =
-  | { readonly ok: true; readonly discarded: number; readonly snapshot: QuarantineSnapshot }
+  | { readonly ok: true; readonly discarded: number; readonly snapshot: RefusedSnapshot }
   | { readonly ok: false; readonly detail: string };
 
-const EMPTY: QuarantineSnapshot = { outbox: [], rows: [] };
+const EMPTY: RefusedSnapshot = { outbox: [], rows: [] };
 
-/** Discards every quarantined command. Never rejects. */
-export const discardQuarantine = async (deps: DiscardDeps): Promise<DiscardResult> => {
+/** Discards every refused command. Never rejects. */
+export const discardRefused = async (deps: DiscardDeps): Promise<DiscardResult> => {
   try {
     healOutbox(deps.db, deps.report);
     const onUnreadable = (_table: TableName, _id: string, detail: string): void => {
       deps.report(SYNC_ERROR_KIND.UnreadableRow, detail);
     };
-    const entries = readQuarantined(deps.db);
+    const entries = readRefused(deps.db);
     if (entries.length === 0) return { ok: true, discarded: 0, snapshot: EMPTY };
     const held = readHeldTouched(deps.db, HELD_BY.Sendable);
     const changes: RowChange[] = [];

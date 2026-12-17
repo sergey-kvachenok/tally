@@ -58,19 +58,19 @@ describe('outbox', () => {
     expect(countPending(db)).toBe(2);
   });
 
-  it('counts quarantined rows apart, and holds their rows like pending ones', () => {
+  it('counts refused rows apart, and holds their rows like pending ones', () => {
     const db = openMigratedNodeDb();
     const refusedRow = { table: 'user_settings' as const, id: TEST_ID.User };
     const waitingRow = { table: 'user_settings' as const, id: TEST_ID.OtherUser };
     enqueueCommand(db, command(101, 1), [refusedRow]);
     enqueueCommand(db, command(102, 2), [waitingRow]);
     markOutboxRefused(db, testUuid(101), 'settings_not_found');
-    expect(countOutbox(db)).toEqual({ pending: 1, quarantined: 1 });
+    expect(countOutbox(db)).toEqual({ pending: 1, refused: 1 });
     expect([...readHeldTouched(db)].sort()).toEqual(
       [touchedKey(refusedRow), touchedKey(waitingRow)].sort(),
     );
     expect([...readHeldTouched(db, HELD_BY.Sendable)]).toEqual([touchedKey(waitingRow)]);
-    expect([...readHeldTouched(db, HELD_BY.Quarantined)]).toEqual([touchedKey(refusedRow)]);
+    expect([...readHeldTouched(db, HELD_BY.Refused)]).toEqual([touchedKey(refusedRow)]);
   });
 
   it('counts attempts', () => {

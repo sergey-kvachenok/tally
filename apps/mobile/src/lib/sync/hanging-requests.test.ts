@@ -48,10 +48,10 @@ describe.each(Object.values(DEAD_LINK))('requests on a dead link: %s', (kind) =>
     refreshPending(link.h.store, db);
     await timeOut(link, link.engine.discardUnsaved());
     expect(db.all('select user_id from user_settings')).toEqual([{ user_id: TEST_ID.User }]);
-    expect(countOutbox(db).quarantined).toBe(1);
+    expect(countOutbox(db).refused).toBe(1);
     expect(link.h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Info });
     link.engine.retryUnsaved();
-    expect(countOutbox(db)).toEqual({ pending: 1, quarantined: 0 });
+    expect(countOutbox(db)).toEqual({ pending: 1, refused: 0 });
   });
 
   it('a flush that hangs fails, retries and reaches the retrying state with one report', async () => {

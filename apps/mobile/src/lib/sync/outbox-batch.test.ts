@@ -67,7 +67,7 @@ describe('batch size', () => {
       return ok(commands);
     };
     const result = await createOutboxSender({ db, send, onOutboxChanged: () => undefined }).flush();
-    expect(result).toEqual({ ok: true, confirmed: OUTBOX_BATCH_SIZE, quarantined: 0 });
+    expect(result).toEqual({ ok: true, confirmed: OUTBOX_BATCH_SIZE, refused: 0 });
     expect(bodies.length).toBeGreaterThan(1);
     for (const bytes of bodies) expect(bytes).toBeLessThanOrEqual(OUTBOX_BATCH_BODY_BYTES);
   });

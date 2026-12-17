@@ -8,7 +8,7 @@ import type { SelectByIds } from './supabase-gateway';
 
 // The server's copies of rows the phone names by id, as changes that make each local row
 // exactly the server's (delete, then upsert: clocks included), or delete it when the server
-// has none. A discard of the quarantine and deferred rows share it.
+// has none. A discard of the refused commands and deferred rows share it.
 
 export type ServerCopiesDeps = {
   readonly selectByIds: SelectByIds;

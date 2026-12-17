@@ -10,7 +10,7 @@ import { serverCopies, type ServerCopiesDeps } from './server-copies';
 
 // Deferred server rows (pull-deferred.ts) fetched again by id and written through the same
 // writer: a row now writable leaves the list, one still held by an outbox command (pending or
-// quarantined) stays, one the server no longer has is deleted locally. A copy the phone
+// refused) stays, one the server no longer has is deleted locally. A copy the phone
 // cannot read stays deferred and is reported once. Runs after every pull and every flush.
 
 export type RetryDeferredDeps = Pick<ServerCopiesDeps, 'selectByIds'> & {

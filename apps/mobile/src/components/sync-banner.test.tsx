@@ -65,14 +65,14 @@ describe('SyncBanner', () => {
   });
 
   it('counts the not saved actions and offers "Try again" and "Discard"', async () => {
-    sync({ quarantined: 3 });
+    sync({ refused: 3 });
     expect(byTestId(`${SYNC_BANNER_TEST_ID}-message`)?.textContent).toBe(
       'Не сохранено: 3 действия',
     );
     await tap('retry');
     await tap('discard');
     expect(taps).toEqual(['retry', 'discard']);
-    sync({ quarantined: 5 });
+    sync({ refused: 5 });
     expect(byTestId(`${SYNC_BANNER_TEST_ID}-message`)?.textContent).toBe(
       'Не сохранено: 5 действий',
     );
@@ -87,7 +87,7 @@ describe('SyncBanner', () => {
   });
 
   it('a lost session comes first and offers "Sign in again"', async () => {
-    sync({ quarantined: 1, retrying: true, signedOut: true });
+    sync({ refused: 1, retrying: true, signedOut: true });
     expect(byTestId(`${SYNC_BANNER_TEST_ID}-message`)?.textContent).toContain(
       'Данные в безопасности',
     );
@@ -106,7 +106,7 @@ describe('SyncBanner', () => {
       },
       signInAgain: () => Promise.resolve(),
     });
-    sync({ quarantined: 2 });
+    sync({ refused: 2 });
     await tap('discard');
     await tap('retry');
     expect(taps).toEqual(['discard']);
@@ -125,7 +125,7 @@ describe('SyncBanner', () => {
       discardUnsaved: () => Promise.reject(new Error('broken')),
       signInAgain: () => Promise.resolve(),
     });
-    sync({ quarantined: 2 });
+    sync({ refused: 2 });
     await tap('discard');
     await tap('retry');
     expect(taps).toEqual(['retry']);
@@ -144,7 +144,7 @@ describe('SyncBanner', () => {
       },
       signInAgain: () => Promise.resolve(),
     });
-    sync({ quarantined: 2 });
+    sync({ refused: 2 });
     await tap('retry');
     await tap('discard');
     expect(taps).toEqual(['discard']);
@@ -152,7 +152,7 @@ describe('SyncBanner', () => {
   });
 
   it('is not re-rendered by a change elsewhere in the store', () => {
-    sync({ quarantined: 1 });
+    sync({ refused: 1 });
     m.reset();
     sync({ online: true, pending: 4, lastPullAt: '2026-12-07T10:00:00.000Z' });
     act(() => {

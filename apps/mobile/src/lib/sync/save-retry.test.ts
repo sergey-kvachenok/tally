@@ -37,18 +37,18 @@ const refreshTimes = async (harness: Harness, times: number) => {
 };
 
 describe('server errors retry', () => {
-  it('a transport that throws keeps every command, in order, never quarantined', async () => {
+  it('a transport that throws keeps every command, in order, never refused', async () => {
     const harness = createEngineHarness();
     harness.server.throws = new Error('socket hang up');
     harness.h.dispatch(toggleSound(1));
     harness.h.dispatch(toggleSound(2));
     const queued = harness.h.db.all('select command_id from outbox order by client_ts');
     await harness.goOnline();
-    expect(countOutbox(harness.h.db)).toEqual({ pending: 2, quarantined: 0 });
+    expect(countOutbox(harness.h.db)).toEqual({ pending: 2, refused: 0 });
     harness.server.throws = null;
     await harness.engine.refresh();
     expect(harness.server.received.map((c) => ({ command_id: c.commandId }))).toEqual(queued);
-    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, quarantined: 0 });
+    expect(countOutbox(harness.h.db)).toEqual({ pending: 0, refused: 0 });
   });
 
   it('after the limit of failed sends: the retrying state and one report in all', async () => {

@@ -1,22 +1,22 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 
-import { releaseQuarantine } from '../db/outbox-quarantine';
+import { releaseRefused } from '../db/outbox-refused';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { projectInto, refreshPending } from '../store/store-writes';
 import { showToast, TOAST_KIND } from '../store/toast-store';
-import { discardQuarantine } from './discard-quarantine';
+import { discardRefused } from './discard-refused';
 import { joinRunning } from './join-running';
-import { type QuarantineSnapshot, restoreSnapshot } from './quarantine-snapshot';
+import { type RefusedSnapshot, restoreSnapshot } from './refused-snapshot';
 import { type ReportSyncError, SYNC_ERROR_KIND } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 
-// The banner's two buttons over the quarantine (decisions/offline.md). They are sync-queue
+// The banner's two buttons over the refused commands (decisions/offline.md). They are sync-queue
 // gestures, not vocabulary commands: they never enter the outbox and nothing can send them.
 // "Retry" clears every refusal mark and sends the outbox now, in order. "Discard" puts the
 // rows back to the server's copies and removes the commands, then offers the standard
-// 5-second "Undo", which restores the quarantine exactly (rows and outbox entries).
+// 5-second "Undo", which restores the refused commands exactly (rows and outbox entries).
 
-export type QuarantineActions = {
+export type RefusedActions = {
   readonly retry: () => void;
   /** Never rejects; a failure is reported and said in a toast. */
   readonly discard: () => Promise<void>;
@@ -32,11 +32,11 @@ const reproject = (deps: SyncEngineDeps): void => {
 };
 
 const restoreOf =
-  (deps: SyncEngineDeps, report: ReportSyncError, snapshot: QuarantineSnapshot) => (): void => {
+  (deps: SyncEngineDeps, report: ReportSyncError, snapshot: RefusedSnapshot) => (): void => {
     const restored = restoreSnapshot(deps.db, snapshot, report);
     reproject(deps);
     if (restored.ok) return;
-    report(SYNC_ERROR_KIND.Quarantine, `undo of discard: ${restored.detail}`);
+    report(SYNC_ERROR_KIND.Refused, `undo of discard: ${restored.detail}`);
     const message = { key: MESSAGE_KEY.ToastUndoFailed };
     showToast(deps.toasts, { id: 'discard-undo-failed', kind: TOAST_KIND.Refusal, message });
   };
@@ -45,9 +45,9 @@ const restoreOf =
 const discardWithUndo = async (deps: SyncEngineDeps, report: ReportSyncError): Promise<void> => {
   const { db } = deps;
   // Without the stored user's session the gateway refuses the selects: nothing changes.
-  const result = await discardQuarantine({ db, selectByIds: deps.gateway.selectByIds, report });
+  const result = await discardRefused({ db, selectByIds: deps.gateway.selectByIds, report });
   if (!result.ok) {
-    report(SYNC_ERROR_KIND.Quarantine, `discard: ${result.detail}`);
+    report(SYNC_ERROR_KIND.Refused, `discard: ${result.detail}`);
     const message = { key: MESSAGE_KEY.ToastDiscardFailed };
     showToast(deps.toasts, { id: 'discard-failed', kind: TOAST_KIND.Info, message });
     return;
@@ -60,21 +60,21 @@ const discardWithUndo = async (deps: SyncEngineDeps, report: ReportSyncError): P
   showToast(deps.toasts, { id, kind: TOAST_KIND.Restore, message, restore });
 };
 
-export const createQuarantineActions = (
+export const createRefusedActions = (
   deps: SyncEngineDeps,
   report: ReportSyncError,
   sendNow: () => void,
-): QuarantineActions => {
+): RefusedActions => {
   // A "Retry" while a discard runs would send what the discard is about to remove.
   let discarding = false;
   const retry = (): void => {
     if (discarding) return;
     try {
-      releaseQuarantine(deps.db);
+      releaseRefused(deps.db);
       refreshPending(deps.store, deps.db);
       sendNow();
     } catch (error) {
-      report(SYNC_ERROR_KIND.Quarantine, `retry: ${messageOf(error)}`);
+      report(SYNC_ERROR_KIND.Refused, `retry: ${messageOf(error)}`);
     }
   };
   const discard = joinRunning(async (): Promise<void> => {

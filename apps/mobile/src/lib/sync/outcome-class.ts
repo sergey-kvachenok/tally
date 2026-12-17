@@ -14,14 +14,14 @@ import type { CommandOutcome, TransportResult } from './apply-commands-transport
 // | refused apply_failed or without a reason             |            | ones are not sent past it |
 // | refused device_not_registered, first time            | Resend     | stays; the device         |
 // |                                                       |            | registers, then resent    |
-// | any other refusal (a rule)                           | Quarantine | stays, marked with the    |
+// | any other refusal (a rule)                           | Refused    | stays, marked with the    |
 // |                                                       |            | reason; rows untouched    |
 
 export const OUTCOME_CLASS = {
   Confirmed: 'confirmed',
   Retry: 'retry',
   Resend: 'resend',
-  Quarantine: 'quarantine',
+  Refused: 'refused',
 } as const;
 export type OutcomeClass = (typeof OUTCOME_CLASS)[keyof typeof OUTCOME_CLASS];
 
@@ -43,10 +43,10 @@ export const classifyOutcome = (
   if (outcome.result === COMMAND_RESULT.Applied) return OUTCOME_CLASS.Confirmed;
   const reason = outcome.refusalReason ?? null;
   if (reason === null || SERVER_ERROR_REASONS.has(reason)) return OUTCOME_CLASS.Retry;
-  return shouldResend(outcome) ? OUTCOME_CLASS.Resend : OUTCOME_CLASS.Quarantine;
+  return shouldResend(outcome) ? OUTCOME_CLASS.Resend : OUTCOME_CLASS.Refused;
 };
 
-/** The refusal reason of a command's answer (the quarantine records it). */
+/** The refusal reason of a command's answer (the refused command records it). */
 export const refusalOf = (response: TransportResult, commandId: string): string => {
   const outcome = response.ok
     ? response.outcomes.find((o) => o.commandId === commandId)

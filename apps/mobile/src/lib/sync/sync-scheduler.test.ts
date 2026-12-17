@@ -5,7 +5,7 @@ import type { FlushResult } from './outbox-sender';
 import { createSyncScheduler, retryDelayMs } from './sync-scheduler';
 import { manualTimers, settle } from './testing/fakes';
 
-const OK: FlushResult = { ok: true, confirmed: 0, quarantined: 0 };
+const OK: FlushResult = { ok: true, confirmed: 0, refused: 0 };
 const FAILED: FlushResult = { ok: false, failure: 'network', detail: 'offline' };
 
 const setup = (results: FlushResult[], online = true) => {

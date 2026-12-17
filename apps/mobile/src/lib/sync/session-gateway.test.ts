@@ -45,7 +45,7 @@ describe('calls without the session of the stored user', () => {
     loseTokenQuietly(harness);
     await harness.engine.discardUnsaved();
     expect(settingsCount(harness)).toBe(1);
-    expect(countOutbox(harness.h.db).quarantined).toBe(1);
+    expect(countOutbox(harness.h.db).refused).toBe(1);
   });
 
   it('the deferred retry deletes nothing either', async () => {

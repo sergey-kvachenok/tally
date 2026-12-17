@@ -10,8 +10,8 @@ import { type ReportSyncError } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 
 // The engine's flush: register the device (once per user), send the outbox, then fetch the
-// deferred server rows again. Nothing is repaired on a server answer: rule refusals wait in
-// the quarantine for the user (quarantine-actions.ts). A deferred fetch that fails fails the
+// deferred server rows again. Nothing is repaired on a server answer: refused commands wait
+// for the user (refused-actions.ts). A deferred fetch that fails fails the
 // flush, so the scheduler retries it. What a failed flush reports and shows: flush-report.ts.
 
 const afterDeferred = (

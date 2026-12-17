@@ -13,7 +13,7 @@ import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { detectLocale, type Translate, useMessages } from '@/lib/i18n/use-messages';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 import {
-  selectQuarantined,
+  selectRefused,
   selectSyncBanner,
   SYNC_BANNER,
   type SyncBanner as BannerKind,
@@ -64,7 +64,7 @@ const actionsOf = (kind: BannerKind, t: Translate, run: Run): readonly BannerAct
 export const SyncBanner = () => {
   useRenderProbe('SyncBanner');
   const kind = useAppStore(selectSyncBanner);
-  const count = useAppStore(selectQuarantined);
+  const count = useAppStore(selectRefused);
   const t = useMessages();
   const format = useFormatMessage();
   const [busy, setBusy] = useState(false);

@@ -4,12 +4,13 @@ import type { LocalDb } from './local-db';
 import { chunked, sqlList } from './sql-list';
 import { parseTouched, touchedKey, type TouchedRow } from './touched-rows';
 
-// The command outbox: unconfirmed commands in send order (clientTs, then command id). A command a rule refused is quarantined: it keeps its reason, leaves the send
-// order and keeps holding the rows it wrote until the user retries or discards it
-// (outbox-quarantine.ts); nothing removes it on a server answer alone.
+// The command outbox: unconfirmed commands in send order (clientTs, then command id). A command a
+// rule refused is marked refused: it keeps its reason, leaves the send order and keeps holding the
+// rows it wrote until the user retries or discards it (outbox-refused.ts); nothing removes it on a
+// server answer alone.
 
-/** The one spelling of "this outbox row is quarantined" (a rule refused it) and its opposite. */
-export const QUARANTINED_SQL = 'refusal_reason IS NOT NULL';
+/** The one spelling of "this outbox row is refused" (a rule refused it) and its opposite. */
+export const REFUSED_SQL = 'refusal_reason IS NOT NULL';
 export const SENDABLE_SQL = 'refusal_reason IS NULL';
 
 export type OutboxEntry = {
@@ -20,8 +21,8 @@ export type OutboxEntry = {
   readonly attempts: number;
 };
 
-/** Sendable commands and the quarantined ones, from one statement. */
-export type OutboxCounts = { readonly pending: number; readonly quarantined: number };
+/** Sendable commands and the refused ones, from one statement. */
+export type OutboxCounts = { readonly pending: number; readonly refused: number };
 
 export const enqueueCommand = (
   db: LocalDb,
@@ -63,7 +64,7 @@ export const removeFromOutbox = (db: LocalDb, commandIds: readonly string[]): vo
   }
 };
 
-/** Quarantines a command a rule refused: out of the send order, its rows still held. */
+/** Marks a command a rule refused: out of the send order, its rows still held. */
 export const markOutboxRefused = (db: LocalDb, commandId: string, reason: string): void => {
   db.run('UPDATE outbox SET refusal_reason = ? WHERE command_id = ?', [reason, commandId]);
 };
@@ -76,36 +77,36 @@ export const bumpOutboxAttempts = (db: LocalDb, commandIds: readonly string[]): 
   );
 };
 
-/** Sendable entries and quarantined ones (one statement). */
+/** Sendable entries and refused ones (one statement). */
 export const countOutbox = (db: LocalDb): OutboxCounts => {
   const rows = db.all(
-    `SELECT ${QUARANTINED_SQL} AS quarantined, COUNT(*) AS n FROM outbox GROUP BY quarantined`,
+    `SELECT ${REFUSED_SQL} AS refused, COUNT(*) AS n FROM outbox GROUP BY refused`,
   );
-  const count = (quarantined: number): number =>
-    Number(rows.find((row) => Number(row.quarantined) === quarantined)?.n ?? 0);
-  return { pending: count(0), quarantined: count(1) };
+  const count = (refused: number): number =>
+    Number(rows.find((row) => Number(row.refused) === refused)?.n ?? 0);
+  return { pending: count(0), refused: count(1) };
 };
 
-/** Sendable entries; quarantined ones never count. */
+/** Sendable entries; refused ones never count. */
 export const countPending = (db: LocalDb): number => countOutbox(db).pending;
 
-/** Whose rows are held: every outbox command (default), the sendable or the quarantined. */
+/** Whose rows are held: every outbox command (default), the sendable or the refused. */
 export const HELD_BY = {
   Outbox: 'outbox',
   Sendable: 'sendable',
-  Quarantined: 'quarantined',
+  Refused: 'refused',
 } as const;
 export type HeldBy = (typeof HELD_BY)[keyof typeof HELD_BY];
 
 const HELD_WHERE: Readonly<Record<HeldBy, string>> = {
   [HELD_BY.Outbox]: '',
   [HELD_BY.Sendable]: ` WHERE ${SENDABLE_SQL}`,
-  [HELD_BY.Quarantined]: ` WHERE ${QUARANTINED_SQL}`,
+  [HELD_BY.Refused]: ` WHERE ${REFUSED_SQL}`,
 };
 
 /**
- * touchedKey of every row an outbox command wrote locally: a pending or a quarantined one
- * (no server copy overwrites them), or only those of the sendable or quarantined commands.
+ * touchedKey of every row an outbox command wrote locally: a pending or a refused one
+ * (no server copy overwrites them), or only those of the sendable or refused commands.
  */
 export const readHeldTouched = (db: LocalDb, by: HeldBy = HELD_BY.Outbox): ReadonlySet<string> =>
   new Set(

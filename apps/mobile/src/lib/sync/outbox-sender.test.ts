@@ -45,7 +45,7 @@ const setup = (count: number, shouldResend: (o: CommandOutcome) => boolean = () 
 describe('outbox sender', () => {
   it('removes confirmed commands and reports the outbox change', async () => {
     const { db, sender, changes } = setup(3);
-    expect(await sender.flush()).toEqual({ ok: true, confirmed: 3, quarantined: 0 });
+    expect(await sender.flush()).toEqual({ ok: true, confirmed: 3, refused: 0 });
     expect(countPending(db)).toBe(0);
     expect(changes()).toBe(1);
   });
@@ -59,18 +59,18 @@ describe('outbox sender', () => {
     expect(server.received.at(-1)?.commandId).toBe(testUuid(100 + OUTBOX_BATCH_SIZE + 5));
   });
 
-  it('quarantines a rule refusal: kept, marked, never resent, later commands go on', async () => {
+  it('marks a rule refusal refused: kept, marked, never resent, later commands go on', async () => {
     const { db, server, sender, refusedIds } = setup(2);
     server.answer = (c) =>
       c.commandId === testUuid(101)
         ? refusedAs(c.commandId, REFUSAL_REASON.SettingsNotFound)
         : { commandId: c.commandId, result: COMMAND_RESULT.Applied };
-    expect(await sender.flush()).toEqual({ ok: true, confirmed: 1, quarantined: 1 });
-    expect(await sender.flush()).toEqual({ ok: true, confirmed: 0, quarantined: 0 });
+    expect(await sender.flush()).toEqual({ ok: true, confirmed: 1, refused: 1 });
+    expect(await sender.flush()).toEqual({ ok: true, confirmed: 0, refused: 0 });
     expect(refusedIds()).toEqual([testUuid(101)]);
     expect(server.received).toHaveLength(2);
     expect(readOutboxBatch(db, 10)).toEqual([]);
-    expect(countOutbox(db)).toEqual({ pending: 0, quarantined: 1 });
+    expect(countOutbox(db)).toEqual({ pending: 0, refused: 1 });
     expect(db.all('select refusal_reason from outbox')[0]?.refusal_reason).toBe(
       REFUSAL_REASON.SettingsNotFound,
     );
@@ -93,7 +93,7 @@ describe('outbox sender', () => {
     expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(102), testUuid(103)]);
     expect(refusedIds()).toEqual([]);
     server.answer = (c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied });
-    expect(await sender.flush()).toEqual({ ok: true, confirmed: 2, quarantined: 0 });
+    expect(await sender.flush()).toEqual({ ok: true, confirmed: 2, refused: 0 });
     expect(server.received.map((c) => c.commandId).slice(3)).toEqual([
       testUuid(102),
       testUuid(103),

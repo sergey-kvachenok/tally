@@ -19,7 +19,7 @@ import { classifyOutcome, OUTCOME_CLASS, type OutcomeClass, refusalOf } from './
 
 // Sends the outbox in batches (outbox-batch.ts: by count and body bytes, halved after a failed
 // send) until it is empty or a send stops it. Each answer is classified in outcome-class.ts:
-// confirmed commands leave the outbox, rule refusals are quarantined (kept, marked, rows
+// confirmed commands leave the outbox, rule refusals are marked refused (kept, marked, rows
 // untouched). The first command the server could not apply
 // (or a request that failed) stops the flush: it and every later command of the batch stay
 // queued in order, so nothing is sent past it; the scheduler retries with backoff.
@@ -39,7 +39,7 @@ export const SENDER_FAILURE = {
 } as const;
 
 export type FlushResult =
-  | { readonly ok: true; readonly confirmed: number; readonly quarantined: number }
+  | { readonly ok: true; readonly confirmed: number; readonly refused: number }
   | {
       readonly ok: false;
       readonly failure: TransportFailure | (typeof SENDER_FAILURE)[keyof typeof SENDER_FAILURE];
@@ -56,7 +56,7 @@ export type WaitingCommand = {
 export type SenderDeps = {
   readonly db: LocalDb;
   readonly send: SendCommands;
-  /** After every batch that changed the outbox (pending and quarantined counts). */
+  /** After every batch that changed the outbox (pending and refused counts). */
   readonly onOutboxChanged: () => void;
   /** A refusal the caller can cure (and then send again); the command stays queued. */
   readonly shouldResend?: (outcome: CommandOutcome) => boolean;
@@ -64,14 +64,14 @@ export type SenderDeps = {
 
 type Stop = { readonly entry: OutboxEntry; readonly class: OutcomeClass };
 
-type Settled = { confirmed: number; quarantined: number; stop: Stop | null };
+type Settled = { confirmed: number; refused: number; stop: Stop | null };
 
 const settleBatch = (
   { db, shouldResend }: SenderDeps,
   batch: readonly OutboxEntry[],
   response: TransportResult,
 ): Settled => {
-  const settled: Settled = { confirmed: 0, quarantined: 0, stop: null };
+  const settled: Settled = { confirmed: 0, refused: 0, stop: null };
   db.transaction(() => {
     for (const entry of batch) {
       const kind = classifyOutcome(response, entry.commandId, shouldResend);
@@ -80,10 +80,10 @@ const settleBatch = (
         settled.stop = { entry, class: kind };
         break;
       }
-      if (kind === OUTCOME_CLASS.Quarantine) {
-        // A duplicate of a refused command is refused too: same reason, quarantined.
+      if (kind === OUTCOME_CLASS.Refused) {
+        // A duplicate of a refused command is refused too: same reason, marked refused.
         markOutboxRefused(db, entry.commandId, refusalOf(response, entry.commandId));
-        settled.quarantined += 1;
+        settled.refused += 1;
       } else {
         removeFromOutbox(db, [entry.commandId]);
         settled.confirmed += 1;
@@ -112,17 +112,17 @@ type BatchLimit = { value: number };
 
 const drain = async (deps: SenderDeps, limit: BatchLimit): Promise<FlushResult> => {
   let confirmed = 0;
-  let quarantined = 0;
+  let refused = 0;
   for (;;) {
     const batch = nextBatch(deps.db, limit.value);
-    if (batch.length === 0) return { ok: true, confirmed, quarantined };
+    if (batch.length === 0) return { ok: true, confirmed, refused };
     // The envelope was validated by parseCommand when dispatch stored it.
     const commands = batch.map((entry) => JSON.parse(entry.envelope) as Command);
     const response = await deps.send(commands);
     limit.value = nextLimit(limit.value, batch.length, response);
     const settled = settleBatch(deps, batch, response);
     confirmed += settled.confirmed;
-    quarantined += settled.quarantined;
+    refused += settled.refused;
     if (response.ok) deps.onOutboxChanged();
     if (settled.stop !== null) return stopResult(response, settled.stop);
   }

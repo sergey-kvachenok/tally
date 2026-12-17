@@ -47,21 +47,21 @@ describe('sync engine', () => {
     expect(h.store.getState().sync.online).toBe(true);
   });
 
-  it('keeps a command the server could not apply and sends it again, never quarantined', async () => {
+  it('keeps a command the server could not apply and sends it again, never refused', async () => {
     const { h, server, engine, goOnline } = setup();
     server.answer = (c) => refusedAs(c.commandId, REFUSAL_REASON.ApplyFailed);
     h.dispatch(toggleSound(1));
     h.dispatch(toggleSound(2));
     h.toasts.setState({ current: null });
     await goOnline();
-    expect(countOutbox(h.db)).toEqual({ pending: 2, quarantined: 0 });
-    expect(h.store.getState().sync).toMatchObject({ pending: 2, quarantined: 0 });
+    expect(countOutbox(h.db)).toEqual({ pending: 2, refused: 0 });
+    expect(h.store.getState().sync).toMatchObject({ pending: 2, refused: 0 });
     expect(h.toasts.getState().current).toBeNull();
     server.answer = (c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied });
     await engine.refresh();
     const ids = server.received.map((c) => c.commandId);
     expect(ids.slice(-2)).toEqual(ids.slice(0, 2));
-    expect(countOutbox(h.db)).toEqual({ pending: 0, quarantined: 0 });
+    expect(countOutbox(h.db)).toEqual({ pending: 0, refused: 0 });
   });
 
   it('registers the device before the first send, once', async () => {
@@ -94,14 +94,14 @@ describe('sync engine', () => {
     expect(h.toasts.getState().current).toBeNull();
   });
 
-  it('a second device_not_registered for the same command quarantines it', async () => {
+  it('a second device_not_registered for the same command marks it refused', async () => {
     const { h, server, goOnline } = setup();
     server.answer = (c) => refusedAs(c.commandId, REFUSAL_REASON.DeviceNotRegistered);
     h.dispatch(toggleSound(1));
     h.toasts.setState({ current: null });
     await goOnline();
     expect(server.received).toHaveLength(2);
-    expect(countOutbox(h.db)).toEqual({ pending: 0, quarantined: 1 });
-    expect(h.store.getState().sync.quarantined).toBe(1);
+    expect(countOutbox(h.db)).toEqual({ pending: 0, refused: 1 });
+    expect(h.store.getState().sync.refused).toBe(1);
   });
 });

@@ -9,7 +9,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 /**
  * Info: an applied command whose "Undo" could not be offered (too large to send), or a sync
  * action that failed. Restore: the "Undo" of a sync gesture that is not a command (a discard
- * of the quarantine): it puts back exactly what the gesture took.
+ * of the refused commands): it puts back exactly what the gesture took.
  */
 export const TOAST_KIND = {
   Undo: 'undo',

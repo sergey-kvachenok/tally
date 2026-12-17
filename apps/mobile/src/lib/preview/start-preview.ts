@@ -10,5 +10,5 @@ import { PREVIEW_SCENARIO } from './preview-scenario';
 export const startPreview = (params: PreviewParams): void => {
   projectInto(appStore, createMemoryModel(previewSeed(params), TEST_ID.User));
   const unsaved = params.scenario === PREVIEW_SCENARIO.Unsaved;
-  patchSync(appStore, { online: true, quarantined: unsaved ? 2 : 0 });
+  patchSync(appStore, { online: true, refused: unsaved ? 2 : 0 });
 };

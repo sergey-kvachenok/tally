@@ -5,14 +5,15 @@ import { createEnginePull } from './engine-pull';
 import { createSessionGate } from './engine-session';
 import type { FlushResult } from './outbox-sender';
 import type { PullResult } from './pull';
-import { createQuarantineActions } from './quarantine-actions';
+import { createRefusedActions } from './refused-actions';
 import { appSyncErrorReporter } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 import { createSyncScheduler } from './sync-scheduler';
 
-// Wires the flush (register, send, deferred rows), the scheduler, pull, the quarantine's "Retry" / "Discard" and the session gate to the store. Triggers: network back
-// (and the first network report on start), foreground, and dispatch (debounced). Nothing
-// reaches the server while the stored user is signed out (engine-session.ts).
+// Wires the flush (register, send, deferred rows), the scheduler, pull, the refused commands'
+// "Retry" / "Discard" and the session gate to the store. Triggers: network back (and the first
+// network report on start), foreground, and dispatch (debounced). Nothing reaches the server while
+// the stored user is signed out (engine-session.ts).
 
 export type { SyncEngineDeps } from './sync-engine-deps';
 
@@ -22,7 +23,7 @@ export type SyncEngine = {
   /** Send, then pull (app open, foreground, network back). */
   readonly refresh: () => Promise<FlushResult | null>;
   readonly pull: () => Promise<PullResult | null>;
-  /** The banner's "Retry": the quarantined commands are sent again, in order. */
+  /** The banner's "Retry": the refused commands are sent again, in order. */
   readonly retryUnsaved: () => void;
   /** The banner's "Discard": server copies back, commands gone, then "Undo". */
   readonly discardUnsaved: () => Promise<void>;
@@ -59,13 +60,13 @@ export const startSyncEngine = (deps: SyncEngineDeps): SyncEngine => {
   ];
   projectInto(store, createSqliteReadModel(db, deps.userId));
   refreshPending(store, db);
-  const quarantine = createQuarantineActions(deps, report, scheduler.now);
+  const refusedActions = createRefusedActions(deps, report, scheduler.now);
   return {
     requestSend: scheduler.request,
     refresh,
     pull,
-    retryUnsaved: quarantine.retry,
-    discardUnsaved: quarantine.discard,
+    retryUnsaved: refusedActions.retry,
+    discardUnsaved: refusedActions.discard,
     signInAgain: async () => {
       if (await gate.restore()) await refresh();
     },

@@ -1,15 +1,15 @@
 import type { LocalDb, SqlRow } from './local-db';
-import { QUARANTINED_SQL } from './outbox';
+import { REFUSED_SQL } from './outbox';
 import { chunked, sqlList, sqlTuples } from './sql-list';
 import { parseTouched, type TouchedRow } from './touched-rows';
 
-// The quarantine: outbox rows a rule refusal marked (refusal_reason set). They stay until the
+// The refused commands: outbox rows a rule refusal marked (refusal_reason set). They stay until the
 // user decides: "Retry" clears the marks (they rejoin the send order by clientTs), "Discard"
 // removes them after their rows were put back to the server's copies, and its "Undo" inserts
 // the very same rows again. Generic: a reason code on the row, never a kind.
 
-/** A quarantined command: its reason and the rows its local apply wrote. */
-export type QuarantinedEntry = {
+/** A refused command: its reason and the rows its local apply wrote. */
+export type RefusedEntry = {
   readonly commandId: string;
   readonly clientTs: string;
   readonly reason: string;
@@ -29,12 +29,12 @@ const OUTBOX_COLUMNS = [
   'touched',
 ] as const;
 
-/** Quarantined entries, oldest first. */
-export const readQuarantined = (db: LocalDb): readonly QuarantinedEntry[] =>
+/** Refused entries, oldest first. */
+export const readRefused = (db: LocalDb): readonly RefusedEntry[] =>
   db
     .all(
       `SELECT command_id, client_ts, refusal_reason, touched FROM outbox
-       WHERE ${QUARANTINED_SQL} ORDER BY client_ts, command_id`,
+       WHERE ${REFUSED_SQL} ORDER BY client_ts, command_id`,
     )
     .map((row) => ({
       commandId: String(row.command_id),
@@ -43,9 +43,9 @@ export const readQuarantined = (db: LocalDb): readonly QuarantinedEntry[] =>
       touched: parseTouched(String(row.touched)) ?? [],
     }));
 
-/** "Retry": every quarantined command is sendable again, its attempts counted afresh. */
-export const releaseQuarantine = (db: LocalDb): void => {
-  db.run(`UPDATE outbox SET refusal_reason = NULL, attempts = 0 WHERE ${QUARANTINED_SQL}`);
+/** "Retry": every refused command is sendable again, its attempts counted afresh. */
+export const releaseRefused = (db: LocalDb): void => {
+  db.run(`UPDATE outbox SET refusal_reason = NULL, attempts = 0 WHERE ${REFUSED_SQL}`);
 };
 
 /** The full outbox rows of these commands (for the "Undo" of a discard). */

@@ -48,8 +48,8 @@ export const patchSync = (store: AppStore, patch: Partial<SyncStatus>): void => 
 };
 
 /**
- * Pending and quarantined counts from the outbox in one statement (after a send, a retry or a
- * discard of the quarantine; dispatch counts pending up itself).
+ * Pending and refused counts from the outbox in one statement (after a send, a retry or a
+ * discard of the refused commands; dispatch counts pending up itself).
  */
 export const refreshPending = (store: AppStore, db: LocalDb): void => {
   patchSync(store, countOutbox(db));

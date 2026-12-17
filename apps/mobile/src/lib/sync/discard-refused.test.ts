@@ -8,7 +8,7 @@ import { seedChanges } from '../db/testing/seed';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { writeRowChanges } from '../db/write-row-changes';
 import { TOAST_KIND } from '../store/toast-store';
-import { discardQuarantine } from './discard-quarantine';
+import { discardRefused } from './discard-refused';
 import { SYNC_ERROR_KIND } from './report-sync-error';
 import { asServerRow, createEngineHarness } from './testing/engine-harness';
 
@@ -23,7 +23,7 @@ const setup = () => {
   return harness;
 };
 
-/** The dispatched commands go out and are quarantined; the toast area starts empty. */
+/** The dispatched commands go out and are refused; the toast area starts empty. */
 const sendRefused = async (harness: ReturnType<typeof setup>) => {
   await harness.goOnline();
   harness.h.toasts.setState({ current: null });
@@ -54,8 +54,8 @@ describe('"Discard" of the not-saved commands', () => {
     expect(localRest(h.db)).toEqual([{ user_id: TEST_ID.User, default_rest_sec: 60 }]);
     await engine.discardUnsaved();
     expect(localRest(h.db)).toEqual([{ user_id: TEST_ID.User, default_rest_sec: 150 }]);
-    expect(countOutbox(h.db)).toEqual({ pending: 0, quarantined: 0 });
-    expect(h.store.getState().sync.quarantined).toBe(0);
+    expect(countOutbox(h.db)).toEqual({ pending: 0, refused: 0 });
+    expect(h.store.getState().sync.refused).toBe(0);
     expect(h.store.getState().settings?.defaultRestSec).toBe(150);
     expect(h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Restore });
   });
@@ -74,7 +74,7 @@ describe('"Discard" of the not-saved commands', () => {
     if (toast?.kind !== TOAST_KIND.Restore) throw new Error('a discard offers its Undo');
     toast.restore();
     expect({ settings: localRest(h.db), outbox: outboxRows(h.db) }).toEqual(before);
-    expect(h.store.getState().sync.quarantined).toBe(2);
+    expect(h.store.getState().sync.refused).toBe(2);
     expect(h.store.getState().settings?.defaultRestSec).toBe(45);
   });
 
@@ -88,7 +88,7 @@ describe('"Discard" of the not-saved commands', () => {
     await discarding;
     await engine.refresh();
     expect(server.received).toHaveLength(1);
-    expect(countOutbox(h.db)).toEqual({ pending: 0, quarantined: 0 });
+    expect(countOutbox(h.db)).toEqual({ pending: 0, refused: 0 });
     expect(h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Restore });
   });
 
@@ -100,13 +100,13 @@ describe('"Discard" of the not-saved commands', () => {
     server.selectsFail = true;
     await engine.discardUnsaved();
     expect(localRest(h.db)).toEqual([{ user_id: TEST_ID.User, default_rest_sec: 60 }]);
-    expect(countOutbox(h.db).quarantined).toBe(1);
+    expect(countOutbox(h.db).refused).toBe(1);
     expect(h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Info });
-    expect(reported.map((r) => r.kind)).toContain(SYNC_ERROR_KIND.Quarantine);
+    expect(reported.map((r) => r.kind)).toContain(SYNC_ERROR_KIND.Refused);
   });
 });
 
-describe('discardQuarantine', () => {
+describe('discardRefused', () => {
   it('leaves a row alone while a pending command still touches it', async () => {
     const db = openMigratedNodeDb();
     writeRowChanges(db, seedChanges({ user_settings: [makeSettings()] }));
@@ -116,7 +116,7 @@ describe('discardQuarantine', () => {
     enqueueCommand(db, update(60, 1), touched);
     enqueueCommand(db, update(45, 2), touched);
     markOutboxRefused(db, testUuid(1), REFUSAL_REASON.SettingsNotFound);
-    const result = await discardQuarantine({
+    const result = await discardRefused({
       db,
       selectByIds: () => Promise.resolve({ ok: true, rows: [] }),
       report: () => undefined,

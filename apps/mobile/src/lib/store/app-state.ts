@@ -5,11 +5,11 @@ import type { UserSettings } from '@tally/shared/model';
 
 export type SyncStatus = {
   readonly online: boolean;
-  /** Unconfirmed commands that are not quarantined. */
+  /** Unconfirmed commands that are not refused. */
   readonly pending: number;
   readonly lastPullAt: string | null;
   /** Commands a rule refusal holds on the phone until the user retries or discards them. */
-  readonly quarantined: number;
+  readonly refused: number;
   /** The command the queue waits on failed SAVE_RETRY_ALERT_ATTEMPTS sends or more. */
   readonly retrying: boolean;
   /** The stored user's session is gone: sync stopped, the data stays on the phone. */
@@ -31,7 +31,7 @@ export const INITIAL_APP_STATE: AppState = {
     online: false,
     pending: 0,
     lastPullAt: null,
-    quarantined: 0,
+    refused: 0,
     retrying: false,
     signedOut: false,
   },
