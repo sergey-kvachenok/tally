@@ -9,14 +9,18 @@ import { SchemaDb } from './harness';
 // table-shape.test.ts is the convenience while migrations are rewritten.
 
 const RECORD_ATTRIBUTES_SQL = `
-  select a.attname::text as name
+  select a.attname::text as name, pg_catalog.format_type(a.atttypid, a.atttypmod) as type
   from pg_catalog.pg_attribute a
   join pg_catalog.pg_type t on t.typrelid = a.attrelid
   where t.oid = pg_catalog.to_regtype($1) and a.attnum > 0 and not a.attisdropped
   order by a.attnum`;
 
 const byKey = (rows: readonly WireFieldRow[]) =>
-  [...rows].sort((a, b) => `${a.object}.${a.field}`.localeCompare(`${b.object}.${b.field}`));
+  [...rows].sort((a, b) =>
+    `${a.object}.${a.variant ?? ''}.${a.field}`.localeCompare(
+      `${b.object}.${b.variant ?? ''}.${b.field}`,
+    ),
+  );
 
 describe('the replayed map of the wire keys', () => {
   let db: SchemaDb;
@@ -31,13 +35,19 @@ describe('the replayed map of the wire keys', () => {
   });
 
   it.each(['cmd_envelope', 'cmd_row_change'])(
-    'gives the record type %s the columns of its object, in order',
+    'gives the record type %s every column of its object, in order of first use',
     async (object) => {
-      const columns = wireFieldRows()
-        .filter((row) => row.object === object)
-        .map((row) => row.column_name);
+      const columns = [
+        ...new Set(
+          wireFieldRows()
+            .filter((row) => row.object === object)
+            .map((row) => row.column_name),
+        ),
+      ];
       const attributes = await db.admin(RECORD_ATTRIBUTES_SQL, [`public.${object}`]);
       expect(attributes.map((row) => row.name)).toEqual(columns);
+      // Raw JSON values: a record type converts nothing.
+      expect(new Set(attributes.map((row) => row.type))).toEqual(new Set(['jsonb']));
     },
   );
 });

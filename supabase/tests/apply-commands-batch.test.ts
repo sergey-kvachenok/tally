@@ -105,15 +105,16 @@ describe('a batch', () => {
   it('refuses a command it cannot order first, unlogged, before anything applies', async () => {
     const valid = settingsCommand(101, { theme: 'night' }, { clientTs: testIsoAt(1) });
     const rounding = settingsCommand(102, { theme: 'clay' }, { clientTs: testIsoAt(2) });
-    for (const unordered of [
-      { ...rounding, clientTs: '2026-01-05T10:00:02.0000001Z' },
-      { ...rounding, clientTs: '2026-01-05T24:00:00.000Z' },
-      { ...rounding, clientTs: 5 },
-      'not a command',
-      null,
-    ]) {
+    for (const [unordered, answeredId] of [
+      [{ ...rounding, clientTs: '2026-01-05T10:00:02.0000001Z' }, testUuid(102)],
+      [{ ...rounding, clientTs: '2026-01-05T24:00:00.000Z' }, testUuid(102)],
+      [{ ...rounding, clientTs: 5 }, testUuid(102)],
+      [{ ...rounding, commandId: 102, clientTs: 5 }, null],
+      ['not a command', null],
+      [null, null],
+    ] as const) {
       expect(await send(db, owner, [valid, unordered])).toEqual([
-        refused(1, null, SERVER_REFUSAL.InvalidPayload),
+        refused(1, answeredId, SERVER_REFUSAL.InvalidPayload),
       ]);
     }
     expect(await settingsRow(db, TEST_ID.User)).toMatchObject({ theme: 'chalk' });

@@ -7,6 +7,7 @@ import {
 } from '@tally/shared/wire';
 
 import { SERVER_SCHEMA } from './server-schema';
+import { sqlLiteral } from './sql-text';
 
 // The answer of apply_commands, rendered from the shared wire contract that the phone parses it
 // with: the refusal codes by the key the SQL names them with (cmd_refusal('InvalidPayload')), one
@@ -15,13 +16,11 @@ import { SERVER_SCHEMA } from './server-schema';
 
 export const COMMAND_ANSWER_BLOCK = 'command_answer';
 
-const literal = (value: string): string => `'${value.replaceAll("'", "''")}'`;
-
 /** The SQL that gives each key of an outcome, from the parameters of cmd_outcome. */
 const OUTCOME_VALUE: { readonly [K in keyof CommandOutcome]-?: string } = {
   index: 'answer_index',
   commandId: 'command_id',
-  result: `case when refusal_reason is null then ${literal(COMMAND_RESULT.Applied)} else ${literal(
+  result: `case when refusal_reason is null then ${sqlLiteral(COMMAND_RESULT.Applied)} else ${sqlLiteral(
     COMMAND_RESULT.Refused,
   )} end`,
   refusalReason: 'refusal_reason',
@@ -42,7 +41,7 @@ const refusalSql = (): string =>
     'begin',
     '  case reason_key',
     ...Object.entries(SERVER_REFUSAL).map(
-      ([key, code]) => `    when ${literal(key)} then return ${literal(code)};`,
+      ([key, code]) => `    when ${sqlLiteral(key)} then return ${sqlLiteral(code)};`,
     ),
     '  end case;',
     'end;',
@@ -52,7 +51,7 @@ const refusalSql = (): string =>
 
 const outcomeSql = (): string => {
   const keys = Object.keys(commandOutcomeSchema.shape) as (keyof CommandOutcome)[];
-  const pairs = keys.map((key) => `${literal(key)}, ${OUTCOME_VALUE[key]}`).join(',\n  ');
+  const pairs = keys.map((key) => `${sqlLiteral(key)}, ${OUTCOME_VALUE[key]}`).join(',\n  ');
   const signature = `${SERVER_SCHEMA}.cmd_outcome(answer_index integer, command_id text, refusal_reason text, duplicate boolean)`;
   return [
     `create function ${signature}`,
@@ -72,7 +71,7 @@ const answerSql = (): string =>
     'language sql',
     'immutable',
     "set search_path = ''",
-    `return pg_catalog.jsonb_build_object(${literal(RESULTS_KEY)}, outcomes);`,
+    `return pg_catalog.jsonb_build_object(${sqlLiteral(RESULTS_KEY)}, outcomes);`,
     `revoke all on function ${SERVER_SCHEMA}.cmd_answer(jsonb) from public, anon, authenticated;`,
   ].join('\n');
 

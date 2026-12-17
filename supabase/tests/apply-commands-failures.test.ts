@@ -103,4 +103,56 @@ describe('a failure in the middle of a batch', () => {
       expect(await settingsRow(db, TEST_ID.User)).toMatchObject({ theme: FAILING_THEME });
     },
   );
+
+  it.each([
+    ['a defect', 'XX000'],
+    ["a data class, still not the command's data", '23514'],
+  ])(
+    'of its log row (%s) answers apply_failed, unlogged, its write undone, the commands before it kept',
+    async (_case, code) => {
+      await db.admin(`create function public.zz_fail_log() returns trigger language plpgsql as $$
+      begin
+        if new.command_id = '${testUuid(102)}' then raise exception using errcode = '${code}'; end if;
+        return new;
+      end $$`);
+      await db.admin(
+        'create trigger zz_fail_log before insert on public.command_log for each row execute function public.zz_fail_log()',
+      );
+      const [first, second] = await send(db, owner, [
+        settingsCommand(101, { theme: 'night' }, { clientTs: testIsoAt(1) }),
+        settingsCommand(102, { theme: 'clay' }, { clientTs: testIsoAt(2) }),
+      ]);
+      expect([first?.result, second?.refusalReason]).toEqual([
+        COMMAND_RESULT.Applied,
+        SERVER_REFUSAL.ApplyFailed,
+      ]);
+      expect(await settingsRow(db, TEST_ID.User)).toMatchObject({ theme: 'night' });
+      expect(await logOf(db, TEST_ID.User)).toEqual([
+        { command_id: testUuid(101), refusal_reason: null },
+      ]);
+    },
+  );
+
+  it('of the log row of a refusal answers apply_failed, unlogged, the commands before it kept', async () => {
+    await db.admin(`create function public.zz_fail_log() returns trigger language plpgsql as $$
+      begin
+        if new.refusal_reason is not null then raise exception using errcode = 'XX000'; end if;
+        return new;
+      end $$`);
+    await db.admin(
+      'create trigger zz_fail_log before insert on public.command_log for each row execute function public.zz_fail_log()',
+    );
+    const refusedCommand = settingsCommand(102, { theme: 'clay' }, { clientTs: testIsoAt(2) });
+    const [first, second] = await send(db, owner, [
+      settingsCommand(101, { theme: 'night' }, { clientTs: testIsoAt(1) }),
+      { ...refusedCommand, changes: {} },
+    ]);
+    expect([first?.result, second?.refusalReason]).toEqual([
+      COMMAND_RESULT.Applied,
+      SERVER_REFUSAL.ApplyFailed,
+    ]);
+    expect(await logOf(db, TEST_ID.User)).toEqual([
+      { command_id: testUuid(101), refusal_reason: null },
+    ]);
+  });
 });

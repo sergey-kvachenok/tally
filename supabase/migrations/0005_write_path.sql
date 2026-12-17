@@ -98,8 +98,9 @@ end;
 $$;
 revoke all on function public.cmd_lock_account(uuid) from public, anon, authenticated;
 
--- Where a sent command goes in its batch: its clientTs, when it is an object within the size cap
--- (measured before any key is read) whose clientTs is admissible; none otherwise.
+-- Where a sent command goes in its batch: its clientTs, read raw and alone, when it is an
+-- object within the size cap (measured before any key is read) whose clientTs is admissible;
+-- none otherwise.
 create function public.cmd_sort_key(sent jsonb)
 returns timestamptz
 language plpgsql
@@ -111,13 +112,35 @@ begin
     or pg_catalog.jsonb_typeof(sent) is distinct from 'object' then
     return null;
   end if;
-  return public.cmd_try_timestamptz((pg_catalog.jsonb_populate_record(
-    null::public.cmd_envelope, public.cmd_wire_rekey('cmd_envelope', sent))).client_ts);
+  return public.cmd_try_timestamptz(sent ->> public.cmd_wire_key('cmd_envelope', 'client_ts'));
 end;
 $$;
 revoke all on function public.cmd_sort_key(jsonb) from public, anon, authenticated;
 
--- A sent command's fields read for the log and the answer: its known keys only, values as sent.
+-- The command id an answer echoes: the text the command carried, when it is an object within the
+-- size cap whose id is a JSON string, whatever that text is; none otherwise (not read).
+create function public.cmd_answer_id(sent jsonb)
+returns text
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  id jsonb;
+begin
+  if pg_catalog.octet_length(sent::text) > public.cmd_max_envelope_bytes()
+    or pg_catalog.jsonb_typeof(sent) is distinct from 'object' then
+    return null;
+  end if;
+  id := sent -> public.cmd_wire_key('cmd_envelope', 'command_id');
+  return case when pg_catalog.jsonb_typeof(id) = 'string' then id #>> '{}' end;
+end;
+$$;
+revoke all on function public.cmd_answer_id(jsonb) from public, anon, authenticated;
+
+-- A sent command's known fields as raw JSON values, read through the generated record type once
+-- they are checked. The record holds a JSON null as SQL NULL, so a comparison that must tell an
+-- absent key from a null one reads the raw object (cmd_same_identity).
 create function public.cmd_envelope_of(sent jsonb)
 returns public.cmd_envelope
 language sql
@@ -127,32 +150,58 @@ return pg_catalog.jsonb_populate_record(
   null::public.cmd_envelope, public.cmd_wire_rekey('cmd_envelope', sent));
 revoke all on function public.cmd_envelope_of(jsonb) from public, anon, authenticated;
 
--- Whether the log can hold a sent command: every scalar field of the envelope present, of its
--- JSON type and form (ids that are uuids, kind and source strings, an admissible clientTs).
+-- Whether a logged command and a sent one are the same command (decisions/commands.md,
+-- "Idempotency"): the same kind and payload, compared raw, an absent payload apart from a null one;
+-- their row changes are never compared.
+create function public.cmd_same_identity(logged jsonb, sent jsonb)
+returns boolean
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  kind_key constant text := public.cmd_wire_key('cmd_envelope', 'kind');
+  payload_key constant text := public.cmd_wire_key('cmd_envelope', 'payload');
+begin
+  return (logged -> kind_key) is not distinct from (sent -> kind_key)
+    and (logged -> payload_key) is not distinct from (sent -> payload_key);
+end;
+$$;
+revoke all on function public.cmd_same_identity(jsonb, jsonb) from public, anon, authenticated;
+
+-- Whether the log can hold a sent command: every field of the envelope that the log keeps in a
+-- column of its own (read from the catalog) present, of its JSON type and form, checked raw.
 create function public.cmd_loggable(sent jsonb)
 returns boolean
 language sql
 stable
 set search_path = ''
 return not exists (
-  select 1 from public.cmd_wire_fields() f
-  where f.object = 'cmd_envelope' and f.json_type not in ('object', 'array')
-    and not exists (
-      select 1 from public.cmd_wire_check('cmd_envelope', sent) c where c.field = f.field and c.valid
-    )
+  select 1
+  from public.cmd_wire_form('cmd_envelope', sent) as f (field text, column_name text,
+    json_type text, nullable boolean, required boolean, clock boolean, is_uuid boolean,
+    is_instant boolean)
+  join pg_catalog.pg_attribute a
+    on a.attrelid = 'public.command_log'::regclass and a.attname = f.column_name
+      and not a.attisdropped
+  where not exists (
+    select 1 from public.cmd_wire_check('cmd_envelope', sent) c where c.field = f.field and c.valid
+  )
 );
 revoke all on function public.cmd_loggable(jsonb) from public, anon, authenticated;
 
 -- The one entry point clients write state through (security definer; the caller is auth.uid()).
--- The commands run in clientTs order, then position; a command with no usable order (not an
--- object, over the size cap, an inadmissible clientTs) goes first and stops the batch before
--- anything applies. For each command reached, in this order (decisions/offline.md, "Server
--- dispatcher"): a field the log cannot hold refuses it unlogged; an unregistered device refuses it
--- unlogged; a logged id answers from the log (same kind and payload: the stored result, a
--- duplicate, whatever its row changes; else command_id_reused, unlogged); then its content is
--- checked and applied in a subtransaction: applied, or refused invalid_payload (SQLSTATE classes 22
--- and 23) and logged. A temporary failure (classes 40 and 53, 55P03) fails the whole call; any
--- other is apply_failed, unlogged. The batch stops at the first command not applied; one call is
+-- It takes the account's lock first, before it reads its argument. The commands run in clientTs
+-- order, then position; a command with no usable order (not an object, over the size cap, an
+-- inadmissible clientTs) goes first and stops the batch before anything applies. For each command
+-- reached, in this order (decisions/offline.md, "Server dispatcher"): a field the log cannot hold
+-- refuses it unlogged; an unregistered device refuses it unlogged; a logged id answers from the log
+-- (same kind and payload: the stored result, a duplicate, whatever its row changes; else
+-- command_id_reused, unlogged); then, in one subtransaction, its content is checked and applied
+-- and its log row inserted: applied, or refused invalid_payload (SQLSTATE classes 22 and 23 of the
+-- content) and logged. A temporary failure (classes 40 and 53, 55P03) fails the whole call; any
+-- other, the insert of its log row included, is apply_failed, unlogged, the command's writes undone
+-- and the commands before it kept. The batch stops at the first command not applied; one call is
 -- one transaction, so state and log commit together. Raised errors carry a fixed message only.
 create function public.apply_commands(commands jsonb)
 returns jsonb
@@ -168,83 +217,84 @@ declare
   logged public.command_log;
   refusal text;
   failed boolean;
-  outcomes jsonb := '[]'::jsonb;
+  outcomes jsonb[] := '{}';
 begin
   if caller is null then
     raise exception using errcode = '42501', message = 'apply_commands needs a signed-in caller';
   end if;
+  perform public.cmd_lock_account(caller);
   if commands is null or pg_catalog.jsonb_typeof(commands) is distinct from 'array' then
     raise exception using errcode = '22023', message = 'apply_commands needs an array of commands';
   end if;
-  perform public.cmd_lock_account(caller);
   for item in
     select e.value as raw, (e.ordinality - 1)::integer as position,
       public.cmd_sort_key(e.value) as sort_key
     from pg_catalog.jsonb_array_elements(commands) with ordinality as e
     order by sort_key nulls first, position
   loop
-    if item.sort_key is null then
-      outcomes := outcomes || pg_catalog.jsonb_build_array(public.cmd_outcome(
-        item.position, null, public.cmd_refusal('InvalidPayload'), false));
-      exit;
-    end if;
-    sent := public.cmd_envelope_of(item.raw);
-    answer_id := case when public.cmd_is_uuid(sent.command_id) then sent.command_id end;
-    if not public.cmd_loggable(item.raw) then
-      outcomes := outcomes || pg_catalog.jsonb_build_array(public.cmd_outcome(
+    answer_id := public.cmd_answer_id(item.raw);
+    if item.sort_key is null or not public.cmd_loggable(item.raw) then
+      outcomes := pg_catalog.array_append(outcomes, public.cmd_outcome(
         item.position, answer_id, public.cmd_refusal('InvalidPayload'), false));
       exit;
     end if;
+    sent := public.cmd_envelope_of(item.raw);
     if not exists (
-      select 1 from public.devices d where d.id = sent.device_id::uuid and d.user_id = caller
+      select 1 from public.devices d
+      where d.id = (sent.device_id #>> '{}')::uuid and d.user_id = caller
     ) then
-      outcomes := outcomes || pg_catalog.jsonb_build_array(public.cmd_outcome(
+      outcomes := pg_catalog.array_append(outcomes, public.cmd_outcome(
         item.position, answer_id, public.cmd_refusal('DeviceNotRegistered'), false));
       exit;
     end if;
     select * into logged from public.command_log l
-    where l.user_id = caller and l.command_id = sent.command_id::uuid;
+    where l.user_id = caller and l.command_id = (sent.command_id #>> '{}')::uuid;
     if found then
-      if logged.kind = sent.kind
-        and (public.cmd_envelope_of(logged.envelope)).payload is not distinct from sent.payload then
-        outcomes := outcomes || pg_catalog.jsonb_build_array(public.cmd_outcome(
+      if public.cmd_same_identity(logged.envelope, item.raw) then
+        outcomes := pg_catalog.array_append(outcomes, public.cmd_outcome(
           item.position, answer_id, logged.refusal_reason, true));
         exit when logged.refusal_reason is not null;
         continue;
       end if;
-      outcomes := outcomes || pg_catalog.jsonb_build_array(public.cmd_outcome(
+      outcomes := pg_catalog.array_append(outcomes, public.cmd_outcome(
         item.position, answer_id, public.cmd_refusal('CommandIdReused'), false));
       exit;
     end if;
     refusal := null;
     failed := false;
     begin
-      perform public.cmd_wire_columns('cmd_envelope', item.raw, true);
-      perform public.apply_row_changes(caller, item.sort_key, sent.changes);
+      begin
+        perform public.cmd_wire_columns('cmd_envelope', item.raw, true);
+        perform public.apply_row_changes(caller, item.sort_key, sent.changes);
+      exception when others then
+        if left(sqlstate, 2) in ('40', '53') or sqlstate = '55P03' then
+          raise exception using errcode = sqlstate, message = 'apply_commands: a temporary failure';
+        end if;
+        if left(sqlstate, 2) not in ('22', '23') then
+          raise;
+        end if;
+        refusal := public.cmd_refusal('InvalidPayload');
+      end;
+      insert into public.command_log
+        (user_id, command_id, device_id, kind, source, client_ts, envelope, refusal_reason)
+      values (caller, (sent.command_id #>> '{}')::uuid, (sent.device_id #>> '{}')::uuid,
+        sent.kind #>> '{}', sent.source #>> '{}', item.sort_key, item.raw, refusal);
     exception when others then
       if left(sqlstate, 2) in ('40', '53') or sqlstate = '55P03' then
         raise exception using errcode = sqlstate, message = 'apply_commands: a temporary failure';
       end if;
-      if left(sqlstate, 2) in ('22', '23') then
-        refusal := public.cmd_refusal('InvalidPayload');
-      else
-        failed := true;
-      end if;
+      failed := true;
     end;
     if failed then
-      outcomes := outcomes || pg_catalog.jsonb_build_array(public.cmd_outcome(
+      outcomes := pg_catalog.array_append(outcomes, public.cmd_outcome(
         item.position, answer_id, public.cmd_refusal('ApplyFailed'), false));
       exit;
     end if;
-    insert into public.command_log
-      (user_id, command_id, device_id, kind, source, client_ts, envelope, refusal_reason)
-    values (caller, sent.command_id::uuid, sent.device_id::uuid, sent.kind, sent.source,
-      item.sort_key, item.raw, refusal);
-    outcomes := outcomes || pg_catalog.jsonb_build_array(public.cmd_outcome(
+    outcomes := pg_catalog.array_append(outcomes, public.cmd_outcome(
       item.position, answer_id, refusal, false));
     exit when refusal is not null;
   end loop;
-  return public.cmd_answer(outcomes);
+  return public.cmd_answer(pg_catalog.to_jsonb(outcomes));
 exception when others then
   raise exception using errcode = sqlstate, message = 'apply_commands failed';
 end;
@@ -301,11 +351,11 @@ revoke all on function public.cmd_create_settings(uuid, jsonb) from public, anon
 -- The caller registers a phone of its own (decisions/account.md, "The phone registers itself"):
 -- the device row if absent, and the open phone when the account has none recorded (no row, or a
 -- null pointer). A phone registering while another is recorded changes nothing about the open
--- phone. Under the account's lock, when this phone is the open one and the account has no
--- settings row yet, the phone's row `settings` becomes it; otherwise `settings` is not read (a
--- JSON null included), though it must not be SQL NULL. A refused first row fails the whole
--- registration. A repeat writes nothing and answers the same: whether this device is the open
--- phone.
+-- phone. It takes the account's lock first, before it reads its arguments. When this phone is the
+-- open one and the account has no settings row yet, the phone's row `settings` becomes it, and
+-- `settings` must be a row (SQL NULL and a JSON null are refused); otherwise `settings` is not
+-- read at all. A refused first row fails the whole registration. A repeat writes nothing and
+-- answers the same: whether this device is the open phone.
 create function public.register_device(device_id uuid, settings jsonb)
 returns jsonb
 language plpgsql
@@ -320,10 +370,10 @@ begin
   if caller is null then
     raise exception using errcode = '42501', message = 'register_device needs a signed-in caller';
   end if;
-  if register_device.device_id is null or settings is null then
-    raise exception using errcode = '22004', message = 'register_device needs a device and a row';
-  end if;
   perform public.cmd_lock_account(caller);
+  if register_device.device_id is null then
+    raise exception using errcode = '22004', message = 'register_device needs a device';
+  end if;
   insert into public.devices (id, user_id)
   values (register_device.device_id, caller)
   on conflict do nothing;
@@ -336,6 +386,9 @@ begin
   where recorded.user_id = caller;
   is_open := open_device is not distinct from register_device.device_id;
   if is_open and not exists (select 1 from public.user_settings s where s.user_id = caller) then
+    if settings is null then
+      raise exception using errcode = '22004', message = 'register_device needs the first row';
+    end if;
     perform public.cmd_create_settings(caller, settings);
   end if;
   return pg_catalog.jsonb_build_object('open', is_open);

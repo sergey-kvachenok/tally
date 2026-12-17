@@ -65,3 +65,40 @@ export const wireFieldsOf = (schema: WireSchema): readonly WireField[] => {
     required: entry.required && seen.get(entry.field) === variants.length,
   }));
 };
+
+/** One form of a wire object: its fields, and for a union the value of its discriminator. */
+export type WireVariant = { readonly name: string | null; readonly fields: readonly WireField[] };
+export type WireForms = {
+  /** The field that names the form of a union; null for a plain object. */
+  readonly discriminator: string | null;
+  readonly variants: readonly WireVariant[];
+};
+
+/** The name a union variant's discriminator gives it: its one string literal. */
+const variantName = (variant: z.ZodObject, discriminator: string): string => {
+  const shape = variant.shape as Readonly<Record<string, z.core.$ZodType>>;
+  const field = shape[discriminator];
+  if (field instanceof z.ZodLiteral && field.values.size === 1) {
+    const [value]: readonly unknown[] = [...field.values];
+    if (typeof value === 'string') return value;
+  }
+  throw new TypeError(`A variant names itself by ${discriminator} with no string literal`);
+};
+
+/**
+ * Each form a wire object may take, with the fields that form permits and requires: one for a
+ * plain object, one per variant of a discriminated union.
+ */
+export const wireVariantsOf = (schema: WireSchema): WireForms => {
+  if (schema instanceof z.ZodObject) {
+    return { discriminator: null, variants: [{ name: null, fields: variantFields(schema) }] };
+  }
+  const { discriminator } = schema.def;
+  return {
+    discriminator,
+    variants: schema.options.map((variant) => ({
+      name: variantName(variant, discriminator),
+      fields: variantFields(variant),
+    })),
+  };
+};

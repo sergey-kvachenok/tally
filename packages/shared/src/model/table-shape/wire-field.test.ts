@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { wireFieldsOf } from './wire-field';
+import { wireFieldsOf, wireVariantsOf } from './wire-field';
 
 describe('the wire fields of a schema', () => {
   it('read records, arrays, literals and scalars, optional ones not required', () => {
@@ -42,5 +42,26 @@ describe('the wire fields of a schema', () => {
     ]);
     expect(() => wireFieldsOf(twoWays)).toThrow(TypeError);
     expect(() => wireFieldsOf(z.object({ when: z.date() }))).toThrow(TypeError);
+  });
+
+  it('give each form of a union the fields it permits and requires', () => {
+    const schema = z.discriminatedUnion('op', [
+      z.object({ op: z.literal('a'), id: z.string(), row: z.record(z.string(), z.unknown()) }),
+      z.object({ op: z.literal('b'), id: z.string().optional() }),
+    ]);
+    const forms = wireVariantsOf(schema);
+    expect(forms.discriminator).toBe('op');
+    expect(
+      forms.variants.map(({ name, fields }) => [
+        name,
+        fields.map(({ field, required }) => `${field}${required ? '' : '?'}`),
+      ]),
+    ).toEqual([
+      ['a', ['op', 'id', 'row']],
+      ['b', ['op', 'id?']],
+    ]);
+    expect(wireVariantsOf(z.object({ id: z.string() })).variants).toEqual([
+      { name: null, fields: [{ field: 'id', kind: 'text', nullable: false, required: true }] },
+    ]);
   });
 });

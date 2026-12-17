@@ -101,4 +101,21 @@ describe('apply_commands and the command log', () => {
     const [again] = await send(db, owner, [upper]);
     expect(again).toMatchObject({ commandId: upper.commandId, duplicate: true });
   });
+
+  it('tells a payload left out from a null one: the second is another command under the same id', async () => {
+    const noPayload = Object.fromEntries(
+      Object.entries(settingsCommand(106, { theme: 'night' }, { clientTs: testIsoAt(7) })).filter(
+        ([key]) => key !== 'payload',
+      ),
+    );
+    expect(await send(db, owner, [noPayload])).toMatchObject([
+      { refusalReason: SERVER_REFUSAL.InvalidPayload, duplicate: false },
+    ]);
+    expect(await send(db, owner, [noPayload])).toMatchObject([
+      { refusalReason: SERVER_REFUSAL.InvalidPayload, duplicate: true },
+    ]);
+    expect(await send(db, owner, [{ ...noPayload, payload: null }])).toMatchObject([
+      { refusalReason: SERVER_REFUSAL.CommandIdReused, duplicate: false },
+    ]);
+  });
 });

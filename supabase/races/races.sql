@@ -307,3 +307,45 @@ begin
   perform races.dblink_disconnect('r6b');
   raise notice 'R6 passed';
 end $$;
+
+-- R7: both entry points take the account's lock before they read their arguments: a malformed
+-- call waits for the account's lock held by another call, and only then is refused.
+do $$
+declare
+  u constant uuid := races.id('u2');
+  holder integer;
+  waiter integer;
+  failure text;
+  malformed text;
+begin
+  perform races.open('r7a', u);
+  perform races.open('r7b', u);
+  holder := races.pid('r7a');
+  waiter := races.pid('r7b');
+  perform races.dblink_exec('r7a', 'begin');
+  perform races.call('r7a', races.apply('[]'::jsonb));
+  foreach malformed in array array[
+    'select public.apply_commands(null)',
+    'select public.register_device(null, null)'
+  ] loop
+    perform races.dblink_send_query('r7b', malformed);
+    perform races.wait_for_account_lock(waiter, u, holder);
+    perform races.dblink_exec('r7a', 'commit');
+    failure := 'none';
+    begin
+      perform races.answer_of('r7b');
+    exception when others then
+      failure := sqlstate;
+    end;
+    perform races.check(failure in ('22023', '22004'), 'R7: refused after the wait, got ' || failure);
+    perform races.dblink_disconnect('r7b');
+    perform races.open('r7b', u);
+    waiter := races.pid('r7b');
+    perform races.dblink_exec('r7a', 'begin');
+    perform races.call('r7a', races.apply('[]'::jsonb));
+  end loop;
+  perform races.dblink_exec('r7a', 'rollback');
+  perform races.dblink_disconnect('r7a');
+  perform races.dblink_disconnect('r7b');
+  raise notice 'R7 passed';
+end $$;

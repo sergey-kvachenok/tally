@@ -48,16 +48,18 @@ const FRACTION_TOKEN: ReadonlyMap<number, string> = new Map([[MILLISECOND_DIGITS
 
 /**
  * The server's half of the clientTs twin (decisions/deliberate-twins.md, Allowed): a client's
- * text is an instant only when it is exactly the canonical text of that instant (UTC `Z`, the
- * stored precision, a four-digit year), so no cast can round it, read a word or take an offset;
- * none otherwise. It runs before any cast of a client's timestamp; the corpus of
- * @tally/shared/corpora proves it accepts what timestampSchema accepts.
+ * text is an instant only when it is spelled as the canonical text (four-digit year, UTC `Z`, the
+ * stored precision), checked before any cast, and when it is exactly the canonical text of the
+ * instant it names, so no cast can round it, read a word, take an offset or roll a time over;
+ * none otherwise. The corpus of @tally/shared/corpora proves it accepts what timestampSchema
+ * accepts.
  */
 export const tryTimestamptzFunctionSql = (digits: number = TIMESTAMP_FRACTION_DIGITS): string => {
   const token = FRACTION_TOKEN.get(digits);
   if (token === undefined) {
     throw new TypeError(`No SQL for a stored timestamp of ${String(digits)} fraction digits`);
   }
+  const spelling = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{${String(digits)}}Z$`;
   return [
     `create function ${TRY_FUNCTION}(value text)`,
     'returns timestamptz',
@@ -68,9 +70,11 @@ export const tryTimestamptzFunctionSql = (digits: number = TIMESTAMP_FRACTION_DI
     'declare',
     '  parsed timestamptz;',
     'begin',
+    `  if value is null or value !~ '${spelling}' then`,
+    '    return null;',
+    '  end if;',
     '  parsed := value::timestamptz;',
-    `  if pg_catalog.to_char(parsed at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.${token}"Z"') = value`,
-    "    and pg_catalog.date_part('year', parsed at time zone 'UTC') <= 9999 then",
+    `  if pg_catalog.to_char(parsed at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.${token}"Z"') = value then`,
     '    return parsed;',
     '  end if;',
     '  return null;',

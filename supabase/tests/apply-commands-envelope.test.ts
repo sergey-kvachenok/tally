@@ -105,6 +105,10 @@ describe('a sent command', () => {
       commandId: null,
       refusalReason: SERVER_REFUSAL.InvalidPayload,
     });
+    expect(await outcomeOf(db, { ...command, commandId: 'not-a-uuid' })).toMatchObject({
+      commandId: 'not-a-uuid',
+      refusalReason: SERVER_REFUSAL.InvalidPayload,
+    });
     for (const broken of [{ kind: 5 }, { source: null }, { deviceId: 'phone' }]) {
       expect(await outcomeOf(db, { ...command, ...broken })).toMatchObject({
         commandId: testUuid(116),
@@ -210,5 +214,33 @@ describe('a sent command', () => {
       expect(failure).toBe(INVALID_PARAMETER);
     }
     expect(await send(db, owner, [])).toEqual([]);
+  });
+
+  it('orders a command by its raw clientTs alone, spelled exactly before any cast', async () => {
+    const command = settingsCommand(122, { theme: 'night' });
+    const sortKey = async (sent: unknown) =>
+      (await db.admin('select public.cmd_sort_key($1::jsonb) as at', [JSON.stringify(sent)]))[0]
+        ?.at;
+    expect(await sortKey({ ...command, kind: 5, payload: 'x', changes: 7 })).toEqual(
+      new Date(TEST_NOW),
+    );
+    expect(await sortKey({ ...command, clientTs: TEST_NOW.replace('Z', '0001Z') })).toBeNull();
+  });
+
+  it.each([
+    ['an update that also carries a row', 124, { row: { theme: 'clay' } }],
+    ['an operation no form has', 125, { op: 'merge' }],
+    ['an operation that is not a string', 126, { op: 5 }],
+  ])('refuses a row change of %s', async (_case, n, change) => {
+    const command = settingsCommand(n, { theme: 'night' });
+    const before = await settingsRow(db, TEST_ID.User);
+    const changed = {
+      ...command,
+      changes: command.changes.map((original) => ({ ...original, ...change })),
+    };
+    expect(await outcomeOf(db, changed)).toMatchObject({
+      refusalReason: SERVER_REFUSAL.InvalidPayload,
+    });
+    expect(await settingsRow(db, TEST_ID.User)).toEqual(before);
   });
 });

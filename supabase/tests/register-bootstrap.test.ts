@@ -13,6 +13,7 @@ const REGISTER = 'select public.register_device($1, $2::jsonb) as answer';
 const PHONE = testUuid(271);
 const SECOND_PHONE = testUuid(272);
 const INVALID_PARAMETER = '22023';
+const NULL_VALUE_NOT_ALLOWED = '22004';
 const caller = (userId: string) => ({ role: CLIENT_ROLE.Authenticated, userId });
 /** The phone's own settings row as it sends it, with the fields a test changes. */
 const phoneRow = (
@@ -122,8 +123,25 @@ describe('the settings row a registration creates', () => {
     expect(await logOf(db, TEST_ID.OtherUser)).toEqual([]);
   });
 
-  it('refused as JSON null on a first registration fails it too', async () => {
+  it('refused as JSON null or SQL NULL on a first registration fails it too', async () => {
     expect(await refusal(TEST_ID.User, PHONE, null)).toBe(INVALID_PARAMETER);
+    const sqlNull = await db.commitAs(caller(TEST_ID.User), REGISTER, [PHONE, null]).then(
+      () => 'registered',
+      (error: unknown) => sqlStateOf(error),
+    );
+    expect(sqlNull).toBe(NULL_VALUE_NOT_ALLOWED);
     expect(await footprint(TEST_ID.User)).toEqual({ devices: [], phones: [], settings: [] });
+  });
+
+  it('is not read at all, SQL NULL included, on a repeat or by a phone that is not the open one', async () => {
+    await register(TEST_ID.User, PHONE, phoneRow(TEST_ID.User));
+    const before = await footprint(TEST_ID.User);
+    const withSqlNull = async (deviceId: string) =>
+      (await db.commitAs(caller(TEST_ID.User), REGISTER, [deviceId, null]))[0]?.answer;
+    expect(await withSqlNull(PHONE)).toEqual({ open: true });
+    expect(await withSqlNull(SECOND_PHONE)).toEqual({ open: false });
+    const after = await footprint(TEST_ID.User);
+    expect(after.settings).toEqual(before.settings);
+    expect(after.phones).toEqual(before.phones);
   });
 });
