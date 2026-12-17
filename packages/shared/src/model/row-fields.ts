@@ -53,3 +53,6 @@ export const ROW_CLOCK_FIELDS = Object.keys(rowClockShape) as readonly RowClockF
 
 /** The server's creation time of a row (now() on insert): no row clock, the phone never keeps it. */
 export const ROW_CREATED_FIELD = 'createdAt';
+
+/** The server's stored row adds its creation time to the row schema and the row clocks. */
+export const rowCreatedShape = { [ROW_CREATED_FIELD]: timestampSchema };

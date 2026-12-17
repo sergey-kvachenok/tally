@@ -9,6 +9,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.4.6",
     "@tally/shared": "workspace:*",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
