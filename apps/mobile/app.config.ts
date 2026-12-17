@@ -1,5 +1,8 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+// The logo's geometry and colours (scripts/make-app-icons.mjs draws the icons from it).
+import logo from './assets/icons/logo.json';
+
 // Two apps on one phone: APP_ENV selects applicationId, name, icon and update channel.
 // Secrets never live here; EXPO_PUBLIC_* come from .env locally and EAS Secrets in CI.
 const APP_ENV = process.env.APP_ENV === 'prod' ? 'prod' : 'dev';
@@ -74,7 +77,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     adaptiveIcon: {
       foregroundImage: ADAPTIVE_FOREGROUND,
       monochromeImage: './assets/icons/adaptive-monochrome.png',
-      backgroundColor: '#0B0B0B',
+      // The ground the adaptive foreground sits on is the logo's own ground.
+      backgroundColor: logo.colors.ground,
     },
     predictiveBackGestureEnabled: true,
   },

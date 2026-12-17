@@ -1,7 +1,17 @@
-// Placeholder app icons until the real Tally mark lands: four strokes and a diagonal.
-// Zero dependencies (node:zlib PNG encoder). Run: pnpm icons
-// Writes apps/mobile/assets/icons/{icon,icon-dev,adaptive-foreground,adaptive-foreground-dev,adaptive-monochrome}.png
-import { mkdirSync, writeFileSync } from 'node:fs';
+// pnpm icons — the five app icons from the one logo: apps/mobile/assets/icons/logo.json (the
+// approved sign: four bars of different heights on one baseline, an outlined diagonal stroke,
+// dark ground, accent colour; geometry in a 160-unit box). Zero dependencies (node:zlib PNG
+// encoder); shapes are rendered with 4×4 supersampling. Writes into apps/mobile/assets/icons:
+//   icon.png                      the full logo, ground tile included (store / legacy icon)
+//   icon-dev.png                  the same with the DEV plate along the bottom
+//   adaptive-foreground.png       bars and stroke only, inside the 66 dp safe circle of the
+//                                 108 dp adaptive layer; the ground is the layer behind it
+//                                 (app.config.ts takes its colour from logo.json)
+//   adaptive-foreground-dev.png   the same with the DEV plate inside the visible area
+//   adaptive-monochrome.png       the same shape in one colour (Android 13+ themed icons)
+// The stroke's outline is painted in the ground colour on the full icon and cut out (made
+// transparent) on the adaptive layers, so the shape is the same on every ground.
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
@@ -14,13 +24,20 @@ const OUT = join(
   'assets',
   'icons',
 );
+const LOGO = JSON.parse(readFileSync(join(OUT, 'logo.json'), 'utf8'));
 const SIZE = 1024;
-const TILE = [0x0b, 0x0b, 0x0b, 255];
-const STROKE = [0xd4, 0xff, 0x3f, 255];
-const WHITE = [255, 255, 255, 255];
-const PLATE = [0xc8, 0x32, 0x1e, 255];
-const CLEAR = [0, 0, 0, 0];
+const SAMPLES = 4;
+/** Android adaptive icons: a 108 dp layer whose safe zone is a circle of 66 dp. */
+const ADAPTIVE_SAFE_RADIUS = 33 / 108;
+const WHITE = [255, 255, 255];
+// The DEV plate of the dev build: a red band with white letters.
+const PLATE = [0xc8, 0x32, 0x1e];
 
+const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const GROUND = rgbOf(LOGO.colors.ground);
+const MARK = rgbOf(LOGO.colors.mark);
+
+// ---- PNG ----
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -39,11 +56,15 @@ const chunk = (type, data) => {
   crc.writeUInt32BE(crc32(body));
   return Buffer.concat([len, body, crc]);
 };
-const encodePng = (pixels) => {
+const encodePng = (canvas) => {
   const raw = Buffer.alloc((SIZE * 4 + 1) * SIZE);
   for (let y = 0; y < SIZE; y += 1) {
     raw[y * (SIZE * 4 + 1)] = 0;
-    pixels.copy(raw, y * (SIZE * 4 + 1) + 1, y * SIZE * 4, (y + 1) * SIZE * 4);
+    for (let x = 0; x < SIZE; x += 1) {
+      const i = (y * SIZE + x) * 4;
+      const o = y * (SIZE * 4 + 1) + 1 + x * 4;
+      for (let k = 0; k < 4; k += 1) raw[o + k] = Math.round(canvas[i + k] * 255);
+    }
   }
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(SIZE, 0);
@@ -58,90 +79,178 @@ const encodePng = (pixels) => {
   ]);
 };
 
-const canvas = (fill) => {
-  const px = Buffer.alloc(SIZE * SIZE * 4);
-  for (let i = 0; i < SIZE * SIZE; i += 1) px.set(fill, i * 4);
-  return px;
+// ---- shapes: an inside test and a bounding box, in canvas pixels ----
+const insidePolygon = (points) => (x, y) => {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 };
-const rect = (px, x0, y0, w, h, color) => {
-  for (let y = Math.max(0, y0); y < Math.min(SIZE, y0 + h); y += 1)
-    for (let x = Math.max(0, x0); x < Math.min(SIZE, x0 + w); x += 1)
-      px.set(color, (y * SIZE + x) * 4);
+const polygon = (points) => ({
+  inside: insidePolygon(points),
+  box: [
+    Math.min(...points.map((p) => p[0])),
+    Math.min(...points.map((p) => p[1])),
+    Math.max(...points.map((p) => p[0])),
+    Math.max(...points.map((p) => p[1])),
+  ],
+});
+const rect = (x, y, w, h) =>
+  polygon([
+    [x, y],
+    [x + w, y],
+    [x + w, y + h],
+    [x, y + h],
+  ]);
+const roundedSquare = (x, y, side, radius) => ({
+  inside: (px, py) => {
+    const dx = Math.max(x + radius - px, 0, px - (x + side - radius));
+    const dy = Math.max(y + radius - py, 0, py - (y + side - radius));
+    return (
+      px >= x && px <= x + side && py >= y && py <= y + side && dx * dx + dy * dy <= radius * radius
+    );
+  },
+  box: [x, y, x + side, y + side],
+});
+
+// ---- painting: straight alpha, each shape with its coverage ----
+const blank = () => new Float64Array(SIZE * SIZE * 4);
+const coverage = (shape, px, py) => {
+  let hits = 0;
+  for (let sy = 0; sy < SAMPLES; sy += 1)
+    for (let sx = 0; sx < SAMPLES; sx += 1)
+      if (shape.inside(px + (sx + 0.5) / SAMPLES, py + (sy + 0.5) / SAMPLES)) hits += 1;
+  return hits / (SAMPLES * SAMPLES);
 };
-const roundedTile = (px, color, radius) => {
-  for (let y = 0; y < SIZE; y += 1)
-    for (let x = 0; x < SIZE; x += 1) {
-      const dx = Math.max(radius - x, 0, x - (SIZE - 1 - radius));
-      const dy = Math.max(radius - y, 0, y - (SIZE - 1 - radius));
-      if (dx * dx + dy * dy <= radius * radius) px.set(color, (y * SIZE + x) * 4);
+const eachPixel = (shape, fn) => {
+  const [x0, y0, x1, y1] = shape.box;
+  for (let y = Math.max(0, Math.floor(y0)); y < Math.min(SIZE, Math.ceil(y1)); y += 1)
+    for (let x = Math.max(0, Math.floor(x0)); x < Math.min(SIZE, Math.ceil(x1)); x += 1) {
+      const c = coverage(shape, x, y);
+      if (c > 0) fn((y * SIZE + x) * 4, c);
     }
 };
-/** Four vertical strokes and one diagonal, scaled into a square of side `s` centred at (cx, cy). */
-const mark = (px, cx, cy, s, color) => {
-  const stroke = Math.round(s * 0.11);
-  const gap = Math.round(s * 0.2);
-  const top = Math.round(cy - s * 0.4);
-  const height = Math.round(s * 0.8);
-  const left = Math.round(cx - s * 0.42);
-  for (let i = 0; i < 4; i += 1) rect(px, left + i * gap, top, stroke, height, color);
-  const x1 = Math.round(cx - s * 0.5);
-  const x2 = Math.round(cx + s * 0.5);
-  for (let x = x1; x < x2; x += 1) {
-    const t = (x - x1) / (x2 - x1);
-    const y = Math.round(cy + s * 0.42 - t * s * 0.84);
-    rect(px, x, y - Math.round(stroke / 2), 1, stroke, color);
-  }
+/** Source-over of an opaque colour at the shape's coverage. */
+const paint = (canvas, shape, rgb) =>
+  eachPixel(shape, (i, c) => {
+    const a = canvas[i + 3];
+    const out = c + a * (1 - c);
+    for (let k = 0; k < 3; k += 1)
+      canvas[i + k] = ((rgb[k] / 255) * c + canvas[i + k] * a * (1 - c)) / out;
+    canvas[i + 3] = out;
+  });
+/** Erases the shape: what is under it becomes transparent. */
+const cut = (canvas, shape) =>
+  eachPixel(shape, (i, c) => {
+    canvas[i + 3] *= 1 - c;
+  });
+
+// ---- the logo in canvas space: the 160-unit box at (left, top), `unit` pixels per unit ----
+const placed = ({ left, top, unit }) => {
+  const at = ([x, y]) => [left + x * unit, top + y * unit];
+  return {
+    ground: roundedSquare(left, top, LOGO.viewBox * unit, LOGO.groundRadius * unit),
+    bars: LOGO.bars.map(([x, y, w, h]) =>
+      rect(left + x * unit, top + y * unit, w * unit, h * unit),
+    ),
+    outline: polygon(LOGO.stroke.outline.map(at)),
+    fill: polygon(LOGO.stroke.fill.map(at)),
+  };
 };
-// 3x5 bitmap glyphs for the DEV plate.
+
+/** The whole box fills the canvas: the full icon. */
+const FULL = placed({ left: 0, top: 0, unit: SIZE / LOGO.viewBox });
+
+/** Bars and stroke scaled so their farthest vertex lies on the adaptive safe circle. */
+const ADAPTIVE = (() => {
+  const centre = LOGO.viewBox / 2;
+  const vertices = [
+    ...LOGO.bars.flatMap(([x, y, w, h]) => [
+      [x, y],
+      [x + w, y],
+      [x, y + h],
+      [x + w, y + h],
+    ]),
+    ...LOGO.stroke.outline,
+    ...LOGO.stroke.fill,
+  ];
+  const reach = Math.max(...vertices.map(([x, y]) => Math.hypot(x - centre, y - centre)));
+  const unit = (ADAPTIVE_SAFE_RADIUS * SIZE) / reach;
+  const offset = SIZE / 2 - centre * unit;
+  return placed({ left: offset, top: offset, unit });
+})();
+
+/** The part of `shape` inside `within` (the full icon keeps everything on its tile). */
+const clipped = (shape, within) => ({
+  inside: (x, y) => shape.inside(x, y) && within.inside(x, y),
+  box: shape.box,
+});
+
+/**
+ * Bars, then the stroke over them with its outline in the ground colour (on the tile; the
+ * outline's corner reaches a fraction of a unit past the tile's rounded corner) or cut out.
+ */
+const drawMark = (canvas, logo, { markRgb, outline }) => {
+  for (const bar of logo.bars) paint(canvas, bar, markRgb);
+  if (outline === null) cut(canvas, logo.outline);
+  else paint(canvas, clipped(logo.outline, logo.ground), outline);
+  paint(canvas, logo.fill, markRgb);
+};
+
+// ---- the DEV plate: a band with "DEV" in 3×5 cells ----
 const GLYPHS = {
   D: ['110', '101', '101', '101', '110'],
   E: ['111', '100', '110', '100', '111'],
   V: ['101', '101', '101', '101', '010'],
 };
-const devPlate = (px) => {
-  const plateH = Math.round(SIZE * 0.22);
-  rect(px, 0, SIZE - plateH, SIZE, plateH, PLATE);
-  const cell = Math.round(plateH * 0.13);
+/** A band from `top` to `bottom` (fractions of the canvas), the word `cell` pixels per cell. */
+const devPlate = (canvas, { top, bottom, cell }) => {
+  const y0 = Math.round(top * SIZE);
+  const y1 = Math.round(bottom * SIZE);
+  paint(canvas, rect(0, y0, SIZE, y1 - y0), PLATE);
   const word = 'DEV';
-  const totalW = word.length * 4 * cell - cell;
-  let x = Math.round((SIZE - totalW) / 2);
-  const y0 = SIZE - plateH + Math.round((plateH - 5 * cell) / 2);
-  for (const ch of word) {
-    GLYPHS[ch].forEach((row, r) => {
+  const width = word.length * 4 * cell - cell;
+  let x = Math.round((SIZE - width) / 2);
+  const glyphTop = y0 + Math.round((y1 - y0 - 5 * cell) / 2);
+  for (const letter of word) {
+    GLYPHS[letter].forEach((row, r) => {
       [...row].forEach((bit, c) => {
-        if (bit === '1') rect(px, x + c * cell, y0 + r * cell, cell, cell, WHITE);
+        if (bit === '1') paint(canvas, rect(x + c * cell, glyphTop + r * cell, cell, cell), WHITE);
       });
     });
     x += 4 * cell;
   }
 };
+/** The full icon's plate: the bottom of the tile, as before the logo. */
+const FULL_PLATE = { top: 0.78, bottom: 1, cell: 29 };
+/** The adaptive layer's plate: under the bars, inside the visible part of the layer. */
+const ADAPTIVE_PLATE = { top: 0.67, bottom: 0.8, cell: 20 };
 
-const write = (name, px) => {
-  writeFileSync(join(OUT, name), encodePng(px));
+const write = (name, canvas) => {
+  writeFileSync(join(OUT, name), encodePng(canvas));
   process.stdout.write(`wrote ${name}\n`);
 };
 
-mkdirSync(OUT, { recursive: true });
-const centre = SIZE / 2;
-
-const icon = canvas(CLEAR);
-roundedTile(icon, TILE, Math.round(SIZE * 0.18));
-mark(icon, centre, centre, SIZE * 0.56, STROKE);
+const icon = blank();
+paint(icon, FULL.ground, GROUND);
+drawMark(icon, FULL, { markRgb: MARK, outline: GROUND });
 write('icon.png', icon);
 
-const iconDev = Buffer.from(icon);
-devPlate(iconDev);
+const iconDev = Float64Array.from(icon);
+devPlate(iconDev, FULL_PLATE);
 write('icon-dev.png', iconDev);
 
-// Adaptive foreground: transparent, mark inside the 66% safe zone.
-const fg = canvas(CLEAR);
-mark(fg, centre, centre, SIZE * 0.44, STROKE);
-write('adaptive-foreground.png', fg);
+const foreground = blank();
+drawMark(foreground, ADAPTIVE, { markRgb: MARK, outline: null });
+write('adaptive-foreground.png', foreground);
 
-const fgDev = Buffer.from(fg);
-devPlate(fgDev);
-write('adaptive-foreground-dev.png', fgDev);
+const foregroundDev = Float64Array.from(foreground);
+devPlate(foregroundDev, ADAPTIVE_PLATE);
+write('adaptive-foreground-dev.png', foregroundDev);
 
-const mono = canvas(CLEAR);
-mark(mono, centre, centre, SIZE * 0.44, WHITE);
-write('adaptive-monochrome.png', mono);
+const monochrome = blank();
+drawMark(monochrome, ADAPTIVE, { markRgb: WHITE, outline: null });
+write('adaptive-monochrome.png', monochrome);
