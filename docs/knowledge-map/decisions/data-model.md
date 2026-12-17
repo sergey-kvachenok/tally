@@ -39,6 +39,10 @@ of the step that builds it.
   calls is executable by `authenticated`; column defaults (`pg_attrdef`)
   and functions a later `create extension` adds are outside that test: grant them explicitly in
   the same migration.
+- **Table shapes have one owner**, the Zod row schema of the table (`packages/shared/src/model`;
+  the phone-only tables: `apps/mobile/src/lib/db`). The phone's SQLite tables are generated from
+  it; the Postgres column set of a synced table is generated from it too (owner, 17 Dec 2026),
+  built in step 2b.
 - **Enum-like columns are text + check**, a safety net under the `as const` constants of
   `packages/shared` (the owner); a deliberate twin (`deliberate-twins.md`).
 - **Write functions bypass RLS** (security definer, callable only inside `apply_commands`):
