@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { REST_MIN_SEC, REST_NONE_SEC } from './constants';
+import { noneOrAtLeastSchema } from './table-shape/scalar-domain';
 
 // Field schemas shared by every row schema. Timestamps are ISO strings in UTC (Postgres
 // timestamptz through PostgREST carries an offset).
@@ -34,9 +35,10 @@ export const isStorableText = (text: string): boolean => {
 export const textSchema = z.string().refine(isStorableText, { error: UNSTORABLE_TEXT_MESSAGE });
 
 /** A rest in whole seconds: none, or at least REST_MIN_SEC. */
-export const restSecondsSchema = z
-  .int()
-  .refine((sec) => sec === REST_NONE_SEC || sec >= REST_MIN_SEC, { error: REST_TOO_SHORT_MESSAGE });
+export const restSecondsSchema = noneOrAtLeastSchema(
+  { none: REST_NONE_SEC, min: REST_MIN_SEC },
+  REST_TOO_SHORT_MESSAGE,
+);
 
 /** A stored timestamp (see above). */
 export const timestampSchema = z.iso.datetime({ offset: true });
