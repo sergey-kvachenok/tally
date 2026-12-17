@@ -23,13 +23,14 @@ create function races.open(session text, account uuid) returns void language plp
 declare
   who record;
 begin
-  perform races.dblink_connect(session, 'dbname=postgres user=postgres');
-  perform races.dblink_exec(session, 'set role authenticated');
+  perform races.dblink_connect(session, races.input('conninfo') #>> '{}');
+  perform races.dblink_exec(session, pg_catalog.format('set role %I', races.input('client_role') #>> '{}'));
   perform t.claim from races.dblink(session, pg_catalog.format(
-    'select pg_catalog.set_config(%L, %L, false)', 'request.jwt.claim.sub', account)) as t(claim text);
+    'select pg_catalog.set_config(%L, %L, false)', races.input('jwt_sub_setting') #>> '{}', account))
+    as t(claim text);
   select * into who from races.dblink(session, 'select current_user::text, auth.uid()')
     as t(role text, subject uuid);
-  perform races.check(who.role = 'authenticated' and who.subject = account,
+  perform races.check(who.role = races.input('client_role') #>> '{}' and who.subject = account,
     session || ' is a client of its account');
 end $$;
 
@@ -82,15 +83,6 @@ begin
   return answer;
 end $$;
 
--- Each outcome of an answer as 'commandId result duplicate', in answer order.
-create function races.summary(answer jsonb) returns text[] language sql
-return (
-  select pg_catalog.array_agg(
-    pg_catalog.concat_ws(' ', o ->> 'commandId', o ->> 'result', o ->> 'duplicate')
-    order by n)
-  from pg_catalog.jsonb_array_elements(answer -> 'results') with ordinality as e (o, n)
-);
-
 -- The accounts: each with its registered phone and its first settings row, created as the
 -- registration creates it.
 do $$
@@ -124,12 +116,12 @@ begin
   waiter := races.pid('r1b');
   perform races.dblink_exec('r1a', 'begin');
   first := races.call('r1a', races.apply(batch));
-  perform races.check(races.summary(first) = races.summary(races.input('r1_applied')), 'R1: A applies');
+  perform races.check(first = races.input('r1_applied'), 'R1: A applies');
   perform races.dblink_send_query('r1b', races.apply(batch));
   perform races.wait_for_account_lock(waiter, u, holder);
   perform races.dblink_exec('r1a', 'commit');
   second := races.answer_of('r1b');
-  perform races.check(races.summary(second) = races.summary(races.input('r1_duplicates')),
+  perform races.check(second = races.input('r1_duplicates'),
     'R1: B answers duplicates, got ' || second::text);
   perform races.check((select count(*) from public.command_log where user_id = u) = 2, 'R1: two log rows');
   perform races.check((select theme from public.user_settings where user_id = u) = 'night'
@@ -158,7 +150,7 @@ begin
   perform races.wait_for_account_lock(waiter, u, holder);
   perform races.dblink_exec('r2a', 'commit');
   second := races.answer_of('r2b');
-  perform races.check(races.summary(second) = races.summary(races.input('r2_second_applied')),
+  perform races.check(second = races.input('r2_second_applied'),
     'R2: B applies after A, got ' || second::text);
   perform races.check((select count(*) from public.command_log where user_id = u) = 2, 'R2: two log rows');
   perform races.check((select theme from public.user_settings where user_id = u) = 'steel'
@@ -268,7 +260,7 @@ begin
     -- OTHERS alone never catches a cancellation; dblink raises the remote SQLSTATE.
     failure := sqlstate;
   end;
-  perform races.check(failure = '57014', 'R5: the call times out, got ' || failure || ' '
+  perform races.check(failure = races.input('query_canceled') #>> '{}', 'R5: the call times out, got ' || failure || ' '
     || coalesce(answer::text, ''));
   perform races.check((select theme from public.user_settings where user_id = u) = 'chalk',
     'R5: the settings are as before');
@@ -276,7 +268,7 @@ begin
   perform races.dblink_exec('r5', 'reset races.r5_armed');
   perform races.dblink_exec('r5', 'reset statement_timeout');
   answer := races.call('r5', races.apply(batch));
-  perform races.check(races.summary(answer) = races.summary(races.input('r5_applied')),
+  perform races.check(answer = races.input('r5_applied'),
     'R5: the resend applies, got ' || answer::text);
   perform races.check((select theme from public.user_settings where user_id = u) = 'steel',
     'R5: the resend wrote');
@@ -298,7 +290,7 @@ begin
   perform races.call('r6a', races.apply(races.input('r6_batch_a')));
   perform races.dblink_send_query('r6b', races.apply(races.input('r6_batch_b')));
   second := races.answer_of('r6b');
-  perform races.check(races.summary(second) = races.summary(races.input('r6_applied')),
+  perform races.check(second = races.input('r6_applied'),
     'R6: B applies its own command while A is open, got ' || second::text);
   perform races.dblink_exec('r6a', 'commit');
   perform races.check((select count(*) from public.command_log where command_id = races.id('r6_command')) = 2,
@@ -337,7 +329,8 @@ begin
     exception when others then
       failure := sqlstate;
     end;
-    perform races.check(failure in ('22023', '22004'), 'R7: refused after the wait, got ' || failure);
+    perform races.check(races.input('refused_arguments') ? failure,
+      'R7: refused after the wait, got ' || failure);
     perform races.dblink_disconnect('r7b');
     perform races.open('r7b', u);
     waiter := races.pid('r7b');

@@ -19,6 +19,7 @@ const RUN_TIMEOUT_MS = 300_000;
 
 const { module } = await runnerImport(SCRIPT, { configFile: false, logLevel: 'error' });
 const image = `postgres:${String(module.projectMajorVersion())}`;
+const { user: DB_USER, name: DB_NAME } = module.RACE_DATABASE;
 const sql = module.raceScript();
 
 const docker = (args, options = {}) => spawnSync('docker', args, { encoding: 'utf8', ...options });
@@ -27,7 +28,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Ready once the final server listens on TCP (the image's init server listens on none). */
 const waitReady = async () => {
   for (let attempt = 0; attempt < READY_ATTEMPTS; attempt += 1) {
-    const probe = docker(['exec', CONTAINER, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']);
+    const probe = docker(['exec', CONTAINER, 'pg_isready', '-h', '127.0.0.1', '-U', DB_USER]);
     if (probe.status === 0) return;
     await sleep(READY_PAUSE_MS);
   }
@@ -65,9 +66,9 @@ const runRaces = async () => {
       '-h',
       '127.0.0.1',
       '-U',
-      'postgres',
+      DB_USER,
       '-d',
-      'postgres',
+      DB_NAME,
       '-f',
       '-',
     ],

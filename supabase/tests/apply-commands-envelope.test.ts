@@ -2,8 +2,17 @@ import { COMMAND_RESULT, SERVER_REFUSAL } from '@tally/shared/commands';
 import { TEST_ID, TEST_NOW, testIsoAt, testUuid } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { SchemaDb, sqlStateOf } from './harness';
-import { callerOf, logOf, seedAccount, send, settingsCommand, settingsRow } from './write-path';
+import { SchemaDb, SQLSTATE, sqlStateOf } from './harness';
+import {
+  callerOf,
+  logOf,
+  ROUNDING_CLIENT_TS,
+  seedAccount,
+  send,
+  SEND_SQL,
+  settingsCommand,
+  settingsRow,
+} from './write-path';
 
 // Acceptance 2b: what a sent command must be (decisions/offline.md, "Devices", "Refusal
 // mapping"; decisions/commands.md, "Envelope"). A command the log cannot hold, or from a device
@@ -13,7 +22,6 @@ import { callerOf, logOf, seedAccount, send, settingsCommand, settingsRow } from
 const owner = callerOf(TEST_ID.User);
 const STRANGER_DEVICE = testUuid(250);
 const MULTIBYTE = 'ж';
-const INVALID_PARAMETER = '22023';
 const outcomeOf = async (db: SchemaDb, command: unknown) => (await send(db, owner, [command]))[0];
 const withPatch = (patch: Record<string, unknown>) => {
   const command = settingsCommand(110, { theme: 'night' }, { clientTs: testIsoAt(1) });
@@ -193,7 +201,7 @@ describe('a sent command', () => {
       ...command,
       changes: command.changes.map((change) => ({
         ...change,
-        clientTs: TEST_NOW.replace('Z', '0001Z'),
+        clientTs: ROUNDING_CLIENT_TS,
       })),
     };
     expect(await outcomeOf(db, rounding)).toMatchObject({
@@ -204,14 +212,12 @@ describe('a sent command', () => {
   it('refuses a call that carries no array of commands, writing nothing', async () => {
     for (const commands of [null, { commands: [] }, 'x']) {
       const failure = await db
-        .commitAs(owner, 'select public.apply_commands($1::jsonb) as answer', [
-          commands === null ? null : JSON.stringify(commands),
-        ])
+        .commitAs(owner, SEND_SQL, [commands === null ? null : JSON.stringify(commands)])
         .then(
           () => 'answered',
           (error: unknown) => sqlStateOf(error),
         );
-      expect(failure).toBe(INVALID_PARAMETER);
+      expect(failure).toBe(SQLSTATE.InvalidParameterValue);
     }
     expect(await send(db, owner, [])).toEqual([]);
   });
@@ -224,7 +230,7 @@ describe('a sent command', () => {
     expect(await sortKey({ ...command, kind: 5, payload: 'x', changes: 7 })).toEqual(
       new Date(TEST_NOW),
     );
-    expect(await sortKey({ ...command, clientTs: TEST_NOW.replace('Z', '0001Z') })).toBeNull();
+    expect(await sortKey({ ...command, clientTs: ROUNDING_CLIENT_TS })).toBeNull();
   });
 
   it.each([

@@ -1,4 +1,4 @@
-import type { RowWrite, StoredRow } from '../../commands';
+import { ROW_CHANGE_OP, type RowWrite, type StoredRow } from '../../commands';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import { testIsoAt } from '../clock';
 import { TEST_ID } from '../ids';
@@ -25,7 +25,7 @@ const OWNER = TEST_ID.User;
 const settingsAt = (clientTs: string): StoredRow => ({ ...makeSettings(), clientTs });
 const update = (clientTs: string, patch: Readonly<Record<string, unknown>>): MergeCommand => ({
   clientTs,
-  changes: [{ table: SETTINGS, op: 'update', id: OWNER, patch, clientTs }],
+  changes: [{ table: SETTINGS, op: ROW_CHANGE_OP.Update, id: OWNER, patch, clientTs }],
 });
 
 export const MERGE_CORPUS: readonly MergeCase[] = [
@@ -62,14 +62,14 @@ export const MERGE_CORPUS: readonly MergeCase[] = [
         changes: [
           {
             table: SETTINGS,
-            op: 'update',
+            op: ROW_CHANGE_OP.Update,
             id: OWNER,
             patch: { theme: 'night', weightUnit: 'lb' },
             clientTs: testIsoAt(10),
           },
           {
             table: SETTINGS,
-            op: 'update',
+            op: ROW_CHANGE_OP.Update,
             id: OWNER,
             patch: { theme: 'clay' },
             clientTs: testIsoAt(10),

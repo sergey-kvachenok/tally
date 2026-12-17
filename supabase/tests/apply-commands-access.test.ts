@@ -2,8 +2,16 @@ import { COMMAND_RESULT, SERVER_REFUSAL } from '@tally/shared/commands';
 import { TEST_ID, testUuid } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { CLIENT_ROLE, SchemaDb, sqlStateOf } from './harness';
-import { callerOf, logOf, seedAccount, send, settingsCommand, settingsRow } from './write-path';
+import { CLIENT_ROLE, SchemaDb, SQLSTATE, sqlStateOf } from './harness';
+import {
+  callerOf,
+  logOf,
+  seedAccount,
+  send,
+  SEND_SQL,
+  settingsCommand,
+  settingsRow,
+} from './write-path';
 
 // Standing proof 1 for apply_commands and command_log (docs/acceptance.md): the owner writes its
 // own row; a signed-out caller, or one with no subject, writes nothing; a stranger cannot write
@@ -14,8 +22,6 @@ const OWNER = TEST_ID.User;
 const STRANGER = TEST_ID.OtherUser;
 const NO_SETTINGS = testUuid(260);
 const STRANGER_DEVICE = testUuid(261);
-const INSUFFICIENT_PRIVILEGE = '42501';
-const SEND = 'select public.apply_commands($1::jsonb) as answer';
 const owner = callerOf(OWNER);
 const stranger = callerOf(STRANGER);
 
@@ -53,11 +59,11 @@ describe('access to the write path', () => {
       { role: CLIENT_ROLE.Anon, userId: null },
       { role: CLIENT_ROLE.Authenticated, userId: null },
     ]) {
-      const failure = await db.commitAs(caller, SEND, [batch]).then(
+      const failure = await db.commitAs(caller, SEND_SQL, [batch]).then(
         () => 'answered',
         (error: unknown) => sqlStateOf(error),
       );
-      expect(failure).toBe(INSUFFICIENT_PRIVILEGE);
+      expect(failure).toBe(SQLSTATE.InsufficientPrivilege);
     }
     expect(await settingsRow(db, OWNER)).toEqual(before);
     expect(await logOf(db, OWNER)).toHaveLength(1);
@@ -107,7 +113,7 @@ describe('access to the write path', () => {
           () => 'done',
           (error: unknown) => sqlStateOf(error),
         );
-        expect(failure, sql).toBe(INSUFFICIENT_PRIVILEGE);
+        expect(failure, sql).toBe(SQLSTATE.InsufficientPrivilege);
       }
     }
   });

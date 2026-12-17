@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { COMMAND_RESULT, type SentCommand } from '@tally/shared/commands';
-import { makeSettings, testIsoAt, testUuid } from '@tally/shared/testing';
+import { COMMAND_RESULT, type CommandOutcome, type SentCommand } from '@tally/shared/commands';
+import { testIsoAt, testUuid } from '@tally/shared/testing';
 
 import { readMigrations } from '../schema/migration-blocks';
 import { projectMajorVersion } from '../schema/project-config';
-import { SUPABASE_STAND_INS } from '../schema/replayed-database';
-import { settingsCommand } from '../tests/write-path';
+import { CLIENT_ROLE, JWT_SUB_SETTING, SUPABASE_STAND_INS } from '../schema/replayed-database';
+import { SQLSTATE } from '../tests/harness';
+import { phoneSettingsRow, settingsCommand } from '../tests/write-path';
 
 // The script the race check runs on a real PostgreSQL (supabase/races/README.md): the same
 // Supabase stand-ins and migrations the schema tests replay, the accounts and commands built by
@@ -15,22 +16,27 @@ import { settingsCommand } from '../tests/write-path';
 
 export { projectMajorVersion };
 
+/** The superuser and database of the race container: the runner's psql and dblink's sessions. */
+export const RACE_DATABASE = { user: 'postgres', name: 'postgres' } as const;
+
 const RACES_SQL = fileURLToPath(new URL('./races.sql', import.meta.url));
 
 const account = (n: number) => testUuid(700 + n);
 const device = (n: number) => testUuid(800 + n);
 const SHARED_PHONE = testUuid(899);
 /** The phone's own settings row, as a registration sends it. */
-const phoneRow = (userId: string, locale: 'ru' | 'pl' = 'ru') => ({
-  ...makeSettings({ userId, locale }),
-  clientTs: testIsoAt(0),
-});
-/** The answer a batch gets when every command applies, duplicates or not. */
-const answered = (batch: readonly SentCommand[], duplicate: boolean) => ({
+const phoneRow = (userId: string, locale: 'ru' | 'pl' = 'ru') =>
+  phoneSettingsRow(userId, { locale, clientTs: testIsoAt(0) });
+/** The answer a batch gets when every command applies, as duplicates or not. */
+const answered = (
+  batch: readonly SentCommand[],
+  duplicate: boolean,
+): { readonly results: readonly CommandOutcome[] } => ({
   results: batch.map((command, index) => ({
     index,
     commandId: command.commandId,
     result: COMMAND_RESULT.Applied,
+    refusalReason: null,
     duplicate,
   })),
 });
@@ -65,6 +71,11 @@ const inputs = (): Readonly<Record<string, unknown>> => {
   );
   return {
     ...accounts,
+    client_role: CLIENT_ROLE.Authenticated,
+    jwt_sub_setting: JWT_SUB_SETTING,
+    conninfo: `dbname=${RACE_DATABASE.name} user=${RACE_DATABASE.user}`,
+    query_canceled: SQLSTATE.QueryCanceled,
+    refused_arguments: [SQLSTATE.InvalidParameterValue, SQLSTATE.NullValueNotAllowed],
     r1_batch: r1,
     r1_applied: answered(r1, false),
     r1_duplicates: answered(r1, true),

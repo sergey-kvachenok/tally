@@ -15,14 +15,26 @@ import {
   testUuid,
 } from '@tally/shared/testing';
 
-import { type Caller, CLIENT_ROLE, type Row, type SchemaDb } from './harness';
+import { type Caller, CLIENT_ROLE, type Row, type SchemaDb, SETTINGS_TABLE } from './harness';
+
+export { SETTINGS_TABLE };
 
 // The calls the write-path tests make: an account with its phone and settings, a command as the
 // phone sends it (built by the production applier), a batch sent as a client and its answer read
 // with the phone's own schema, and the rows a test compares.
 
-export const SETTINGS_TABLE = `public.${TABLE_NAME.UserSettings}`;
-const SEND = 'select public.apply_commands($1::jsonb) as answer';
+/** A batch sent as a client calls it, and a registration. */
+export const SEND_SQL = 'select public.apply_commands($1::jsonb) as answer';
+export const REGISTER_SQL = 'select public.register_device($1, $2::jsonb) as answer';
+
+/** A clientTs with a tail a cast would round away: a spelling the server must refuse. */
+export const ROUNDING_CLIENT_TS = TEST_NOW.replace('Z', '0001Z');
+
+/** The phone's own settings row as a registration sends it, with the fields a test changes. */
+export const phoneSettingsRow = (
+  userId: string,
+  changes: Record<string, unknown> = {},
+): Record<string, unknown> => ({ ...makeSettings({ userId }), clientTs: TEST_NOW, ...changes });
 
 export const callerOf = (userId: string): Caller => ({
   role: CLIENT_ROLE.Authenticated,
@@ -38,11 +50,7 @@ export const seedAccount = async (
   await db.admin('insert into auth.users (id) values ($1)', [userId]);
   await db.admin('insert into public.devices (id, user_id) values ($1, $2)', [device, userId]);
   if (settings) {
-    await db.insert(SETTINGS_TABLE, {
-      ...makeSettings({ userId }),
-      clientTs: TEST_NOW,
-      updatedAt: TEST_NOW,
-    });
+    await db.insert(SETTINGS_TABLE, { ...phoneSettingsRow(userId), updatedAt: TEST_NOW });
   }
 };
 
@@ -71,7 +79,7 @@ export const send = async (
   caller: Caller,
   commands: readonly unknown[],
 ): Promise<readonly CommandOutcome[]> => {
-  const [row] = await db.commitAs(caller, SEND, [JSON.stringify(commands)]);
+  const [row] = await db.commitAs(caller, SEND_SQL, [JSON.stringify(commands)]);
   return applyCommandsAnswerSchema.parse(row?.answer).results;
 };
 
