@@ -3,3 +3,4 @@
 // @tally/shared/testing, which the web preview bundles.
 
 export * from './client-ts';
+export * from './merge-row-change';
