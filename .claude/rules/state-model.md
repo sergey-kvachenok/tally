@@ -22,12 +22,14 @@ paths:
   command.
 - **Last write wins** through `mergeRowChange` (`decisions/data-model.md`).
 - **Local table shapes are generated** from their Zod row schemas (`decisions/data-model.md`,
-  "Table shapes have one owner"; the tables the phone keeps:
-  `apps/mobile/src/lib/db/schema/local-tables.ts`). A shape change edits the row schema and runs
-  `pnpm db:generate`; the migration is never written by hand, and `pnpm test` fails when it has
-  left its owners. Until the first install the generator rewrites migration 1
-  (`.claude/rules/supabase.md`, "Migrations"); how the forward migration of a later change is
-  generated is decided before that change.
+  "Table shapes have one owner"; the tables and indexes the phone keeps:
+  `apps/mobile/src/lib/db/schema/local-tables.ts`, `local.ts`). A shape change edits the row
+  schema and runs `pnpm db:generate`, which writes migration 1; it is never written by hand.
+  `pnpm test` fails when the committed migration differs from what the row schemas render, and
+  when the replayed migrations give other tables, columns or indexes than the declared ones;
+  the SQLite types are checked by literal examples. Until the first install the generator
+  rewrites migration 1 (`.claude/rules/supabase.md`, "Migrations"); how the forward migration
+  of a later change is generated is decided before that change.
 - **Ephemeral state** (the expanded set, a collapsed stack, an open sheet) never enters the
   persistent store and is never a command. The current timer is not ephemeral: it is a
   persisted phone-only record (`decisions/workout-screen.md`).

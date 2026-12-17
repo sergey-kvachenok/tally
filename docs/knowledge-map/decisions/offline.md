@@ -55,7 +55,8 @@ and extends none of it):
   once per run of that failure (a send or a success ends the run).
   A call refused for want of the stored user's session is the session's loss (below). `moved`
   and `deleted` erase the phone (CLAUDE.md, "Invariants"; `account.md`). Any other refusal is a rule refusal: the command
-  stays in the outbox with its `refusal_reason` and its rows (nothing overwrites them), and the
+  stays in the outbox with its refusal reason (`outboxRowSchema`,
+  `apps/mobile/src/lib/db/schema/local.ts`) and its rows (nothing overwrites them), and the
   queue waits behind it.
 - **The user decides about a refusal** with «Повторить» and «Убрать» (requirements 8; a count,
   no list; both need the network and the session). "Retry" clears the refusal mark and sends
