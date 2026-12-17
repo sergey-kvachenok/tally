@@ -9,12 +9,10 @@ import { writeRowChanges } from './write-row-changes';
 describe('the SQLite read model', () => {
   it('reads the settings row with its booleans and answers null for another user', () => {
     const db = openMigratedNodeDb();
-    writeRowChanges(db, seedChanges({ user_settings: [makeSettings({ soundEnabled: false })] }));
+    const settings = makeSettings({ restTimerEnabled: false });
+    writeRowChanges(db, seedChanges({ user_settings: [settings] }));
     const model = createSqliteReadModel(db, TEST_ID.User);
-    expect(model.getSettings(TEST_ID.User)).toMatchObject({
-      soundEnabled: false,
-      progressionEnabled: true,
-    });
+    expect(model.getSettings(TEST_ID.User)).toMatchObject(settings);
     expect(model.getSettings(TEST_ID.OtherUser)).toBeNull();
   });
 });

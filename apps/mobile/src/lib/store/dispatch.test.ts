@@ -10,14 +10,14 @@ import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { DISPATCH_FAILURE } from './dispatch-types';
 import { createHarness, openSettingsDb, settingsInput } from './testing/harness';
 
-const soundOff = settingsInput({ soundEnabled: false });
+const soundOff = settingsInput({ restTimerEnabled: false });
 
 describe('dispatch', () => {
   it('applies locally, projects into the store and enqueues', () => {
     const h = createHarness();
     expect(h.dispatch(soundOff).ok).toBe(true);
     const settings = h.store.getState().settings;
-    expect(settings?.soundEnabled).toBe(false);
+    expect(settings?.restTimerEnabled).toBe(false);
     expect(createSqliteReadModel(h.db, TEST_ID.User).getSettings(TEST_ID.User)).toEqual(settings);
     expect(countPending(h.db)).toBe(1);
     expect(h.store.getState().sync.pending).toBe(1);
@@ -41,7 +41,7 @@ describe('dispatch', () => {
     expect(h.toasts.getState().current).toMatchObject({
       kind: 'undo',
       message: { key: MESSAGE_KEY.ToastUpdateSettings },
-      inverses: [{ kind: COMMAND_KIND.UpdateSettings, payload: { soundEnabled: true } }],
+      inverses: [{ kind: COMMAND_KIND.UpdateSettings, payload: { restTimerEnabled: true } }],
     });
   });
 
@@ -55,7 +55,7 @@ describe('dispatch', () => {
     if (inverse === undefined) throw new Error('expected one inverse');
     const undo = h.dispatch({ ...inverse, source: COMMAND_SOURCE.Ui }, { undoable: false });
     expect(undo.ok).toBe(true);
-    expect(h.store.getState().settings?.soundEnabled).toBe(true);
+    expect(h.store.getState().settings?.restTimerEnabled).toBe(true);
     expect(h.toasts.getState().current).toBeNull();
     expect(countPending(h.db)).toBe(2);
   });
@@ -104,7 +104,9 @@ describe('dispatch', () => {
     h.db.exec('DROP TABLE outbox');
     const result = h.dispatch(soundOff);
     expect(result).toMatchObject({ ok: false, reason: DISPATCH_FAILURE.LocalApplyFailed });
-    expect(h.db.all('select sound_enabled from user_settings')).toEqual([{ sound_enabled: 1 }]);
+    expect(h.db.all('select rest_timer_enabled from user_settings')).toEqual([
+      { rest_timer_enabled: 1 },
+    ]);
     expect(h.reported).toEqual(['local_apply']);
   });
 

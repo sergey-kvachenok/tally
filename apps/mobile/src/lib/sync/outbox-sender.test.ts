@@ -24,7 +24,7 @@ import { createFakeServer, fakeInvoke, manualTimers, settle } from './testing/fa
 const command = (n: number): Command =>
   makeCommand(
     COMMAND_KIND.UpdateSettings,
-    { soundEnabled: false },
+    { restTimerEnabled: false },
     { commandId: testUuid(n), clientTs: testIsoAt(n) },
   );
 

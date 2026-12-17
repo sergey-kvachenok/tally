@@ -1,22 +1,47 @@
 import { z } from 'zod';
 
-import { LOCALES, THEME_MODE, THEME_NAME, WEIGHT_UNIT } from './constants';
-import { positiveSecondsSchema, uuidSchema } from './row-fields';
+import {
+  DEFAULT_REST_SEC,
+  DEFAULT_THEME,
+  DEFAULT_THEME_MODE,
+  DISTANCE_UNIT,
+  LOCALES,
+  THEME_MODE,
+  THEME_NAME,
+  TIMER_SIGNAL,
+  WEIGHT_UNIT,
+} from './constants';
+import { restSecondsSchema, uuidSchema } from './row-fields';
 
-// Boundary shape of the user's settings row; the type is inferred, never hand-written twice.
-// These fields are what UpdateSettings may patch; the row's clocks are the sync's.
+// Boundary shape of the user's settings row (requirements 8); the type is inferred, never
+// hand-written twice. These fields are what UpdateSettings may patch; the row's clocks are the
+// sync's.
 
 export const userSettingsSchema = z.object({
   userId: uuidSchema,
-  displayUnit: z.enum(WEIGHT_UNIT),
-  defaultRestSec: positiveSecondsSchema,
-  progressionEnabled: z.boolean(),
-  soundEnabled: z.boolean(),
-  vibrationEnabled: z.boolean(),
-  /** A timed set past its target signals every this many seconds; null = no repeat. */
-  overtimeSignalSec: positiveSecondsSchema.nullable(),
-  locale: z.enum(LOCALES).nullable(),
+  /** The language chosen, or resolved from the phone's at first launch; never null. */
+  locale: z.enum(LOCALES),
   theme: z.enum(THEME_NAME),
   themeMode: z.enum(THEME_MODE),
+  timerSignal: z.enum(TIMER_SIGNAL),
+  weightUnit: z.enum(WEIGHT_UNIT),
+  distanceUnit: z.enum(DISTANCE_UNIT),
+  restTimerEnabled: z.boolean(),
+  defaultRestSec: restSecondsSchema,
 });
 export type UserSettings = z.infer<typeof userSettingsSchema>;
+
+/**
+ * The settings a new or erased phone starts with (requirements 8). The language is not among
+ * them: it is resolved from the phone's at first launch (FALLBACK_LOCALE when unsupported).
+ * The units are the prototype's initial state; the requirements name no default for them.
+ */
+export const DEFAULT_SETTINGS: Readonly<Omit<UserSettings, 'userId' | 'locale'>> = {
+  theme: DEFAULT_THEME,
+  themeMode: DEFAULT_THEME_MODE,
+  timerSignal: TIMER_SIGNAL.Vibration,
+  weightUnit: WEIGHT_UNIT.Kg,
+  distanceUnit: DISTANCE_UNIT.Km,
+  restTimerEnabled: true,
+  defaultRestSec: DEFAULT_REST_SEC,
+};

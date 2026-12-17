@@ -10,7 +10,7 @@ const model = createMemoryModel({ user_settings: [makeSettings()] });
 describe('describeCommand', () => {
   it('describes UpdateSettings in three languages', () => {
     const description = describeCommand(
-      makeCommand(COMMAND_KIND.UpdateSettings, { soundEnabled: false }),
+      makeCommand(COMMAND_KIND.UpdateSettings, { restTimerEnabled: false }),
       model,
     );
     expect(description.ok).toBe(true);

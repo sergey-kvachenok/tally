@@ -16,26 +16,26 @@ const setup = () => {
 
 const settingsOf = (h: ReturnType<typeof setup>['h']) => {
   const settings = h.store.getState().settings;
-  return { theme: settings?.theme, soundEnabled: settings?.soundEnabled };
+  return { theme: settings?.theme, restTimerEnabled: settings?.restTimerEnabled };
 };
 
 describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
   it('applies every command and offers one undo of all of them, newest first', () => {
     const { h, group } = setup();
     const results = group(
-      [settingsInput({ theme: 'night' }), settingsInput({ soundEnabled: false })],
+      [settingsInput({ theme: 'night' }), settingsInput({ restTimerEnabled: false })],
       message,
     );
     expect(results.every((r) => r.ok)).toBe(true);
-    expect(settingsOf(h)).toEqual({ theme: 'night', soundEnabled: false });
+    expect(settingsOf(h)).toEqual({ theme: 'night', restTimerEnabled: false });
     const toast = h.toasts.getState().current;
     if (toast?.kind !== 'undo') throw new Error('expected one undo toast');
     expect(toast.inverses.map((inverse) => inverse.payload)).toEqual([
-      { soundEnabled: true },
+      { restTimerEnabled: true },
       { theme: 'chalk' },
     ]);
     expect(runInverses(h.dispatch, toast.inverses, ui, h.gesture)).toBe(true);
-    expect(settingsOf(h)).toEqual({ theme: 'chalk', soundEnabled: true });
+    expect(settingsOf(h)).toEqual({ theme: 'chalk', restTimerEnabled: true });
   });
 
   it('a failing command rolls back the ones already applied and says the gesture failed', () => {
@@ -46,7 +46,7 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
       message,
     );
     expect(results.map((r) => r.ok)).toEqual([false, false]);
-    expect(settingsOf(h)).toEqual({ theme: 'chalk', soundEnabled: true });
+    expect(settingsOf(h)).toEqual({ theme: 'chalk', restTimerEnabled: true });
     expect(countPending(h.db)).toBe(pending);
     expect(h.store.getState().sync.pending).toBe(pending);
     expect(h.toasts.getState().current).toMatchObject({

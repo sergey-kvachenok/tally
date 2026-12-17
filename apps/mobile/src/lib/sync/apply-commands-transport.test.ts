@@ -10,7 +10,7 @@ import {
 import { APPLY_COMMANDS_FUNCTION } from './constants';
 import { manualTimers, networkError } from './testing/fakes';
 
-const command = makeCommand(COMMAND_KIND.UpdateSettings, { soundEnabled: false });
+const command = makeCommand(COMMAND_KIND.UpdateSettings, { restTimerEnabled: false });
 const transport = (invoke: InvokeFunction) => createApplyCommandsTransport(invoke, manualTimers());
 
 describe('apply_commands transport', () => {

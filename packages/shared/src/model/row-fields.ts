@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { REST_MIN_SEC, REST_NONE_SEC } from './constants';
+
 // Field schemas shared by every row schema. Timestamps are ISO strings in UTC (Postgres
 // timestamptz through PostgREST carries an offset).
 
@@ -9,6 +11,7 @@ const HIGH_SURROGATE_MIN = 0xd800;
 const LOW_SURROGATE_MIN = 0xdc00;
 const LOW_SURROGATE_END = 0xe000;
 const UNSTORABLE_TEXT_MESSAGE = 'unstorable_text';
+const REST_TOO_SHORT_MESSAGE = 'rest_too_short';
 
 /**
  * Text Postgres can store: no NUL and no lone surrogate (text and jsonb refuse both, and the
@@ -30,7 +33,10 @@ export const isStorableText = (text: string): boolean => {
 /** Every text field a user or a client writes. */
 export const textSchema = z.string().refine(isStorableText, { error: UNSTORABLE_TEXT_MESSAGE });
 
-export const positiveSecondsSchema = z.int().positive();
+/** A rest in whole seconds: none, or at least REST_MIN_SEC. */
+export const restSecondsSchema = z
+  .int()
+  .refine((sec) => sec === REST_NONE_SEC || sec >= REST_MIN_SEC, { error: REST_TOO_SHORT_MESSAGE });
 
 /** A stored timestamp (see above). */
 export const timestampSchema = z.iso.datetime({ offset: true });
