@@ -31,3 +31,14 @@ export const isStorableText = (text: string): boolean => {
 export const textSchema = z.string().refine(isStorableText, { error: UNSTORABLE_TEXT_MESSAGE });
 
 export const positiveSecondsSchema = z.int().positive();
+
+/** A stored timestamp (see above). */
+export const timestampSchema = z.iso.datetime({ offset: true });
+
+/**
+ * The clocks a stored state row keeps (what each decides: decisions/data-model.md, "Access and
+ * integrity"). Commands write a row without them; the stores fill and advance them.
+ */
+export const rowClockShape = { clientTs: timestampSchema, updatedAt: timestampSchema };
+export type RowClockField = keyof typeof rowClockShape;
+export const ROW_CLOCK_FIELDS = Object.keys(rowClockShape) as readonly RowClockField[];

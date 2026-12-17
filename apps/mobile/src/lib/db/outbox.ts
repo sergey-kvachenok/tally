@@ -9,37 +9,30 @@ import { chunked, sqlList } from './sql-list';
 // until the user decides about it; nothing removes it on a server answer alone.
 
 /** The one spelling of "this outbox row is refused" (a rule refused it) and its opposite. */
-export const REFUSED_SQL = `${C.RefusalReason} IS NOT NULL`;
-const SENDABLE_SQL = `${C.RefusalReason} IS NULL`;
+export const REFUSED_SQL = `${C.refusalReason} IS NOT NULL`;
+const SENDABLE_SQL = `${C.refusalReason} IS NULL`;
 
-export type OutboxEntry = {
-  readonly commandId: string;
-  readonly kind: string;
-  readonly envelope: string;
-};
+/** The outbox fields a send reads: the query and the entry are built from this selection. */
+const SENT_FIELDS = [
+  'commandId',
+  'kind',
+  'envelope',
+] as const satisfies readonly (keyof typeof C)[];
 
-/** The columns a send reads, per entry field: the query and the entry are built from it. */
-const SENT_COLUMN: Readonly<Record<keyof OutboxEntry, string>> = {
-  commandId: C.CommandId,
-  kind: C.Kind,
-  envelope: C.Envelope,
-};
+export type OutboxEntry = Readonly<Record<(typeof SENT_FIELDS)[number], string>>;
 
-const entryOf = (row: SqlRow): OutboxEntry => ({
-  commandId: String(row[SENT_COLUMN.commandId]),
-  kind: String(row[SENT_COLUMN.kind]),
-  envelope: String(row[SENT_COLUMN.envelope]),
-});
+const entryOf = (row: SqlRow): OutboxEntry =>
+  Object.fromEntries(SENT_FIELDS.map((field) => [field, String(row[C[field]])])) as OutboxEntry;
 
 /** Sendable commands and the refused ones, from one statement. */
 type OutboxCounts = { readonly pending: number; readonly refused: number };
 
 /** What one queued command writes, per column: the insert takes its columns and values from it. */
 const queuedRowOf = (command: Command): Readonly<Record<string, SqlValue>> => ({
-  [C.CommandId]: command.commandId,
-  [C.Kind]: command.kind,
-  [C.ClientTs]: command.clientTs,
-  [C.Envelope]: JSON.stringify(command),
+  [C.commandId]: command.commandId,
+  [C.kind]: command.kind,
+  [C.clientTs]: command.clientTs,
+  [C.envelope]: JSON.stringify(command),
 });
 
 export const enqueueCommand = (db: LocalDb, command: Command): void => {
@@ -47,7 +40,7 @@ export const enqueueCommand = (db: LocalDb, command: Command): void => {
   const columns = Object.keys(row);
   db.run(
     `INSERT INTO ${OUTBOX_TABLE} (${columns.join(', ')})
-     VALUES (${sqlList(columns)}) ON CONFLICT (${C.CommandId}) DO NOTHING`,
+     VALUES (${sqlList(columns)}) ON CONFLICT (${C.commandId}) DO NOTHING`,
     Object.values(row),
   );
 };
@@ -56,7 +49,7 @@ export const enqueueCommand = (db: LocalDb, command: Command): void => {
 export const readOutboxBatch = (db: LocalDb, size: number): readonly OutboxEntry[] =>
   db
     .all(
-      `SELECT ${Object.values(SENT_COLUMN).join(', ')} FROM ${OUTBOX_TABLE}
+      `SELECT ${SENT_FIELDS.map((field) => C[field]).join(', ')} FROM ${OUTBOX_TABLE}
        WHERE ${SENDABLE_SQL}
        ORDER BY ${OUTBOX_SEND_ORDER} LIMIT ?`,
       [size],
@@ -65,13 +58,13 @@ export const readOutboxBatch = (db: LocalDb, size: number): readonly OutboxEntry
 
 export const removeFromOutbox = (db: LocalDb, commandIds: readonly string[]): void => {
   for (const piece of chunked(commandIds)) {
-    db.run(`DELETE FROM ${OUTBOX_TABLE} WHERE ${C.CommandId} IN (${sqlList(piece)})`, piece);
+    db.run(`DELETE FROM ${OUTBOX_TABLE} WHERE ${C.commandId} IN (${sqlList(piece)})`, piece);
   }
 };
 
 /** Marks a command a rule refused: out of the send order, kept on the phone. */
 export const markOutboxRefused = (db: LocalDb, commandId: string, reason: string): void => {
-  db.run(`UPDATE ${OUTBOX_TABLE} SET ${C.RefusalReason} = ? WHERE ${C.CommandId} = ?`, [
+  db.run(`UPDATE ${OUTBOX_TABLE} SET ${C.refusalReason} = ? WHERE ${C.commandId} = ?`, [
     reason,
     commandId,
   ]);

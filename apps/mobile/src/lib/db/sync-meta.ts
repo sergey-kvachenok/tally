@@ -1,4 +1,7 @@
+import { z } from 'zod';
+
 import type { LocalDb } from './local-db';
+import { columnNamesOf } from './schema/column-spec';
 
 // Device-side keys in sync_meta (one row per key): the phone's user and its device id.
 
@@ -8,14 +11,24 @@ export const SYNC_META_KEY = {
 } as const;
 type SyncMetaKey = (typeof SYNC_META_KEY)[keyof typeof SYNC_META_KEY];
 
+export const SYNC_META_TABLE = 'sync_meta';
+
+/** The owner of the table's shape: its DDL is generated from it. */
+export const syncMetaRowSchema = z.object({ key: z.enum(SYNC_META_KEY), value: z.string() });
+
+const C = columnNamesOf(syncMetaRowSchema);
+
 export const readSyncMeta = (db: LocalDb, key: SyncMetaKey): string | null => {
-  const value = db.all('SELECT value FROM sync_meta WHERE key = ?', [key])[0]?.value;
+  const value = db.all(`SELECT ${C.value} FROM ${SYNC_META_TABLE} WHERE ${C.key} = ?`, [key])[0]?.[
+    C.value
+  ];
   return typeof value === 'string' ? value : null;
 };
 
 export const writeSyncMeta = (db: LocalDb, key: SyncMetaKey, value: string): void => {
   db.run(
-    'INSERT INTO sync_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+    `INSERT INTO ${SYNC_META_TABLE} (${C.key}, ${C.value}) VALUES (?, ?)
+     ON CONFLICT (${C.key}) DO UPDATE SET ${C.value} = excluded.${C.value}`,
     [key, value],
   );
 };

@@ -47,8 +47,8 @@ const setup = (count: number) => {
   });
   const refusedIds = () =>
     db
-      .all(`SELECT ${OUTBOX_COLUMN.CommandId} FROM ${OUTBOX_TABLE} WHERE ${REFUSED_SQL}`)
-      .map((r) => r[OUTBOX_COLUMN.CommandId]);
+      .all(`SELECT ${OUTBOX_COLUMN.commandId} FROM ${OUTBOX_TABLE} WHERE ${REFUSED_SQL}`)
+      .map((r) => r[OUTBOX_COLUMN.commandId]);
   return { db, server, sender, refusedIds, changes: () => changes };
 };
 
@@ -81,8 +81,8 @@ describe('outbox sender', () => {
     expect(server.received).toHaveLength(2);
     expect(readOutboxBatch(db, 10)).toEqual([]);
     expect(countOutbox(db)).toEqual({ pending: 0, refused: 1 });
-    const [marked] = db.all(`SELECT ${OUTBOX_COLUMN.RefusalReason} FROM ${OUTBOX_TABLE}`);
-    expect(marked?.[OUTBOX_COLUMN.RefusalReason]).toBe(REFUSAL_REASON.SettingsNotFound);
+    const [marked] = db.all(`SELECT ${OUTBOX_COLUMN.refusalReason} FROM ${OUTBOX_TABLE}`);
+    expect(marked?.[OUTBOX_COLUMN.refusalReason]).toBe(REFUSAL_REASON.SettingsNotFound);
   });
 
   it.each([

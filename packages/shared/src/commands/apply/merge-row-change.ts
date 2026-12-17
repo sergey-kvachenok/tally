@@ -1,3 +1,4 @@
+import { ROW_CLOCK_FIELDS } from '../../model/row-fields';
 import { ROW_CHANGE_OP, type RowChange } from './row-change';
 
 // The last-write-wins rule every consumer of RowChange applies (decisions/offline.md):
@@ -6,15 +7,13 @@ import { ROW_CHANGE_OP, type RowChange } from './row-change';
 
 export type StoredRow = Readonly<Record<string, unknown>>;
 
-/** Row clocks compared with RowChange.clientTs; only the ones the row has are touched. */
-export const LWW_CLOCK_FIELDS = ['clientTs', 'updatedAt'] as const;
-
 const laterOf = (a: unknown, b: string): unknown =>
   typeof a === 'string' && Date.parse(a) >= Date.parse(b) ? a : b;
 
+/** The row clocks (ROW_CLOCK_FIELDS) compared with RowChange.clientTs; only the ones the row has. */
 const advanceClocks = (row: StoredRow, clientTs: string): StoredRow => {
   const next: Record<string, unknown> = { ...row };
-  for (const field of LWW_CLOCK_FIELDS) {
+  for (const field of ROW_CLOCK_FIELDS) {
     if (field in next) next[field] = laterOf(next[field], clientTs);
   }
   return next;
@@ -46,6 +45,6 @@ export const mergeRowChange = (
 const ownClocks = (row: StoredRow): StoredRow =>
   Object.fromEntries(
     Object.entries(row).filter(
-      ([key]) => key === 'createdAt' || (LWW_CLOCK_FIELDS as readonly string[]).includes(key),
+      ([key]) => key === 'createdAt' || (ROW_CLOCK_FIELDS as readonly string[]).includes(key),
     ),
   );
