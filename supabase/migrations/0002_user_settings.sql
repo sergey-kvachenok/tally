@@ -14,9 +14,9 @@ create table public.user_settings (
   distance_unit text not null constraint user_settings_distance_unit_check check (distance_unit in ('km', 'mi')),
   rest_timer_enabled boolean not null,
   default_rest_sec integer not null constraint user_settings_default_rest_sec_check check (default_rest_sec = 0 or default_rest_sec >= 5),
-  client_ts timestamptz not null,
-  updated_at timestamptz not null,
-  created_at timestamptz not null
+  client_ts timestamptz not null constraint user_settings_client_ts_check check (client_ts = pg_catalog.date_trunc('milliseconds', client_ts)),
+  updated_at timestamptz not null constraint user_settings_updated_at_check check (updated_at = pg_catalog.date_trunc('milliseconds', updated_at)),
+  created_at timestamptz not null constraint user_settings_created_at_check check (created_at = pg_catalog.date_trunc('milliseconds', created_at))
 );
 -- generated:end user_settings
 
@@ -24,7 +24,7 @@ alter table public.user_settings
   add constraint user_settings_pkey primary key (user_id),
   add constraint user_settings_user_id_fkey
     foreign key (user_id) references auth.users (id) on delete cascade,
-  alter column created_at set default pg_catalog.now();
+  alter column created_at set default pg_catalog.date_trunc('milliseconds', pg_catalog.now());
 
 create trigger user_settings_updated_at
   before insert or update on public.user_settings

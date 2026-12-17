@@ -42,6 +42,9 @@ const predicateOf = (column: string, check: ColumnCheck): string => {
       return `${column} in (${check.values.map(literal).join(', ')})`;
     case COLUMN_CHECK.NoneOrAtLeast:
       return `${column} = ${wholeNumber(check.none)} or ${column} >= ${wholeNumber(check.min)}`;
+    case COLUMN_CHECK.WholeMilliseconds:
+      // timestamptz keeps microseconds; finer digits would be stored rounded, so they are refused.
+      return `${column} = pg_catalog.date_trunc('milliseconds', ${column})`;
   }
 };
 

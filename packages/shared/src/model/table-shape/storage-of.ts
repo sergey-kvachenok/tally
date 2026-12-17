@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { NONE_OR_AT_LEAST_DOMAINS } from './scalar-domain';
+import { TIMESTAMP_FRACTION_DIGITS } from '../row-fields';
+import { noneOrAtLeastOf } from './scalar-domain';
 
 // How a row field is stored, read from its Zod schema: the one reader of Zod's internals. The
 // kinds and checks name no database, so every DDL renderer (SQLite on the phone, Postgres on the
@@ -16,9 +17,14 @@ export const STORAGE_KIND = {
 export type StorageKind = (typeof STORAGE_KIND)[keyof typeof STORAGE_KIND];
 
 /** The row-local domains a renderer can enforce as a check (deliberate-twins.md, Allowed). */
-export const COLUMN_CHECK = { OneOf: 'one_of', NoneOrAtLeast: 'none_or_at_least' } as const;
+export const COLUMN_CHECK = {
+  OneOf: 'one_of',
+  NoneOrAtLeast: 'none_or_at_least',
+  WholeMilliseconds: 'whole_milliseconds',
+} as const;
 export type ColumnCheck =
   | { readonly kind: typeof COLUMN_CHECK.OneOf; readonly values: readonly string[] }
+  | { readonly kind: typeof COLUMN_CHECK.WholeMilliseconds }
   | {
       readonly kind: typeof COLUMN_CHECK.NoneOrAtLeast;
       readonly none: number;
@@ -31,23 +37,41 @@ export type Storage = {
   readonly check: ColumnCheck | null;
 };
 
-/** The string formats a column type holds exactly; any other format is refused. */
+/** The string formats a column holds; each only in the one form the row schemas use. */
 const UUID_FORMAT = 'uuid';
 const DATETIME_FORMAT = 'datetime';
 /** The integer format whose range is a Postgres integer's. */
 const INT32_FORMAT = 'int32';
-const CUSTOM_CHECK = 'custom';
+
+type StringDef = {
+  readonly format?: string;
+  readonly version?: string;
+  readonly precision?: number | null;
+  readonly offset?: boolean;
+  readonly local?: boolean;
+};
 
 const refuse = (type: string, why: string): never => {
   throw new TypeError(`A row field of type ${type} ${why}`);
 };
 
-const stringKind = (field: z.core.$ZodType, type: string): StorageKind => {
-  const def = field._zod.def as { format?: string; local?: boolean };
-  if (def.format === undefined) return STORAGE_KIND.Text;
-  if (def.format === UUID_FORMAT) return STORAGE_KIND.Uuid;
-  if (def.format === DATETIME_FORMAT && def.local !== true) return STORAGE_KIND.Timestamp;
-  return refuse(type, `has the format ${def.format}, which no column type holds`);
+/**
+ * A string's storage: plain text; a uuid of any version (a version-specific uuid would need a
+ * check no renderer writes); a stored timestamp exactly as timestampSchema has it (UTC `Z`,
+ * TIMESTAMP_FRACTION_DIGITS fraction digits). Every other form is refused.
+ */
+const stringStorage = (field: z.core.$ZodType, type: string): Omit<Storage, 'nullable'> => {
+  const def = field._zod.def as StringDef;
+  if (def.format === undefined) return { kind: STORAGE_KIND.Text, check: null };
+  if (def.format === UUID_FORMAT && def.version === undefined) {
+    return { kind: STORAGE_KIND.Uuid, check: null };
+  }
+  const canonicalTimestamp =
+    def.precision === TIMESTAMP_FRACTION_DIGITS && def.offset === false && def.local === false;
+  if (def.format === DATETIME_FORMAT && canonicalTimestamp) {
+    return { kind: STORAGE_KIND.Timestamp, check: { kind: COLUMN_CHECK.WholeMilliseconds } };
+  }
+  return refuse(type, `has a ${def.format} form that no column holds exactly`);
 };
 
 /**
@@ -68,7 +92,7 @@ export const storageOf = (field: z.core.$ZodType): Storage => {
     if (checks.length > 0) refuse(type, 'has a check no renderer enforces');
     return { kind, nullable, check: null };
   };
-  if (type === 'string') return plain(stringKind(inner, type));
+  if (type === 'string') return { ...plain(STORAGE_KIND.Text), ...stringStorage(inner, type) };
   if (type === 'boolean') return plain(STORAGE_KIND.Boolean);
   if (inner instanceof z.ZodEnum) {
     const values = inner.options.filter((value): value is string => typeof value === 'string');
@@ -76,13 +100,10 @@ export const storageOf = (field: z.core.$ZodType): Storage => {
     return { ...plain(STORAGE_KIND.Text), check: { kind: COLUMN_CHECK.OneOf, values } };
   }
   if (inner instanceof z.ZodNumber && inner.format === INT32_FORMAT) {
-    const domain = NONE_OR_AT_LEAST_DOMAINS.get(inner);
+    const domain = noneOrAtLeastOf(inner);
     if (domain === undefined) return plain(STORAGE_KIND.Integer);
-    // The domain's own refine is its one check; any other check would go unrendered.
-    const [own, ...others] = checks;
-    if (own?._zod.def.check !== CUSTOM_CHECK || others.length > 0) {
-      refuse(type, 'adds a check to its domain');
-    }
+    // The domain's own refine is its one check; one on a nullable wrapper would go unrendered.
+    if (checks.length !== 1) refuse(type, 'adds a check to its domain');
     const check = { kind: COLUMN_CHECK.NoneOrAtLeast, none: domain.none, min: domain.min };
     return { kind: STORAGE_KIND.Integer, nullable, check };
   }

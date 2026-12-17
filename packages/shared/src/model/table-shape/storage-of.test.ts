@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { textSchema } from '../row-fields';
-import { noneOrAtLeastSchema } from './scalar-domain';
+import { textSchema, timestampSchema } from '../row-fields';
+import { type NoneOrAtLeast, noneOrAtLeastSchema } from './scalar-domain';
 import { storageOf } from './storage-of';
 
 const domain = noneOrAtLeastSchema({ none: 0, min: 3 }, 'too_short');
@@ -11,11 +11,15 @@ describe('the storage of a row field', () => {
   it.each([
     ['a uuid', z.uuid(), { kind: 'uuid', nullable: false, check: null }],
     ['a plain string', z.string(), { kind: 'text', nullable: false, check: null }],
-    ['a UTC timestamp', z.iso.datetime(), { kind: 'timestamp', nullable: false, check: null }],
     [
-      'a timestamp with an offset',
-      z.iso.datetime({ offset: true }),
-      { kind: 'timestamp', nullable: false, check: null },
+      'a stored timestamp',
+      timestampSchema,
+      { kind: 'timestamp', nullable: false, check: { kind: 'whole_milliseconds' } },
+    ],
+    [
+      'a millisecond UTC timestamp built anew',
+      z.iso.datetime({ precision: 3 }),
+      { kind: 'timestamp', nullable: false, check: { kind: 'whole_milliseconds' } },
     ],
     [
       'an enum of strings',
@@ -56,16 +60,41 @@ describe('the storage of a row field', () => {
     ['a date', z.date()],
     ['a bigint', z.bigint()],
     ['an email', z.email()],
-    ['a timestamp without a zone', z.iso.datetime({ local: true })],
+    ['a version-specific uuid', z.uuidv4()],
+    ['a guid', z.guid()],
+    ['a timestamp of any precision', z.iso.datetime()],
+    ['a timestamp of microseconds', z.iso.datetime({ precision: 6 })],
+    ['a timestamp with an offset', z.iso.datetime({ precision: 3, offset: true })],
+    ['a timestamp without a zone', z.iso.datetime({ precision: 3, local: true })],
+    ['a stored timestamp with a check added', timestampSchema.max(30)],
     ['a string with a length or a pattern', z.string().min(1).max(9).regex(/^a/)],
     ['storable text, a refine with no registered domain', textSchema],
     ['an integer refined with no registered domain', z.int32().refine((n) => n > 0)],
     ['a domain with a check added', domain.max(10)],
+    ['a domain with a refine added', domain.refine((n) => n !== 4)],
+    ['a hand-built look-alike of a domain', z.int32().refine((n) => n === 0 || n >= 3)],
+    [
+      'a refine registered with a descriptor elsewhere',
+      z
+        .int32()
+        .refine((n) => n < 0)
+        .register(z.registry<NoneOrAtLeast>(), { none: 0, min: 5 }),
+    ],
     ['a domain with a refine on its nullable', domain.nullable().refine((n) => n !== 1)],
     ['an integer whose check changes it', z.int32().overwrite((n) => n * 2)],
     ['a string whose check changes it', z.string().trim()],
     ['a nullable string whose check changes it', z.string().toLowerCase().nullable()],
   ])('refuses %s instead of guessing', (_form, field) => {
     expect(() => storageOf(field)).toThrow(TypeError);
+  });
+});
+
+describe('a registered domain', () => {
+  it('keeps the descriptor it was built with', () => {
+    const input = { none: 0, min: 3 };
+    const built = noneOrAtLeastSchema(input, 'too_short');
+    input.min = 10;
+    expect(built.safeParse(5).success).toBe(true);
+    expect(storageOf(built).check).toEqual({ kind: 'none_or_at_least', none: 0, min: 3 });
   });
 });

@@ -1,4 +1,4 @@
-import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
+import { rowClockShape, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { makeSettings, TEST_ID, TEST_NOW } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -52,6 +52,23 @@ describe('the settings table', () => {
     },
   );
 
+  // A column stores an instant at millisecond precision; the text form (UTC `Z`, three digits) is
+  // the row schema's, so a string with an offset or fewer digits names a storable instant.
+  it.each([
+    ['2026-01-01T00:00:00.000Z', true, true],
+    ['2026-01-01T00:00:00.000z', false, true],
+    ['2026-01-01T00:00:00Z', false, true],
+    ['2026-01-01T00:00:00.1Z', false, true],
+    ['2026-01-01T00:00:00.12Z', false, true],
+    ['2026-01-01T00:00:00.000+01:00', false, true],
+    ['2026-01-01T00:00:00.1234Z', false, false],
+    ['2026-01-01T00:00:00.1234567Z', false, false],
+    ['2026-01-01T00:00:00+16:00', false, false],
+  ] as const)('clientTs %s: row schema %s, Postgres %s', async (value, schemaOk, postgresOk) => {
+    expect(rowClockShape.clientTs.safeParse(value).success).toBe(schemaOk);
+    expect(await db.accepts(TABLE, storedRow({ clientTs: value }))).toBe(postgresOk);
+  });
+
   it('stores each kind of field in its native type', async () => {
     const types = await db.admin(
       `select a.attname as column, pg_catalog.format_type(a.atttypid, a.atttypmod) as type
@@ -77,7 +94,9 @@ describe('the settings table', () => {
        where d.adrelid = $1::regclass`,
       [TABLE],
     );
-    expect(defaults).toEqual([{ column: 'created_at', expression: 'now()' }]);
+    expect(defaults).toEqual([
+      { column: 'created_at', expression: "date_trunc('milliseconds'::text, now())" },
+    ]);
   });
 
   it('stamps created_at and updated_at with the server clock, whatever the row says', async () => {

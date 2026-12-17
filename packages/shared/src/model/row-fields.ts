@@ -3,8 +3,7 @@ import { z } from 'zod';
 import { REST_MIN_SEC, REST_NONE_SEC } from './constants';
 import { noneOrAtLeastSchema } from './table-shape/scalar-domain';
 
-// Field schemas shared by every row schema. Timestamps are ISO strings in UTC (Postgres
-// timestamptz through PostgREST carries an offset).
+// Field schemas shared by every row schema.
 
 export const uuidSchema = z.uuid();
 
@@ -40,8 +39,15 @@ export const restSecondsSchema = noneOrAtLeastSchema(
   REST_TOO_SHORT_MESSAGE,
 );
 
-/** A stored timestamp (see above). */
-export const timestampSchema = z.iso.datetime({ offset: true });
+/** The fraction digits of a stored timestamp: milliseconds, what Date.toISOString() writes. */
+export const TIMESTAMP_FRACTION_DIGITS = 3;
+
+/**
+ * A stored timestamp and a command's clientTs: canonical UTC (`Z`, no offset) with exactly
+ * TIMESTAMP_FRACTION_DIGITS fraction digits, the form Date.toISOString() gives. Postgres writes
+ * timestamptz as text with an offset, so server text is in another form until it is converted.
+ */
+export const timestampSchema = z.iso.datetime({ precision: TIMESTAMP_FRACTION_DIGITS });
 
 /**
  * The clocks a stored state row keeps (what each decides: decisions/data-model.md, "Access and

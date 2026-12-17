@@ -10,14 +10,15 @@ alter default privileges in schema public revoke all on functions from anon, aut
 alter default privileges revoke execute on functions from public;
 
 -- The server clock of a row (updated_at): every insert and update stamps it, whatever the row
--- says; it only drives pulls (decisions/data-model.md).
+-- says; it only drives pulls (decisions/data-model.md). Stored timestamps keep milliseconds
+-- (timestampSchema in packages/shared), so the clock is cut to them.
 create function public.set_updated_at()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  new.updated_at := pg_catalog.now();
+  new.updated_at := pg_catalog.date_trunc('milliseconds', pg_catalog.now());
   return new;
 end;
 $$;
