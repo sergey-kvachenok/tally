@@ -2,14 +2,13 @@ import { TABLE_NAME } from '@tally/shared/model';
 import { makeSettings, TEST_ID, TEST_NOW } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { CLIENT_ROLE, CLIENT_ROLES, SchemaDb, sqlStateOf } from './harness';
+import { CLIENT_ROLE, SchemaDb, sqlStateOf } from './harness';
 
 // Standing proof 1 for the settings table (docs/acceptance.md): the owner reads its row, a
-// stranger and a signed-out caller read nothing, no client writes, and the objects a later
-// migration creates stay closed to clients (decisions/data-model.md, "Access and integrity").
+// stranger and a signed-out caller read nothing, and no client writes. The effective privileges
+// of every object: client-privileges.test.ts.
 
 const TABLE = `public.${TABLE_NAME.UserSettings}`;
-const PRIVILEGES = ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'];
 const INSUFFICIENT_PRIVILEGE = '42501';
 
 const owner = { role: CLIENT_ROLE.Authenticated, userId: TEST_ID.User };
@@ -67,42 +66,5 @@ describe('access to the settings table', () => {
       (error: unknown) => sqlStateOf(error),
     );
     expect(failure).toBe(INSUFFICIENT_PRIVILEGE);
-  });
-
-  it('gives the client roles only the read of the table', async () => {
-    const granted = await db.admin(
-      `select r as role, p as privilege
-       from unnest($1::text[]) r cross join unnest($2::text[]) p
-       where pg_catalog.has_table_privilege(r, $3, p) order by 1, 2`,
-      [CLIENT_ROLES, PRIVILEGES, TABLE],
-    );
-    expect(granted).toEqual([{ role: 'authenticated', privilege: 'SELECT' }]);
-  });
-
-  it('lets no client role execute a function of the schema', async () => {
-    const executable = await db.admin(
-      `select r as role, f.oid::regprocedure::text as function
-       from pg_catalog.pg_proc f cross join unnest($1::text[]) r
-       where f.pronamespace = 'public'::regnamespace
-         and pg_catalog.has_function_privilege(r, f.oid, 'EXECUTE')`,
-      [CLIENT_ROLES],
-    );
-    expect(executable).toEqual([]);
-  });
-
-  it('keeps a table and a function created later closed to clients', async () => {
-    await db.admin('create table public.zz_probe (id int)');
-    await db.admin(
-      'create function public.zz_probe_fn() returns int language sql as $$ select 1 $$',
-    );
-    const opened = await db.admin(
-      `select r as role from unnest($1::text[]) r
-       where pg_catalog.has_table_privilege(r, 'public.zz_probe', 'SELECT, INSERT, UPDATE, DELETE')
-         or pg_catalog.has_function_privilege(r, 'public.zz_probe_fn()', 'EXECUTE')`,
-      [CLIENT_ROLES],
-    );
-    await db.admin('drop function public.zz_probe_fn()');
-    await db.admin('drop table public.zz_probe');
-    expect(opened).toEqual([]);
   });
 });

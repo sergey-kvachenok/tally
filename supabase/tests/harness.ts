@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { PGlite, type Transaction } from '@electric-sql/pglite';
 import { snakeOf } from '@tally/shared/model';
 
@@ -64,6 +66,14 @@ export class SchemaDb {
     await pg.exec(SUPABASE_STAND_INS);
     for (const migration of readMigrations()) await pg.exec(migration.text);
     return new SchemaDb(pg);
+  }
+
+  /** Runs a SQL file as the migration role; the rows of the one statement in it that returns any. */
+  async adminFile(path: string): Promise<Row[]> {
+    const results = await this.pg.exec(readFileSync(path, 'utf8'));
+    const queries = results.filter((result) => result.fields.length > 0);
+    if (queries.length !== 1) throw new Error(`${path} has ${String(queries.length)} queries; one`);
+    return queries[0]?.rows ?? [];
   }
 
   /** Runs as the migration role, which owns every object (no RLS). */
