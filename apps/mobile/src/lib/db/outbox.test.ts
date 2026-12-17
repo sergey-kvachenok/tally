@@ -1,4 +1,4 @@
-import { COMMAND_KIND } from '@tally/shared/commands';
+import { COMMAND_KIND, REFUSAL_REASON } from '@tally/shared/commands';
 import { makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -56,7 +56,7 @@ describe('outbox', () => {
   it('removes confirmed rows and keeps refused ones out of the send order', () => {
     const db = filled();
     removeFromOutbox(db, [testUuid(101)]);
-    markOutboxRefused(db, testUuid(102), 'settings_not_found');
+    markOutboxRefused(db, testUuid(102), REFUSAL_REASON.SettingsNotFound);
     expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(104), testUuid(103)]);
     expect(countOutbox(db)).toEqual({ pending: 2, refused: 1 });
   });

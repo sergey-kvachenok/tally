@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { TEST_ID, testIsoAt } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
@@ -65,7 +65,7 @@ describe('dispatch', () => {
     expect(h.dispatch(soundOff)).toEqual({
       ok: false,
       reason: DISPATCH_FAILURE.Refused,
-      refusal: 'settings_not_found',
+      refusal: REFUSAL_REASON.SettingsNotFound,
     });
     expect(countPending(h.db)).toBe(0);
     expect(h.toasts.getState().current).toBeNull();
