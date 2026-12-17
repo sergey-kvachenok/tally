@@ -43,7 +43,7 @@ export const createEnginePull = (
       if (!isNoSession(result.detail)) report(SYNC_ERROR_KIND.Pull, result.detail);
       return result;
     }
-    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId), { history: true });
+    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
     patchSync(deps.store, { lastPullAt: result.lastPullAt });
     reportBoundLag(deps, report, result.lastPullAt);
     return result;

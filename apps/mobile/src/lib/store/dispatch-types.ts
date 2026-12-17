@@ -49,7 +49,6 @@ export type DispatchResult =
   | {
       readonly ok: true;
       readonly command: Command;
-      readonly enqueued: boolean;
       /** What undoes it (null = not reversible); dispatchGroup gathers these into one toast. */
       readonly inverse: InverseCommand | null;
     }

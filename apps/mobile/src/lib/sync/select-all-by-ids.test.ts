@@ -14,7 +14,7 @@ describe('selectAllByIds', () => {
       sizes.push(chunk.length);
       return Promise.resolve({ ok: true, rows: chunk.map((id) => ({ id })) });
     };
-    const result = await selectAllByIds(select, TABLE_NAME.Sets, ids);
+    const result = await selectAllByIds(select, TABLE_NAME.UserSettings, ids);
     expect(sizes).toEqual([SELECT_BY_IDS_CHUNK, SELECT_BY_IDS_CHUNK, 5]);
     expect(result.ok && result.rows.length).toBe(ids.length);
   });
@@ -26,7 +26,7 @@ describe('selectAllByIds', () => {
       return Promise.resolve({ ok: false, detail: 'offline' });
     };
     const ids = Array.from({ length: SELECT_BY_IDS_CHUNK + 1 }, (_, n) => testUuid(n));
-    expect(await selectAllByIds(select, TABLE_NAME.Sets, ids)).toEqual({
+    expect(await selectAllByIds(select, TABLE_NAME.UserSettings, ids)).toEqual({
       ok: false,
       detail: 'offline',
     });

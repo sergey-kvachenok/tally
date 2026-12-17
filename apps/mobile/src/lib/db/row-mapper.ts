@@ -54,6 +54,6 @@ export const fromSqlRow = (table: TableName, row: SqlRow): StoredRow => {
   );
 };
 
-/** snake_case JSON (PostgREST, Realtime) → camelCase keys; values are already JSON-typed. */
+/** snake_case JSON (PostgREST) → camelCase keys; values are already JSON-typed. */
 export const camelizeRecord = (record: Readonly<Record<string, unknown>>): StoredRow =>
   Object.fromEntries(Object.entries(record).map(([column, value]) => [camelOf(column), value]));

@@ -48,7 +48,7 @@ describe('request timeout', () => {
       const { gateway, timers } = hangingClient(link);
       const send = createApplyCommandsTransport((name, body) => gateway.invoke(name, body));
       const sent = send([]);
-      const selected = gateway.selectByIds(TABLE_NAME.Sets, [TEST_ID.Set]);
+      const selected = gateway.selectByIds(TABLE_NAME.UserSettings, [TEST_ID.User]);
       await settle();
       timers.runNext();
       timers.runNext();

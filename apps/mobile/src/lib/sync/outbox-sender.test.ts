@@ -5,7 +5,7 @@ import {
   REFUSAL_REASON,
 } from '@tally/shared/commands';
 import { COMMAND_RESULT, UI_EVENT_KIND } from '@tally/shared/model';
-import { makeCommand, TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
+import { makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { countOutbox, countPending, enqueueCommand, readOutboxBatch } from '../db/outbox';
@@ -17,8 +17,8 @@ import { createFakeServer, fakeInvoke } from './testing/fakes';
 
 const command = (n: number, priority: 'normal' | 'low' = COMMAND_PRIORITY.Normal): Command =>
   makeCommand(
-    COMMAND_KIND.DiscardWorkout,
-    { workoutId: TEST_ID.Workout },
+    COMMAND_KIND.UpdateSettings,
+    { soundEnabled: false },
     { commandId: testUuid(n), clientTs: testIsoAt(n), priority },
   );
 
@@ -68,7 +68,7 @@ describe('outbox sender', () => {
     const { db, server, sender, refusedIds } = setup(2);
     server.answer = (c) =>
       c.commandId === testUuid(101)
-        ? refusedAs(c.commandId, REFUSAL_REASON.WorkoutNotFound)
+        ? refusedAs(c.commandId, REFUSAL_REASON.SettingsNotFound)
         : { commandId: c.commandId, result: COMMAND_RESULT.Applied };
     expect(await sender.flush()).toEqual({ ok: true, confirmed: 1, quarantined: 1 });
     expect(await sender.flush()).toEqual({ ok: true, confirmed: 0, quarantined: 0 });
@@ -77,7 +77,7 @@ describe('outbox sender', () => {
     expect(readOutboxBatch(db, 10)).toEqual([]);
     expect(countOutbox(db)).toEqual({ normal: 0, low: 0, quarantined: 1 });
     expect(db.all('select refusal_reason from outbox')[0]?.refusal_reason).toBe(
-      REFUSAL_REASON.WorkoutNotFound,
+      REFUSAL_REASON.SettingsNotFound,
     );
   });
 

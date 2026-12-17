@@ -1,15 +1,13 @@
 import { TABLE_NAME } from '@tally/shared/model';
-import { makeSettings, makeSet } from '@tally/shared/testing';
+import { makeSettings } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { camelizeRecord, camelOf, fromSqlRow, snakeOf, toSqlRow } from './row-mapper';
 
 describe('row mapper', () => {
   it('converts keys both ways', () => {
-    expect(snakeOf('workoutExerciseId')).toBe('workout_exercise_id');
-    expect(camelOf('workout_exercise_id')).toBe('workoutExerciseId');
-    expect(camelOf('distance_m')).toBe('distanceM');
-    expect(snakeOf('distanceM')).toBe('distance_m');
+    expect(snakeOf('defaultRestSec')).toBe('default_rest_sec');
+    expect(camelOf('default_rest_sec')).toBe('defaultRestSec');
   });
 
   it('round-trips a settings row with booleans as 0/1', () => {
@@ -27,11 +25,6 @@ describe('row mapper', () => {
       expect(sql.overtime_signal_sec).toBe(overtimeSignalSec);
       expect(fromSqlRow(TABLE_NAME.UserSettings, sql)).toEqual(settings);
     }
-  });
-
-  it('round-trips a set row unchanged', () => {
-    const set = makeSet({ weightKg: 102.5, reps: 8 });
-    expect(fromSqlRow(TABLE_NAME.Sets, toSqlRow(set))).toEqual(set);
   });
 
   it('refuses a nested value instead of storing it', () => {

@@ -60,12 +60,6 @@ const noDesignLiteralsOutsideTheme = {
         message:
           'A selector returns stored values or primitives; small objects go through a named selector and useAppStoreShallow.',
       },
-      {
-        selector:
-          'CallExpression[callee.name=/^useAppStore(Shallow)?$/] > ArrowFunctionExpression > MemberExpression.body[property.name=/^(cardsById|setsById|setIdsByCard|notesById|exerciseInfo)$/]',
-        message:
-          'Subscribe to one entity of a collection, never to the whole collection (state-model.md).',
-      },
     ],
   },
 };

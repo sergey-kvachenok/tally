@@ -5,7 +5,7 @@ import { migrateLocalDb } from '../migrate';
 
 // Test adapter: node:sqlite behind the same LocalDb surface the app gets from expo-sqlite.
 // Imported only by *.test.ts files; never bundled into the app. Foreign keys stay off as in
-// the app: the mirror receives rows from pull and Realtime in any order.
+// the app: the mirror receives rows from pull in any order.
 
 export const openNodeLocalDb = (): LocalDb => {
   const db = new DatabaseSync(':memory:', { enableForeignKeyConstraints: false });

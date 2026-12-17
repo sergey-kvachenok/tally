@@ -27,7 +27,7 @@ const messageOf = (error: unknown): string =>
 
 /** The store after rows and counts changed under it. */
 const reproject = (deps: SyncEngineDeps): void => {
-  projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId), { history: true });
+  projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
   refreshPending(deps.store, deps.db);
 };
 

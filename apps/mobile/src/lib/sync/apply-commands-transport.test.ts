@@ -1,12 +1,12 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
-import { makeCommand, TEST_ID } from '@tally/shared/testing';
+import { makeCommand } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { createApplyCommandsTransport, TRANSPORT_FAILURE } from './apply-commands-transport';
 import { APPLY_COMMANDS_FUNCTION } from './constants';
 import { networkError } from './testing/fakes';
 
-const command = makeCommand(COMMAND_KIND.DiscardWorkout, { workoutId: TEST_ID.Workout });
+const command = makeCommand(COMMAND_KIND.UpdateSettings, { soundEnabled: false });
 
 describe('apply_commands transport', () => {
   it('posts { commands } to the function and reads the results', async () => {

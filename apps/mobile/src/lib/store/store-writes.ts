@@ -1,50 +1,40 @@
-import type { LocalDb } from '../db/local-db';
-import type { RowChange } from '@tally/shared/commands';
+import type { ReadModel, RowChange } from '@tally/shared/commands';
 
-import type { PhoneReadModel } from '../db/phone-read-model';
+import type { LocalDb } from '../db/local-db';
 import type { TouchedRow } from '../db/touched-rows';
 import { countOutbox } from '../db/outbox';
-import type { SyncStatus, WorkoutProjection } from './app-state';
+import type { Projection, SyncStatus } from './app-state';
 import type { AppStore } from './app-store';
 import { applyTouched } from './apply-touched';
-import { type ProjectOptions, projectModel } from './project-model';
+import { projectModel } from './project-model';
 
 // The only writers of the app store; called by dispatch and by sync, never by screens.
 
-/**
- * The full projection: a workout opens, a discard rewrote rows, or sync wrote rows (then with
- * `history`, since rows of other workouts may have arrived). Unchanged slices keep identity.
- */
-export const projectInto = (
-  store: AppStore,
-  model: PhoneReadModel,
-  options: ProjectOptions = {},
-): void => {
-  setChanged(store, projectModel(model, store.getState(), options));
+/** The full projection: on start and after sync wrote rows. Unchanged slices keep identity. */
+export const projectInto = (store: AppStore, model: ReadModel): void => {
+  setChanged(store, projectModel(model, store.getState()));
 };
 
-/** Point update after a command wrote rows (sync moves to it in part 2). */
+/** Point update after a command wrote rows. */
 export const applyTouchedRows = (
   store: AppStore,
-  model: PhoneReadModel,
+  model: ReadModel,
   rows: readonly TouchedRow[],
 ): void => {
   if (rows.length === 0) return;
-  const next = applyTouched(model, store.getState(), rows);
-  if (next === 'reproject') projectInto(store, model);
-  else setChanged(store, next);
+  setChanged(store, applyTouched(model, store.getState(), rows));
 };
 
-/** The distinct rows a list of changes wrote, phone-only tables included. */
+/** The distinct rows a list of changes wrote. */
 export const rowsOfChanges = (changes: readonly RowChange[]): readonly TouchedRow[] => {
   const rows = new Map<string, TouchedRow>();
   for (const { table, id } of changes) rows.set(`${table}:${id}`, { table, id });
   return [...rows.values()];
 };
 
-const setChanged = (store: AppStore, next: WorkoutProjection): void => {
+const setChanged = (store: AppStore, next: Projection): void => {
   const state = store.getState();
-  const keys = Object.keys(next) as (keyof WorkoutProjection)[];
+  const keys = Object.keys(next) as (keyof Projection)[];
   const changed = keys.filter((key) => next[key] !== state[key]);
   if (changed.length > 0) store.setState(Object.fromEntries(changed.map((k) => [k, next[k]])));
 };

@@ -77,7 +77,7 @@ describe('device registration', () => {
     const unknownDevice = refusedOutcome(1, REFUSAL_REASON.DeviceNotRegistered);
     expect(registrar.shouldResend(unknownDevice)).toBe(true);
     expect(registrar.shouldResend(unknownDevice)).toBe(false);
-    expect(registrar.shouldResend(refusedOutcome(2, REFUSAL_REASON.WorkoutExists))).toBe(false);
+    expect(registrar.shouldResend(refusedOutcome(2, REFUSAL_REASON.SettingsNotFound))).toBe(false);
   });
 });
 

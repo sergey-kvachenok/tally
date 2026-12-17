@@ -1,13 +1,12 @@
 import type { Locale } from '../model/constants';
 import { MESSAGES } from './catalog';
 import type { MessageKey } from './keys';
-import { isLocalizedName, type LocalizedName, nameIn } from './localized-name';
 
 // A message with parameters: `{name}` in the catalog value is replaced by params.name.
-// Numbers are formatted for the locale; a nested MessageRef (e.g. a unit) is translated too;
-// a LocalizedName (an exercise) is named in the locale.
+// Numbers are formatted for the locale; a nested MessageRef (e.g. a counted word) is
+// translated too.
 
-export type MessageParam = string | number | MessageRef | LocalizedName;
+export type MessageParam = string | number | MessageRef;
 export type MessageRef = {
   readonly key: MessageKey;
   readonly params?: Readonly<Record<string, MessageParam>>;
@@ -37,7 +36,7 @@ export const numberFormatOf = (locale: Locale): Intl.NumberFormat => {
 const formatParam = (locale: Locale, param: MessageParam): string => {
   if (typeof param === 'number') return numberFormatOf(locale).format(param);
   if (typeof param === 'string') return param;
-  return isLocalizedName(param) ? nameIn(locale, param) : formatMessage(locale, param);
+  return formatMessage(locale, param);
 };
 
 /** The text of a message in a locale; a missing parameter stays visible as `{name}`. */

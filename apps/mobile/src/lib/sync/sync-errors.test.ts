@@ -1,6 +1,6 @@
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
-import { isoAfter, makeCommand, TEST_ID, TEST_NOW } from '@tally/shared/testing';
+import { isoAfter, makeCommand, TEST_NOW } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { enqueueCommand } from '../db/outbox';
@@ -51,11 +51,7 @@ describe('sync engine: the error sink', () => {
 
   it('reports an unreadable outbox row once and still pulls', async () => {
     const { db, pull, reported } = createPullHarness();
-    enqueueCommand(
-      db,
-      makeCommand(COMMAND_KIND.DiscardWorkout, { workoutId: TEST_ID.Workout }),
-      [],
-    );
+    enqueueCommand(db, makeCommand(COMMAND_KIND.UpdateSettings, { soundEnabled: false }), []);
     db.run("UPDATE outbox SET touched = '{'");
     expect((await pull()).ok).toBe(true);
     expect((await pull()).ok).toBe(true);

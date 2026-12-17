@@ -14,10 +14,5 @@ export const TEST_ID = {
   OtherUser: testUuid(2),
   Device: testUuid(3),
   OtherDevice: testUuid(4),
-  Workout: testUuid(10),
-  Card: testUuid(20),
-  Exercise: testUuid(30),
-  Set: testUuid(40),
   Command: testUuid(50),
-  Note: testUuid(70),
 } as const;

@@ -76,16 +76,12 @@ describe('UpdateSettings', () => {
 });
 
 describe('applyCommand', () => {
-  it('refuses a vocabulary kind no slice implemented yet, never throws', () => {
-    const envelope = { ...TEST_ENVELOPE, kind: COMMAND_KIND.PauseWorkout, payload: { rpe: 8 } };
-    expect(applyCommand(createMemoryModel(), envelope, clock)).toEqual({
-      ok: false,
-      refusal: REFUSAL_REASON.KindNotImplemented,
-    });
-  });
-
-  it('refuses a malformed payload of an implemented kind', () => {
-    const envelope = { ...TEST_ENVELOPE, kind: COMMAND_KIND.StartSet, payload: { setId: 'x' } };
+  it('refuses a malformed payload, never throws', () => {
+    const envelope = {
+      ...TEST_ENVELOPE,
+      kind: COMMAND_KIND.UpdateSettings,
+      payload: { theme: 'x' },
+    };
     expect(applyCommand(createMemoryModel(), envelope, clock)).toEqual({
       ok: false,
       refusal: REFUSAL_REASON.InvalidPayload,

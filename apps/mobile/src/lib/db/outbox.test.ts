@@ -19,8 +19,8 @@ import { touchedKey } from './touched-rows';
 
 const command = (n: number, seconds: number, priority: 'normal' | 'low') =>
   makeCommand(
-    COMMAND_KIND.DiscardWorkout,
-    { workoutId: TEST_ID.Workout },
+    COMMAND_KIND.UpdateSettings,
+    { soundEnabled: n % 2 === 0 },
     { commandId: testUuid(n), clientTs: testIsoAt(seconds), priority },
   );
 
@@ -53,22 +53,24 @@ describe('outbox', () => {
   it('removes confirmed rows and keeps refused ones out of the send order and counts', () => {
     const db = filled();
     removeFromOutbox(db, [testUuid(101)]);
-    markOutboxRefused(db, testUuid(102), 'workout_not_found');
+    markOutboxRefused(db, testUuid(102), 'settings_not_found');
     expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(104), testUuid(103)]);
     expect(countPending(db)).toEqual({ normal: 0, low: 2 });
   });
 
   it('counts quarantined rows apart, and holds their rows like pending ones', () => {
     const db = openMigratedNodeDb();
-    const set = { table: 'sets' as const, id: TEST_ID.Set };
-    const card = { table: 'workout_exercises' as const, id: TEST_ID.Card };
-    enqueueCommand(db, command(101, 1, COMMAND_PRIORITY.Normal), [set]);
-    enqueueCommand(db, command(102, 2, COMMAND_PRIORITY.Normal), [card]);
-    markOutboxRefused(db, testUuid(101), 'workout_not_found');
+    const refusedRow = { table: 'user_settings' as const, id: TEST_ID.User };
+    const waitingRow = { table: 'user_settings' as const, id: TEST_ID.OtherUser };
+    enqueueCommand(db, command(101, 1, COMMAND_PRIORITY.Normal), [refusedRow]);
+    enqueueCommand(db, command(102, 2, COMMAND_PRIORITY.Normal), [waitingRow]);
+    markOutboxRefused(db, testUuid(101), 'settings_not_found');
     expect(countOutbox(db)).toEqual({ normal: 1, low: 0, quarantined: 1 });
-    expect([...readHeldTouched(db)].sort()).toEqual([touchedKey(set), touchedKey(card)].sort());
-    expect([...readHeldTouched(db, HELD_BY.Sendable)]).toEqual([touchedKey(card)]);
-    expect([...readHeldTouched(db, HELD_BY.Quarantined)]).toEqual([touchedKey(set)]);
+    expect([...readHeldTouched(db)].sort()).toEqual(
+      [touchedKey(refusedRow), touchedKey(waitingRow)].sort(),
+    );
+    expect([...readHeldTouched(db, HELD_BY.Sendable)]).toEqual([touchedKey(waitingRow)]);
+    expect([...readHeldTouched(db, HELD_BY.Quarantined)]).toEqual([touchedKey(refusedRow)]);
   });
 
   it('counts attempts', () => {

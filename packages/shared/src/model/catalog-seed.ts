@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { catalogSlugSchema, exerciseNameSchema } from './catalog';
 import { EQUIPMENT, EXERCISE_TYPE, MUSCLE_GROUP } from './exercise-constants';
 
-// Shape of one entry of supabase/seed/catalog.json: the human-edited source the seed script
-// lays out into the normalized catalog tables. Ids are derived from the slug (UUID v5).
+// Shape of one entry of supabase/seed/catalog.json, the human-edited source of the exercise
+// catalog.
 
 const localizedSchema = z.object({
   ru: exerciseNameSchema,

@@ -13,7 +13,7 @@ import type { SyncGateway } from './supabase-gateway';
 
 const TOKEN = 'token-of-the-stored-user';
 const AUTHORIZATION = 'Authorization';
-const ROW = { id: TEST_ID.Set };
+const ROW = { user_id: TEST_ID.User };
 
 type Session = { user: { id: string }; access_token: string } | null;
 
@@ -86,8 +86,8 @@ const device = {
 /** Every call the engine makes, once. */
 const callAll = async (gateway: SyncGateway) => {
   const answers = [
-    await gateway.selectByIds(TABLE_NAME.Sets, [TEST_ID.Set]),
-    await gateway.selectTablePage(TABLE_NAME.Sets, window),
+    await gateway.selectByIds(TABLE_NAME.UserSettings, [TEST_ID.User]),
+    await gateway.selectTablePage(TABLE_NAME.UserSettings, window),
     await gateway.pullBound(),
     await gateway.upsertDevice(device),
   ];
@@ -111,7 +111,7 @@ describe('the app gateway without the stored user session', () => {
 describe('the app gateway with the stored user session', () => {
   it('sends the checked token itself on every call', async () => {
     const { gateway, invoked } = fakeClient({ user: { id: TEST_ID.User }, access_token: TOKEN });
-    expect(await gateway.selectByIds(TABLE_NAME.Sets, [TEST_ID.Set])).toEqual({
+    expect(await gateway.selectByIds(TABLE_NAME.UserSettings, [TEST_ID.User])).toEqual({
       ok: true,
       rows: [ROW],
     });
@@ -128,8 +128,8 @@ describe('the app gateway with the stored user session', () => {
     for (const answer of answers) expect(answer.ok).toBe(true);
     const bearer = `Bearer ${TOKEN}`;
     expect(sentWith).toEqual([
-      `from:sets ${bearer}`,
-      `from:sets ${bearer}`,
+      `from:user_settings ${bearer}`,
+      `from:user_settings ${bearer}`,
       `rpc:sync_pull_bound ${bearer}`,
       `from:devices ${bearer}`,
       `invoke:apply_commands ${bearer}`,

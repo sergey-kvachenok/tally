@@ -8,7 +8,7 @@ import { RUNTIME_FAILED_TEST_ID, RuntimeGate } from './runtime-gate';
 // A runtime whose local database migration throws never starts: instead of the app the user
 // sees "Could not start" with the reason and "Try again" (locale ru in render tests).
 
-const MIGRATION_ERROR = 'migration 7 failed: no such table: sets';
+const MIGRATION_ERROR = 'migration 1 failed: no such table: outbox';
 const db = vi.hoisted(() => ({ open: vi.fn() }));
 
 vi.mock('@/lib/db/open-local-db', () => ({ openLocalDb: db.open }));

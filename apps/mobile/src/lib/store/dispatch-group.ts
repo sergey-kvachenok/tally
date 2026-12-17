@@ -11,13 +11,12 @@ import {
 import type { GestureRunner } from './gesture';
 import { showToast, TOAST_KIND, type ToastStore } from './toast-store';
 
-// One gesture that is several commands ("Replace" on a card with done sets: the new card after
-// it, then its pending rows marked not done), and the toast's "Undo" of such a gesture. All or
+// One gesture that is several commands, and the toast's "Undo" of such a gesture. All or
 // nothing on the phone: they run inside one savepoint; a refusal, or a command whose inverse is
 // missing or too large to send, rolls the savepoint back (SQLite, outbox and store) and shows an
 // error. Nothing is compensated by inverse commands, so the outbox never holds a pair that
-// cancels out. The server applies the commands one by one; decisions/workout-screen.md orders
-// them so that a partial result there is harmless.
+// cancels out. The server applies the commands one by one, so a group is ordered so that any
+// prefix of it is valid (state-model.md).
 
 export type DispatchGroup = (
   inputs: readonly AnyDispatchInput[],

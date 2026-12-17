@@ -1,11 +1,9 @@
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
-import { makeCommand, makeSet, TEST_ID } from '@tally/shared/testing';
+import { makeCommand, TEST_ID } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { countOutbox, enqueueCommand, markOutboxRefused } from '../db/outbox';
 import { SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
-import { seedChanges } from '../db/testing/seed';
-import { writeRowChanges } from '../db/write-row-changes';
 import { refreshPending } from '../store/store-writes';
 import { TOAST_KIND } from '../store/toast-store';
 import { SAVE_RETRY_ALERT_ATTEMPTS } from './constants';
@@ -44,17 +42,12 @@ describe.each(Object.values(DEAD_LINK))('requests on a dead link: %s', (kind) =>
   it('a discard ends with nothing changed; a Retry works again afterwards', async () => {
     const link = deadLink(kind);
     const { db } = link.h;
-    writeRowChanges(db, seedChanges({ sets: [makeSet()] }));
-    const edit = makeCommand(COMMAND_KIND.EditSet, {
-      setId: TEST_ID.Set,
-      workoutExerciseId: TEST_ID.Card,
-      weightKg: 60,
-    });
-    enqueueCommand(db, edit, [{ table: 'sets', id: TEST_ID.Set }]);
-    markOutboxRefused(db, edit.commandId, REFUSAL_REASON.SetNotFound);
+    const edit = makeCommand(COMMAND_KIND.UpdateSettings, { soundEnabled: false });
+    enqueueCommand(db, edit, [{ table: 'user_settings', id: TEST_ID.User }]);
+    markOutboxRefused(db, edit.commandId, REFUSAL_REASON.SettingsNotFound);
     refreshPending(link.h.store, db);
     await timeOut(link, link.engine.discardUnsaved());
-    expect(db.all('select id from sets')).toEqual([{ id: TEST_ID.Set }]);
+    expect(db.all('select user_id from user_settings')).toEqual([{ user_id: TEST_ID.User }]);
     expect(countOutbox(db).quarantined).toBe(1);
     expect(link.h.toasts.getState().current).toMatchObject({ kind: TOAST_KIND.Info });
     link.engine.retryUnsaved();

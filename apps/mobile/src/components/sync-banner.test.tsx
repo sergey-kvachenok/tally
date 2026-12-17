@@ -1,3 +1,4 @@
+import { makeSettings } from '@tally/shared/testing';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -155,7 +156,7 @@ describe('SyncBanner', () => {
     m.reset();
     sync({ online: true, pendingNormal: 4, lastPullAt: '2026-12-07T10:00:00.000Z' });
     act(() => {
-      appStore.setState({ cardIds: ['a'] });
+      appStore.setState({ settings: makeSettings() });
     });
     expect(m.renders.get('SyncBanner')).toBeUndefined();
   });

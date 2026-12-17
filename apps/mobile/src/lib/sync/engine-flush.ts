@@ -20,7 +20,7 @@ const afterDeferred = (
   deferred: RetryDeferredResult,
 ): FlushResult => {
   if (deferred.ok && deferred.written > 0) {
-    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId), { history: true });
+    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
     refreshPending(deps.store, deps.db);
   }
   if (deferred.ok || !flushed.ok) return flushed;

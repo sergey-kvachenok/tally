@@ -8,19 +8,10 @@ describe('command vocabulary', () => {
     expect(Object.keys(COMMAND_SPECS).sort()).toEqual([...COMMAND_KINDS].sort());
   });
 
-  it('allows voice only for commands with an inverse (plan §5 rule) or local ones', () => {
+  it('allows voice only for commands with an inverse', () => {
     for (const [kind, s] of Object.entries(COMMAND_SPECS)) {
-      if (s.voice) expect(s.inverse !== null || s.local, kind).toBe(true);
+      if (s.voice) expect(s.inverse !== null, kind).toBe(true);
     }
-  });
-
-  it('makes StartSet voice-enabled and its own inverse', () => {
-    expect(COMMAND_SPECS[COMMAND_KIND.StartSet]).toEqual({
-      voice: true,
-      local: false,
-      inverse: COMMAND_KIND.StartSet,
-      telemetry: false,
-    });
   });
 
   it('keeps every inverse inside the vocabulary', () => {
@@ -36,11 +27,11 @@ describe('command vocabulary', () => {
       deviceId: '0f3b0b8e-2b1a-4c3d-9e8f-1a2b3c4d5e6f',
       source: 'ui',
       priority: 'normal',
-      payload: { workoutId: '1f3b0b8e-2b1a-4c3d-9e8f-1a2b3c4d5e6f' },
+      payload: { soundEnabled: false },
     };
-    expect(commandEnvelopeSchema.safeParse({ ...base, kind: COMMAND_KIND.LogSet }).success).toBe(
-      true,
-    );
+    expect(
+      commandEnvelopeSchema.safeParse({ ...base, kind: COMMAND_KIND.UpdateSettings }).success,
+    ).toBe(true);
     expect(commandEnvelopeSchema.safeParse({ ...base, kind: 'Teleport' }).success).toBe(false);
   });
 });

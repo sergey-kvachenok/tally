@@ -8,7 +8,7 @@ import { type FlushResult, SENDER_FAILURE } from './outbox-sender';
 import { isNoSession } from './session-gateway';
 import type { GatewayResult, SyncGateway } from './supabase-gateway';
 
-// The server refuses StartWorkout / ClaimWorkout from a device without a devices row, so the
+// The server refuses a command from a device without a devices row, so the
 // row is upserted before the first send and remembered (per user) in sync_meta. A send that
 // still answers device_not_registered forgets the mark: the device registers again and each
 // such command is sent once more; a second refusal of the same command quarantines it.

@@ -1,5 +1,3 @@
-import { PHONE_ONLY_TABLES, type TableName } from '@tally/shared/model';
-
 import { primaryKeyOf } from '../../db/table-schemas';
 import type { PageWindow, SelectResult } from '../pull-pages';
 import { requireSession, type SessionToken } from '../session-gateway';
@@ -45,16 +43,9 @@ const page = (
   return answer;
 };
 
-/** What PostgREST answers for a table the server does not have (a phone-only table). */
-const missingTable = (table: TableName): SelectResult => ({
-  ok: false,
-  detail: `PGRST205: Could not find the table 'public.${table}' in the schema cache`,
-});
-
 const selectByIds =
   (server: FakeServer): BearerGateway['selectByIds'] =>
   (bearer, table, ids) => {
-    if (PHONE_ONLY_TABLES.has(table)) return Promise.resolve(missingTable(table));
     const key = primaryKeyOf(table);
     const rows = (server.rows[table] ?? []).filter((row) => ids.includes(String(row[key])));
     const answer: SelectResult = { ok: true, rows: isAnonymous(server, bearer) ? [] : rows };
@@ -72,7 +63,6 @@ export const fakeBearerGateway = (server: FakeServer): BearerGateway => ({
       server.online && !server.selectsFail ? { ok: true, bound: server.bound } : OFFLINE,
     ),
   selectTablePage: (bearer, table, window) => {
-    if (PHONE_ONLY_TABLES.has(table)) return Promise.resolve(missingTable(table));
     const rows = server.rows[table] ?? [];
     const anonymous = isAnonymous(server, bearer);
     return Promise.resolve(page(server, anonymous, table, window, { rows, clock: 'updated_at' }));

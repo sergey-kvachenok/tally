@@ -7,7 +7,7 @@ import {
   utf8Length,
 } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
-import { largeWorkout, makeCommand, TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
+import { makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { countPending, enqueueCommand } from '../db/outbox';
@@ -18,8 +18,8 @@ import { createOutboxSender } from './outbox-sender';
 
 const command = (n: number): Command =>
   makeCommand(
-    COMMAND_KIND.DiscardWorkout,
-    { workoutId: TEST_ID.Workout },
+    COMMAND_KIND.UpdateSettings,
+    { soundEnabled: false },
     { commandId: testUuid(n), clientTs: testIsoAt(n) },
   );
 
@@ -29,15 +29,18 @@ describe('batch size', () => {
       ok: true,
       outcomes: commands.map((c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied })),
     });
-  /** Fifty envelopes of nearly the largest size, each card of its own ids. */
+  /**
+   * Fifty envelopes of nearly the largest size. No command of the vocabulary is that big yet,
+   * so the stored envelope carries padding the sender passes through unread.
+   */
   const fillWithLarge = (db: ReturnType<typeof openMigratedNodeDb>) => {
+    const padding = 'x'.repeat(MAX_ENVELOPE_BYTES - 1_024);
     for (let n = 0; n < OUTBOX_BATCH_SIZE; n += 1) {
-      const [card] = largeWorkout(testUuid(9000 + n), { cards: 1, sets: 155 }).cards;
-      if (card === undefined) throw new Error('one card');
-      const command = makeCommand(COMMAND_KIND.AddExercise, card, {
-        commandId: testUuid(8000 + n),
-        clientTs: testIsoAt(n),
-      });
+      const command = makeCommand(
+        COMMAND_KIND.UpdateSettings,
+        { soundEnabled: false, padding } as never,
+        { commandId: testUuid(8000 + n), clientTs: testIsoAt(n) },
+      );
       expect(envelopeBytes(command)).toBeLessThanOrEqual(MAX_ENVELOPE_BYTES);
       enqueueCommand(db, command, []);
     }

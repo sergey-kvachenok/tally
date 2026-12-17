@@ -8,7 +8,7 @@ import { TOAST_KIND, type ToastRequest, type ToastStore } from './toast-store';
 // toast. All or nothing: if the gesture throws, SQLite rolls back, the store is projected
 // again from the rolled-back database and the toast shown before it comes back. Toasts the
 // gesture's commands posted merge into one: the last message, and an "Undo" that runs every
-// inverse newest first (decisions/workout-screen.md: the first "✓" with its lift).
+// inverse newest first.
 
 export type GestureRunner = <T>(fn: () => T) => T;
 
@@ -35,7 +35,7 @@ export const mergeToasts = (shown: readonly ToastRequest[]): ToastRequest | null
 export const createGestureRunner = (deps: GestureDeps): GestureRunner => {
   let depth = 0;
   const restore = () => {
-    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId), { history: true });
+    projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
     refreshPending(deps.store, deps.db);
   };
   return (fn) => {
