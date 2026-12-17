@@ -1,4 +1,4 @@
-import { ROW_CHANGE_OP, type RowChange } from '@tally/shared/commands';
+import { ROW_CHANGE_OP, type RowChange, type RowWrite } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
 import { makeSettings, TEST_ID, TEST_NOW, testIsoAt } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
@@ -50,7 +50,7 @@ describe('writeRowChanges (last write wins through mergeRowChange)', () => {
 
   it('ignores an update of a missing row and deletes on delete', () => {
     const { db, model } = withSettings();
-    const del: RowChange = {
+    const del: RowWrite = {
       table: TABLE_NAME.UserSettings,
       op: ROW_CHANGE_OP.Delete,
       id: TEST_ID.User,

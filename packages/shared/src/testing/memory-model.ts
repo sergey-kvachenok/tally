@@ -2,11 +2,11 @@ import { applyCommand } from '../commands/apply/apply-command';
 import type { ApplyResult, Clock } from '../commands/apply/apply-result';
 import type { ReadModel } from '../commands/apply/read-model';
 import type { Command } from '../commands/command';
-import { TABLE_NAME } from '../model/table-name';
+import { TABLE_NAME } from '../model/row-change-tables';
 import { TEST_ID } from './ids';
 import { createMemoryStore, type MemorySeed, type MemoryStore } from './memory-store';
 
-// An in-memory ReadModel that commits RowChange[] with the production LWW rule. Tests chain
+// An in-memory ReadModel that commits RowWrite[] with the production LWW rule. Tests chain
 // commands on it and compare its domainState() before and after.
 
 export type MemoryModel = ReadModel &

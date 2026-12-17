@@ -1,4 +1,4 @@
-import type { TableName } from '../../model/table-name';
+import type { TableName } from '../../model/row-change-tables';
 import type { Command, InverseCommand } from '../command';
 import type { RefusalReason } from '../refusal';
 import type { ApplyRefusal, ApplySuccess } from './apply-result';

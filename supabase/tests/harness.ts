@@ -1,35 +1,20 @@
 import { readFileSync } from 'node:fs';
 
-import { PGlite, type Transaction } from '@electric-sql/pglite';
+import type { PGlite, Transaction } from '@electric-sql/pglite';
 import { snakeOf } from '@tally/shared/model';
 
-import { readMigrations } from '../schema/migration-blocks';
+import {
+  CLIENT_ROLE,
+  CLIENT_ROLES,
+  type ClientRole,
+  JWT_SUB_SETTING,
+  replayedDatabase,
+} from '../schema/replayed-database';
 
-// Embedded PostgreSQL (PGlite) with stand-ins for what a Supabase project gives the migrations:
-// the auth schema with auth.users and auth.uid(), the client roles and Supabase's default grants
-// to them, so a missing revoke fails a test. The stand-ins are test-only and are not Supabase's
-// real roles or defaults: what only the hosted project can show is listed in tests/README.md.
+// The replayed database (schema/replayed-database.ts) with the calls the schema tests make: as
+// the migration role, and as a client in a transaction.
 
-export const CLIENT_ROLE = { Anon: 'anon', Authenticated: 'authenticated' } as const;
-export type ClientRole = (typeof CLIENT_ROLE)[keyof typeof CLIENT_ROLE];
-export const CLIENT_ROLES: readonly ClientRole[] = Object.values(CLIENT_ROLE);
-
-/** The claim auth.uid() reads: the signed-in user of a request. */
-const JWT_SUB_SETTING = 'request.jwt.claim.sub';
-const ROLES = CLIENT_ROLES.join(', ');
-
-const SUPABASE_STAND_INS = `
-create schema auth;
-create table auth.users (id uuid primary key);
-create function auth.uid() returns uuid language sql stable as $$
-  select nullif(pg_catalog.current_setting('${JWT_SUB_SETTING}', true), '')::uuid
-$$;
-${CLIENT_ROLES.map((role) => `create role ${role} nologin;`).join('\n')}
-grant usage on schema public, auth to ${ROLES};
-alter default privileges in schema public grant all on tables to ${ROLES};
-alter default privileges in schema public grant all on sequences to ${ROLES};
-alter default privileges in schema public grant all on functions to ${ROLES};
-`;
+export { CLIENT_ROLE, CLIENT_ROLES };
 
 export type Row = Record<string, unknown>;
 
@@ -62,10 +47,7 @@ export class SchemaDb {
 
   /** A fresh database with every migration applied in the order the Supabase CLI applies them. */
   static async create(): Promise<SchemaDb> {
-    const pg = new PGlite();
-    await pg.exec(SUPABASE_STAND_INS);
-    for (const migration of readMigrations()) await pg.exec(migration.text);
-    return new SchemaDb(pg);
+    return new SchemaDb(await replayedDatabase());
   }
 
   /** Runs a SQL file as the migration role; the rows of the one statement in it that returns any. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TABLE_NAME } from '../../model/table-name';
+import { TABLE_NAME } from '../../model/row-change-tables';
 import { createMemoryModel, makeSettings, TEST_ID, testIsoAt } from '../../testing';
 import { mergeRowChange } from './merge-row-change';
 

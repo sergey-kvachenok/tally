@@ -1,7 +1,7 @@
 import { ROW_CLOCK_FIELDS, ROW_CREATED_FIELD } from '../../model/row-fields';
-import { ROW_CHANGE_OP, type RowChange } from './row-change';
+import { ROW_CHANGE_OP, type RowWrite } from './row-change';
 
-// The last-write-wins rule every consumer of RowChange applies (decisions/offline.md):
+// The last-write-wins rule every store applies to a RowWrite (decisions/offline.md):
 // a change writes only its own fields, whatever its age, and the row's clocks only move
 // forward, so an older command never rolls back newer values or the newer clock.
 
@@ -10,7 +10,7 @@ export type StoredRow = Readonly<Record<string, unknown>>;
 const laterOf = (a: unknown, b: string): unknown =>
   typeof a === 'string' && Date.parse(a) >= Date.parse(b) ? a : b;
 
-/** The row clocks (ROW_CLOCK_FIELDS) compared with RowChange.clientTs; only the ones the row has. */
+/** The row clocks (ROW_CLOCK_FIELDS) compared with the write's clientTs; only the ones the row has. */
 const advanceClocks = (row: StoredRow, clientTs: string): StoredRow => {
   const next: Record<string, unknown> = { ...row };
   for (const field of ROW_CLOCK_FIELDS) {
@@ -25,7 +25,7 @@ const advanceClocks = (row: StoredRow, clientTs: string): StoredRow => {
  */
 export const mergeRowChange = (
   current: StoredRow | undefined,
-  change: RowChange,
+  change: RowWrite,
 ): StoredRow | undefined => {
   switch (change.op) {
     case ROW_CHANGE_OP.Delete:
