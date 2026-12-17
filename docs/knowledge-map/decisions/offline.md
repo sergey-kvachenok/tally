@@ -12,7 +12,7 @@ built yet, each landing with its step (until then an agent keeps the present beh
 and extends none of it):
 
 - everything the server does below: `apply_commands`, the row changes, the refusal mapping,
-  `devices`, `sync_pull_bound()`;
+  `sync_pull_bound()` (the registration of a phone, `register_device`, is built);
 - sending the outbox from the app: nothing triggers the sender, nothing checks the network or
   the session before a send, and the retry backoff and the reports of failed sends are absent;
 - the one way to the server that carries the stored user's token, and the check for a lost
@@ -60,8 +60,10 @@ and extends none of it):
   queue waits behind it.
 - **The user decides about a refusal** with «Повторить» and «Убрать» (requirements 8; a count,
   no list; both need the network and the session). "Retry" clears the refusal mark and sends
-  again in order; the server answers a refusal it logged by command id again, so a retry saves
-  only what the server did not log until it evaluates the command anew. "Discard" replaces the
+  the refused commands again in order, each under a new command id given in one outbox
+  transaction (the same after a sign-in that resends a refused change), so the server evaluates
+  it anew and its log keeps the refusal; a command sent without an answer keeps its id
+  (target, step 2c or 5). "Discard" replaces the
   refused commands' rows by the server's copies (deleted when the server's complete answer has
   none; rows a waiting command wrote are fetched again later) and removes the commands in one
   transaction; its "Undo" (`UNDO_WINDOW_MS`) restores the rows and the outbox rows exactly, in
@@ -127,7 +129,8 @@ and extends none of it):
   «Сервер не принял изменение»; target, above).
 - **Row changes.** Every envelope carries `changes` (the `RowChange[]` its shared applier
   wrote), applied by `apply_row_changes`; the kind is audit only (a PascalCase name). Tables
-  and ops: the server-owned allowlist `cmd_row_change_tables()`. Keys are camelCase columns of
+  and ops: the server-owned allowlist `cmd_row_change_tables()`, from which the client's table,
+  key and operation metadata is generated (`.claude/rules/supabase.md`). Keys are camelCase columns of
   the table; `createdAt`, `updatedAt` and generated columns are ignored; `userId` is the
   caller's; a named `id` equals the
   change's; each change's `clientTs` is the command's. Every id is free or the caller's, and
@@ -143,10 +146,11 @@ and extends none of it):
   hold (over the size cap of `commands.md`, "Envelope", or `clientTs` other than the shared
   `timestampSchema`) is refused `invalid_payload`, unlogged. The phone reads back only
   `apply_failed` among the server's own codes (`REFUSAL_REASON`).
-- **Devices.** Every command's `deviceId` must be a `devices` row of the caller, else
-  `device_not_registered`, unlogged. The phone must upsert its `devices` row before its first
-  send (remembered per user); a `device_not_registered` answer must re-register and resend that
-  command (and the ones after it) once; a second one is a rule refusal.
+- **Devices.** Every command's `deviceId` must be a registered phone of the caller
+  (`devices`), else `device_not_registered`, unlogged. The phone registers through
+  `register_device` (`account.md`) before its first send (remembered per user); a
+  `device_not_registered` answer must re-register and resend that command (and the ones after
+  it) once; a second one is a rule refusal.
 - **Loud degradation.** Every sync failure nothing else surfaces goes to one sink
   (`apps/mobile/src/lib/sync/report-sync-error.ts`): today a local apply that threw and a
   runtime that did not start; the send, a command stuck at the head of the queue, retry or

@@ -2,10 +2,12 @@
 
 `pnpm test` runs the tests here without a Supabase CLI or network.
 
-- **Schema tests** replay every migration on an embedded PostgreSQL (PGlite, `harness.ts`), one
-  fresh database per test file. What they prove and when they are added:
-  `.claude/rules/supabase.md`, "Table shapes are generated" and "Tests".
-- **The Supabase stand-ins** in `harness.ts` (the `auth` schema with `auth.users` and
+- **Schema tests** replay every migration on an embedded PostgreSQL (PGlite,
+  `../schema/replayed-database.ts`, which the generator of the row-change metadata uses too),
+  one fresh database per test file, through the calls of `harness.ts`. What they prove and when
+  they are added: `.claude/rules/supabase.md`, "Table shapes are generated", "The client's
+  row-change metadata is generated from SQL" and "Tests".
+- **The Supabase stand-ins** in `../schema/replayed-database.ts` (the `auth` schema with `auth.users` and
   `auth.uid()`, the roles `anon` and `authenticated`, and Supabase's default grants to them) are
   test-only. They let a missing revoke or policy fail a test, but they are not the hosted
   project's roles or defaults. Unverified by them: the hosted default privileges of the
@@ -19,6 +21,11 @@
   included; it does not audit schema `USAGE` or `CREATE`, other schemas, the `USAGE` of types and
   domains, or large objects. `client-privileges.test.ts` runs it here and `docs/setup.md` on
   Supabase, so the check has one copy.
+- **Races** are not proven here: a PGlite database has one session. `register-device.test.ts`
+  proves each registration alone; two first registrations of one account at once are safe by the
+  primary key of `account_phones` and its single upsert statement, which a check with two
+  connections on a real PostgreSQL 17 is to show (exactly one open phone, and only its caller
+  answered as the open one).
 - `catalog-seed.test.ts` validates the catalog source (`seed/catalog.json`) without a database.
 
 `stats-examples.json` holds historical examples of the deleted old schema's statistics: one

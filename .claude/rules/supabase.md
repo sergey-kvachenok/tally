@@ -36,6 +36,14 @@ what is not built yet).
   the rendering, the convenience while migrations are rewritten. After the first install shipped
   SQL is frozen: the first shape change after it gets a forward migration, the block check stops
   applying to shipped files, and the catalog check keeps comparing the end state.
+- **The client's row-change metadata is generated from SQL.** Which tables a command may write,
+  each table's operations and its key are owned by the private allowlist
+  `cmd_row_change_tables()` and the tables' primary keys; `scripts/generate-row-change-metadata.mjs`
+  replays the migrations and writes `packages/shared/src/model/row-change-tables.generated.ts`
+  (it refuses a key of more than one column and an operation `RowChange` lacks).
+  `tests/row-change-tables.test.ts` fails when the committed module is not what the replay gives,
+  and the shared row schemas fail to compile when the allowlist names a table without one. The
+  root package script runs the server blocks, then this, then the phone's schema.
 - **Migrations are the schema** (`migrations/NNNN_<topic>.sql`), deployed by CI
   (`decisions/platform.md`). Until the first install (what counts and whether it happened:
   `decisions/platform.md`, "First install"; read it before rewriting a migration or resetting

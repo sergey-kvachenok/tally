@@ -10,7 +10,9 @@ the target of the step that builds it.
 ## Access and integrity
 
 - **Every user-owned state table** has `id` (client uuid), `user_id`, `created_at`,
-  `updated_at`, `client_ts` (a table keyed by `user_id` alone has no `id`). `updated_at` is the
+  `updated_at`, `client_ts` (a table keyed by `user_id` alone has no `id`). The registration
+  tables (`devices`, `account_phones`) are account metadata, not state: no pull and no
+  last-write-wins reads them, so they carry no clock. `updated_at` is the
   server clock (trigger) and only drives pulls; `client_ts` is the device clock of the last
   write and decides last-write-wins: a change older than the row's `client_ts` writes only its
   own fields and never moves a clock back. The rule runs in `mergeRowChange` and in the SQL
@@ -23,9 +25,11 @@ the target of the step that builds it.
 - **One write path.** Clients write no table, view or sequence directly: by default privileges
   `anon` and `authenticated` get nothing on a table, sequence or function the migration role
   creates, and a migration grants only the read a client needs. State changes only through
-  `apply_commands`. The one direct client write is the device upsert
-  before the first send (`devices`: insert and update, owner policies). Server-side writers:
-  the sign-up trigger and the account functions (`account.md`). The schema test harness must
+  `apply_commands`. The phone registers itself through `register_device` (security definer;
+  `account.md`), which writes only the caller's registration rows; clients have no privilege on
+  those tables. The registration creates the first settings row of a new account and never
+  touches an existing one (owner, 17 Dec 2026; target, built with the write path). Server-side
+  writers: the sign-up trigger and the account functions (`account.md`). The schema test harness must
   grant like Supabase's defaults, so that a missing revoke fails a test; the hosted project is
   checked after deployment (`docs/setup.md`).
 - **References stay inside one account.** Every key between two user-owned tables is
@@ -34,7 +38,8 @@ the target of the step that builds it.
   Plain keys remain only to shared reference data and to the owner.
 - **Function grants are explicit.** New functions are executable by no client by default
   (default privileges revoked for PUBLIC, `anon`, `authenticated`); a migration grants the
-  ones clients call (`apply_commands`, `sync_pull_bound`, the account functions) and every
+  ones clients call (`register_device`, `apply_commands`, `sync_pull_bound`, the account
+  functions) and every
   helper an RLS policy or a client view calls. Column defaults and extension functions that
   client writes evaluate need explicit grants too. Schema helpers (`add_*_policies`,
   `add_updated_at_trigger`, trigger functions) are revoked from clients. Schema tests must
@@ -56,8 +61,9 @@ the target of the step that builds it.
 - **Enum-like columns are text + check**, a safety net under the `as const` constants of
   `packages/shared` (the owner), generated from them with the table's shape; a deliberate twin
   (`deliberate-twins.md`).
-- **Write functions bypass RLS** (security definer, callable only inside `apply_commands`):
-  every read and write filters by the caller's id; a reference to another account's row is
+- **Write functions bypass RLS** (security definer, callable only inside `apply_commands`, or
+  by the client itself for its registration: `register_device`): every read and write filters by
+  the caller's id; a reference to another account's row is
   refused by the composite keys. Numeric values with more decimals than the column stores, or
   beyond its range, are refused, never rounded; the Zod bounds come from one shared precision
   and scale per numeric(p, s) column.
