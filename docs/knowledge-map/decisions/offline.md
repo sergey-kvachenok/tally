@@ -90,8 +90,10 @@ and extends none of it):
   Functions and the auth refresh alike), and every awaited supabase-js call (the session's auth
   calls, the send's Edge Function call), which can stall outside fetch too, gets the same
   deadline (`withinDeadline`; both in `apps/mobile/src/lib/sync/request-timeout.ts`). On expiry
-  the call is aborted and fails like the network: a dead link never hangs the start or a flush
-  (a timed-out refresh keeps the session: unreachable, not signed out).
+  a request is aborted (the fetch wrapper hands its signal to fetch); an awaited SDK call is not
+  aborted, only the wait for it ends, and a late answer is ignored. Either way the call fails like
+  the network: a dead link never hangs the start or a flush (a timed-out refresh keeps the
+  session: unreachable, not signed out).
 - **Conflicts.** Last write wins (`data-model.md`). A server row that reaches the phone (a
   pull, a discard, a later fetch) wins over the phone's row, a clash on a natural key
   included, except a row an outbox command (waiting or refused) wrote: that row is never

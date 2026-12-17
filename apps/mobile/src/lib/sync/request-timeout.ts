@@ -8,8 +8,10 @@ import type { Timers } from '../runtime/system-timers';
 // that never ends) would otherwise hang a flush or the start forever. The fetch resolves only
 // once the whole body is read, inside the timer, and hands supabase-js a response rebuilt
 // from that text (status, status text and headers kept; supabase's bodies are JSON or empty).
-// On timeout the call is aborted (a request's socket is released) and rejects like a failed
-// fetch: a network failure (Retry), never an empty answer.
+// On timeout a request is aborted (the fetch gets the deadline's signal, so its socket is
+// released); an awaited SDK call ignores the signal, so only the wait for it ends and a late
+// answer is dropped. Either way the call rejects like a failed fetch: a network failure (Retry),
+// never an empty answer.
 
 /**
  * Named like an abort, so supabase-js passes it on at once (PostgREST's own retry with real
