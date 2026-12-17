@@ -1,4 +1,4 @@
-// Writes the phone's local migration from the row schemas (its package script: package.json). The renderer is
+// Writes the phone's local migration from the row schemas. The renderer is
 // apps/mobile/src/lib/db/schema/local-schema-module.ts (TypeScript importing workspace
 // packages), loaded through Vite's module runner, the TS runtime vitest already uses;
 // local-schema.test.ts checks the committed file and never writes it.
