@@ -31,8 +31,6 @@ export const SELECT_BY_IDS_CHUNK = 100;
 
 /** Edge Function that applies a batch of commands with the user's JWT. */
 export const APPLY_COMMANDS_FUNCTION = 'apply_commands';
-/** Audit table whose inserts from other devices arrive over Realtime. */
-export const COMMAND_LOG_TABLE = 'command_log';
 /** One row per installed app; the server refuses StartWorkout from a device without one. */
 export const DEVICES_TABLE = 'devices';
 /** SQL function (0022): every row stamped before its answer is committed; bounds a pull. */

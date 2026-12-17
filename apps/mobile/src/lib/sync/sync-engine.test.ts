@@ -1,13 +1,11 @@
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
-import { COMMAND_RESULT, WEIGHT_UNIT } from '@tally/shared/model';
-import { makeCommand, TEST_ID, TEST_NOW, testIsoAt, testUuid } from '@tally/shared/testing';
+import { COMMAND_RESULT } from '@tally/shared/model';
+import { TEST_ID } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { countOutbox, countPending } from '../db/outbox';
-import { SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { selectIsOfflineIndicatorOn } from '../store/selectors';
-import { COMMAND_LOG_TABLE } from './constants';
 import { createEngineHarness } from './testing/engine-harness';
 
 const OFFLINE_COMMANDS = 50;
@@ -106,43 +104,5 @@ describe('sync engine', () => {
     expect(server.received).toHaveLength(2);
     expect(countOutbox(h.db)).toEqual({ normal: 0, low: 0, quarantined: 1 });
     expect(h.store.getState().sync.quarantined).toBe(1);
-  });
-
-  it('applies a Realtime command of another device to SQLite and the store', async () => {
-    const { h, server, goOnline, engine, reported } = setup();
-    await goOnline();
-    const start = makeCommand(
-      COMMAND_KIND.StartWorkout,
-      {
-        workoutId: TEST_ID.Workout,
-        templateId: null,
-        templateVersionId: null,
-        programRoundItemId: null,
-        startedAt: TEST_NOW,
-        defaultRestSec: 90,
-        displayUnit: WEIGHT_UNIT.Kg,
-      },
-      { deviceId: TEST_ID.OtherDevice, commandId: testUuid(700) },
-    );
-    const record = {
-      command_id: testUuid(700),
-      device_id: TEST_ID.OtherDevice,
-      result: 'applied',
-      applied_at: TEST_NOW,
-      payload: start,
-    };
-    server.listener?.(record);
-    expect(h.store.getState().workout?.id).toBe(TEST_ID.Workout);
-    // The pull's command-log replay skips what Realtime already applied.
-    writeSyncMeta(h.db, `${SYNC_META_KEY.LastPullAt}:${COMMAND_LOG_TABLE}`, testIsoAt(-60));
-    server.rows[COMMAND_LOG_TABLE] = [record];
-    expect(await engine.pull()).toMatchObject({ ok: true, commands: 1 });
-    expect(reported).toEqual([]);
-  });
-
-  it('stops listening on stop', () => {
-    const { server, engine } = setup();
-    engine.stop();
-    expect(server.listener).toBeNull();
   });
 });

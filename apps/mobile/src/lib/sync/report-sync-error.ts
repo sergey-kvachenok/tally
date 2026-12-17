@@ -25,7 +25,6 @@ export const SYNC_ERROR_KIND = {
   UnreadableRow: 'unreadable_row',
   RowWrite: 'row_write',
   CorruptOutboxRow: 'corrupt_outbox_row',
-  ForeignCommand: 'foreign_command',
   DeviceRegistration: 'device_registration',
   Runtime: 'runtime',
   LocalApply: 'local_apply',

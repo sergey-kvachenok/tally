@@ -2,7 +2,6 @@ import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { patchSync, projectInto, refreshPending } from '../store/store-writes';
 import { createEngineFlush } from './engine-flush';
 import { createEnginePull } from './engine-pull';
-import { createEngineRealtime, type EngineRealtime } from './engine-realtime';
 import { createSessionGate } from './engine-session';
 import type { FlushResult } from './outbox-sender';
 import type { PullResult } from './pull';
@@ -11,8 +10,7 @@ import { appSyncErrorReporter } from './report-sync-error';
 import type { SyncEngineDeps } from './sync-engine-deps';
 import { createSyncScheduler } from './sync-scheduler';
 
-// Wires the flush (register, send, deferred rows), the scheduler, pull, Realtime, the
-// quarantine's "Retry" / "Discard" and the session gate to the store. Triggers: network back
+// Wires the flush (register, send, deferred rows), the scheduler, pull, the quarantine's "Retry" / "Discard" and the session gate to the store. Triggers: network back
 // (and the first network report on start), foreground, and dispatch (debounced). Nothing
 // reaches the server while the stored user is signed out (engine-session.ts).
 
@@ -37,17 +35,12 @@ export const startSyncEngine = (deps: SyncEngineDeps): SyncEngine => {
   const { db, store } = deps;
   const isOnline = (): boolean => store.getState().sync.online;
   const report = deps.reportSyncError ?? appSyncErrorReporter;
-  let realtime: EngineRealtime | null = null;
-  const gate = createSessionGate(deps.session, store, report, (active) => {
-    if (active) realtime?.start();
-    else realtime?.stop();
-  });
+  const gate = createSessionGate(deps.session, store, report);
   const flush = gate.guard(createEngineFlush(deps, report));
   const canSend = (): boolean => isOnline() && !gate.isSignedOut();
   const scheduler = createSyncScheduler({ flush, isOnline: canSend, timers: deps.timers });
   const canPull = (): boolean => isOnline() && gate.isActive();
-  const { pull, onForeignRecord } = createEnginePull(deps, canPull, report);
-  realtime = createEngineRealtime(deps, gate.isActive, onForeignRecord);
+  const { pull } = createEnginePull(deps, canPull, report);
   const refresh = async (): Promise<FlushResult | null> => {
     if (!isOnline()) return null;
     const flushed = await flush();
@@ -62,11 +55,8 @@ export const startSyncEngine = (deps: SyncEngineDeps): SyncEngine => {
       if (cameOnline) void refresh();
     }),
     deps.watchForeground(() => void refresh()),
-    realtime.stop,
     gate.stop,
   ];
-  // Subscribes only with the stored user's token (session-gateway.ts), else nothing.
-  realtime.start();
   projectInto(store, createSqliteReadModel(db, deps.userId));
   refreshPending(store, db);
   const quarantine = createQuarantineActions(deps, report, scheduler.now);

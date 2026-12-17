@@ -5,7 +5,7 @@ import { isoAfter, TEST_NOW } from '@tally/shared/testing';
 
 import type { CommandOutcome, InvokeFunction } from '../apply-commands-transport';
 import type { InstallInfo } from '../device-registration';
-import type { DeviceRegistration, ForeignCommandListener } from '../supabase-gateway';
+import type { DeviceRegistration } from '../supabase-gateway';
 import type { Timers } from '../../runtime/system-timers';
 
 // Test doubles at the supabase-js boundary: a gateway whose network can be switched off,
@@ -23,15 +23,14 @@ export type FakeServer = {
   received: Command[];
   calls: number;
   answer: (command: Command) => CommandOutcome;
-  /** Server rows per table, and the command_log rows of every device under 'command_log'. */
+  /** Server rows per table. */
   rows: Record<string, readonly Record<string, unknown>[]>;
   /** What sync_pull_bound answers. */
   bound: string;
-  /** Every page read: its scope (table or command_log) and window. */
+  /** Every page read: its scope (the table) and window. */
   pages: { scope: string; window: PageWindow }[];
   /** Runs after each page is answered (a write landing between two page requests). */
   afterPage: (scope: string) => void;
-  listener: ForeignCommandListener | null;
   /** Selects fail although the Edge Function answers (a discard or pull that breaks). */
   selectsFail: boolean;
   /** Every devices upsert the server accepted, in order. */
@@ -43,8 +42,6 @@ export type FakeServer = {
    * answer [] and the Edge Function refuses the call.
    */
   anonymous: boolean;
-  /** Realtime subscriptions alive now. */
-  subscriptions: number;
 };
 
 /** The fake server's clock unless a test sets one: a day after TEST_NOW. */
@@ -64,12 +61,10 @@ export const createFakeServer = (): FakeServer => ({
   bound: FAKE_SERVER_NOW,
   pages: [],
   afterPage: () => undefined,
-  listener: null,
   selectsFail: false,
   devices: [],
   throws: null,
   anonymous: false,
-  subscriptions: 0,
 });
 
 export const fakeInvoke =

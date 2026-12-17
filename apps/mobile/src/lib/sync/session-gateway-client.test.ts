@@ -5,10 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import { createSessionGateway } from './session-gateway';
 import type { SyncGateway } from './supabase-gateway';
-import { settle } from './testing/fakes';
 
 // The app's gateway as start-runtime builds it, over a fake supabase-js client: without the
-// stored user's session nothing reaches PostgREST, the RPC, the Edge Function or Realtime;
+// stored user's session nothing reaches PostgREST, the RPC or the Edge Function;
 // with it, every call carries that session's token in its own Authorization header (the
 // fake answers an unauthorized read with [] as RLS does for the anon key).
 
@@ -51,7 +50,6 @@ const fakeClient = (session: Session) => {
   const calls: string[] = [];
   const invoked: unknown[] = [];
   const sentWith: string[] = [];
-  const channel = { on: () => channel, subscribe: () => channel };
   const client = {
     auth: { getSession: () => Promise.resolve({ data: { session }, error: null }) },
     from: (table: string) => {
@@ -71,11 +69,6 @@ const fakeClient = (session: Session) => {
         return Promise.resolve({ data: { results: [] }, error: null });
       },
     },
-    channel: (name: string) => {
-      calls.push(`channel:${name}`);
-      return channel;
-    },
-    removeChannel: () => Promise.resolve('ok'),
   };
   const gateway = createSessionGateway(client as unknown as SupabaseClient, TEST_ID.User);
   return { gateway, calls, invoked, sentWith };
@@ -95,14 +88,10 @@ const callAll = async (gateway: SyncGateway) => {
   const answers = [
     await gateway.selectByIds(TABLE_NAME.Sets, [TEST_ID.Set]),
     await gateway.selectTablePage(TABLE_NAME.Sets, window),
-    await gateway.selectForeignCommands(TEST_ID.Device, window),
     await gateway.pullBound(),
     await gateway.upsertDevice(device),
   ];
   const invoked = await gateway.invoke('apply_commands', { commands: [] });
-  const stop = gateway.subscribeForeignCommands(TEST_ID.Device, () => undefined);
-  await settle();
-  stop();
   return { answers, invoked };
 };
 
@@ -121,10 +110,7 @@ describe('the app gateway without the stored user session', () => {
 
 describe('the app gateway with the stored user session', () => {
   it('sends the checked token itself on every call', async () => {
-    const { gateway, calls, invoked } = fakeClient({
-      user: { id: TEST_ID.User },
-      access_token: TOKEN,
-    });
+    const { gateway, invoked } = fakeClient({ user: { id: TEST_ID.User }, access_token: TOKEN });
     expect(await gateway.selectByIds(TABLE_NAME.Sets, [TEST_ID.Set])).toEqual({
       ok: true,
       rows: [ROW],
@@ -134,8 +120,6 @@ describe('the app gateway with the stored user session', () => {
     expect(invoked).toEqual([
       { body: { commands: [] }, headers: { [AUTHORIZATION]: `Bearer ${TOKEN}` } },
     ]);
-    await callAll(gateway);
-    expect(calls).toContain(`channel:command_log:${TEST_ID.Device}`);
   });
 
   it('every call that reads or writes carries `Bearer <token>`', async () => {
@@ -146,7 +130,6 @@ describe('the app gateway with the stored user session', () => {
     expect(sentWith).toEqual([
       `from:sets ${bearer}`,
       `from:sets ${bearer}`,
-      `from:command_log ${bearer}`,
       `rpc:sync_pull_bound ${bearer}`,
       `from:devices ${bearer}`,
       `invoke:apply_commands ${bearer}`,

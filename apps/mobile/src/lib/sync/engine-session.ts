@@ -40,21 +40,16 @@ export const createSessionGate = (
   session: EngineSession,
   store: AppStore,
   report: ReportSyncError,
-  /** Called when the session becomes active or stops being active (Realtime follows it). */
-  onActiveChange: (active: boolean) => void,
 ): SessionGate => {
   let state: SessionState | null = null;
-  // After stop() a check still in flight changes nothing (no Realtime after the engine).
+  // After stop() a check still in flight changes nothing.
   let stopped = false;
   const enter = (next: SessionState): void => {
     if (stopped) return;
     const lost = next === SESSION_STATE.SignedOut && state !== SESSION_STATE.SignedOut;
-    const wasActive = state === SESSION_STATE.Active;
-    const known = state !== null;
     state = next;
     patchSync(store, { signedOut: state === SESSION_STATE.SignedOut });
     if (lost) report(SYNC_ERROR_KIND.SignedOut, 'the stored user has no session; sync stopped');
-    if (known && wasActive !== (state === SESSION_STATE.Active)) onActiveChange(!wasActive);
   };
   enter(session.initial);
   const restore = async (): Promise<boolean> => {

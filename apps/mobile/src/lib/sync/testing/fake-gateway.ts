@@ -1,7 +1,6 @@
-import { COMMAND_RESULT, PHONE_ONLY_TABLES, type TableName } from '@tally/shared/model';
+import { PHONE_ONLY_TABLES, type TableName } from '@tally/shared/model';
 
 import { primaryKeyOf } from '../../db/table-schemas';
-import { COMMAND_LOG_TABLE } from '../constants';
 import type { PageWindow, SelectResult } from '../pull-pages';
 import { requireSession, type SessionToken } from '../session-gateway';
 import type { BearerGateway, SyncGateway } from '../supabase-gateway';
@@ -9,8 +8,8 @@ import { type FakeServer, fakeInvoke } from './fakes';
 
 // The fake server behind the gateway. A request is the user's only with the access token
 // the server accepts (FAKE_ACCESS_TOKEN) and while the server is not `anonymous`; otherwise
-// it is answered as RLS answers the anon key: selects see no rows, the Edge Function, the
-// device upsert and Realtime refuse. This anonymous mode follows the supabase-js and RLS
+// it is answered as RLS answers the anon key: selects see no rows, the Edge Function and the
+// device upsert refuse. This anonymous mode follows the supabase-js and RLS
 // behaviour as documented; it is not verified against a real server.
 
 export const FAKE_ACCESS_TOKEN = 'access-token-of-the-stored-user';
@@ -78,14 +77,6 @@ export const fakeBearerGateway = (server: FakeServer): BearerGateway => ({
     const anonymous = isAnonymous(server, bearer);
     return Promise.resolve(page(server, anonymous, table, window, { rows, clock: 'updated_at' }));
   },
-  selectForeignCommands: (bearer, deviceId, window) => {
-    const rows = (server.rows[COMMAND_LOG_TABLE] ?? []).filter(
-      (row) => row.device_id !== deviceId && row.result === COMMAND_RESULT.Applied,
-    );
-    const anonymous = isAnonymous(server, bearer);
-    const scope = { rows, clock: 'applied_at' };
-    return Promise.resolve(page(server, anonymous, COMMAND_LOG_TABLE, window, scope));
-  },
   selectByIds: selectByIds(server),
   upsertDevice: (bearer, device) => {
     if (!server.online) return Promise.resolve(OFFLINE);
@@ -93,15 +84,6 @@ export const fakeBearerGateway = (server: FakeServer): BearerGateway => ({
       return Promise.resolve({ ok: false, detail: 'RLS: not the user' });
     server.devices.push(device);
     return Promise.resolve({ ok: true });
-  },
-  subscribeForeignCommands: (_deviceId, onRecord) => {
-    if (server.anonymous) return () => undefined;
-    server.listener = onRecord;
-    server.subscriptions += 1;
-    return () => {
-      server.listener = null;
-      server.subscriptions -= 1;
-    };
   },
 });
 

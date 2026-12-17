@@ -17,11 +17,10 @@ import { SYNC_ERROR_KIND } from './report-sync-error';
 import { SESSION_STATE } from './session';
 import { fakeSession } from './testing/fake-session';
 import { createEngineHarness } from './testing/engine-harness';
-import { settle } from './testing/fakes';
 
 // Without a session of the stored user, supabase-js would send the anon key and RLS would
 // answer "no rows": nothing may read that as "the server has none". Every call checks the
-// session first (session-gateway.ts); Realtime, pull and send stop with it.
+// session first (session-gateway.ts); pull and send stop with it.
 
 const editSet = {
   kind: COMMAND_KIND.EditSet,
@@ -77,7 +76,6 @@ describe('calls without the session of the stored user', () => {
     harness.h.dispatch(editSet);
     await harness.goOnline();
     await harness.engine.refresh();
-    expect(harness.server.listener).toBeNull();
     expect(harness.server.calls).toBe(0);
     expect(harness.server.pages).toEqual([]);
   });
@@ -88,18 +86,6 @@ describe('calls without the session of the stored user', () => {
     await harness.engine.refresh();
     expect(harness.server.pages).toEqual([]);
     expect(harness.reported.map((r) => r.kind)).not.toContain(SYNC_ERROR_KIND.Pull);
-  });
-
-  it('Realtime stops when the session is lost and starts again when it is back', async () => {
-    const harness = createEngineHarness();
-    await settle();
-    expect(harness.server.listener).not.toBeNull();
-    harness.session.signOut();
-    expect(harness.server.listener).toBeNull();
-    harness.session.state = SESSION_STATE.Active;
-    await harness.engine.signInAgain();
-    await settle();
-    expect(harness.server.listener).not.toBeNull();
   });
 
   it('calls refused for want of the session are not reported as pull or registration', async () => {

@@ -4,7 +4,7 @@ import type { TableName } from '@tally/shared/model';
 import { camelizeRecord, camelOf } from '../db/row-mapper';
 import { primaryKeyOf, ROW_SCHEMAS } from '../db/table-schemas';
 
-// A server row (PostgREST / Realtime JSON, snake_case) as an upsert RowChange at the row's
+// A server row (PostgREST JSON, snake_case) as an upsert RowChange at the row's
 // own client_ts, validated by the shared row schema. Server clocks the schema does not list
 // (user_settings.updated_at) are kept for the mirror.
 

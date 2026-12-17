@@ -35,7 +35,7 @@ describe('pull: tables', () => {
       asServerRow({ ...settings, updatedAt: testIsoAt(40), clientTs: testIsoAt(40) }),
     ];
     const result = await pull();
-    expect(result).toEqual({ ok: true, rows: 2, commands: 0, lastPullAt: server.bound });
+    expect(result).toEqual({ ok: true, rows: 2, lastPullAt: server.bound });
     const model = createSqliteReadModel(db, TEST_ID.User);
     expect(model.getWorkout(TEST_ID.Workout)).toEqual(workout);
     expect(model.getSettings(TEST_ID.User)?.soundEnabled).toBe(false);

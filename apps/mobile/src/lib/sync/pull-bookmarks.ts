@@ -3,15 +3,13 @@ import { z } from 'zod';
 
 import type { LocalDb } from '../db/local-db';
 import { type PullBookmarkKey, readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
-import { COMMAND_LOG_TABLE } from './constants';
 import type { PullCursor } from './pull-pages';
 
-// Pull bookmarks, one per scope: each mirrored table (by updated_at, key) and the command
-// log of other devices (by applied_at, command_id); stored as JSON { at, key }. A scope
+// Pull bookmarks, one per mirrored table (by updated_at, key); stored as JSON { at, key }. A scope
 // without its own bookmark starts from the single timestamp of earlier versions (with the
 // smallest key, so rows at that instant are read again, harmlessly): an upgrade skips nothing.
 
-export type PullScope = TableName | typeof COMMAND_LOG_TABLE;
+export type PullScope = TableName;
 
 const cursorSchema = z.object({ at: z.string(), key: z.string() });
 
