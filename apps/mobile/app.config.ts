@@ -1,12 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-// The logo's geometry and colours (scripts/make-app-icons.mjs draws the icons from it).
-import logo from './assets/icons/logo.json';
+import { ICON_FILE, ICONS_DIR, logoColors } from './app-icons.ts';
 
-// Two apps on one phone: APP_ENV selects applicationId, name, icon and update channel.
+// Two apps on one phone: APP_ENV selects applicationId, name and update channel.
 // Secrets never live here; EXPO_PUBLIC_* come from .env locally and EAS Secrets in CI.
 const APP_ENV = process.env.APP_ENV === 'prod' ? 'prod' : 'dev';
-const IS_DEV = APP_ENV === 'dev';
 
 // Filled once by `eas init` (docs/setup.md). Empty until then; EAS Update needs it.
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? '';
@@ -26,10 +27,9 @@ const APP = {
   prod: { name: 'Tally', applicationId: 'app.tally', scheme: 'tally', channel: 'prod' },
 }[APP_ENV];
 
-const ICON = IS_DEV ? './assets/icons/icon-dev.png' : './assets/icons/icon.png';
-const ADAPTIVE_FOREGROUND = IS_DEV
-  ? './assets/icons/adaptive-foreground-dev.png'
-  : './assets/icons/adaptive-foreground.png';
+// The icon files `pnpm icons` renders from the logo; both apps use the same ones.
+const iconPath = (file: string): string => `./${ICONS_DIR}/${file}`;
+const ICON = iconPath(ICON_FILE.icon);
 
 const FONTS = [
   './assets/fonts/Onest_500Medium.ttf',
@@ -57,7 +57,7 @@ const FONTS = [
 ];
 
 // eslint-disable-next-line no-restricted-exports -- Expo reads the default export
-export default ({ config }: ConfigContext): ExpoConfig => ({
+export default ({ config, projectRoot }: ConfigContext): ExpoConfig => ({
   ...config,
   name: APP.name,
   slug: 'tally',
@@ -75,10 +75,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: APP.applicationId,
     adaptiveIcon: {
-      foregroundImage: ADAPTIVE_FOREGROUND,
-      monochromeImage: './assets/icons/adaptive-monochrome.png',
-      // The ground the adaptive foreground sits on is the logo's own ground.
-      backgroundColor: logo.colors.ground,
+      foregroundImage: iconPath(ICON_FILE.adaptiveForeground),
+      monochromeImage: iconPath(ICON_FILE.adaptiveMonochrome),
+      // The adaptive foreground sits on the logo's own ground, read from the logo.
+      backgroundColor: logoColors(
+        readFileSync(join(projectRoot, ICONS_DIR, ICON_FILE.logo), 'utf8'),
+      ).ground,
     },
     predictiveBackGestureEnabled: true,
   },

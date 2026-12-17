@@ -4,7 +4,7 @@
   of native modules), TypeScript, expo-router; Supabase (Postgres, Auth, Edge Functions) on
   the free tier; Android first, iOS after the gym test.
 - **Two environments on one phone.** `APP_ENV` (dev / prod) selects `app.tally.dev` / `app.tally`,
-  the name "Tally Dev" / "Tally", the icon with the DEV plate, and the EAS Update channel
+  the name "Tally Dev" / "Tally" and the EAS Update channel
   `dev` / `prod`. One Supabase project per environment; its ref comes from the environment,
   never the repository (CLAUDE.md, "Invariants"); keys live in GitHub / EAS Secrets.
 - **Runtime version policy `fingerprint`.** An OTA update never reaches an incompatible
@@ -23,9 +23,13 @@
   `steel.ts`, `night.ts`). The look itself is requirements 10, a proposal not accepted yet.
 - **Fonts are vendored** (`apps/mobile/assets/fonts`, OFL-1.1) and registered by the
   `expo-font` config plugin; font family names equal file names without extension.
-- **Icons.** One app icon, the approved logo, plus a monochrome layer for Android 13+ themed
-  icons; the dev icon carries a DEV plate. Every icon file is drawn by `pnpm icons` from the
-  logo's one geometry and colours (`apps/mobile/assets/icons/logo.json`).
+- **Icons.** The app icon is the approved logo, an SVG file used as it is
+  (`apps/mobile/assets/icons/logo.svg`); nothing transcribes or redraws its shapes. Launchers
+  take only raster images, so `pnpm icons` (`scripts/make-app-icons.mjs`) renders the PNG files
+  from it with an SVG renderer (sharp): the icon, the Android adaptive foreground (the logo
+  scaled into the safe zone, on the logo's ground colour, which `app.config.ts` reads from the
+  SVG) and a monochrome layer for Android 13+ themed icons. Both apps use the same icon files;
+  the dev app is told apart by its name.
 - **Dependency policy:** `docs/dependencies.md`.
 - **Branches** (owner, 16 Dec 2026). Each step is its own branch. The orchestrator pushes it and
   opens a pull request into `develop`, so CI (`.github/workflows/ci.yml`) runs at its head;
