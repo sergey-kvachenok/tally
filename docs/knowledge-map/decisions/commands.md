@@ -4,7 +4,8 @@ Binding rules of the command vocabulary. What each gesture does: the requirement
 names: `packages/shared/src/commands/vocabulary.ts` (`COMMAND_KIND`); each command's inverse:
 its applier.
 This file holds only what the requirements leave to the implementation; a step that adds a
-command adds its rules here. History lives in git log, never here.
+command adds its rules here. History lives in git log, never here. The server side named here
+(`apply_commands`, `command_log`) is the target step 2b builds (`offline.md`).
 
 - **Envelope.** The phone's command is `commandEnvelopeSchema` plus the kind's payload
   (`packages/shared/src/commands/envelope.ts`) and the `changes` its shared applier wrote
@@ -35,7 +36,7 @@ command adds its rules here. History lives in git log, never here.
   card once. So adding and removing a card are exact inverses.
 - **Restore = the same create command.** A create carries the whole entity (a card with its
   sets as rows), so the inverse of its delete restores it exactly, with its own ids and place.
-  A create that is not destructive (a new library row) has no inverse.
+  A create that is not destructive (a new own exercise) has no inverse.
 - **Replace and remove keep done sets.** A card with done sets is never deleted by replace or
   remove: its done sets go to history as that exercise's (requirements 5.5). The gesture is one
   command or one gesture group with one "Undo".
@@ -47,5 +48,7 @@ command adds its rules here. History lives in git log, never here.
 - **Storable text.** Text a payload carries is storable (`textSchema`: no NUL, no lone
   surrogate, which Postgres refuses for the whole call); validation refuses it, never cleans
   it.
-- **Library row and catalog.** A command naming an unknown catalog exercise must be refused on
-  both sides: on the phone against its catalog copy, on the server against the catalog.
+- **Catalog references.** How a set and a program workout name a catalog exercise:
+  `data-model.md`, "A catalog exercise is referred to directly". A command naming an unknown
+  catalog entry must be refused on both sides: on the phone against its catalog copy, on the
+  server against the catalog.

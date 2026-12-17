@@ -2,7 +2,9 @@
 
 What each entity holds and how it behaves: requirements 2, 3.2, 4, 6, 7 and 8. The rules below
 are what the schema adds. The schema is rebuilt step by step from these rules; nothing of the
-old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
+old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`). There is no
+migration at present: every table, column, function and policy helper named below is the target
+of the step that builds it.
 
 ## Access and integrity
 
@@ -50,10 +52,17 @@ old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
 - **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is
   reference data, versioned: every seed run stamps changed rows with the JSON
   `catalogVersion`; removed entries are retired, never deleted; a phone pulls rows with
-  `catalog_version > local`. A copy ships inside the app (`offline.md`). The user's changes to
-  a catalog exercise are a field-level overlay: only the changed fields are set, an unset field
-  follows the catalog; «Сбросить свои правки» clears the overlay (requirements 4.7). Own
-  exercises are user rows that no catalog update touches.
+  `catalog_version > local`. A copy ships inside the app (`offline.md`). Own exercises are user
+  rows that no catalog update touches.
+- **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A set and a program
+  workout name a catalog exercise by its catalog entry and an own exercise by its own row
+  (requirements 3.2). The user's edits of a catalog exercise and its number of workouts are one
+  separate user row, which appears at the first edit or the first workout of that exercise. The
+  row is keyed by the account and the catalog exercise: one per pair (requirements 2.3, 3.2). It
+  holds only the changed fields of requirements 2.3; «Сбросить свои правки» (requirements 4.7)
+  clears them and leaves the number of workouts. What happens when the same catalog exercise has
+  such a row on the phone and in the account at a sign-in with the phone's own data (step 20d) is
+  open, decided before 20d.
 - **Ready programs** are reference data versioned like the exercise catalog (the copy in the
   app: `offline.md`); taking one copies it into the user's programs (requirements 6.5).
 - **One group per exercise**, or none (requirements 2.2): a catalog muscle group or an own
@@ -62,20 +71,22 @@ old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`).
   (requirements 4.9).
 - **Units and types are stored as recorded**: requirements 3.2 «Единицы» and «Тип в истории»
   say what each number and each past workout keep; body weight: requirements 7.1.
-- **Programs store differences only.** A program workout names the exercise by id and stores
-  only what differs from the library (requirements 3.2, 6.3). Each program keeps its own place
-  in its round and the round's done and skipped workouts (requirements 5.1, 6.1). A finished
-  workout names the program workout it started from by its permanent id, never by name
-  (requirements 3.2 «История»).
+- **Programs store differences only.** A program workout names the exercise as "A catalog
+  exercise is referred to directly" says and stores only what differs from the library
+  (requirements 3.2, 6.3). Each program keeps its own place in its round and the round's done
+  and skipped workouts (requirements 5.1, 6.1). A finished workout names the program workout it
+  started from by its permanent id, never by name (requirements 3.2 «История»).
 - **The rest before a set is a fact of the set**, stored with it as requirements 5.3
   «Что записывается» says, never a statistic. A forgotten workout stores its pauses, which the
   duration leaves out (requirements 5.8).
 - **The exercise note is a library field** (requirements 2.3); there is no workout note or note
   per workout card in the first version (requirements 9).
-- **The number of workouts of an exercise** is a property of the library row, known offline,
-  not a statistic (requirements 3.2, 4.7, 4.10).
-- **A user merge** moves the whole history to the chosen exercise and turns the duplicate's
-  name and synonyms into synonyms of the chosen one (requirements 4.10).
+- **The number of workouts of an exercise** is known offline and is not a statistic
+  (requirements 3.2, 4.7, 4.10). An own exercise keeps it on its row; a catalog exercise: "A
+  catalog exercise is referred to directly".
+- **A user merge** (requirements 4.10): every set and program workout that named the duplicate
+  then names the chosen exercise, by its catalog entry or its own row (above); a past, running or
+  program workout that had both keeps both cards, both naming the chosen exercise.
 
 ## Deletes
 

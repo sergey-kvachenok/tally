@@ -20,7 +20,8 @@
   the themes differ only by palette or by fonts and shapes too, are open (requirements 1, 8.1). A theme stays one
   `ThemeTokens` file that can carry its own fonts and shapes, and no code assumes a palette-only
   theme; the token files today carry their own fonts and radii (`themes/chalk.ts`, `clay.ts`,
-  `steel.ts`, `night.ts`). The look itself is requirements 10, a proposal not accepted yet.
+  `steel.ts`, `night.ts`). The look is requirements 10; the prototype's look in «Мел» is the
+  reference the screenshots are compared with (owner, 16 Dec 2026).
 - **Fonts are vendored** (`apps/mobile/assets/fonts`, OFL-1.1) and registered by the
   `expo-font` config plugin; font family names equal file names without extension.
 - **Icons.** The app icon is the approved logo, an SVG file used as it is

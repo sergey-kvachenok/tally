@@ -5,7 +5,7 @@ export const ru: Messages = {
   [MESSAGE_KEY.TabProgram]: 'Программа',
   [MESSAGE_KEY.TabLibrary]: 'Библиотека',
   [MESSAGE_KEY.TabProgress]: 'Прогресс',
-  [MESSAGE_KEY.ScreenStub]: 'Экран появится в следующих слайсах',
+  [MESSAGE_KEY.ScreenStub]: 'Экран появится позже',
   [MESSAGE_KEY.Undo]: 'Отменить',
   [MESSAGE_KEY.Retry]: 'Повторить',
   [MESSAGE_KEY.Discard]: 'Отбросить',

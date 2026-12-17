@@ -5,7 +5,7 @@ import { COMMAND_PAYLOADS, IMPLEMENTED_KINDS, type ImplementedKind } from './pay
 
 // The typed command: the envelope with `kind` narrowed to one implemented kind and the
 // payload of that kind. Unknown keys are refused at both levels. Kinds of the vocabulary that
-// no slice has implemented yet still parse with commandEnvelopeSchema (audit shape only).
+// no step has implemented yet still parse with commandEnvelopeSchema (audit shape only).
 
 const envelopeShape = commandEnvelopeSchema.omit({ kind: true, payload: true }).shape;
 

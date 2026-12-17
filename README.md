@@ -1,7 +1,7 @@
 # Tally
 
-A strength-training log: log sets with one tap or by voice, a rest timer on the lock
-screen, programs and progress. React Native / Expo + Supabase, Android first.
+A strength-training log for one phone, built step by step: workouts, programs and progress.
+React Native / Expo + Supabase, Android first.
 
 ## Structure
 
@@ -9,10 +9,10 @@ screen, programs and progress. React Native / Expo + Supabase, Android first.
 packages/shared/   contract: model, Zod schemas, command vocabulary and appliers, i18n keys (ru/en/pl)
 apps/mobile/       Expo app: expo-router (tabs Today · Program · Library · Progress),
                    themes Chalk / Clay / Steel / Night via tokens, env via Zod
-supabase/          migrations, RLS, Edge Functions, seed, schema tests (PGlite)
+supabase/          the catalog source and its check; no migration or function yet (tests/README.md, functions/README.md)
 docs/              setup.md (the author's manual steps), dependencies.md, acceptance.md, knowledge-map/, ai-native/
 .claude/rules/     invariants by area; CLAUDE.md — code rules
-.github/           CI on PR, deploy of dev (develop) and prod (main), Dependabot
+.github/           CI on PR, deploy workflows for dev (develop) and prod (main), Dependabot
 ```
 
 Two environments on one phone: "Tally Dev" (`app.tally.dev`, update channel `dev`, Supabase

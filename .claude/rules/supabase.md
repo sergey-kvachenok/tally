@@ -6,7 +6,9 @@ paths:
 # Supabase rules
 
 Decisions and their reasons: `docs/knowledge-map/decisions/data-model.md` (schema, access,
-integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions).
+integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions). There is no
+migration at present: the entry point, the write helpers and the log named below are the target
+step 2b builds (`offline.md`, the list of what is not built yet).
 
 - **Postgres enforces access and persisted integrity authoritatively** (CLAUDE.md, "Who owns
   what"). Client reads go through RLS (the policies: `data-model.md`). Clients write workout

@@ -5,7 +5,7 @@ export const en: Messages = {
   [MESSAGE_KEY.TabProgram]: 'Program',
   [MESSAGE_KEY.TabLibrary]: 'Library',
   [MESSAGE_KEY.TabProgress]: 'Progress',
-  [MESSAGE_KEY.ScreenStub]: 'This screen arrives in a later slice',
+  [MESSAGE_KEY.ScreenStub]: 'This screen comes later',
   [MESSAGE_KEY.Undo]: 'Undo',
   [MESSAGE_KEY.Retry]: 'Try again',
   [MESSAGE_KEY.Discard]: 'Discard',
