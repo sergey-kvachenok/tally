@@ -1,16 +1,17 @@
 // pnpm screenshots — web previews of every tab in every theme × mode at 390×844. Builds the
 // web target (expo export -p web), serves it with a one-page fallback and captures every
 // preview of apps/mobile/src/lib/preview with Playwright (decisions/platform.md). Each capture
-// is checked before it is written: the screen's own testID is on the page with text in it; a
-// blank or wrong page fails the run. First it checks that the start route ("/") opens the first
-// tab.
+// is checked right before it is written: the screen's own testID is on the page with text in
+// it, and the page root says the store holds the theme and mode the URL asked for; a blank,
+// wrong or default page fails the run. First it checks that the start route ("/") opens the
+// first tab.
 //
 //   node scripts/screenshots.mjs [--skip-export] [--dist <dir>] [--out <dir>] [--locale ru-RU]
 //                                [--tabs today,library] [--themes chalk] [--modes light]
 //
 // Needs a Chromium for Playwright: `npx playwright install chromium`, or point
 // PLAYWRIGHT_BROWSERS_PATH at an existing one. Output goes to docs/screenshots/previews
-// (ignored). The tabs, themes, modes and testIDs are read from their owners
+// (ignored). The tabs, themes, modes, testIDs and the preview's query are read from their owners
 // (TypeScript files without imports, loaded by Node's type stripping).
 import { spawnSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
@@ -28,6 +29,11 @@ import {
 } from '../packages/shared/src/model/app-routes.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
 import { THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
+import {
+  PREVIEW_QUERY,
+  previewSearch,
+  previewStateAttribute,
+} from '../apps/mobile/src/lib/preview/preview-query.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MOBILE = join(ROOT, 'apps', 'mobile');
@@ -85,13 +91,24 @@ const expectText = async (page, testId, what) => {
   return text;
 };
 
+/** Throws unless the page root says the preview's store holds what the URL asked for. */
+const expectSelection = async (page, shot, what) => {
+  const root = page.locator('html');
+  for (const key of Object.values(PREVIEW_QUERY)) {
+    const shown = await root.getAttribute(previewStateAttribute(key));
+    if (shown !== shot[key]) throw new Error(`${what}: the preview shows ${key} ${String(shown)}`);
+  }
+};
+
 const capture = async (page, base, shot) => {
-  const query = `theme=${shot.theme}&mode=${shot.mode}`;
-  await page.goto(`${base}${APP_ROUTES.tab(shot.tab)}?${query}`);
-  const what = `${shot.tab} ${query}`;
-  await expectText(page, tabScreenTestId(shot.tab), what);
+  const search = previewSearch(shot);
+  await page.goto(`${base}${APP_ROUTES.tab(shot.tab)}${search}`);
+  const what = `${shot.tab} ${search}`;
   await page.evaluate('document.fonts.ready');
   await page.waitForTimeout(SETTLE_MS);
+  // Checked last, right before the capture: what the screenshot shows is what is checked.
+  await expectText(page, tabScreenTestId(shot.tab), what);
+  await expectSelection(page, shot, what);
   const file = join(out, `${shot.tab}-${shot.theme}-${shot.mode}.png`);
   await page.screenshot({ path: file });
   return file;

@@ -8,7 +8,7 @@ import { type AppRuntime, RUNTIME_READY } from './runtime-state';
 // Web is only the screen preview target (decisions/platform.md): no SQLite, no session and no
 // dispatcher. The URL's theme and mode fill the store from a fixture before the first render.
 
-startPreview(parsePreviewParams(window.location.search));
+startPreview(parsePreviewParams(window.location.search), document.documentElement);
 
 const PREVIEW_RUNTIME: AppRuntime = { state: RUNTIME_READY, retry: () => undefined };
 

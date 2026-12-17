@@ -6,6 +6,8 @@ import {
   type ThemeName,
 } from '@tally/shared/model';
 
+import { PREVIEW_QUERY } from './preview-query';
+
 // Web screen previews (decisions/platform.md): the URL picks the theme and the mode of any
 // screen, e.g. /today?theme=clay&mode=dark. Never read on a phone.
 
@@ -21,7 +23,7 @@ const oneOf = <T extends string>(values: readonly T[], value: string | null, fal
 export const parsePreviewParams = (search: string): PreviewParams => {
   const params = new URLSearchParams(search);
   return {
-    theme: oneOf(Object.values(THEME_NAME), params.get('theme'), DEFAULT_THEME),
-    mode: oneOf(Object.values(THEME_MODE), params.get('mode'), THEME_MODE.Light),
+    theme: oneOf(Object.values(THEME_NAME), params.get(PREVIEW_QUERY.Theme), DEFAULT_THEME),
+    mode: oneOf(Object.values(THEME_MODE), params.get(PREVIEW_QUERY.Mode), THEME_MODE.Light),
   };
 };
