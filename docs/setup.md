@@ -106,12 +106,7 @@ and default grants: `supabase/tests/README.md`): they must be run on Supabase, l
    ```
 
 4. `show server_version;` is 15 or later (the composite keys need it), and every table has RLS
-   on: no rows.
-
-   ```sql
-   select relname from pg_class
-   where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity;
-   ```
+   on: `supabase/checks/tables-without-rls.sql`, run with psql as in item 2, gives no rows.
 
 5. A request's identity reaches SQL (the schema tests cannot show this:
    `supabase/tests/README.md`). With two test accounts that each have a known `user_settings`

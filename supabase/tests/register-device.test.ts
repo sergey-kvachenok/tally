@@ -10,6 +10,8 @@ import { CLIENT_ROLE, SchemaDb, sqlStateOf } from './harness';
 const REGISTER = 'select public.register_device($1) as answer';
 const PHONE = testUuid(201);
 const SECOND_PHONE = testUuid(202);
+const STRANGERS_PHONE = testUuid(203);
+const FOREIGN_KEY_VIOLATION = '23503';
 const owner = { role: CLIENT_ROLE.Authenticated, userId: TEST_ID.User };
 const stranger = { role: CLIENT_ROLE.Authenticated, userId: TEST_ID.OtherUser };
 const signedOut = { role: CLIENT_ROLE.Anon, userId: null };
@@ -75,14 +77,32 @@ describe('register_device', () => {
     expect(phones.map(({ device_id }) => device_id)).toEqual([PHONE]);
   });
 
-  it("gives another account the same phone id as a row of its own, leaving the owner's", async () => {
-    const before = await rows();
+  it("gives another account the same phone id as rows of its own, leaving the owner's", async () => {
+    const ownersRows = async () => {
+      const { devices, phones } = await rows();
+      const own = (row: { user_id?: unknown }) => row.user_id === TEST_ID.User;
+      return { devices: devices.filter(own), phones: phones.filter(own) };
+    };
+    const before = await ownersRows();
     expect(await register(stranger, PHONE)).toEqual({ open: true });
-    const after = await rows();
-    expect(after.devices.filter((row) => row.user_id === TEST_ID.OtherUser)).toHaveLength(1);
-    expect(after.phones.filter((row) => row.user_id === TEST_ID.User)).toEqual(
-      before.phones.filter((row) => row.user_id === TEST_ID.User),
+    expect(await ownersRows()).toEqual(before);
+    const { devices, phones } = await rows();
+    const strangers = (row: { user_id?: unknown }) => row.user_id === TEST_ID.OtherUser;
+    expect(devices.filter(strangers).map(({ id, user_id }) => ({ id, user_id }))).toEqual([
+      { id: PHONE, user_id: TEST_ID.OtherUser },
+    ]);
+    expect(
+      phones.filter(strangers).map(({ user_id, device_id }) => ({ user_id, device_id })),
+    ).toEqual([{ user_id: TEST_ID.OtherUser, device_id: PHONE }]);
+  });
+
+  it("refuses an open phone that is another account's device", async () => {
+    expect(await register(stranger, STRANGERS_PHONE)).toEqual({ open: false });
+    const pointAtStrangersPhone = db.admin(
+      'update public.account_phones set device_id = $1 where user_id = $2',
+      [STRANGERS_PHONE, TEST_ID.User],
     );
+    expect(await failureOf(pointAtStrangersPhone)).toBe(FOREIGN_KEY_VIOLATION);
   });
 
   it('records a registering phone when the account is open on none', async () => {
@@ -110,7 +130,10 @@ describe('register_device', () => {
   it("goes with the account: deleting it removes the account's rows only", async () => {
     await db.admin('delete from auth.users where id = $1', [TEST_ID.User]);
     const { devices, phones } = await rows();
-    expect(devices.map(({ user_id }) => user_id)).toEqual([TEST_ID.OtherUser]);
+    expect(devices.map(({ id, user_id }) => ({ id, user_id }))).toEqual([
+      { id: PHONE, user_id: TEST_ID.OtherUser },
+      { id: STRANGERS_PHONE, user_id: TEST_ID.OtherUser },
+    ]);
     expect(phones.map(({ user_id }) => user_id)).toEqual([TEST_ID.OtherUser]);
   });
 });

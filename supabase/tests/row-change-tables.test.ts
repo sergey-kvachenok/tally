@@ -35,6 +35,12 @@ describe('reading the allowlist', () => {
   });
   afterAll(async () => pg.close());
 
+  it('gives at this head the settings table, updated only, keyed by its user', async () => {
+    expect(await readAllowlist(pg)).toEqual([
+      { table: 'user_settings', ops: ['update'], key: ['user_id'] },
+    ]);
+  });
+
   it('refuses a table whose key has more than one column', async () => {
     await pg.exec(ALLOWLIST_AS(`('devices', array['update'])`));
     await expect(readAllowlist(pg)).rejects.toThrow(/key of 2 columns/);
