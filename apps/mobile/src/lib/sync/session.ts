@@ -10,9 +10,20 @@ import { withinDeadline } from './request-timeout';
 // cannot tell "absent" from "unreadable", so the start fails and the next start asks again.
 // Each auth call's wait ends at the request deadline (request-timeout.ts).
 
+/**
+ * A getSession answer as supabase-js types it: a session comes only without an error, so an
+ * answer carrying both cannot be represented.
+ */
+type SessionAnswer =
+  | {
+      readonly data: { readonly session: { readonly user: { readonly id: string } } };
+      readonly error: null;
+    }
+  | { readonly data: { readonly session: null }; readonly error: unknown };
+
 /** The part of supabase.auth the session needs (mocked in tests). */
 export type AuthApi = {
-  getSession(): Promise<{ data: { session: { user: { id: string } } | null }; error: unknown }>;
+  getSession(): Promise<SessionAnswer>;
   signInAnonymously(): Promise<{ data: { user: { id: string } | null }; error: unknown }>;
 };
 

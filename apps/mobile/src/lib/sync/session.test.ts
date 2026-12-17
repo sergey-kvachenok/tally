@@ -12,10 +12,11 @@ const auth = (sessionUser: string | null, signInUser: string | null): FakeAuth =
   const api: FakeAuth = {
     signIns: 0,
     getSession: () =>
-      Promise.resolve({
-        data: { session: sessionUser ? { user: { id: sessionUser } } : null },
-        error: null,
-      }),
+      Promise.resolve(
+        sessionUser
+          ? { data: { session: { user: { id: sessionUser } } }, error: null }
+          : { data: { session: null }, error: null },
+      ),
     signInAnonymously: () => {
       api.signIns += 1;
       return Promise.resolve({
