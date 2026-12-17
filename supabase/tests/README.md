@@ -14,9 +14,11 @@
   the `request.jwt.claim.sub` setting; Supabase also reads the JSON claims setting). These are
   checked on Supabase itself, locally after `supabase db reset` and on the hosted projects
   (`docs/setup.md`, "After the first deployment").
-- **`../checks/client-privileges.sql`** lists every privilege the client roles hold, later
-  objects included; `client-privileges.test.ts` runs it here and `docs/setup.md` on Supabase, so
-  the check has one copy.
+- **`../checks/client-privileges.sql`** lists every privilege the client roles hold on the
+  objects of schema `public`, the schema the Data API exposes, later objects and grant options
+  included; it does not audit schema `USAGE` or `CREATE`, other schemas, the `USAGE` of types and
+  domains, or large objects. `client-privileges.test.ts` runs it here and `docs/setup.md` on
+  Supabase, so the check has one copy.
 - `catalog-seed.test.ts` validates the catalog source (`seed/catalog.json`) without a database.
 
 `stats-examples.json` holds historical examples of the deleted old schema's statistics: one

@@ -4,13 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { SchemaDb } from './harness';
 
-// What the client roles may do in schema public after every migration, objects a later
-// migration creates included (decisions/data-model.md, "Access and integrity"). The query is the
-// one docs/setup.md runs on Supabase.
+// What the client roles may do on the objects of schema public, the schema the Data API exposes,
+// after every migration, objects a later migration creates included (decisions/data-model.md,
+// "Access and integrity"). It does not audit schema USAGE or CREATE, other schemas, the USAGE of
+// types and domains, or large objects. The query is the one docs/setup.md runs on Supabase.
 
 const CHECK = join(import.meta.dirname, '..', 'checks', 'client-privileges.sql');
 
-describe('the client privileges', () => {
+describe('the client privileges on the objects of public', () => {
   let db: SchemaDb;
   beforeAll(async () => {
     db = await SchemaDb.create();

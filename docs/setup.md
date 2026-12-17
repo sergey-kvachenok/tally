@@ -89,7 +89,8 @@ default grants: `supabase/tests/README.md`): they must be run on Supabase, local
    rows of its query before it rolls back. The rows are exactly the client grants
    `docs/knowledge-map/decisions/data-model.md` names ("One write path", "Function grants are
    explicit"; the schema tests expect the same: `supabase/tests/client-privileges.test.ts`); no
-   `zz_later_probe` object appears.
+   `zz_later_probe` object appears. The check covers schema `public` only, so the project's API
+   settings must expose no schema beyond those `supabase/config.toml` (`[api] schemas`) lists.
 
 3. Every table and view is owned by `postgres` (the role the default privileges belong to): no
    rows.
