@@ -27,7 +27,11 @@ and never restates them.
 
 ## Hand in
 
-Never push, never merge. Report, in plain prose:
+Never push, never merge. A claim about the tree, other than the owner record (its evidence:
+`CLAUDE.md`, "Finding the owner") and the local check results (above), names the command that
+showed it in the head commit (`CLAUDE.md`, "Definition of done") or is marked unverified. An
+unverified claim proves neither the task nor a fix: proof the task requires that you could not
+run is a thing not done. Report, in plain prose:
 
 - the base and head SHA, and every commit (hash, subject, your local check result);
 - the owner record (`CLAUDE.md`, "Finding the owner") made against the head SHA;
