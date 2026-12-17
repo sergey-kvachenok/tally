@@ -5,7 +5,6 @@ export const EXERCISE_TYPE = {
   Bodyweight: 'bodyweight',
   Time: 'time',
 } as const;
-export type ExerciseType = (typeof EXERCISE_TYPE)[keyof typeof EXERCISE_TYPE];
 
 export const EQUIPMENT = {
   Barbell: 'barbell',
@@ -16,7 +15,6 @@ export const EQUIPMENT = {
   Bodyweight: 'bodyweight',
   Other: 'other',
 } as const;
-export type Equipment = (typeof EQUIPMENT)[keyof typeof EQUIPMENT];
 
 /** The fixed list of ~12 muscle groups: one model for the library filter and the muscle map. */
 export const MUSCLE_GROUP = {
@@ -33,6 +31,5 @@ export const MUSCLE_GROUP = {
   Glutes: 'glutes',
   Calves: 'calves',
 } as const;
-export type MuscleGroup = (typeof MUSCLE_GROUP)[keyof typeof MUSCLE_GROUP];
 
 export const EXERCISE_NAME_MAX_LENGTH = 80;

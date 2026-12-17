@@ -17,7 +17,7 @@ const synonymsSchema = z.object({
   pl: z.array(exerciseNameSchema),
 });
 
-export const catalogSeedEntrySchema = z.object({
+const catalogSeedEntrySchema = z.object({
   slug: catalogSlugSchema,
   type: z.enum(EXERCISE_TYPE),
   equipment: z.enum(EQUIPMENT),
@@ -26,13 +26,11 @@ export const catalogSeedEntrySchema = z.object({
   names: localizedSchema,
   synonyms: synonymsSchema,
 });
-export type CatalogSeedEntry = z.infer<typeof catalogSeedEntrySchema>;
 
 export const catalogSeedSchema = z.object({
   catalogVersion: z.int().positive(),
   exercises: z.array(catalogSeedEntrySchema),
 });
-export type CatalogSeed = z.infer<typeof catalogSeedSchema>;
 
 export const CATALOG_SIZE_MIN = 100;
 export const CATALOG_SIZE_MAX = 150;

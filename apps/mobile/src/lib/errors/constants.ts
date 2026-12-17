@@ -8,7 +8,6 @@ export const APP_ERROR_KIND = {
   /** EXPO_PUBLIC_SENTRY_DSN is set but malformed: reporting stays off. */
   ErrorReporting: 'error_reporting',
 } as const;
-export type AppErrorKind = (typeof APP_ERROR_KIND)[keyof typeof APP_ERROR_KIND];
 
 /** Share of sessions whose performance traces are sent; profiling stays off. */
 export const TRACES_SAMPLE_RATE = 0.1;

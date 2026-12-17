@@ -11,7 +11,7 @@ export type AuthApi = {
   signInAnonymously(): Promise<{ data: { user: { id: string } | null }; error: unknown }>;
 };
 
-export type SessionResult =
+type SessionResult =
   { readonly ok: true; readonly userId: string } | { readonly ok: false; readonly detail: string };
 
 const messageOf = (error: unknown): string =>

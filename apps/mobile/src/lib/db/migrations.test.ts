@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { migrateLocalDb } from './migrate';
-import { LOCAL_MIGRATIONS, LOCAL_SCHEMA_VERSION } from './migrations';
+import { LOCAL_MIGRATIONS } from './migrations';
 import { openNodeLocalDb } from './testing/node-local-db';
 
 describe('local SQLite migrations', () => {
   it('apply from scratch once; a second run is a no-op recorded by user_version', () => {
     const db = openNodeLocalDb();
-    expect(migrateLocalDb(db)).toBe(LOCAL_SCHEMA_VERSION);
-    expect(migrateLocalDb(db)).toBe(LOCAL_SCHEMA_VERSION);
-    expect(LOCAL_SCHEMA_VERSION).toBe(LOCAL_MIGRATIONS.length);
+    expect(migrateLocalDb(db)).toBe(LOCAL_MIGRATIONS.length);
+    expect(migrateLocalDb(db)).toBe(LOCAL_MIGRATIONS.length);
   });
 
   it('create the phone tables and nothing else', () => {

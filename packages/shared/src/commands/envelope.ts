@@ -9,7 +9,7 @@ import { COMMAND_KINDS } from './vocabulary';
 export const COMMAND_SOURCE = { Ui: 'ui' } as const;
 export type CommandSource = (typeof COMMAND_SOURCE)[keyof typeof COMMAND_SOURCE];
 
-export const commandKindSchema = z.enum(COMMAND_KINDS);
+const commandKindSchema = z.enum(COMMAND_KINDS);
 
 export const commandEnvelopeSchema = z.object({
   commandId: uuidSchema,

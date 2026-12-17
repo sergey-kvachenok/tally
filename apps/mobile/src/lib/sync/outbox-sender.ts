@@ -20,7 +20,7 @@ export const SENDER_FAILURE = {
   Local: 'local',
 } as const;
 
-export type FlushResult =
+type FlushResult =
   | { readonly ok: true; readonly confirmed: number; readonly refused: number }
   | {
       readonly ok: false;
@@ -28,7 +28,7 @@ export type FlushResult =
       readonly detail: string;
     };
 
-export type SenderDeps = {
+type SenderDeps = {
   readonly db: LocalDb;
   readonly send: SendCommands;
   /** After every batch that changed the outbox (pending and refused counts). */
@@ -91,7 +91,7 @@ const drain = async (deps: SenderDeps, limit: BatchLimit): Promise<FlushResult> 
   }
 };
 
-export type OutboxSender = { readonly flush: () => Promise<FlushResult> };
+type OutboxSender = { readonly flush: () => Promise<FlushResult> };
 
 /** One flush at a time: a flush requested while one runs joins it. Never rejects. */
 export const createOutboxSender = (deps: SenderDeps): OutboxSender => {

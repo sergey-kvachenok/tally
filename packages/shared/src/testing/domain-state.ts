@@ -8,10 +8,10 @@ import { TABLE_KEY, TABLE_NAME, type TableName } from '../model/table-name';
 export type DomainState = Readonly<Record<TableName, readonly StoredRow[]>>;
 
 /** Rows per table as read from either side, in any order and with clocks. */
-export type DomainRows = Readonly<Partial<Record<TableName, readonly StoredRow[]>>>;
+type DomainRows = Readonly<Partial<Record<TableName, readonly StoredRow[]>>>;
 
 /** LWW clocks plus createdAt (a server clock, now(), never matches a client replay). */
-export const CLOCK_FIELDS: readonly string[] = [...LWW_CLOCK_FIELDS, 'createdAt'];
+const CLOCK_FIELDS: readonly string[] = [...LWW_CLOCK_FIELDS, 'createdAt'];
 
 /** Fields named *At are timestamps; Postgres spells them with an offset, the phone with Z. */
 const TIMESTAMP_SUFFIX = 'At';

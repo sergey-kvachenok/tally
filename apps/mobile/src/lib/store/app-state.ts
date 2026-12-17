@@ -17,7 +17,7 @@ export type Projection = {
 
 export type AppState = Projection & { readonly sync: SyncStatus };
 
-export const EMPTY_PROJECTION: Projection = { settings: null };
+const EMPTY_PROJECTION: Projection = { settings: null };
 
 export const INITIAL_APP_STATE: AppState = {
   ...EMPTY_PROJECTION,

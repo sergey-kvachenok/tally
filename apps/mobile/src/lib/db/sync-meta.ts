@@ -6,7 +6,7 @@ export const SYNC_META_KEY = {
   UserId: 'user_id',
   DeviceId: 'device_id',
 } as const;
-export type SyncMetaKey = (typeof SYNC_META_KEY)[keyof typeof SYNC_META_KEY];
+type SyncMetaKey = (typeof SYNC_META_KEY)[keyof typeof SYNC_META_KEY];
 
 export const readSyncMeta = (db: LocalDb, key: SyncMetaKey): string | null => {
   const value = db.all('SELECT value FROM sync_meta WHERE key = ?', [key])[0]?.value;

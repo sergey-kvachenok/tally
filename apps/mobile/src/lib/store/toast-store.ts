@@ -10,7 +10,6 @@ export const TOAST_KIND = {
   Undo: 'undo',
   Refusal: 'refusal',
 } as const;
-export type ToastKind = (typeof TOAST_KIND)[keyof typeof TOAST_KIND];
 
 export type ToastRequest =
   | {
@@ -26,7 +25,7 @@ export type ToastRequest =
       readonly message: MessageRef;
     };
 
-export type ToastState = { readonly current: ToastRequest | null };
+type ToastState = { readonly current: ToastRequest | null };
 export type ToastStore = StoreApi<ToastState>;
 
 export const createToastStore = (): ToastStore =>

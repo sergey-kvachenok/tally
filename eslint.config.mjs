@@ -41,8 +41,7 @@ const noDesignLiteralsOutsideTheme = {
       },
       {
         selector: "NewExpression[callee.object.name='Intl']",
-        message:
-          'Intl objects are made once per locale (numberFormatOf / pluralRulesOf in shared i18n).',
+        message: 'Intl objects are made once per locale (numberFormatOf in shared i18n).',
       },
       {
         selector: "CallExpression[callee.name='getLocales']",

@@ -17,7 +17,6 @@ export const COLOR_SCHEME = { Light: 'light', Dark: 'dark' } as const;
 export type ColorScheme = (typeof COLOR_SCHEME)[keyof typeof COLOR_SCHEME];
 
 export const WEIGHT_UNIT = { Kg: 'kg', Lb: 'lb' } as const;
-export type WeightUnit = (typeof WEIGHT_UNIT)[keyof typeof WEIGHT_UNIT];
 
 /** Undo toast lifetime: every destructive action is reversible for this long (UI principles). */
 export const UNDO_WINDOW_MS = 5_000;

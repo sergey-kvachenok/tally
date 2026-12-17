@@ -12,7 +12,7 @@ import { TOAST_KIND, type ToastRequest, type ToastStore } from './toast-store';
 
 export type GestureRunner = <T>(fn: () => T) => T;
 
-export type GestureDeps = {
+type GestureDeps = {
   readonly db: LocalDb;
   readonly store: AppStore;
   readonly toasts: ToastStore;

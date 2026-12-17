@@ -7,7 +7,7 @@ export const SYNC_ERROR_KIND = {
   Runtime: 'runtime',
   LocalApply: 'local_apply',
 } as const;
-export type SyncErrorKind = (typeof SYNC_ERROR_KIND)[keyof typeof SYNC_ERROR_KIND];
+type SyncErrorKind = (typeof SYNC_ERROR_KIND)[keyof typeof SYNC_ERROR_KIND];
 
 export type ReportSyncError = (kind: SyncErrorKind, detail: string) => void;
 

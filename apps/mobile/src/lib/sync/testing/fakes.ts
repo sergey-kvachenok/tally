@@ -12,7 +12,7 @@ export const networkError = (): Error =>
     name: 'FunctionsFetchError',
   });
 
-export type FakeServer = {
+type FakeServer = {
   online: boolean;
   received: Command[];
   calls: number;

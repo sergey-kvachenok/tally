@@ -4,7 +4,7 @@ import { type LocalDb, withTransactions } from './local-db';
 import { migrateLocalDb } from './migrate';
 
 /** File name of the app database. */
-export const LOCAL_DB_NAME = 'tally.db';
+const LOCAL_DB_NAME = 'tally.db';
 
 /** Opens the app database through expo-sqlite's synchronous API and migrates it. */
 export const openLocalDb = (): LocalDb => {

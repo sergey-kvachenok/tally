@@ -23,7 +23,7 @@ export type Palette = {
   readonly scrim: string;
 };
 
-export type FontFamilies = {
+type FontFamilies = {
   /** Body text at 400/500/600/700: the postscript names registered by expo-font. */
   readonly regular: string;
   readonly medium: string;
@@ -33,7 +33,7 @@ export type FontFamilies = {
   readonly numbers: string;
 };
 
-export type Radii = { readonly card: number; readonly button: number; readonly chip: number };
+type Radii = { readonly card: number; readonly button: number; readonly chip: number };
 
 export type ThemeTokens = {
   readonly name: ThemeName;

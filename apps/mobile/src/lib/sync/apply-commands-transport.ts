@@ -8,7 +8,7 @@ import { APPLY_COMMANDS_FUNCTION } from './constants';
 // `{ commands }`, response `{ results: [{ commandId, result, refusalReason?, duplicate? }] }`.
 // If the server shape changes, this file is the only one to adjust.
 
-export const commandOutcomeSchema = z.object({
+const commandOutcomeSchema = z.object({
   commandId: z.string().nullable(),
   result: z.enum(COMMAND_RESULT),
   refusalReason: z.string().nullish(),
@@ -16,7 +16,7 @@ export const commandOutcomeSchema = z.object({
 });
 export type CommandOutcome = z.infer<typeof commandOutcomeSchema>;
 
-export const applyCommandsResponseSchema = z.object({ results: z.array(commandOutcomeSchema) });
+const applyCommandsResponseSchema = z.object({ results: z.array(commandOutcomeSchema) });
 
 export const TRANSPORT_FAILURE = {
   /** No network or the request did not complete: retry later. */

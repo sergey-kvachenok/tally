@@ -1,5 +1,3 @@
-import type { z } from 'zod';
-
 import { userSettingsSchema } from '../../model/user';
 import { patchPayload } from './fields';
 
@@ -8,4 +6,3 @@ export const updateSettingsPayloadSchema = patchPayload(
   {},
   userSettingsSchema.omit({ userId: true }).shape,
 );
-export type UpdateSettingsPayload = z.infer<typeof updateSettingsPayloadSchema>;

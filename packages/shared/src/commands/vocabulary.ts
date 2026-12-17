@@ -5,5 +5,5 @@
 export const COMMAND_KIND = {
   UpdateSettings: 'UpdateSettings',
 } as const;
-export type CommandKind = (typeof COMMAND_KIND)[keyof typeof COMMAND_KIND];
+type CommandKind = (typeof COMMAND_KIND)[keyof typeof COMMAND_KIND];
 export const COMMAND_KINDS = Object.values(COMMAND_KIND) as readonly CommandKind[];

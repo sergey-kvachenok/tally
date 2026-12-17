@@ -4,12 +4,11 @@ import { z } from 'zod';
 // timestamptz through PostgREST carries an offset).
 
 export const uuidSchema = z.uuid();
-export const timestampSchema = z.iso.datetime({ offset: true });
 
 const HIGH_SURROGATE_MIN = 0xd800;
 const LOW_SURROGATE_MIN = 0xdc00;
 const LOW_SURROGATE_END = 0xe000;
-export const UNSTORABLE_TEXT_MESSAGE = 'unstorable_text';
+const UNSTORABLE_TEXT_MESSAGE = 'unstorable_text';
 
 /**
  * Text Postgres can store: no NUL and no lone surrogate (text and jsonb refuse both, and the

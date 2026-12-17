@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 // The patch payload shape every "change these fields" command shares.
 
-export const EMPTY_PATCH_MESSAGE = 'empty_patch';
+const EMPTY_PATCH_MESSAGE = 'empty_patch';
 type ExactOptionalShape<P extends z.ZodRawShape> = { [K in keyof P]: z.ZodExactOptional<P[K]> };
 
 /** Every field optional but never `undefined`: a key is either absent or a real value. */

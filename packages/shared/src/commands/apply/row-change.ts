@@ -5,7 +5,6 @@ import type { TableRow } from './read-model';
 // writer, the in-memory model and the server convergence suite all consume this list.
 
 export const ROW_CHANGE_OP = { Upsert: 'upsert', Update: 'update', Delete: 'delete' } as const;
-export type RowChangeOp = (typeof ROW_CHANGE_OP)[keyof typeof ROW_CHANGE_OP];
 
 type ChangeOf<T extends TableName> =
   | {

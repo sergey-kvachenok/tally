@@ -17,7 +17,7 @@ type AnyVariantSchema = { [K in ImplementedKind]: VariantSchema<K> }[Implemented
 
 // The options are built from the registry, so adding a kind never edits this file; the cast
 // only restores the tuple type z.discriminatedUnion needs (the registry is never empty).
-export const knownCommandSchema = z.discriminatedUnion(
+const knownCommandSchema = z.discriminatedUnion(
   'kind',
   IMPLEMENTED_KINDS.map(variantOf) as unknown as [AnyVariantSchema, ...AnyVariantSchema[]],
 );

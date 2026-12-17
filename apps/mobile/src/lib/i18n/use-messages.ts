@@ -27,12 +27,12 @@ export const refreshLocale = (): boolean => {
   return changed;
 };
 
-export type Translate = (key: MessageKey) => string;
+type Translate = (key: MessageKey) => string;
 
 const translators = new Map<Locale, Translate>();
 
 /** The stable translator of a locale. */
-export const translatorOf = (locale: Locale): Translate => {
+const translatorOf = (locale: Locale): Translate => {
   const cached = translators.get(locale);
   if (cached !== undefined) return cached;
   const t: Translate = (key) => MESSAGES[locale][key];

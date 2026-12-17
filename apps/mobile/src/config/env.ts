@@ -11,7 +11,7 @@ const envSchema = z.object({
   EXPO_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
   EAS_UPDATE_CHANNEL: z.enum(['dev', 'prod']).optional(),
 });
-export type Env = z.infer<typeof envSchema>;
+type Env = z.infer<typeof envSchema>;
 
 export const readEnv = (raw: Record<string, string | undefined>): Env => {
   const parsed = envSchema.safeParse(raw);

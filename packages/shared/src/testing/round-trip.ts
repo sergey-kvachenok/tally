@@ -10,7 +10,7 @@ import type { MemoryModel } from './memory-model';
 const UNDO_DELAY_SEC = 3;
 const UNDO_COMMAND_NO = 0xfff;
 
-export type RoundTrip = {
+type RoundTrip = {
   readonly before: DomainState;
   readonly result: ApplyResult;
   readonly undoResult: ApplyResult | null;

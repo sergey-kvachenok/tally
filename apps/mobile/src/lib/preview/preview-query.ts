@@ -4,10 +4,10 @@
 
 /** Query keys of a preview URL: the theme and the mode the preview opens in. */
 export const PREVIEW_QUERY = { Theme: 'theme', Mode: 'mode' } as const;
-export type PreviewQueryKey = (typeof PREVIEW_QUERY)[keyof typeof PREVIEW_QUERY];
+type PreviewQueryKey = (typeof PREVIEW_QUERY)[keyof typeof PREVIEW_QUERY];
 
 /** A preview's selection as the URL carries it: one value per query key. */
-export type PreviewSelection = Readonly<Record<PreviewQueryKey, string>>;
+type PreviewSelection = Readonly<Record<PreviewQueryKey, string>>;
 
 /** The query string that opens a preview in `selection`. */
 export const previewSearch = (selection: PreviewSelection): string =>

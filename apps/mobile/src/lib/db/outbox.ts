@@ -10,7 +10,7 @@ import { chunked, sqlList } from './sql-list';
 
 /** The one spelling of "this outbox row is refused" (a rule refused it) and its opposite. */
 export const REFUSED_SQL = `${C.RefusalReason} IS NOT NULL`;
-export const SENDABLE_SQL = `${C.RefusalReason} IS NULL`;
+const SENDABLE_SQL = `${C.RefusalReason} IS NULL`;
 
 export type OutboxEntry = {
   readonly commandId: string;
@@ -32,7 +32,7 @@ const entryOf = (row: SqlRow): OutboxEntry => ({
 });
 
 /** Sendable commands and the refused ones, from one statement. */
-export type OutboxCounts = { readonly pending: number; readonly refused: number };
+type OutboxCounts = { readonly pending: number; readonly refused: number };
 
 /** What one queued command writes, per column: the insert takes its columns and values from it. */
 const queuedRowOf = (command: Command): Readonly<Record<string, SqlValue>> => ({

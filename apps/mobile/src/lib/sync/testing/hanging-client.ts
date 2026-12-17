@@ -9,9 +9,9 @@ import { type ManualTimers, manualTimers } from './fakes';
 // never ends (the link dies mid-body). What the app's client does when the network dies.
 
 export const DEAD_LINK = { NoAnswer: 'no answer', StalledBody: 'stalled body' } as const;
-export type DeadLink = (typeof DEAD_LINK)[keyof typeof DEAD_LINK];
+type DeadLink = (typeof DEAD_LINK)[keyof typeof DEAD_LINK];
 
-export type HangingClient = {
+type HangingClient = {
   /** The client's Edge Function call, as the transport takes it. */
   readonly invoke: InvokeFunction;
   /** The request timeouts; runNext() makes the oldest pending request time out. */

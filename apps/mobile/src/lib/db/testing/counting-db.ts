@@ -4,7 +4,7 @@ import { type LocalDb, withTransactions } from '../local-db';
 // "savepoint"), so a test holds an operation's statements under a ceiling (state-model.md).
 // Savepoints are counted too (the transaction is built on this driver).
 
-export type CountingDb = LocalDb & {
+type CountingDb = LocalDb & {
   readonly statements: () => number;
   /** Statements per "op table" key, e.g. { 'select outbox': 1, savepoint: 2 }. */
   readonly byOp: () => Readonly<Record<string, number>>;
@@ -12,7 +12,7 @@ export type CountingDb = LocalDb & {
 };
 
 /** "select user_settings", "insert outbox", "savepoint": the operation and its first table. */
-export const keyOf = (sql: string): string => {
+const keyOf = (sql: string): string => {
   const op = (/^\s*(\w+)/.exec(sql)?.[1] ?? '').toLowerCase();
   const ctes = new Set([...sql.matchAll(/(\w+)\s*(?:\([^)]*\))?\s+AS\s+\(/gi)].map((m) => m[1]));
   const table = [...sql.matchAll(/\b(?:FROM|JOIN|INTO|UPDATE)\s+(\w+)/gi)]

@@ -20,7 +20,7 @@ export const OUTCOME_CLASS = {
   Retry: 'retry',
   Refused: 'refused',
 } as const;
-export type OutcomeClass = (typeof OUTCOME_CLASS)[keyof typeof OUTCOME_CLASS];
+type OutcomeClass = (typeof OUTCOME_CLASS)[keyof typeof OUTCOME_CLASS];
 
 /** Refusal codes that report a server error, not a rule: the command is sent again. */
 const SERVER_ERROR_REASONS: ReadonlySet<string> = new Set([REFUSAL_REASON.ApplyFailed]);
