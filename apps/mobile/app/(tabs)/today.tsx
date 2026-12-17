@@ -1,7 +1,7 @@
-import { MESSAGE_KEY } from '@tally/shared/i18n';
+import { TAB } from '@tally/shared/model';
 
 import { StubScreen } from '@/components/stub-screen';
 
 export default function TabTodayScreen() {
-  return <StubScreen titleKey={MESSAGE_KEY.TabToday} testID="screen-today" />;
+  return <StubScreen tab={TAB.Today} />;
 }

@@ -9,7 +9,8 @@ import { registerSyncActions } from '@/lib/sync/sync-actions';
 import { settle } from '@/lib/sync/testing/fakes';
 import { mount, type Mounted } from '@/testing/render-harness';
 
-import { SYNC_BANNER_TEST_ID, SyncBanner } from './sync-banner';
+import { SyncBanner } from './sync-banner';
+import { SYNC_BANNER_TEST_ID } from './sync-banner-id';
 
 // The banner shows what the store says about sync (locale ru in render tests): actions a
 // rule refused with "Try again" and "Discard", a queue that keeps failing, a lost session

@@ -1,7 +1,7 @@
-import { MESSAGE_KEY } from '@tally/shared/i18n';
+import { TAB } from '@tally/shared/model';
 
 import { StubScreen } from '@/components/stub-screen';
 
 export default function TabProgramScreen() {
-  return <StubScreen titleKey={MESSAGE_KEY.TabProgram} testID="screen-program" />;
+  return <StubScreen tab={TAB.Program} />;
 }

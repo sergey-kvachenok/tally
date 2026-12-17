@@ -1,7 +1,7 @@
-import { MESSAGE_KEY } from '@tally/shared/i18n';
+import { TAB } from '@tally/shared/model';
 
 import { StubScreen } from '@/components/stub-screen';
 
 export default function TabProgressScreen() {
-  return <StubScreen titleKey={MESSAGE_KEY.TabProgress} testID="screen-progress" />;
+  return <StubScreen tab={TAB.Progress} />;
 }

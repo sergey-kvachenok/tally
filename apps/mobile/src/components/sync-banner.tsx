@@ -22,11 +22,11 @@ import { useAppStore } from '@/lib/store/use-app-store';
 import { appSyncErrorReporter, SYNC_ERROR_KIND } from '@/lib/sync/report-sync-error';
 import { syncActions } from '@/lib/sync/sync-actions';
 
+import { SYNC_BANNER_TEST_ID } from './sync-banner-id';
+
 // The app shell's sync banner (decisions/offline.md): signed out with "Sign in again", the
 // actions a rule refused with "Try again" and "Discard", or a queue that keeps failing. It
 // reads two primitives of the store, so nothing else re-renders it.
-
-export const SYNC_BANNER_TEST_ID = 'sync-banner';
 
 const ACTIONS_WORD: PluralWords = {
   one: MESSAGE_KEY.ActionsOne,

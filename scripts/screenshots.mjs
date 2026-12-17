@@ -2,7 +2,8 @@
 // Builds the web target (expo export -p web), serves it with a one-page fallback and captures
 // every scenario of apps/mobile/src/lib/preview with Playwright (decisions/platform.md). Each
 // capture is checked before it is written: the screen's own testID is on the page with text in
-// it, and a scenario's banner is there; a blank or wrong page fails the run.
+// it, and a scenario's banner is there; a blank or wrong page fails the run. First it checks
+// that the start route ("/") opens the first tab.
 //
 //   node scripts/screenshots.mjs [--skip-export] [--dist <dir>] [--out <dir>] [--locale ru-RU]
 //                                [--tabs today,library] [--scenarios base] [--themes chalk]
@@ -10,8 +11,8 @@
 //
 // Needs a Chromium for Playwright: `npx playwright install chromium`, or point
 // PLAYWRIGHT_BROWSERS_PATH at an existing one. Output goes to docs/screenshots/previews
-// (ignored). The tabs, themes, modes and scenarios are read from their owners (TypeScript
-// files without imports, loaded by Node's type stripping).
+// (ignored). The tabs, themes, modes, scenarios and testIDs are read from their owners
+// (TypeScript files without imports, loaded by Node's type stripping).
 import { spawnSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -20,9 +21,15 @@ import { fileURLToPath } from 'node:url';
 
 // Node loads these import-free files directly; the @tally/shared/model barrel needs a bundler.
 // eslint-disable-next-line no-restricted-imports -- see above
-import { APP_ROUTES, TABS } from '../packages/shared/src/model/app-routes.ts';
+import {
+  APP_ROUTES,
+  FIRST_TAB,
+  TABS,
+  tabScreenTestId,
+} from '../packages/shared/src/model/app-routes.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
 import { THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
+import { SYNC_BANNER_TEST_ID } from '../apps/mobile/src/components/sync-banner-id.ts';
 import { PREVIEW_SCENARIO } from '../apps/mobile/src/lib/preview/preview-scenario.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,8 +40,8 @@ const THEMES = Object.values(THEME_NAME);
 const MODES = [THEME_MODE.Light, THEME_MODE.Dark];
 const VIEWPORT = { width: 390, height: 844 };
 const SETTLE_MS = 600;
-// The sync banner's testID (apps/mobile/src/components/sync-banner.tsx) and the scenario that shows it.
-const BANNER = { testId: 'sync-banner', scenario: PREVIEW_SCENARIO.Unsaved };
+// The scenario that shows the sync banner.
+const BANNER = { testId: SYNC_BANNER_TEST_ID, scenario: PREVIEW_SCENARIO.Unsaved };
 const TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -88,13 +95,22 @@ const capture = async (page, base, shot) => {
   const query = `s=${shot.scenario}&theme=${shot.theme}&mode=${shot.mode}`;
   await page.goto(`${base}${APP_ROUTES.tab(shot.tab)}?${query}`);
   const what = `${shot.tab} ${query}`;
-  await expectText(page, `screen-${shot.tab}`, what);
+  await expectText(page, tabScreenTestId(shot.tab), what);
   if (shot.scenario === BANNER.scenario) await expectText(page, BANNER.testId, what);
   await page.evaluate('document.fonts.ready');
   await page.waitForTimeout(SETTLE_MS);
   const file = join(out, `${shot.tab}-${shot.scenario}-${shot.theme}-${shot.mode}.png`);
   await page.screenshot({ path: file });
   return file;
+};
+
+/** A cold start opens "/": it must land on the first tab, never on an unmatched route. */
+const checkStart = async (browser, base) => {
+  const page = await browser.newPage({ viewport: VIEWPORT, locale });
+  await page.goto(`${base}${APP_ROUTES.start()}`);
+  await expectText(page, tabScreenTestId(FIRST_TAB), `start route ${APP_ROUTES.start()}`);
+  process.stdout.write(`start route ${APP_ROUTES.start()} → ${page.url()}\n`);
+  await page.close();
 };
 
 const main = async () => {
@@ -105,6 +121,7 @@ const main = async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
   try {
+    await checkStart(browser, base);
     for (const theme of list('themes', THEMES)) {
       for (const mode of list('modes', MODES)) {
         const context = await browser.newContext({ viewport: VIEWPORT, locale, colorScheme: mode });
