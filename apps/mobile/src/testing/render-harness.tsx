@@ -37,6 +37,3 @@ export const mount = (tree: ReactNode): Mounted => {
     },
   };
 };
-
-/** Probe names rendered since the last reset, sorted (readable failures). */
-export const rendered = (m: Mounted): readonly string[] => [...m.renders.keys()].sort();

@@ -29,8 +29,8 @@ paths:
   inputs; no inline object/array/lambda props on hot-path components.
 - **Normalized store, point updates for commands.** Entities by id plus ordered id lists.
   dispatch applies its `RowChange[]` through `applyTouchedRows`: only the slices of the tables
-  the command touched are read back, one statement per table. Sync (pull, a discard, the
-  deferred retry: `decisions/offline.md`) runs the full projection (`projectInto`). No command
+  the command touched are read back, one statement per table. A sync write (a pull, a
+  discard: `decisions/offline.md`) runs the full projection (`projectInto`). No command
   re-reads more than it changed.
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's

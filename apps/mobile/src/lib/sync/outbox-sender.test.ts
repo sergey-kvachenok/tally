@@ -23,9 +23,9 @@ const refusedAs = (commandId: string, refusalReason: string): CommandOutcome => 
   refusalReason,
 });
 
-const setup = (count: number, shouldResend: (o: CommandOutcome) => boolean = () => false) => {
+const setup = (count: number) => {
   const db = openMigratedNodeDb();
-  for (let n = 1; n <= count; n += 1) enqueueCommand(db, command(100 + n), []);
+  for (let n = 1; n <= count; n += 1) enqueueCommand(db, command(100 + n));
   const server = createFakeServer();
   server.online = true;
   let changes = 0;
@@ -33,7 +33,6 @@ const setup = (count: number, shouldResend: (o: CommandOutcome) => boolean = () 
     db,
     send: createApplyCommandsTransport(fakeInvoke(server)),
     onOutboxChanged: () => (changes += 1),
-    shouldResend,
   });
   const refusedIds = () =>
     db
@@ -52,7 +51,7 @@ describe('outbox sender', () => {
 
   it('sends in clientTs order and in batches of OUTBOX_BATCH_SIZE', async () => {
     const { db, server, sender } = setup(OUTBOX_BATCH_SIZE + 5);
-    enqueueCommand(db, command(1), []);
+    enqueueCommand(db, command(1));
     await sender.flush();
     expect(server.calls).toBe(2);
     expect(server.received[0]?.commandId).toBe(testUuid(1));
@@ -85,11 +84,7 @@ describe('outbox sender', () => {
       c.commandId === testUuid(102)
         ? { commandId: c.commandId, result: COMMAND_RESULT.Refused, refusalReason: why }
         : { commandId: c.commandId, result: COMMAND_RESULT.Applied };
-    expect(await sender.flush()).toMatchObject({
-      ok: false,
-      failure: SENDER_FAILURE.ServerError,
-      waiting: { attempts: 1 },
-    });
+    expect(await sender.flush()).toMatchObject({ ok: false, failure: SENDER_FAILURE.ServerError });
     expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(102), testUuid(103)]);
     expect(refusedIds()).toEqual([]);
     server.answer = (c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied });
@@ -98,14 +93,6 @@ describe('outbox sender', () => {
       testUuid(102),
       testUuid(103),
     ]);
-  });
-
-  it('counts the failed sends of the waiting command only', async () => {
-    const { db, server, sender } = setup(2);
-    server.answer = (c) => refusedAs(c.commandId, REFUSAL_REASON.ApplyFailed);
-    await sender.flush();
-    expect(await sender.flush()).toMatchObject({ ok: false, waiting: { attempts: 2 } });
-    expect(readOutboxBatch(db, 10).map((e) => e.attempts)).toEqual([2, 0]);
   });
 
   it('treats an applied duplicate as confirmed', async () => {
@@ -119,11 +106,11 @@ describe('outbox sender', () => {
     expect(countPending(db)).toBe(0);
   });
 
-  it('keeps everything and counts an attempt of the head when the network is down', async () => {
+  it('keeps everything, in order, when the network is down', async () => {
     const { db, server, sender } = setup(2);
     server.online = false;
     expect(await sender.flush()).toMatchObject({ ok: false, failure: 'network' });
-    expect(readOutboxBatch(db, 10).map((e) => e.attempts)).toEqual([1, 0]);
+    expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(101), testUuid(102)]);
   });
 
   it('stops with a failure when the server leaves a command unanswered', async () => {
@@ -135,15 +122,6 @@ describe('outbox sender', () => {
     expect(await sender.flush()).toMatchObject({ ok: false, failure: SENDER_FAILURE.ServerError });
     expect(server.calls).toBe(1);
     expect(countPending(db)).toBe(1);
-  });
-
-  it('keeps a command the caller will resend, and the ones after it, and stops', async () => {
-    const { db, server, sender, refusedIds } = setup(2, (o) => o.commandId === testUuid(101));
-    server.answer = (c) => refusedAs(c.commandId, REFUSAL_REASON.DeviceNotRegistered);
-    expect(await sender.flush()).toMatchObject({ ok: false, failure: SENDER_FAILURE.Resend });
-    expect(server.calls).toBe(1);
-    expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(101), testUuid(102)]);
-    expect(refusedIds()).toEqual([]);
   });
 
   it('joins a flush requested while one is running', async () => {

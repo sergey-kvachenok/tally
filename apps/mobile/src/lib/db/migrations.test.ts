@@ -18,6 +18,6 @@ describe('local SQLite migrations', () => {
     const tables = db
       .all("select name from sqlite_master where type = 'table' order by name")
       .map((row) => row.name);
-    expect(tables).toEqual(['outbox', 'pull_deferred', 'sync_meta', 'user_settings']);
+    expect(tables).toEqual(['outbox', 'sync_meta', 'user_settings']);
   });
 });

@@ -30,7 +30,7 @@ describe('reportSyncError through the error sink', () => {
 
   it('stays silent towards Sentry without a DSN', () => {
     expect(startErrorReporting({ kind: 'off' })).toBe(false);
-    appSyncErrorReporter(SYNC_ERROR_KIND.Flush, 'send timed out');
+    appSyncErrorReporter(SYNC_ERROR_KIND.LocalApply, 'apply threw');
     identifyUser('user-1');
     expect(sentry.init).not.toHaveBeenCalled();
     expect(sentry.captureMessage).not.toHaveBeenCalled();
@@ -45,7 +45,7 @@ describe('reportSyncError through the error sink', () => {
     expect(logged).toHaveBeenCalledWith(expect.stringContaining('error_reporting'));
   });
 
-  it('sends a sync failure tagged with its kind once a DSN is set', () => {
+  it('sends a failure tagged with its kind once a DSN is set', () => {
     expect(startErrorReporting({ kind: 'on', dsn: DSN })).toBe(true);
     expect(sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -58,10 +58,10 @@ describe('reportSyncError through the error sink', () => {
         profilesSampleRate: 0,
       }),
     );
-    appSyncErrorReporter(SYNC_ERROR_KIND.Pull, 'pull failed: 502');
-    expect(sentry.captureMessage).toHaveBeenCalledWith('pull failed: 502', {
+    appSyncErrorReporter(SYNC_ERROR_KIND.Runtime, 'did not start: no database');
+    expect(sentry.captureMessage).toHaveBeenCalledWith('did not start: no database', {
       level: 'error',
-      tags: { kind: 'pull' },
+      tags: { kind: 'runtime' },
     });
     identifyUser('user-1');
     expect(sentry.setUser).toHaveBeenCalledWith({ id: 'user-1' });

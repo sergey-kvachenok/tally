@@ -1,9 +1,11 @@
 import { index, plainTable } from './ddl';
 
-// The phone's tables: sync bookmarks and the device, the user's settings, the command outbox
-// and the server rows a pull or a discard could not write yet.
+/** The order the outbox is sent in: clientTs, then command id (its index follows it). */
+export const OUTBOX_SEND_ORDER = 'client_ts, command_id';
+
+// The phone's tables: the device-side keys, the user's settings and the command outbox.
 export const LOCAL_TABLES: readonly string[] = [
-  // One row per device-side key: user_id, device_id, pull bookmarks.
+  // One row per device-side key: user_id, device_id.
   plainTable(
     'sync_meta',
     `  key TEXT PRIMARY KEY,
@@ -24,27 +26,15 @@ export const LOCAL_TABLES: readonly string[] = [
   updated_at TEXT NOT NULL,
   client_ts TEXT NOT NULL`,
   ),
-  // Unconfirmed commands in clientTs order; the full envelope travels as JSON (audit shape),
-  // `touched` names the rows its local apply wrote (JSON [{ table, id }]).
+  // Unconfirmed commands; the full envelope travels as JSON (audit shape). A rule refusal
+  // marks a command with its reason instead of removing it.
   plainTable(
     'outbox',
     `  command_id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,
   client_ts TEXT NOT NULL,
   envelope TEXT NOT NULL,
-  attempts INTEGER NOT NULL DEFAULT 0,
-  refusal_reason TEXT,
-  touched TEXT NOT NULL DEFAULT '[]'`,
+  refusal_reason TEXT`,
   ),
-  index('outbox_order_idx', 'outbox', 'client_ts'),
-  // Server rows a pull or repair could not write, fetched again by id until they are
-  // (pull-deferred.ts); an unreadable copy is reported once.
-  plainTable(
-    'pull_deferred',
-    `  table_name TEXT NOT NULL,
-  id TEXT NOT NULL,
-  client_ts TEXT NOT NULL,
-  unreadable_reported INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (table_name, id)`,
-  ),
+  index('outbox_order_idx', 'outbox', OUTBOX_SEND_ORDER),
 ];

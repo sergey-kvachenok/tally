@@ -42,13 +42,13 @@ describe('batch size', () => {
         { commandId: testUuid(8000 + n), clientTs: testIsoAt(n) },
       );
       expect(envelopeBytes(command)).toBeLessThanOrEqual(MAX_ENVELOPE_BYTES);
-      enqueueCommand(db, command, []);
+      enqueueCommand(db, command);
     }
   };
 
   it('fifty small commands go in one request', async () => {
     const db = openMigratedNodeDb();
-    for (let n = 0; n < OUTBOX_BATCH_SIZE; n += 1) enqueueCommand(db, command(n), []);
+    for (let n = 0; n < OUTBOX_BATCH_SIZE; n += 1) enqueueCommand(db, command(n));
     const sizes: number[] = [];
     const send: SendCommands = (commands) => {
       sizes.push(commands.length);

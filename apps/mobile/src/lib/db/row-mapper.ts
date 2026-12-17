@@ -6,8 +6,8 @@ import { camelOf, snakeOf } from './column-case';
 import type { SqlRow, SqlValue } from './local-db';
 import { ROW_SCHEMAS } from './table-schemas';
 
-// The one place rows change shape: camelCase row-schema objects (appliers, store, server
-// JSON after camelizing) <-> snake_case SQLite rows with INTEGER 0/1 booleans.
+// The one place rows change shape: camelCase row-schema objects (appliers, store) <->
+// snake_case SQLite rows with INTEGER 0/1 booleans.
 
 const isBooleanField = (field: z.ZodType): boolean => {
   const def = field.def;
@@ -50,7 +50,3 @@ export const fromSqlRow = (table: TableName, row: SqlRow): StoredRow => {
     }),
   );
 };
-
-/** snake_case JSON (PostgREST) → camelCase keys; values are already JSON-typed. */
-export const camelizeRecord = (record: Readonly<Record<string, unknown>>): StoredRow =>
-  Object.fromEntries(Object.entries(record).map(([column, value]) => [camelOf(column), value]));

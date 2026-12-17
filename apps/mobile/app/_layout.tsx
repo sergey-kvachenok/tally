@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RuntimeGate } from '@/components/runtime-gate';
-import { SyncBanner } from '@/components/sync-banner';
 import { ToastHost } from '@/components/toast-host';
 import { getSentryDsn } from '@/config/env';
 import { startErrorReporting, wrapRoot } from '@/lib/errors/error-reporting';
@@ -21,14 +20,12 @@ function RootLayout() {
       <ThemeProvider>
         <StatusBar style="auto" />
         <RuntimeGate>
-          {/* The screens and their toast above the sync banner, which stays at the bottom. */}
           <View style={styles.screens}>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
             </Stack>
             <ToastHost />
           </View>
-          <SyncBanner />
         </RuntimeGate>
       </ThemeProvider>
     </SafeAreaProvider>

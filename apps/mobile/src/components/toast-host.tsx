@@ -10,7 +10,7 @@ import { undoToast } from '@/lib/store/dispatcher-registry';
 import { dismissToast, TOAST_KIND, toastStore } from '@/lib/store/toast-store';
 import { useToast } from '@/lib/store/use-app-store';
 
-/** Shows the current toast for UNDO_WINDOW_MS; "Undo" dispatches the inverse (or restores). */
+/** Shows the current toast for UNDO_WINDOW_MS; "Undo" dispatches the inverse. */
 export const ToastHost = () => {
   useRenderProbe('ToastHost');
   const toast = useToast();
@@ -32,12 +32,7 @@ export const ToastHost = () => {
           dismissToast(toastStore, toast.id);
           undoToast(toast);
         }
-      : toast.kind === TOAST_KIND.Restore
-        ? () => {
-            dismissToast(toastStore, toast.id);
-            toast.restore();
-          }
-        : undefined;
+      : undefined;
   return (
     <UndoToast
       testID="toast"

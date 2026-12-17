@@ -17,7 +17,6 @@ import { applyLocally } from '../db/apply-locally';
 import { enqueueCommand } from '../db/outbox';
 import { readThrough } from '../db/read-through';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
-import { touchedRowsOf } from '../db/touched-rows';
 import {
   appSyncErrorReporter,
   type ReportSyncError,
@@ -30,7 +29,7 @@ import {
   type DispatchInput,
   type DispatchResult,
 } from './dispatch-types';
-import { applyTouchedRows, patchSync, rowsOfChanges } from './store-writes';
+import { applyTouchedRows, patchSync } from './store-writes';
 import { showToast, TOAST_KIND, type ToastRequest } from './toast-store';
 
 // dispatch: the single mutation point (state-model.md). Envelope → Zod → describe → apply on
@@ -88,7 +87,7 @@ const showApplied = (
   report: ReportSyncError,
 ): void => {
   deps.store.batch(() => {
-    applyTouchedRows(deps.store, applied.model, rowsOfChanges(applied.changes));
+    applyTouchedRows(deps.store, applied.model, applied.changes);
     // One more pending command: counted, not queried (the outbox may hold thousands).
     patchSync(deps.store, { pending: deps.store.getState().sync.pending + 1 });
   });
@@ -108,8 +107,8 @@ const run = (
   const reads = readThrough(model);
   // Describe before apply (the toast names what is about to change), only for a toast.
   const description = undoable ? describeCommand(command, reads) : null;
-  const result = applyLocally(deps.db, reads, command, deps.clock, (changes) => {
-    enqueueCommand(deps.db, command, touchedRowsOf(changes));
+  const result = applyLocally(deps.db, reads, command, deps.clock, () => {
+    enqueueCommand(deps.db, command);
   });
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
   // Committed from here on: a failure to show it is reported, the answer stays applied.
@@ -125,7 +124,6 @@ const run = (
   } catch (error) {
     report(SYNC_ERROR_KIND.LocalApply, `${command.kind} applied, not shown: ${messageOf(error)}`);
   }
-  deps.onEnqueued();
   return { ok: true, command, inverse: result.inverse ?? null };
 };
 

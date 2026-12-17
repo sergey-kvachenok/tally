@@ -1,35 +1,29 @@
 import type { ReadModel, RowChange } from '@tally/shared/commands';
 
 import type { LocalDb } from '../db/local-db';
-import type { TouchedRow } from '../db/touched-rows';
 import { countOutbox } from '../db/outbox';
 import type { Projection, SyncStatus } from './app-state';
 import type { AppStore } from './app-store';
 import { applyTouched } from './apply-touched';
 import { projectModel } from './project-model';
+import { touchedRowsOf } from './touched-rows';
 
-// The only writers of the app store; called by dispatch and by sync, never by screens.
+// The only writers of the app store; called by dispatch and the runtime, never by screens.
 
-/** The full projection: on start and after sync wrote rows. Unchanged slices keep identity. */
+/** The full projection: on start and after a rolled-back gesture. Unchanged slices keep identity. */
 export const projectInto = (store: AppStore, model: ReadModel): void => {
   setChanged(store, projectModel(model, store.getState()));
 };
 
-/** Point update after a command wrote rows. */
+/** Point update after a command wrote `changes`: only the rows they touched are read back. */
 export const applyTouchedRows = (
   store: AppStore,
   model: ReadModel,
-  rows: readonly TouchedRow[],
+  changes: readonly RowChange[],
 ): void => {
+  const rows = touchedRowsOf(changes);
   if (rows.length === 0) return;
   setChanged(store, applyTouched(model, store.getState(), rows));
-};
-
-/** The distinct rows a list of changes wrote. */
-export const rowsOfChanges = (changes: readonly RowChange[]): readonly TouchedRow[] => {
-  const rows = new Map<string, TouchedRow>();
-  for (const { table, id } of changes) rows.set(`${table}:${id}`, { table, id });
-  return [...rows.values()];
 };
 
 const setChanged = (store: AppStore, next: Projection): void => {
@@ -39,7 +33,7 @@ const setChanged = (store: AppStore, next: Projection): void => {
   if (changed.length > 0) store.setState(Object.fromEntries(changed.map((k) => [k, next[k]])));
 };
 
-/** Merges a sync status change; a no-op change keeps the same object. */
+/** Merges a queue status change; a no-op change keeps the same object. */
 export const patchSync = (store: AppStore, patch: Partial<SyncStatus>): void => {
   const sync = store.getState().sync;
   const next = { ...sync, ...patch };
@@ -48,8 +42,8 @@ export const patchSync = (store: AppStore, patch: Partial<SyncStatus>): void => 
 };
 
 /**
- * Pending and refused counts from the outbox in one statement (after a send, a retry or a
- * discard of the refused commands; dispatch counts pending up itself).
+ * Pending and refused counts from the outbox in one statement (on start and after a
+ * rolled-back gesture; dispatch counts pending up itself).
  */
 export const refreshPending = (store: AppStore, db: LocalDb): void => {
   patchSync(store, countOutbox(db));

@@ -3,19 +3,14 @@ import type { MessageRef } from '@tally/shared/i18n';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 // The toast channel: dispatch posts an "Undo" toast, a refused gesture or undo posts a
-// refusal, a discard of the not-saved commands posts its own "Undo"; the toast host shows the
-// current one and dismisses it. UI state only, never persisted.
+// refusal; the toast host shows the current one and dismisses it. UI state only, never
+// persisted.
 
-/**
- * Info: an applied command whose "Undo" could not be offered (too large to send), or a sync
- * action that failed. Restore: the "Undo" of a sync gesture that is not a command (a discard
- * of the refused commands): it puts back exactly what the gesture took.
- */
+/** Info: an applied command whose "Undo" could not be offered (too large to send). */
 export const TOAST_KIND = {
   Undo: 'undo',
   Refusal: 'refusal',
   Info: 'info',
-  Restore: 'restore',
 } as const;
 export type ToastKind = (typeof TOAST_KIND)[keyof typeof TOAST_KIND];
 
@@ -26,13 +21,6 @@ export type ToastRequest =
       readonly message: MessageRef;
       /** Dispatched in order by "Undo": one inverse, or a gesture's commands newest first. */
       readonly inverses: readonly InverseCommand[];
-    }
-  | {
-      readonly id: string;
-      readonly kind: typeof TOAST_KIND.Restore;
-      readonly message: MessageRef;
-      /** Run by "Undo"; says itself when it could not restore. */
-      readonly restore: () => void;
     }
   | {
       readonly id: string;

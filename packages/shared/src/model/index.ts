@@ -3,7 +3,6 @@ export * from './app-routes';
 export * from './row-fields';
 export * from './user';
 export * from './event-constants';
-export * from './device';
 export * from './exercise-constants';
 export * from './catalog';
 export * from './catalog-seed';

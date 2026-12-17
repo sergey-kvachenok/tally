@@ -12,7 +12,7 @@ import { createGestureRunner, type GestureRunner } from '../gesture';
 import { createToastStore, type ToastStore } from '../toast-store';
 
 // A dispatcher over an in-memory database for tests: sequential ids from 1000, a clock that
-// advances one second per reading, a counter of outbox triggers. The default database holds
+// advances one second per reading, the dispatcher's reports. The default database holds
 // the user's settings row (the command the mechanism is proven on changes it).
 
 export type Harness = {
@@ -22,7 +22,6 @@ export type Harness = {
   readonly dispatch: Dispatch;
   /** One gesture: one transaction, one store notification. */
   readonly gesture: GestureRunner;
-  readonly triggers: () => number;
   /** Every report of the dispatcher's error sink. */
   readonly reported: string[];
 };
@@ -44,7 +43,6 @@ export const createHarness = (
   const toasts = createToastStore();
   let ids = FIRST_ID;
   let ticks = 0;
-  let triggered = 0;
   const reported: string[] = [];
   const dispatch = createDispatcher({
     db,
@@ -54,13 +52,10 @@ export const createHarness = (
     deviceId: TEST_ID.Device,
     clock: () => new Date(Date.parse(TEST_NOW) + (ticks += 1) * MS_PER_TICK),
     newId: () => testUuid((ids += 1)),
-    onEnqueued: () => {
-      triggered += 1;
-    },
     reportError: (kind) => reported.push(kind),
   });
   const gesture = createGestureRunner({ db, store, toasts, userId: TEST_ID.User });
-  return { db, store, toasts, dispatch, gesture, triggers: () => triggered, reported };
+  return { db, store, toasts, dispatch, gesture, reported };
 };
 
 /** UpdateSettings input of `patch`. */

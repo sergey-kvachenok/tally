@@ -49,14 +49,18 @@
   (`.claude/rules/commands.md`). The owner records it here with its date and build; an agent
   reads this line before rewriting a migration or resetting the dev database. Recorded: none
   (16 Dec 2026).
-- **Native modules and the fingerprint.** `expo-network` is a native module: it changes
-  the fingerprint, so the first merge after it needs a new development build (`eas build
+- **Native modules and the fingerprint.** Adding or removing a native module changes the
+  fingerprint, so the first merge after it needs a new development build (`eas build
 --profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
   `@supabase/supabase-js` and `zustand` are JavaScript only. The Supabase session persists in
   `expo-sqlite/kv-store` (already native), so no AsyncStorage module is added.
 - **Local database.** One `tally.db` opened with expo-sqlite's synchronous API (appliers read
   synchronously); WAL journal; foreign keys stay off because a pull delivers rows in
-  any order. Migrations run on start, versioned by `PRAGMA user_version`.
+  any order. Migrations run on start, versioned by `PRAGMA user_version`. Until the first
+  install a migration may be rewritten in place, and an install whose `user_version` is already
+  at or past the rewritten one never runs it: such an install (a development build used before
+  the rewrite) needs a clean install (its app data cleared, or the app reinstalled) before the
+  new build runs on it. No migration code handles it.
 - **Haptics, the lock screen, notifications and sound** (what they do: `workout-screen.md`)
   need native modules: each arrives with its step and its row in `docs/dependencies.md`, and
   changes the fingerprint (a new development build).
@@ -76,12 +80,12 @@
   exist for screenshots of the screens (`pnpm screenshots`, `web.output: 'single'`); no user
   runs the web build. On web there is no SQLite, session or sync:
   `src/lib/runtime/use-app-runtime.web.ts` fills the store from `src/lib/preview` (a fixture
-  on the shared memory model and a sync state, picked by `?s=<scenario>&theme=&mode=` on any
-  screen); there is no dispatcher. Production logic never branches on the platform; only
+  on the shared memory model, picked by `?theme=&mode=` on any screen); there is no
+  dispatcher. Production logic never branches on the platform; only
   `.web.ts` files differ.
   Hermes bytecode is not built in the screenshot path.
 - **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script
-  (`scripts/screenshots.mjs`) writes every tab × theme × mode × scenario and fails on a capture
+  (`scripts/screenshots.mjs`) writes every tab × theme × mode and fails on a capture
   without its screen's content; it first checks that the start route opens the first tab.
   Playwright's Chromium is installed separately (`npx playwright install chromium`) or taken
   from `PLAYWRIGHT_BROWSERS_PATH`.

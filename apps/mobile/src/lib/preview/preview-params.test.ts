@@ -3,17 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { parsePreviewParams } from './preview-params';
 
 describe('parsePreviewParams', () => {
-  it('reads the scenario, theme and mode', () => {
-    expect(parsePreviewParams('?s=unsaved&theme=night&mode=dark')).toEqual({
-      scenario: 'unsaved',
+  it('reads the theme and mode', () => {
+    expect(parsePreviewParams('?theme=night&mode=dark')).toEqual({
       theme: 'night',
       mode: 'dark',
     });
   });
 
-  it('falls back to the base scenario in the default theme, light', () => {
-    expect(parsePreviewParams('?s=nope&theme=neon')).toEqual({
-      scenario: 'base',
+  it('falls back to the default theme, light', () => {
+    expect(parsePreviewParams('?theme=neon')).toEqual({
       theme: 'chalk',
       mode: 'light',
     });

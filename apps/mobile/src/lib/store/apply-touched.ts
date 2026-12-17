@@ -1,9 +1,9 @@
 import type { ReadModel } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
 
-import type { TouchedRow } from '../db/touched-rows';
 import type { Projection } from './app-state';
 import { reuseRow } from './stable-rows';
+import type { TouchedRow } from './touched-rows';
 
 // Point updates (state-model.md): only the slices whose rows a command touched are read back
 // and replaced; every other slice keeps its object.

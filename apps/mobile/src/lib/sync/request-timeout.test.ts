@@ -1,4 +1,3 @@
-import { TABLE_NAME } from '@tally/shared/model';
 import { TEST_ID } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -9,7 +8,7 @@ import { manualTimers, settle } from './testing/fakes';
 import { DEAD_LINK, hangingClient } from './testing/hanging-client';
 
 // A request that never gets an answer settles after REQUEST_TIMEOUT_MS as a failed request:
-// the Edge Function call is a network failure (Retry), a select fails, nothing is empty.
+// the Edge Function call is a network failure (Retry), never an empty answer.
 
 describe('request timeout', () => {
   it('aborts a request that never answers and clears the timer of one that does', async () => {
@@ -42,19 +41,15 @@ describe('request timeout', () => {
   });
 
   it.each(Object.values(DEAD_LINK))(
-    'a gateway call on a dead link (%s) settles as a retryable failure',
+    'a send on a dead link (%s) settles as a retryable failure',
     async (link) => {
-      const { gateway, timers } = hangingClient(link);
-      const send = createApplyCommandsTransport((name, body) => gateway.invoke(name, body));
-      const sent = send([]);
-      const selected = gateway.selectByIds(TABLE_NAME.UserSettings, [TEST_ID.User]);
+      const { invoke, timers } = hangingClient(link);
+      const sent = createApplyCommandsTransport(invoke)([]);
       await settle();
-      timers.runNext();
       timers.runNext();
       const response = await sent;
       expect(response).toMatchObject({ ok: false, failure: TRANSPORT_FAILURE.Network });
       expect(classifyOutcome(response, TEST_ID.Command)).toBe(OUTCOME_CLASS.Retry);
-      expect(await selected).toMatchObject({ ok: false });
     },
   );
 });

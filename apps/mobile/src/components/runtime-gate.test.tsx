@@ -14,10 +14,6 @@ const db = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock('@/lib/db/open-local-db', () => ({ openLocalDb: db.open }));
 // Native modules the bootstrap imports; the start fails before any of them is used.
 vi.mock('expo-crypto', () => ({ randomUUID: vi.fn() }));
-vi.mock('expo-network', () => ({
-  getNetworkStateAsync: vi.fn(),
-  addNetworkStateListener: vi.fn(),
-}));
 vi.mock('expo-constants', () => ({ default: {} }));
 vi.mock('@/lib/sync/supabase-client', () => ({ getSupabase: vi.fn() }));
 

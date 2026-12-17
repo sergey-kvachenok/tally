@@ -21,16 +21,6 @@ describe('dispatch', () => {
     expect(createSqliteReadModel(h.db, TEST_ID.User).getSettings(TEST_ID.User)).toEqual(settings);
     expect(countPending(h.db)).toBe(1);
     expect(h.store.getState().sync.pending).toBe(1);
-    expect(h.triggers()).toBe(1);
-  });
-
-  it('stores the rows the local apply wrote with the outbox row', () => {
-    const h = createHarness();
-    h.dispatch(soundOff);
-    const [row] = h.db.all('select touched from outbox');
-    expect(JSON.parse(String(row?.touched))).toEqual([
-      { table: 'user_settings', id: TEST_ID.User },
-    ]);
   });
 
   it('builds the envelope: a dispatch-made id, clock time, device and source', () => {
@@ -79,7 +69,6 @@ describe('dispatch', () => {
     });
     expect(countPending(h.db)).toBe(0);
     expect(h.toasts.getState().current).toBeNull();
-    expect(h.triggers()).toBe(0);
   });
 
   it('refuses an invalid payload with issues, never throwing', () => {
@@ -117,7 +106,6 @@ describe('dispatch', () => {
     expect(result).toMatchObject({ ok: false, reason: DISPATCH_FAILURE.LocalApplyFailed });
     expect(h.db.all('select sound_enabled from user_settings')).toEqual([{ sound_enabled: 1 }]);
     expect(h.reported).toEqual(['local_apply']);
-    expect(h.triggers()).toBe(0);
   });
 
   it('a toast that throws after the apply is reported; the command stays applied', () => {
@@ -128,6 +116,5 @@ describe('dispatch', () => {
     expect(h.dispatch(soundOff).ok).toBe(true);
     expect(countPending(h.db)).toBe(1);
     expect(h.reported).toEqual(['local_apply']);
-    expect(h.triggers()).toBe(1);
   });
 });

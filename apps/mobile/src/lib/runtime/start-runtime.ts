@@ -1,26 +1,21 @@
 import { openLocalDb } from '../db/open-local-db';
+import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { ensureSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
+import { refreshLocale } from '../i18n/use-messages';
 import { appStore } from '../store/app-store';
 import { createDispatcher } from '../store/dispatch';
-import { createGestureRunner } from '../store/gesture';
 import { registerDispatcher } from '../store/dispatcher-registry';
+import { createGestureRunner } from '../store/gesture';
 import { newUuid } from '../store/new-uuid';
+import { projectInto, refreshPending } from '../store/store-writes';
 import { toastStore } from '../store/toast-store';
-import { checkSession, ensureSession, watchSignedOut } from '../sync/session';
-import { createSessionGateway } from '../sync/session-gateway';
+import { ensureSession } from '../sync/session';
 import { getSupabase } from '../sync/supabase-client';
-import { registerSyncActions } from '../sync/sync-actions';
-import { startSyncEngine, type SyncEngine } from '../sync/sync-engine';
-import { SYSTEM_TIMERS } from './system-timers';
-import { watchNetwork } from '../sync/watch-network';
-import { readInstallInfo } from './install-info';
 import { systemClock } from './system-clock';
 import { watchForeground } from './watch-foreground';
-import { refreshLocale } from '../i18n/use-messages';
 
-// App bootstrap: database, device id, session, dispatcher, sync (which registers the device
-// before its first send). Runs once per process. A stored user without a session still
-// starts: the data is on the phone, sync waits for the same session (sync/session.ts).
+// App bootstrap: database, device id, the phone's user, the store and the dispatcher. Runs
+// once per process. Nothing is sent to the server yet: the outbox only fills.
 
 export type RuntimeResult =
   | { readonly ok: true; readonly userId: string; readonly stop: () => void }
@@ -29,47 +24,23 @@ export type RuntimeResult =
 const start = async (): Promise<RuntimeResult> => {
   const db = openLocalDb();
   const deviceId = ensureSyncMeta(db, SYNC_META_KEY.DeviceId, newUuid);
-  const client = getSupabase();
-  const session = await ensureSession(client.auth, db);
+  const session = await ensureSession(getSupabase().auth, db);
   if (!session.ok) return session;
-  const base = { db, store: appStore, toasts: toastStore, userId: session.userId, deviceId };
-  let engine: SyncEngine | null = null;
+  const { userId } = session;
+  const base = { db, store: appStore, toasts: toastStore, userId };
+  projectInto(appStore, createSqliteReadModel(db, userId));
+  refreshPending(appStore, db);
   registerDispatcher(
-    createDispatcher({
-      ...base,
-      clock: systemClock,
-      newId: newUuid,
-      onEnqueued: () => engine?.requestSend(),
-    }),
-    createGestureRunner({ db, store: appStore, toasts: toastStore, userId: session.userId }),
+    createDispatcher({ ...base, deviceId, clock: systemClock, newId: newUuid }),
+    createGestureRunner(base),
   );
-  engine = startSyncEngine({
-    ...base,
-    clock: systemClock,
-    gateway: createSessionGateway(client, session.userId),
-    install: readInstallInfo(),
-    session: {
-      initial: session.state,
-      check: () => checkSession(client.auth, session.userId),
-      watchSignedOut: (onSignedOut) => watchSignedOut(client.auth, onSignedOut),
-    },
-    watchNetwork,
-    // The language is read again when the app returns (settings may have changed meanwhile).
-    watchForeground: (onForeground) =>
-      watchForeground(() => {
-        refreshLocale();
-        onForeground();
-      }),
-    timers: SYSTEM_TIMERS,
-  });
-  const running = engine;
-  registerSyncActions(running);
+  // The language is read again when the app returns (settings may have changed meanwhile).
+  const stopWatching = watchForeground(refreshLocale);
   return {
     ok: true,
-    userId: session.userId,
+    userId,
     stop: () => {
-      running.stop();
-      registerSyncActions(null);
+      stopWatching();
       registerDispatcher(null);
     },
   };

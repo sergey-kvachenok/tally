@@ -21,12 +21,6 @@ const FEATURE_BARREL = {
   message: 'Feature A imports feature B only through its index.ts barrel.',
 };
 
-/** Only src/lib/sync builds a gateway: everyone else gets the session-checked one. */
-const RAW_GATEWAY = {
-  group: ['**/sync/supabase-gateway', '**/sync/supabase-gateway.ts'],
-  message: 'The raw gateway lives inside src/lib/sync; use createSessionGateway.',
-};
-
 const noDesignLiteralsOutsideTheme = {
   files: ['apps/mobile/**/*.{ts,tsx}'],
   ignores: ['apps/mobile/src/lib/theme/**', 'apps/mobile/app.config.ts'],
@@ -224,7 +218,6 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            RAW_GATEWAY,
             SUPABASE_IN_SYNC,
             {
               group: ['zustand', 'zustand/*'],
@@ -237,7 +230,7 @@ export default tseslint.config(
     },
   },
   {
-    // The rest of src/lib (runtime, store, …) never reaches the raw gateway either.
+    // The rest of src/lib (runtime, store, …) imports shared through its entry points.
     files: ['apps/mobile/src/lib/**/*.{ts,tsx}'],
     ignores: ['apps/mobile/src/lib/sync/**'],
     rules: {
@@ -245,7 +238,6 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            RAW_GATEWAY,
             {
               group: ['@tally/shared/src/*', '**/packages/shared/src/*'],
               message: 'Import shared through its public entry points (@tally/shared/<domain>).',
@@ -263,7 +255,6 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            RAW_GATEWAY,
             {
               group: ['@tally/shared', '@tally/shared/*', '@supabase/*', '@/features/*'],
               message: 'components/ui is domain-free.',
@@ -278,10 +269,7 @@ export default tseslint.config(
     // It may import zustand; every other import rule of the features still holds.
     files: ['apps/mobile/src/features/*/hooks/*-ui-store.ts'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [RAW_GATEWAY, SUPABASE_IN_SYNC, FEATURE_BARREL] },
-      ],
+      'no-restricted-imports': ['error', { patterns: [SUPABASE_IN_SYNC, FEATURE_BARREL] }],
     },
   },
   {

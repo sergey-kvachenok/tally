@@ -3,7 +3,7 @@ import { makeSettings } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { camelOf, snakeOf } from './column-case';
-import { camelizeRecord, fromSqlRow, toSqlRow } from './row-mapper';
+import { fromSqlRow, toSqlRow } from './row-mapper';
 
 describe('row mapper', () => {
   it('converts keys both ways', () => {
@@ -30,12 +30,5 @@ describe('row mapper', () => {
 
   it('refuses a nested value instead of storing it', () => {
     expect(() => toSqlRow({ id: 'x', nested: { a: 1 } })).toThrow(TypeError);
-  });
-
-  it('camelizes server JSON without touching values', () => {
-    expect(camelizeRecord({ sound_enabled: true, user_id: 'u' })).toEqual({
-      soundEnabled: true,
-      userId: 'u',
-    });
   });
 });
