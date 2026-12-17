@@ -293,8 +293,14 @@ begin
   perform races.check(second = races.input('r6_applied'),
     'R6: B applies its own command while A is open, got ' || second::text);
   perform races.dblink_exec('r6a', 'commit');
-  perform races.check((select count(*) from public.command_log where command_id = races.id('r6_command')) = 2,
-    'R6: one log row per account');
+  perform races.check((select count(*) from public.command_log
+    where command_id = races.id('r6_command') and user_id = a and refusal_reason is null) = 1
+    and (select count(*) from public.command_log
+    where command_id = races.id('r6_command') and user_id = b and refusal_reason is null) = 1,
+    'R6: each account logs its own command, applied');
+  perform races.check((select theme from public.user_settings where user_id = a) = 'night'
+    and (select theme from public.user_settings where user_id = b) = 'clay',
+    'R6: each account holds its own change');
   perform races.dblink_disconnect('r6a');
   perform races.dblink_disconnect('r6b');
   raise notice 'R6 passed';

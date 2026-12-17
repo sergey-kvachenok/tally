@@ -83,7 +83,14 @@ describe('apply_commands and the command log', () => {
     ];
     await send(db, owner, batch);
     const once = await settingsRow(db, TEST_ID.User);
+    expect(once).toMatchObject({ weight_unit: 'lb', default_rest_sec: 120 });
     const log = await logOf(db, TEST_ID.User);
+    expect(log).toEqual(
+      expect.arrayContaining([
+        { command_id: testUuid(103), refusal_reason: null },
+        { command_id: testUuid(104), refusal_reason: null },
+      ]),
+    );
     const again = await send(db, owner, batch);
     expect(again.map((outcome) => [outcome.commandId, outcome.result, outcome.duplicate])).toEqual([
       [testUuid(103), COMMAND_RESULT.Applied, true],
