@@ -35,8 +35,9 @@ an agent keeps the old behaviour working and extends none of it.
 - **Sign-in links before it merges.** A provider without an account is linked to the current
   account: no row moves. A provider with an account takes the phone's own data into that account
   on the server, as requirements 8 lists it; a body-weight entry of a day both have is decided by
-  last write wins (`clientTs`, `data-model.md`); an own exercise with the same name stays a
-  separate row. The phone then loads the account.
+  last write wins (`clientTs`, `data-model.md`); the user row of a catalog exercise both have:
+  `data-model.md`, "A catalog exercise is referred to directly"; an own exercise with the same
+  name stays a separate row. The phone then loads the account.
 - **Transfer moves the open phone.** The new phone loads what reached the server, a running
   workout included (requirements 8). The old phone is never asked; it learns at its next call
   (`moved`).
