@@ -52,6 +52,8 @@ what is not built yet).
   view or function for clients gets the isolation test of standing proof 1
   (`docs/acceptance.md`). pgTAP is not run (it needs a local Supabase in CI).
 - **Functions** pin `search_path` (`set search_path = ''`) and qualify every object they use.
-- **Time.** Timestamps are `timestamptz` in UTC. Wall time (`now()`) never decides what a
+- **Time.** Timestamps are `timestamptz` in UTC, at the millisecond precision of
+  `timestampSchema` (`packages/shared/src/model/row-fields.ts`): the generated check refuses finer
+  digits, and server clocks are cut to milliseconds. Wall time (`now()`) never decides what a
   command writes: a function that takes a client time uses it. `now()` stamps bookkeeping
   columns (`created_at`, `updated_at`, `applied_at`) and bounds a pull (`sync_pull_bound()`).

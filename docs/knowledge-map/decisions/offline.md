@@ -136,7 +136,7 @@ and extends none of it):
   classes 40, 53 and 55P03 are raised again: the batch fails and the phone retries. Anything
   else is `apply_failed`, never logged, so a resend applies. An envelope `command_log` cannot
   hold (over the size cap of `commands.md`, "Envelope", or `clientTs` other than the shared
-  `z.iso.datetime()`) is refused `invalid_payload`, unlogged. The phone reads back only
+  `timestampSchema`) is refused `invalid_payload`, unlogged. The phone reads back only
   `apply_failed` among the server's own codes (`REFUSAL_REASON`).
 - **Devices.** Every command's `deviceId` must be a `devices` row of the caller, else
   `device_not_registered`, unlogged. The phone must upsert its `devices` row before its first

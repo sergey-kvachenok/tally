@@ -70,10 +70,10 @@ work: the app uses native modules).
 
 ### After the first deployment: security checks
 
-Run each query in the SQL editor of both projects after the first `db push` (as `postgres`, the
-migration role) and again after any migration that creates tables or changes grants. Items 1 and
-3 cannot be verified in the schema test database (it has only test stand-ins for Supabase's roles
-and default grants: `supabase/tests/README.md`): they must be run on Supabase, locally after
+Run each check as `postgres`, the migration role, on both projects after the first `db push`
+and again after any migration that creates objects or changes grants. Items 1 and 2 cannot be
+verified in the schema test database (it has only test stand-ins for Supabase's roles and
+default grants: `supabase/tests/README.md`): they must be run on Supabase, locally after
 `supabase db reset` and on the hosted projects.
 
 1. Default privileges: for role `postgres` (schema `public` and global), type `r` gives `anon`
@@ -84,28 +84,14 @@ and default grants: `supabase/tests/README.md`): they must be run on Supabase, l
    from pg_default_acl order by 1, 2, 3;
    ```
 
-2. Client write grants: only the direct client write
-   `docs/knowledge-map/decisions/data-model.md`, "One write path", names.
+2. Client privileges, later objects included: run `supabase/checks/client-privileges.sql` with
+   psql (`psql "<connection string>" -f supabase/checks/client-privileges.sql`), which prints the
+   rows of its query before it rolls back. The rows are exactly the client grants
+   `docs/knowledge-map/decisions/data-model.md` names ("One write path", "Function grants are
+   explicit"; the schema tests expect the same: `supabase/tests/client-privileges.test.ts`); no
+   `zz_later_probe` object appears.
 
-   ```sql
-   select c.relname, r, p from pg_class c join pg_namespace n on n.oid = c.relnamespace
-   cross join unnest(array['anon', 'authenticated']) r
-   cross join unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
-   where n.nspname = 'public' and c.relkind in ('r', 'v', 'm', 'p', 'f')
-     and has_table_privilege(r, c.oid, p);
-   ```
-
-3. A table created later gets no client write: both values `false`.
-
-   ```sql
-   begin;
-   create table public.zz_probe (id int);
-   select has_table_privilege('authenticated', 'public.zz_probe', 'INSERT'),
-     has_table_privilege('anon', 'public.zz_probe', 'INSERT');
-   rollback;
-   ```
-
-4. Every table and view is owned by `postgres` (the role the default privileges belong to): no
+3. Every table and view is owned by `postgres` (the role the default privileges belong to): no
    rows.
 
    ```sql
@@ -114,25 +100,19 @@ and default grants: `supabase/tests/README.md`): they must be run on Supabase, l
      and pg_get_userbyid(relowner) <> 'postgres';
    ```
 
-5. Security definer functions clients may call (once there are functions): only those
-   `docs/knowledge-map/decisions/data-model.md`, "Function grants are explicit", lists.
-
-   ```sql
-   select p.oid::regprocedure from pg_proc p
-   where p.pronamespace = 'public'::regnamespace and p.prosecdef
-     and (has_function_privilege('anon', p.oid, 'EXECUTE')
-       or has_function_privilege('authenticated', p.oid, 'EXECUTE'));
-   ```
-
-6. `show server_version;` is 15 or later (the composite keys need it), and every table has RLS
-   on (once there are tables): no rows.
+4. `show server_version;` is 15 or later (the composite keys need it), and every table has RLS
+   on: no rows.
 
    ```sql
    select relname from pg_class
    where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity;
    ```
 
-7. Smoke test on a phone (once the server write path and the pull exist): a fresh install
+5. A request's identity reaches SQL: signed in as a test user, a PostgREST read of
+   `user_settings` returns that user's row only (the schema tests cannot show this: see
+   `supabase/tests/README.md`).
+
+6. Smoke test on a phone (once the server write path and the pull exist): a fresh install
    upserts its device, the first command applies, a full pull reads every table.
 
 ## 4. Sentry: projects, DSN, token, where they go

@@ -44,11 +44,14 @@ the target of the step that builds it.
   the same migration.
 - **Table shapes have one owner**, the Zod row schema of the table (the command-written tables:
   `ROW_SCHEMAS`, `packages/shared/src/model/table-shape`; the phone-only tables:
-  `apps/mobile/src/lib/db`). The phone's SQLite tables and the Postgres column set of a synced
-  table (owner, 17 Dec 2026) are both generated from it: the column names, types, nullability
-  and row-local checks; the server's table adds the creation time (`rowCreatedShape`). The key,
-  the references, defaults, triggers and access are the migration's own SQL. How the Postgres
-  shape reaches the migrations and what proves it: `.claude/rules/supabase.md`.
+  `apps/mobile/src/lib/db`). Two outputs are generated from it. The phone's SQLite tables get
+  the column names, storage types, nullability and the key (`TABLE_KEY`), and no checks: the
+  phone writes only what the shared appliers built. The Postgres column set of a synced table
+  (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks, plus
+  the creation time (`rowCreatedShape`); its key, references, defaults, triggers and access are
+  the migration's own SQL (the key is named in TypeScript too until the allowlist metadata is
+  generated: `deliberate-twins.md`, Removal, "Row-change allowlist"). How the Postgres shape
+  reaches the migrations and what proves it: `.claude/rules/supabase.md`.
 - **Enum-like columns are text + check**, a safety net under the `as const` constants of
   `packages/shared` (the owner), generated from them with the table's shape; a deliberate twin
   (`deliberate-twins.md`).

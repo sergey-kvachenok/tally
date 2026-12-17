@@ -25,9 +25,9 @@ paths:
   "Table shapes have one owner"; the storage mapper and the stored row schemas of the
   command-written tables: `packages/shared/src/model/table-shape`; the tables and indexes the
   phone keeps: `apps/mobile/src/lib/db/schema/local-tables.ts`, `local.ts`). A shape change
-  edits the row schema and runs `scripts/generate-local-schema.mjs` (its package script: the
-  root `package.json`, which also rewrites the server's blocks), which writes migration 1; it is
-  never written by hand.
+  edits the row schema and runs the generators through their package script (the root
+  `package.json`): `scripts/generate-local-schema.mjs` writes migration 1, never written by hand,
+  and `scripts/generate-server-schema.mjs` the server's blocks (`.claude/rules/supabase.md`).
   `pnpm test` fails when the committed migration differs from what the row schemas render, and
   when the replayed migrations give other tables, columns or indexes than the declared ones;
   the SQLite types are checked by literal examples. Until the first install the generator

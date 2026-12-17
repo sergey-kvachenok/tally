@@ -1,7 +1,8 @@
 -- 0002: the user's settings (requirements 8), one row per account. Its columns, types and checks
 -- are rendered from the stored row schema (ROW_SCHEMAS in packages/shared); the SQL after the
--- block is what no TypeScript owner determines: the key, the reference to the account, the
--- clocks the server keeps and the access of clients.
+-- block adds the key, the reference to the account, the clocks the server keeps and the access
+-- of clients. The key is named in TypeScript too (TABLE_KEY) until the client's metadata is
+-- generated from SQL (decisions/deliberate-twins.md, Removal, "Row-change allowlist").
 
 -- generated:begin user_settings (rendered from its Zod row schema; never edit by hand)
 create table public.user_settings (
