@@ -4,6 +4,9 @@ import { COMMAND_RESULT } from '../model/event-constants';
 import { rowChangeWireSchema } from './apply/row-change';
 import { commandEnvelopeSchema } from './envelope';
 
+export { COMMAND_RESULT };
+export { SERVER_REFUSAL } from './refusal';
+
 // The wire contract of apply_commands (PostgREST RPC, decisions/offline.md, "Server
 // dispatcher"): the command as the phone sends it and the answer the server gives. The server's
 // map of these keys and its answer builder are generated from here (supabase/schema), so a key

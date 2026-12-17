@@ -20,8 +20,14 @@ describe('the client privileges on the objects of public', () => {
   });
   afterAll(async () => db.close());
 
-  it('are exactly the registration call and the read of the settings table', async () => {
+  it('are exactly the write path, the registration call and the read of the settings table', async () => {
     expect(await db.adminFile(CHECK)).toEqual([
+      {
+        kind: 'function',
+        object: 'apply_commands(jsonb)',
+        role: 'authenticated',
+        privilege: 'EXECUTE',
+      },
       {
         kind: 'function',
         object: 'register_device(uuid)',
