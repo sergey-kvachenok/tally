@@ -12,14 +12,14 @@ report claims: read the code.
 
 ## Procedure
 
-1. Check the checkout first: `git rev-parse HEAD` is the head SHA and `git status --short` is
-   empty. If not, say so; from then on read everything from the pinned tree — the governing
-   files (`CLAUDE.md`, the area rules, the decision files), the diff and the owner candidates
-   (`git show <head>:<path>`, `git diff <base>..<head>`, `git grep <pattern> <head>`) — and
-   run no file-based check.
+1. Check the checkout first (what counts: `CLAUDE.md`, "Definition of done"):
+   `git rev-parse HEAD` is the head SHA and `git status --short` is empty. If not, say so; from
+   then on read everything from the pinned tree — the governing files (`CLAUDE.md`, the area
+   rules, the decision files), the diff and the owner candidates (`git show <head>:<path>`,
+   `git diff <base>..<head>`, `git grep <pattern> <head>`) — and run no file-based check.
 2. Read `CLAUDE.md`, the `.claude/rules` files of the touched areas and the decision files of
    the touched topics, as they are at the head SHA.
-3. Checks. On a clean checkout at head, run only checks that write nothing: `pnpm map:check`,
+3. Checks. If step 1 passed, run only checks that write nothing: `pnpm map:check`,
    `pnpm english:check`, `pnpm ids:check`, `pnpm format:check`, `git diff --check base..head`.
    `pnpm check` writes caches: take its result per commit from CI or a check job pinned to the
    SHA. Report every result with the SHA it was tested at; one you did not see is unverified.
