@@ -5,10 +5,13 @@ import {
   type PayloadOf,
   withEnvelope,
 } from '../commands/command';
-import type { ApplyResult } from '../commands/apply/apply-result';
+import { applyCommand } from '../commands/apply/apply-command';
+import type { ApplyResult, Clock } from '../commands/apply/apply-result';
+import type { ReadModel } from '../commands/apply/read-model';
 import { COMMAND_SOURCE } from '../commands/envelope';
 import type { ImplementedKind } from '../commands/payloads';
-import { TEST_NOW } from './clock';
+import type { SentCommand } from '../commands/wire';
+import { fixedClock, TEST_NOW } from './clock';
 import { TEST_ID } from './ids';
 
 /** The envelope every test command gets unless a test overrides a field. */
@@ -33,3 +36,17 @@ export const inverseOf = (
   result.ok && result.inverse !== undefined
     ? withEnvelope(result.inverse, { ...TEST_ENVELOPE, ...envelope })
     : null;
+
+/**
+ * A command as the phone sends it: with the row changes its shared applier writes on `model`.
+ * A refused command has nothing to send, so it stops the test.
+ */
+export const sentCommandOf = (
+  model: ReadModel,
+  command: Command,
+  clock: Clock = fixedClock(),
+): SentCommand => {
+  const result = applyCommand(model, command, clock);
+  if (!result.ok) throw new Error(`${command.kind} was refused: ${result.refusal}`);
+  return { ...command, changes: [...result.changes] };
+};

@@ -21,7 +21,11 @@ describe('batch size', () => {
   const ok: SendCommands = (commands) =>
     Promise.resolve({
       ok: true,
-      outcomes: commands.map((c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied })),
+      outcomes: commands.map((c, index) => ({
+        index,
+        commandId: c.commandId,
+        result: COMMAND_RESULT.Applied,
+      })),
     });
   /**
    * Fifty envelopes of about 60 KB each. No command of the vocabulary is that big yet, so the

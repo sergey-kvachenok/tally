@@ -1,24 +1,16 @@
-import type { Command } from '@tally/shared/commands';
-import { COMMAND_RESULT } from '@tally/shared/model';
-import { z } from 'zod';
+import {
+  applyCommandsAnswerSchema,
+  type Command,
+  type CommandOutcome,
+} from '@tally/shared/commands';
 
 import { APPLY_COMMANDS_FUNCTION } from './constants';
 import { REQUEST_TIMEOUT_ERROR, withinDeadline } from './request-timeout';
 import type { Timers } from '../runtime/system-timers';
 
-// The wire contract with the apply_commands Edge Function, in one place: request
-// `{ commands }`, response `{ results: [{ commandId, result, refusalReason?, duplicate? }] }`.
-// If the server shape changes, this file is the only one to adjust.
-
-const commandOutcomeSchema = z.object({
-  commandId: z.string().nullable(),
-  result: z.enum(COMMAND_RESULT),
-  refusalReason: z.string().nullish(),
-  duplicate: z.boolean().nullish(),
-});
-export type CommandOutcome = z.infer<typeof commandOutcomeSchema>;
-
-const applyCommandsResponseSchema = z.object({ results: z.array(commandOutcomeSchema) });
+// The send of a batch: request `{ commands }`, answer `applyCommandsAnswerSchema` (the wire
+// contract's owner, @tally/shared/commands). Today it calls an Edge Function of that name; the
+// switch to the server's PostgREST RPC is step 2c (decisions/offline.md).
 
 export const TRANSPORT_FAILURE = {
   /** No network or the request did not complete: retry later. */
@@ -39,6 +31,8 @@ export type TransportResult =
       /** The HTTP status of a Rejected answer, when the function sent one. */
       readonly status?: number;
     };
+
+export type { CommandOutcome };
 
 export type SendCommands = (commands: readonly Command[]) => Promise<TransportResult>;
 
@@ -82,7 +76,7 @@ export const createApplyCommandsTransport =
         timers,
       );
       if (error) return failureOf(error);
-      const parsed = applyCommandsResponseSchema.safeParse(data);
+      const parsed = applyCommandsAnswerSchema.safeParse(data);
       return parsed.success
         ? { ok: true, outcomes: parsed.data.results }
         : { ok: false, failure: TRANSPORT_FAILURE.Malformed, detail: parsed.error.message };

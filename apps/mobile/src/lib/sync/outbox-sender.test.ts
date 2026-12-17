@@ -12,14 +12,16 @@ import {
 } from '../db/outbox';
 import { OUTBOX_COLUMN, OUTBOX_TABLE } from '../db/schema/local';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
-import {
-  type CommandOutcome,
-  createApplyCommandsTransport,
-  TRANSPORT_FAILURE,
-} from './apply-commands-transport';
+import { createApplyCommandsTransport, TRANSPORT_FAILURE } from './apply-commands-transport';
 import { OUTBOX_BATCH_SIZE } from './constants';
 import { createOutboxSender, SENDER_FAILURE } from './outbox-sender';
-import { createFakeServer, fakeInvoke, manualTimers, settle } from './testing/fakes';
+import {
+  createFakeServer,
+  type FakeAnswer,
+  fakeInvoke,
+  manualTimers,
+  settle,
+} from './testing/fakes';
 
 const command = (n: number): Command =>
   makeCommand(
@@ -28,7 +30,7 @@ const command = (n: number): Command =>
     { commandId: testUuid(n), clientTs: testIsoAt(n) },
   );
 
-const refusedAs = (commandId: string, refusalReason: string): CommandOutcome => ({
+const refusedAs = (commandId: string, refusalReason: string): FakeAnswer => ({
   commandId,
   result: COMMAND_RESULT.Refused,
   refusalReason,
