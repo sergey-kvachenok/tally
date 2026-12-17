@@ -30,7 +30,7 @@ describe('the client privileges on the objects of public', () => {
       },
       {
         kind: 'function',
-        object: 'register_device(uuid)',
+        object: 'register_device(uuid,jsonb)',
         role: 'authenticated',
         privilege: 'EXECUTE',
       },

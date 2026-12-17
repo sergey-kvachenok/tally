@@ -1,4 +1,4 @@
-import { TEST_ID, testUuid } from '@tally/shared/testing';
+import { makeSettings, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { CLIENT_ROLE, SchemaDb, sqlStateOf } from './harness';
@@ -7,7 +7,10 @@ import { CLIENT_ROLE, SchemaDb, sqlStateOf } from './harness';
 // register_device reaches the two tables, it writes the caller's rows only, and a repeat or a
 // second phone never takes the account over.
 
-const REGISTER = 'select public.register_device($1) as answer';
+const REGISTER = 'select public.register_device($1, $2::jsonb) as answer';
+/** The phone's own settings row, as it sends it with a registration. */
+const phoneRow = (userId: string) =>
+  JSON.stringify({ ...makeSettings({ userId }), clientTs: TEST_NOW });
 const PHONE = testUuid(201);
 const SECOND_PHONE = testUuid(202);
 const STRANGERS_PHONE = testUuid(203);
@@ -22,7 +25,7 @@ const NULL_VALUE_NOT_ALLOWED = '22004';
 describe('register_device', () => {
   let db: SchemaDb;
   const register = async (caller: typeof owner, deviceId: string) =>
-    (await db.commitAs(caller, REGISTER, [deviceId]))[0]?.answer;
+    (await db.commitAs(caller, REGISTER, [deviceId, phoneRow(caller.userId)]))[0]?.answer;
   /** Every registration row, with xmin: a write gives a row a new one. */
   const rows = async () => ({
     devices: await db.admin(
@@ -47,9 +50,17 @@ describe('register_device', () => {
   afterAll(async () => db.close());
 
   it('refuses a signed-out caller, a caller with no subject and no device id', async () => {
-    expect(await failureOf(db.commitAs(signedOut, REGISTER, [PHONE]))).toBe(INSUFFICIENT_PRIVILEGE);
-    expect(await failureOf(db.commitAs(noUser, REGISTER, [PHONE]))).toBe(INSUFFICIENT_PRIVILEGE);
-    expect(await failureOf(db.commitAs(owner, REGISTER, [null]))).toBe(NULL_VALUE_NOT_ALLOWED);
+    const row = phoneRow(TEST_ID.User);
+    expect(await failureOf(db.commitAs(signedOut, REGISTER, [PHONE, row]))).toBe(
+      INSUFFICIENT_PRIVILEGE,
+    );
+    expect(await failureOf(db.commitAs(noUser, REGISTER, [PHONE, row]))).toBe(
+      INSUFFICIENT_PRIVILEGE,
+    );
+    expect(await failureOf(db.commitAs(owner, REGISTER, [null, row]))).toBe(NULL_VALUE_NOT_ALLOWED);
+    expect(await failureOf(db.commitAs(owner, REGISTER, [PHONE, null]))).toBe(
+      NULL_VALUE_NOT_ALLOWED,
+    );
     expect(await rows()).toEqual({ devices: [], phones: [] });
   });
 

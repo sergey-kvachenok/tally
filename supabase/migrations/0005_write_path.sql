@@ -251,3 +251,97 @@ end;
 $$;
 revoke all on function public.apply_commands(jsonb) from public, anon, authenticated;
 grant execute on function public.apply_commands(jsonb) to authenticated;
+
+-- The first settings row of a new account, from the phone's own row (decisions/data-model.md,
+-- "One write path": the registration creates it and never touches an existing one). The row is
+-- checked against the map before any conversion: known keys of their JSON type, every required
+-- field of the row and its client clock present, the owner, when named, the caller; the server's
+-- clocks it sends are ignored. Its values must fit the table's own types and checks. Any refusal
+-- is 22023 with a fixed message, and the caller's registration fails with it.
+create function public.cmd_create_settings(caller uuid, settings jsonb)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  columns jsonb;
+  names text;
+  values_sql text;
+begin
+  columns := public.cmd_wire_columns('user_settings', settings, false);
+  if exists (
+    select 1 from public.cmd_wire_fields() f
+    where f.object = 'user_settings' and f.required and f.column_name <> 'user_id'
+      and (not f.clock or f.column_name = 'client_ts') and not columns ? f.column_name
+  ) then
+    raise exception using errcode = '22023', message = 'a field of the row is missing';
+  end if;
+  if columns ? 'user_id' and (columns ->> 'user_id')::uuid is distinct from caller then
+    raise exception using errcode = '22023', message = 'a row of another account';
+  end if;
+  columns := (columns - array(
+    select f.column_name from public.cmd_wire_fields() f
+    where f.object = 'user_settings' and f.clock and f.column_name <> 'client_ts'
+  )) || pg_catalog.jsonb_build_object('user_id', caller);
+  select pg_catalog.string_agg(pg_catalog.format('%I', c), ', '),
+    pg_catalog.string_agg(pg_catalog.format('r.%I', c), ', ')
+  into names, values_sql
+  from pg_catalog.jsonb_object_keys(columns) c;
+  execute pg_catalog.format(
+    'insert into %I.%I (%s) select %s from pg_catalog.jsonb_populate_record(null::%I.%I, $1) as r '
+      || 'on conflict (user_id) do nothing',
+    'public', 'user_settings', names, values_sql, 'public', 'user_settings')
+  using columns;
+exception when data_exception or integrity_constraint_violation then
+  raise exception using errcode = '22023', message = 'the first settings row is invalid';
+end;
+$$;
+revoke all on function public.cmd_create_settings(uuid, jsonb) from public, anon, authenticated;
+
+-- The caller registers a phone of its own (decisions/account.md, "The phone registers itself"):
+-- the device row if absent, and the open phone when the account has none recorded (no row, or a
+-- null pointer). A phone registering while another is recorded changes nothing about the open
+-- phone. Under the account's lock, when this phone is the open one and the account has no
+-- settings row yet, the phone's row `settings` becomes it; otherwise `settings` is not read (a
+-- JSON null included), though it must not be SQL NULL. A refused first row fails the whole
+-- registration. A repeat writes nothing and answers the same: whether this device is the open
+-- phone.
+create function public.register_device(device_id uuid, settings jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller constant uuid := auth.uid();
+  open_device uuid;
+  is_open boolean;
+begin
+  if caller is null then
+    raise exception using errcode = '42501', message = 'register_device needs a signed-in caller';
+  end if;
+  if register_device.device_id is null or settings is null then
+    raise exception using errcode = '22004', message = 'register_device needs a device and a row';
+  end if;
+  perform public.cmd_lock_account(caller);
+  insert into public.devices (id, user_id)
+  values (register_device.device_id, caller)
+  on conflict do nothing;
+  insert into public.account_phones as recorded (user_id, device_id)
+  values (caller, register_device.device_id)
+  on conflict (user_id) do update set device_id = excluded.device_id
+  where recorded.device_id is null;
+  select recorded.device_id into open_device
+  from public.account_phones as recorded
+  where recorded.user_id = caller;
+  is_open := open_device is not distinct from register_device.device_id;
+  if is_open and not exists (select 1 from public.user_settings s where s.user_id = caller) then
+    perform public.cmd_create_settings(caller, settings);
+  end if;
+  return pg_catalog.jsonb_build_object('open', is_open);
+exception when others then
+  raise exception using errcode = sqlstate, message = 'register_device failed';
+end;
+$$;
+revoke all on function public.register_device(uuid, jsonb) from public, anon, authenticated;
+grant execute on function public.register_device(uuid, jsonb) to authenticated;
