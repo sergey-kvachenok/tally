@@ -30,12 +30,6 @@ globals.matchMedia = win.matchMedia;
 vi.mock('expo-router', () => ({
   router: { back: vi.fn(), replace: vi.fn(), push: vi.fn(), canGoBack: () => false },
 }));
-vi.mock('expo-haptics', () => ({
-  impactAsync: vi.fn(() => Promise.resolve()),
-  notificationAsync: vi.fn(() => Promise.resolve()),
-  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
-  NotificationFeedbackType: { Success: 'success', Warning: 'warning' },
-}));
 vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'ru' }] }));
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
