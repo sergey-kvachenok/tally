@@ -103,9 +103,14 @@ and extends none of it):
   only as server rows (the account load); its commands are never read, subscribed to or
   applied on this phone.
 - **Pull** loads the account's rows into the phone (sign-in into an existing account,
-  transfer, sign-in after a sign-out). It reads `sync_pull_bound()` once (the start of the oldest open transaction, or now) and reads
-  strictly before it; each table after its own cursor, keyset-paged by `(updated_at, key)`,
-  never by offset. A row an outbox command (waiting or refused) wrote is never overwritten
+  transfer, sign-in after a sign-out). It reads `sync_pull_bound()` once (the start of the oldest
+  open transaction, or now) and reads strictly before it; each table after its own cursor,
+  keyset-paged by `(updated_at, key)`, never by offset. Two obligations come with the pull
+  (target, step 20): `sync_pull_bound()` floors its cutoff to the stored precision with
+  `public.stored_instant()`, because `updated_at` is cut to it and a cutoff inside a stamped
+  millisecond would let a pull pass a row an older open transaction commits later in that same
+  millisecond; and the phone converts the server's timestamp text (PostgREST writes an offset
+  and may drop trailing zeros) to the form of `timestampSchema` before it stores it. A row an outbox command (waiting or refused) wrote is never overwritten
   (Conflicts). A row not written (held by an outbox command, or refused by SQLite: reported
   once) is remembered on the phone and fetched again by id on every pull and flush until
   written. A read that fails, or ends empty or partial for any reason but the server's complete
@@ -136,7 +141,7 @@ and extends none of it):
   classes 40, 53 and 55P03 are raised again: the batch fails and the phone retries. Anything
   else is `apply_failed`, never logged, so a resend applies. An envelope `command_log` cannot
   hold (over the size cap of `commands.md`, "Envelope", or `clientTs` other than the shared
-  `z.iso.datetime()`) is refused `invalid_payload`, unlogged. The phone reads back only
+  `timestampSchema`) is refused `invalid_payload`, unlogged. The phone reads back only
   `apply_failed` among the server's own codes (`REFUSAL_REASON`).
 - **Devices.** Every command's `deviceId` must be a `devices` row of the caller, else
   `device_not_registered`, unlogged. The phone must upsert its `devices` row before its first

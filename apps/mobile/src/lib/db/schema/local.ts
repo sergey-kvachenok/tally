@@ -1,7 +1,7 @@
 import { commandEnvelopeSchema } from '@tally/shared/commands';
+import { columnNamesOf } from '@tally/shared/model';
 import { z } from 'zod';
 
-import { columnNamesOf } from './column-spec';
 import type { IndexSpec } from './ddl';
 
 // The outbox: its row schema (the owner of its shape: the DDL is generated from it) and the

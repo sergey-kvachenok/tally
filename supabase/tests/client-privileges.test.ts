@@ -1,0 +1,26 @@
+import { join } from 'node:path';
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { SchemaDb } from './harness';
+
+// What the client roles may do on the objects of schema public, the schema the Data API exposes,
+// after every migration, objects a later migration creates included (decisions/data-model.md,
+// "Access and integrity"). It does not audit schema USAGE or CREATE, other schemas, the USAGE of
+// types and domains, or large objects. The query is the one docs/setup.md runs on Supabase.
+
+const CHECK = join(import.meta.dirname, '..', 'checks', 'client-privileges.sql');
+
+describe('the client privileges on the objects of public', () => {
+  let db: SchemaDb;
+  beforeAll(async () => {
+    db = await SchemaDb.create();
+  });
+  afterAll(async () => db.close());
+
+  it('are exactly the read of the settings table', async () => {
+    expect(await db.adminFile(CHECK)).toEqual([
+      { kind: 'table', object: 'user_settings', role: 'authenticated', privilege: 'SELECT' },
+    ]);
+  });
+});

@@ -1,9 +1,9 @@
+import type { ColumnSpec } from '@tally/shared/model';
 import { describe, expect, it } from 'vitest';
 
 import type { LocalDb } from './local-db';
 import { migrateLocalDb } from './migrate';
 import { LOCAL_MIGRATIONS } from './migrations';
-import type { ColumnSpec } from './schema/column-spec';
 import { type IndexSpec, SQLITE_TYPE } from './schema/ddl';
 import { LOCAL_INDEXES } from './schema/local';
 import { LOCAL_TABLE_SHAPES } from './schema/local-tables';

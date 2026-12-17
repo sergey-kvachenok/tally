@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { uuidSchema } from '../model/row-fields';
+import { timestampSchema, uuidSchema } from '../model/row-fields';
 import { COMMAND_KINDS } from './vocabulary';
 
 // The schema of the envelope every command shares; what it carries and why:
@@ -14,7 +14,7 @@ const commandKindSchema = z.enum(COMMAND_KINDS);
 export const commandEnvelopeSchema = z.object({
   commandId: uuidSchema,
   kind: commandKindSchema,
-  clientTs: z.iso.datetime(),
+  clientTs: timestampSchema,
   deviceId: uuidSchema,
   source: z.enum(COMMAND_SOURCE),
   // Narrowed per kind by the discriminated union of command.ts, built from the payload schemas.

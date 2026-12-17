@@ -1,10 +1,14 @@
-import { type ColumnSpec, STORAGE_KIND, type StorageKind } from './column-spec';
+import { type ColumnSpec, STORAGE_KIND, type StorageKind } from '@tally/shared/model';
 
 // SQLite DDL rendered from column and index specs, never written by hand. Types follow SQLite
-// affinity: text -> TEXT, integer and boolean (0/1) -> INTEGER.
+// affinity: text, uuid and timestamp (ISO strings) -> TEXT, integer and boolean (0/1) ->
+// INTEGER. The phone declares no checks: its writes are the shared appliers' (CLAUDE.md, "Who
+// owns what").
 
 export const SQLITE_TYPE: Readonly<Record<StorageKind, string>> = {
   [STORAGE_KIND.Text]: 'TEXT',
+  [STORAGE_KIND.Uuid]: 'TEXT',
+  [STORAGE_KIND.Timestamp]: 'TEXT',
   [STORAGE_KIND.Integer]: 'INTEGER',
   [STORAGE_KIND.Boolean]: 'INTEGER',
 };

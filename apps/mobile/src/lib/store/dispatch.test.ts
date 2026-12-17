@@ -1,13 +1,12 @@
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
+import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { TEST_ID, testIsoAt } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { countPending } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { countingDb } from '../db/testing/counting-db';
-import { columnNamesOf } from '../db/schema/column-spec';
 import { OUTBOX_TABLE } from '../db/schema/local';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { DISPATCH_FAILURE } from './dispatch-types';

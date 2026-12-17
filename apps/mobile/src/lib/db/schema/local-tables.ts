@@ -1,13 +1,18 @@
-import { TABLE_KEY, TABLE_NAME, type TableName } from '@tally/shared/model';
+import {
+  type ColumnSpec,
+  columnSpecsOf,
+  ROW_SCHEMAS,
+  TABLE_KEY,
+  TABLE_NAME,
+  type TableName,
+} from '@tally/shared/model';
 
 import { SYNC_META_TABLE, syncMetaRowSchema } from '../sync-meta';
-import { ROW_SCHEMAS } from '../table-schemas';
-import { type ColumnSpec, columnSpecsOf } from './column-spec';
 import { createIndexSql, createTableSql } from './ddl';
 import { LOCAL_INDEXES, OUTBOX_TABLE, outboxRowSchema } from './local';
 
 // Every table the phone keeps, with the columns its row schema gives it: the device-side keys,
-// the command-written tables (table-schemas.ts) and the command outbox. Which tables the phone
+// the command-written tables (ROW_SCHEMAS) and the command outbox. Which tables the phone
 // keeps is this registry's policy; their shapes are their row schemas'.
 
 export type LocalTableShape = { readonly name: string; readonly columns: readonly ColumnSpec[] };

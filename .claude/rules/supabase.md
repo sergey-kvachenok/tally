@@ -6,9 +6,9 @@ paths:
 # Supabase rules
 
 Decisions and their reasons: `docs/knowledge-map/decisions/data-model.md` (schema, access,
-integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions). There is no
-migration at present: the entry point, the write helpers and the log named below are the target
-step 2b builds (`offline.md`, the list of what is not built yet).
+integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions). The entry point, the
+write helpers and the log named below are the target step 2b builds (`offline.md`, the list of
+what is not built yet).
 
 - **Postgres enforces access and persisted integrity authoritatively** (CLAUDE.md, "Who owns
   what"). Client reads go through RLS (the policies: `data-model.md`). Clients write workout
@@ -24,6 +24,18 @@ step 2b builds (`offline.md`, the list of what is not built yet).
 - **Schema is normalized:** one table per entity, snake_case, explicit columns with check
   constraints; no JSON columns in place of fields. `command_log.payload` is the single
   documented exception (audit, not state).
+- **Table shapes are generated.** The columns, types, nullability and row-local checks of a
+  server table are rendered from its row schema (`decisions/data-model.md`, "Table shapes have
+  one owner") into a marked block in the migration of its topic (the markers:
+  `supabase/schema/migration-blocks.ts`); everything else in the file is hand-written. A shape change
+  edits the row schema and runs `scripts/generate-server-schema.mjs` (its package script: the
+  root `package.json`), which rewrites the blocks and nothing else; a new table adds its two
+  marker lines first. Two checks in `pnpm test` (`tests/table-shape.test.ts`): after every
+  migration replays, each table has exactly the columns and checks its row schema renders now,
+  the durable check that holds whatever migrations got it there; and each committed block equals
+  the rendering, the convenience while migrations are rewritten. After the first install shipped
+  SQL is frozen: the first shape change after it gets a forward migration, the block check stops
+  applying to shipped files, and the catalog check keeps comparing the end state.
 - **Migrations are the schema** (`migrations/NNNN_<topic>.sql`), deployed by CI
   (`decisions/platform.md`). Until the first install (what counts and whether it happened:
   `decisions/platform.md`, "First install"; read it before rewriting a migration or resetting
@@ -35,8 +47,17 @@ step 2b builds (`offline.md`, the list of what is not built yet).
 - **Edge Functions are thin routers over SQL functions.** The dispatcher:
   `decisions/offline.md`, "Server dispatcher"; idempotency: `decisions/commands.md`.
 - **Tests:** schema tests (`tests/*.test.ts`) run every migration on an embedded Postgres
-  (PGlite) in `pnpm test`; the step that adds the first migration brings that harness back
-  (`tests/README.md`). pgTAP is not run (it needs a local Supabase in CI).
-- **Time.** Timestamps are `timestamptz` in UTC. Wall time (`now()`) never decides what a
+  (PGlite, pinned to the hosted major version: `docs/dependencies.md`) in `pnpm test`, through
+  `tests/harness.ts`; its Supabase stand-ins are test-only (`tests/README.md`). Each table,
+  view or function for clients gets the isolation test of standing proof 1
+  (`docs/acceptance.md`). pgTAP is not run (it needs a local Supabase in CI).
+- **Functions** pin `search_path` (`set search_path = ''`) and qualify every object they use.
+- **Time.** Timestamps are `timestamptz` in UTC. A stored instant has the precision of
+  `timestampSchema` (`packages/shared/src/model/row-fields.ts`), defined once in SQL by the
+  generated `public.stored_instant()` (`supabase/schema/stored-instant.ts`): the generated column
+  checks refuse an instant it would change and infinity, and server clocks are stamped through
+  it. The check sees the stored instant, not the text a client sent (the cast runs first:
+  `.1230001Z` rounds to `.123` and passes); the text form is enforced at the boundary, by Zod on
+  the phone and by the server's envelope acceptance. Wall time (`now()`) never decides what a
   command writes: a function that takes a client time uses it. `now()` stamps bookkeeping
   columns (`created_at`, `updated_at`, `applied_at`) and bounds a pull (`sync_pull_bound()`).

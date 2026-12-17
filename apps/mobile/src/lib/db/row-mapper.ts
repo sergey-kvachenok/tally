@@ -1,11 +1,15 @@
 import type { StoredRow } from '@tally/shared/commands';
-import type { TableName } from '@tally/shared/model';
+import {
+  camelOf,
+  ROW_SCHEMAS,
+  snakeOf,
+  STORAGE_KIND,
+  storageOf,
+  type TableName,
+} from '@tally/shared/model';
 import type { z } from 'zod';
 
-import { camelOf, snakeOf } from './column-case';
 import type { SqlRow, SqlValue } from './local-db';
-import { STORAGE_KIND, storageOf } from './schema/column-spec';
-import { ROW_SCHEMAS } from './table-schemas';
 
 // The one place rows change shape: camelCase row-schema objects (appliers, store) <->
 // snake_case SQLite rows with INTEGER 0/1 booleans.

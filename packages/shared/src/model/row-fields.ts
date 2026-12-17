@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 import { REST_MIN_SEC, REST_NONE_SEC } from './constants';
+import { noneOrAtLeastSchema } from './table-shape/scalar-domain';
 
-// Field schemas shared by every row schema. Timestamps are ISO strings in UTC (Postgres
-// timestamptz through PostgREST carries an offset).
+// Field schemas shared by every row schema.
 
 export const uuidSchema = z.uuid();
 
@@ -34,12 +34,20 @@ export const isStorableText = (text: string): boolean => {
 export const textSchema = z.string().refine(isStorableText, { error: UNSTORABLE_TEXT_MESSAGE });
 
 /** A rest in whole seconds: none, or at least REST_MIN_SEC. */
-export const restSecondsSchema = z
-  .int()
-  .refine((sec) => sec === REST_NONE_SEC || sec >= REST_MIN_SEC, { error: REST_TOO_SHORT_MESSAGE });
+export const restSecondsSchema = noneOrAtLeastSchema(
+  { none: REST_NONE_SEC, min: REST_MIN_SEC },
+  REST_TOO_SHORT_MESSAGE,
+);
 
-/** A stored timestamp (see above). */
-export const timestampSchema = z.iso.datetime({ offset: true });
+/** The fraction digits of a stored timestamp: milliseconds, what Date.toISOString() writes. */
+export const TIMESTAMP_FRACTION_DIGITS = 3;
+
+/**
+ * A stored timestamp and a command's clientTs: canonical UTC (`Z`, no offset) with exactly
+ * TIMESTAMP_FRACTION_DIGITS fraction digits, the form Date.toISOString() gives. Postgres writes
+ * timestamptz as text with an offset, so server text is in another form until it is converted.
+ */
+export const timestampSchema = z.iso.datetime({ precision: TIMESTAMP_FRACTION_DIGITS });
 
 /**
  * The clocks a stored state row keeps (what each decides: decisions/data-model.md, "Access and
@@ -51,3 +59,6 @@ export const ROW_CLOCK_FIELDS = Object.keys(rowClockShape) as readonly RowClockF
 
 /** The server's creation time of a row (now() on insert): no row clock, the phone never keeps it. */
 export const ROW_CREATED_FIELD = 'createdAt';
+
+/** The server's stored row adds its creation time to the row schema and the row clocks. */
+export const rowCreatedShape = { [ROW_CREATED_FIELD]: timestampSchema };
