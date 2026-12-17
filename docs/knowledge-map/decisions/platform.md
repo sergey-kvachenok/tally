@@ -24,11 +24,11 @@
 - **Fonts are vendored** (`apps/mobile/assets/fonts`, OFL-1.1) and registered by the
   `expo-font` config plugin; font family names equal file names without extension.
 - **Icons.** The app icon is the approved logo, an SVG file used as it is
-  (`apps/mobile/assets/icons/logo.svg`); nothing transcribes or redraws its shapes. Launchers
-  take only raster images, so `pnpm icons` (`scripts/make-app-icons.mjs`) renders the PNG files
-  from it with an SVG renderer (sharp): the icon, the Android adaptive foreground (the logo
-  scaled into the safe zone, on the logo's ground colour, which `app.config.ts` reads from the
-  SVG) and a monochrome layer for Android 13+ themed icons. Both apps use the same icon files;
+  (`apps/mobile/assets/icons/logo.svg`); nothing draws or transcribes the sign. The PNG files
+  beside it are renders of that file for the launchers, which accept only raster icons: the
+  icon, the Android adaptive foreground (the logo scaled into the safe zone, on the logo's
+  ground colour, which `app.config.ts` reads from the SVG) and a monochrome layer for Android
+  13+ themed icons. They are replaced together with the SVG. Both apps use the same icon files;
   the dev app is told apart by its name.
 - **Dependency policy:** `docs/dependencies.md`.
 - **Branches** (owner, 16 Dec 2026). Each step is its own branch. The orchestrator pushes it and

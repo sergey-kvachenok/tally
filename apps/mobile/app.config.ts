@@ -3,8 +3,6 @@ import { join } from 'node:path';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-import { ICON_FILE, ICONS_DIR, logoColors } from './app-icons.ts';
-
 // Two apps on one phone: APP_ENV selects applicationId, name and update channel.
 // Secrets never live here; EXPO_PUBLIC_* come from .env locally and EAS Secrets in CI.
 const APP_ENV = process.env.APP_ENV === 'prod' ? 'prod' : 'dev';
@@ -27,9 +25,21 @@ const APP = {
   prod: { name: 'Tally', applicationId: 'app.tally', scheme: 'tally', channel: 'prod' },
 }[APP_ENV];
 
-// The icon files `pnpm icons` renders from the logo; both apps use the same ones.
+// The approved logo (logo.svg) and, beside it, its PNG renders for the launchers; both apps
+// use the same ones.
+const ICONS_DIR = 'assets/icons';
 const iconPath = (file: string): string => `./${ICONS_DIR}/${file}`;
-const ICON = iconPath(ICON_FILE.icon);
+const ICON = iconPath('icon.png');
+
+const SVG_FILL = /\bfill="(#[0-9A-Fa-f]{6})"/;
+
+/** The logo's ground colour: the fill of its first painted element, the tile under the sign. */
+function logoGround(projectRoot: string): string {
+  const svg = readFileSync(join(projectRoot, ICONS_DIR, 'logo.svg'), 'utf8');
+  const ground = SVG_FILL.exec(svg)?.[1];
+  if (ground === undefined) throw new Error('logo.svg: no fill colour for the ground');
+  return ground;
+}
 
 const FONTS = [
   './assets/fonts/Onest_500Medium.ttf',
@@ -75,12 +85,10 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => ({
   android: {
     package: APP.applicationId,
     adaptiveIcon: {
-      foregroundImage: iconPath(ICON_FILE.adaptiveForeground),
-      monochromeImage: iconPath(ICON_FILE.adaptiveMonochrome),
+      foregroundImage: iconPath('adaptive-foreground.png'),
+      monochromeImage: iconPath('adaptive-monochrome.png'),
       // The adaptive foreground sits on the logo's own ground, read from the logo.
-      backgroundColor: logoColors(
-        readFileSync(join(projectRoot, ICONS_DIR, ICON_FILE.logo), 'utf8'),
-      ).ground,
+      backgroundColor: logoGround(projectRoot),
     },
     predictiveBackGestureEnabled: true,
   },
