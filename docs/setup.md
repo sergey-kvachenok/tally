@@ -71,7 +71,7 @@ work: the app uses native modules).
 ### After the first deployment: security checks
 
 Run each check as `postgres`, the migration role, on both projects after the first `db push`
-and again after any migration that creates objects or changes grants. Items 1, 2, 5 and 6
+and again after any migration that creates objects or changes grants. Items 1, 2, 5, 7 and 8
 cannot be verified in the schema test database (it has only test stand-ins for Supabase's roles
 and default grants: `supabase/tests/README.md`): they must be run on Supabase, locally after
 `supabase db reset` and on the hosted projects.
@@ -113,7 +113,13 @@ and default grants: `supabase/tests/README.md`): they must be run on Supabase, l
    row, a PostgREST read of `user_settings` signed in as each returns exactly that account's row
    and nothing of the other's.
 
-6. The client roles cannot log in or bypass RLS: both rows show `rolcanlogin` and `rolbypassrls`
+6. Every function of `public` pins its `search_path`, and only the entry points clients call
+   run with their owner's rights: `supabase/checks/functions-without-pinned-search-path.sql`
+   gives no rows and `supabase/checks/security-definer-functions.sql` exactly
+   `apply_commands(jsonb)` and `register_device(uuid,jsonb)` (the schema tests expect the same:
+   `supabase/tests/function-safety.test.ts`), run with psql as in item 2.
+
+7. The client roles cannot log in or bypass RLS: both rows show `rolcanlogin` and `rolbypassrls`
    false. `rolinherit` is recorded as Supabase sets it; a change from the last run is looked into.
 
    ```sql
@@ -121,7 +127,19 @@ and default grants: `supabase/tests/README.md`): they must be run on Supabase, l
    where rolname in ('anon', 'authenticated') order by 1;
    ```
 
-7. Smoke test on a phone (once the server write path and the pull exist): a fresh install
+8. The write path under the deployed roles (step 2g; the schema tests cannot show this:
+   `supabase/tests/README.md`). With two test accounts, each with a registered phone, call both
+   RPCs through PostgREST as each: `register_device` of a new account creates its settings row
+   from the row sent; `apply_commands` applies one account's batch, answers a resend as
+   duplicates, refuses a change aimed at the other account's row (`invalid_payload`) and leaves
+   that account's settings, registration and log as they were; a batch with a failure raised in
+   the middle answers an error whose JSON carries a SQLSTATE and a fixed message, no SQL detail.
+   Also record, with a representative batch (`OUTBOX_BATCH_SIZE` commands of
+   `cmd_max_envelope_bytes()` each), the request byte ceiling the REST RPC route enforces and the
+   effective `statement_timeout` of `authenticated`: the server bounds neither the number of
+   commands of a call nor its total size by itself (decisions/offline.md, "Server dispatcher").
+
+9. Smoke test on a phone (once the server write path and the pull exist): a fresh install
    registers its device, the first command applies, a full pull reads every synced table.
 
 ## 4. Sentry: projects, DSN, token, where they go

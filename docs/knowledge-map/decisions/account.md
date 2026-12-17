@@ -4,9 +4,10 @@ What the user sees, when each action is offered and every text: requirements 8 Â
 sheets of requirements 1. The rules below are what the implementation adds. The queue, the
 session and the refusal plaque: `offline.md`.
 
-Built on the server: the phone's registration and the record of the open phone at the first
-registration (`register_device`, `supabase/migrations/0003_devices.sql`); the phone does not
-call it yet (step 2c). Target per the requirements; the code does not have this yet: the request
+Built on the server: the phone's registration, the record of the open phone at the first
+registration and the first settings row of a new account (`register_device`,
+`supabase/migrations/0005_write_path.sql`; the row: `data-model.md`, "One write path"); the phone
+does not call it yet (step 2c). Target per the requirements; the code does not have this yet: the request
 identity below, the `moved` and `deleted` answers (`apps/mobile/src/lib/sync/outcome-class.ts`),
 the change of the open phone at a transfer or a sign-out, and every account action but the
 anonymous sign-in (`apps/mobile/src/lib/sync/session.ts`). Until their step lands an agent keeps

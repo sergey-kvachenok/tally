@@ -4,11 +4,12 @@ What each entity holds and how it behaves: requirements 2, 3.2, 4, 6, 7 and 8. T
 are what the schema adds. The schema is rebuilt step by step from these rules; nothing of the
 old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`). Built so far
 (`supabase/migrations`): the settings table with its owner read, the default privileges, the
-server-clock trigger, the registration tables and `register_device` (what is built of the open
-phone: `account.md`), and the row-change allowlist with the client metadata generated from it
-(`.claude/rules/supabase.md`, "The client's row-change metadata is generated from SQL"). Every
-other table, column, function and policy helper named below is the target of the step that
-builds it.
+server-clock trigger, the registration tables and `register_device` with the first settings row
+(what is built of the open phone: `account.md`), the row-change allowlist with the client
+metadata generated from it (`.claude/rules/supabase.md`, "The client's row-change metadata is
+generated from SQL") and the write path: `command_log`, `apply_commands` and `apply_row_changes`
+for the settings table (`offline.md`, "Server dispatcher"). Every other table, column, function
+and policy helper named below is the target of the step that builds it.
 
 ## Access and integrity
 
@@ -31,7 +32,9 @@ builds it.
   `apply_commands`. The phone registers itself through `register_device` (security definer;
   `account.md`), which writes only the caller's registration rows; clients have no privilege on
   those tables. The registration creates the first settings row of a new account and never
-  touches an existing one (owner, 17 Dec 2026; target, built with the write path). Server-side
+  touches an existing one (owner, 17 Dec 2026): only for the open phone of an account with no
+  settings row, the phone's own row, checked as a row change is and by the table's own checks;
+  a refused row fails the registration (`register_device`, `supabase/migrations/0005_write_path.sql`). Server-side
   writers: the sign-up trigger and the account functions (`account.md`). The schema test harness must
   grant like Supabase's defaults, so that a missing revoke fails a test; the hosted project is
   checked after deployment (`docs/setup.md`).
@@ -65,9 +68,10 @@ builds it.
 - **Enum-like columns are text + check**, a safety net under the `as const` constants of
   `packages/shared` (the owner), generated from them with the table's shape; a deliberate twin
   (`deliberate-twins.md`).
-- **Write functions bypass RLS** (security definer, callable only inside `apply_commands`, or
-  by the client itself for its registration: `register_device`): every read and write filters by
-  the caller's id; a reference to another account's row is
+- **Write functions bypass RLS**: the two entry points clients call, `apply_commands` and
+  `register_device`, are security definer, and the helpers they call run with their rights and
+  are executable by no client (`supabase/checks/security-definer-functions.sql`); every read and
+  write filters by the caller's id; a reference to another account's row is
   refused by the composite keys. Numeric values with more decimals than the column stores, or
   beyond its range, are refused, never rounded; the Zod bounds come from one shared precision
   and scale per numeric(p, s) column.
