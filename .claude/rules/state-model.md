@@ -35,10 +35,10 @@ paths:
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
   appliers read each row once (`readThrough`).
-- **No history queries on the hot path.** The gestures of a running workout read no history;
-  last time's sets are read for all its exercises in one statement, cached per workout and
-  exercise, and re-read when a history row or the running workout changes. Caches and queues
-  are bounded.
+- **No history queries on the hot path.** The gestures of a running workout must read no
+  history: the step that builds the workout reads last time's sets for all its exercises in
+  one statement, keeps them per workout and exercise, and reads them again when a history row
+  or the running workout changes. Caches and queues are bounded.
 - **One gesture = one transaction, one store notification, one toast** (`GestureRunner`). All
   or nothing: a throw rolls back SQLite, re-projects the store and restores the toast. A
   group (`dispatchGroup`) and an Undo run in one savepoint; a refusal or a missing inverse

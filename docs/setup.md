@@ -34,7 +34,7 @@ cp .env.example .env            # fill in the dev project URL and anon key
 pnpm check                      # the repository checks (the `check` script of package.json)
 ```
 
-Node ≥ 22.13. Android Studio with an SDK and USB debugging on the phone (Expo Go does not
+Node: the version `engines.node` of the root `package.json` requires. Android Studio with an SDK and USB debugging on the phone (Expo Go does not
 work: the app uses native modules).
 
 ## 2. Expo / EAS

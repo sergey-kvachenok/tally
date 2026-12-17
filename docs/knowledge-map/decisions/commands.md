@@ -46,5 +46,5 @@ command adds its rules here. History lives in git log, never here.
   surrogate, which Postgres refuses for the whole call); validation refuses it, never cleans
   it. A cap on the stored envelope's size, if the server write path sets one, is the server's
   alone: the phone keeps no copy of it.
-- **Library row and catalog.** A command naming an unknown catalog exercise is refused on both
-  sides: the phone checks its catalog copy.
+- **Library row and catalog.** A command naming an unknown catalog exercise must be refused on
+  both sides: on the phone against its catalog copy, on the server against the catalog.
