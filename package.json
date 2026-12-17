@@ -10,7 +10,7 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint . --max-warnings 0",
     "test": "pnpm -r test",
-    "db:generate": "pnpm --filter @tally/mobile db:generate",
+    "db:generate": "node scripts/generate-local-schema.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "dup": "jscpd apps packages --config .jscpd.json",

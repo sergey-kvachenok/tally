@@ -8,7 +8,6 @@
     "android": "expo run:android",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "db:generate": "TALLY_WRITE_GENERATED=1 vitest run --project unit src/lib/db/schema/local-schema.test.ts",
     "doctor": "expo-doctor",
     "prebuild:dev": "APP_ENV=dev expo prebuild --platform android --clean",
     "fingerprint": "npx @expo/fingerprint ."
