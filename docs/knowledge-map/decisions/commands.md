@@ -47,5 +47,7 @@ command adds its rules here. History lives in git log, never here.
 - **Storable text.** Text a payload carries is storable (`textSchema`: no NUL, no lone
   surrogate, which Postgres refuses for the whole call); validation refuses it, never cleans
   it.
-- **Library row and catalog.** A command naming an unknown catalog exercise must be refused on
-  both sides: on the phone against its catalog copy, on the server against the catalog.
+- **Catalog references.** A command names a catalog exercise by its catalog entry
+  (`data-model.md`, "A catalog exercise is referred to directly"). One naming an unknown entry
+  must be refused on both sides: on the phone against its catalog copy, on the server against
+  the catalog.
