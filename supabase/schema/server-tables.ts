@@ -1,4 +1,9 @@
-import { type ColumnSpec, columnSpecsOf, ROW_SCHEMAS, rowCreatedShape } from '@tally/shared/model';
+import {
+  type ColumnSpec,
+  columnSpecsOf,
+  ROW_SCHEMAS,
+  rowCreatedShape,
+} from '@tally/shared/table-shape';
 
 // The server table of every synced table: its stored row schema (ROW_SCHEMAS) plus the server's
 // creation time. Which tables these are, and their names, are the row-schema registry's, so the

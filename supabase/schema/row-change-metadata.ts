@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
 
 import type { PGlite } from '@electric-sql/pglite';
-import { ROW_CHANGE_OP } from '@tally/shared/commands';
-import { camelOf, pascalOf } from '@tally/shared/model';
+import { ROW_CHANGE_OP } from '@tally/shared/row-change';
+import { camelOf, pascalOf } from '@tally/shared/table-shape';
 
 import { replayedDatabase } from './replayed-database';
 

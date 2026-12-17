@@ -12,6 +12,7 @@
     "@electric-sql/pglite": "0.4.6",
     "@tally/shared": "workspace:*",
     "typescript": "6.0.3",
+    "vite": "8.4.1",
     "vitest": "5.1.2"
   }
 }

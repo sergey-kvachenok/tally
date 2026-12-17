@@ -7,6 +7,8 @@
   "exports": {
     "./model": "./src/model/index.ts",
     "./commands": "./src/commands/index.ts",
+    "./table-shape": "./src/model/table-shape/index.ts",
+    "./row-change": "./src/commands/apply/row-change.ts",
     "./stats": "./src/stats/index.ts",
     "./i18n": "./src/i18n/index.ts",
     "./testing": "./src/testing/index.ts"

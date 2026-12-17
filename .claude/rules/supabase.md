@@ -43,7 +43,10 @@ what is not built yet).
   (it refuses a key of more than one column and an operation `RowChange` lacks).
   `tests/row-change-tables.test.ts` fails when the committed module is not what the replay gives,
   and the shared row schemas fail to compile when the allowlist names a table without one. The
-  root package script runs the server blocks, then this, then the phone's schema.
+  root package script runs the server blocks, then this, then the phone's schema. The server's
+  generators read shared code only through entry points that do not load the generated module
+  (`@tally/shared/table-shape`, `@tally/shared/row-change`), so they rebuild it when it is missing
+  or broken; `tests/generation-inputs.test.ts` fails when one loads it.
 - **Migrations are the schema** (`migrations/NNNN_<topic>.sql`), deployed by CI
   (`decisions/platform.md`). Until the first install (what counts and whether it happened:
   `decisions/platform.md`, "First install"; read it before rewriting a migration or resetting
