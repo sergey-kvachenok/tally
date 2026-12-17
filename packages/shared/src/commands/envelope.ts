@@ -3,9 +3,8 @@ import { z } from 'zod';
 import { uuidSchema } from '../model/row-fields';
 import { COMMAND_KINDS } from './vocabulary';
 
-// The common envelope of every command (docs/knowledge-map/decisions/commands.md, "Envelope").
-// Entity ids are created on the client, so a command applies identically on the phone and on the
-// server.
+// The schema of the envelope every command shares; what it carries and why:
+// docs/knowledge-map/decisions/commands.md, "Envelope".
 
 export const COMMAND_SOURCE = { Ui: 'ui' } as const;
 export type CommandSource = (typeof COMMAND_SOURCE)[keyof typeof COMMAND_SOURCE];

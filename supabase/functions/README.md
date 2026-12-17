@@ -2,8 +2,9 @@
 
 Thin routers over SQL functions; business rules live in `packages/shared`, invariants in
 SQL. The service-role key and the model key exist only here, never in the app. There is no
-function at present: the conventions below apply to the first one. CI deploys functions
-(`supabase functions deploy`) on merge to `develop` / `main` once there are any.
+function at present: the conventions below apply to the first one. Deployment: the deploy
+workflows (`.github/workflows/deploy-dev.yml`, `deploy-prod.yml`); when they run:
+`docs/knowledge-map/decisions/platform.md`, "Branches".
 
 ## Conventions
 

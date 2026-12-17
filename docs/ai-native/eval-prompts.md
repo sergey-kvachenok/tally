@@ -1,10 +1,8 @@
 # Recorded eval — the online voice path
 
-Status: dormant until voice is built (`docs/knowledge-map/decisions/voice.md`). Not a vitest
-suite: the model is live, so a run is RECORDED (date, model, pass / fail per fixture), never
-asserted in CI. The same fixtures (`packages/shared/src/commands/grammar/fixtures/{ru,en,pl}.json`,
-built with voice) are asserted for the grammar and recorded for the model. Re-run whenever the
-instructions, the schema or the refusal texts change.
+Status: dormant until voice is built. The model is live, so a run is RECORDED here (date, model,
+pass / fail per fixture); which fixtures and what CI asserts: `docs/knowledge-map/decisions/voice.md`,
+"Accuracy". Re-run whenever the instructions, the schema or the refusal texts change.
 
 ## Scene
 
