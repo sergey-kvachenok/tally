@@ -2,6 +2,7 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import type { Timers } from '../runtime/system-timers';
 import type { ServerClient } from './create-supabase-client';
+import { HTTP_STATUS } from './http-status';
 import { withinDeadline } from './request-timeout';
 
 // The app's one way to call a client function of the server (decisions/offline.md, "Every server
@@ -91,19 +92,14 @@ export const readStoredSession = async (deps: ServerCallDeps): Promise<SessionRe
   return second.kind === 'refused' ? { kind: 'unreadable', detail: second.detail } : second;
 };
 
-/** HTTP statuses and codes that say the server did not accept the request's credential. */
-const UNAUTHORIZED_STATUS = 401;
+/** Codes that say the server did not accept the request's credential (with a 401). */
 const MISSING_CALLER_CODE = '42501';
 const JWT_CODE_PREFIX = 'PGRST30';
 
 const isCredentialRefusal = (status: number, code: string): boolean =>
-  status === UNAUTHORIZED_STATUS ||
+  status === HTTP_STATUS.Unauthorized ||
   code === MISSING_CALLER_CODE ||
   code.startsWith(JWT_CODE_PREFIX);
-
-const SUCCESS_MIN = 200;
-const SUCCESS_MAX = 299;
-const NO_ANSWER_STATUS = 0;
 
 type RpcAnswer = {
   readonly data: unknown;
@@ -114,10 +110,10 @@ type RpcAnswer = {
 const resultOf = (answer: RpcAnswer): CallResult => {
   const { error, status } = answer;
   if (error === null) return { ok: true, data: answer.data };
-  if (status === NO_ANSWER_STATUS) {
+  if (status === HTTP_STATUS.NoAnswer) {
     return { ok: false, failure: CALL_FAILURE.Network, detail: error.message };
   }
-  if (status >= SUCCESS_MIN && status <= SUCCESS_MAX) {
+  if (status >= HTTP_STATUS.SuccessMin && status <= HTTP_STATUS.SuccessMax) {
     return { ok: false, failure: CALL_FAILURE.Malformed, detail: error.message };
   }
   const code = error.code ?? '';

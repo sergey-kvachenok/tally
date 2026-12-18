@@ -1,5 +1,6 @@
 import { type RefusedOutcome, SERVER_REFUSAL } from '@tally/shared/commands';
 
+import { HTTP_STATUS } from './http-status';
 import { SYNC_ERROR_KIND, type SyncErrorKind } from './report-sync-error';
 import { CALL_FAILURE, type CallResult } from './server-call';
 
@@ -67,9 +68,11 @@ export const CLASS_POLICY: Readonly<Record<StopClass, ClassPolicy>> = {
 export const SYNC_PHASE = { Register: 'register', Send: 'send' } as const;
 export type SyncPhase = (typeof SYNC_PHASE)[keyof typeof SYNC_PHASE];
 
-const PAYLOAD_TOO_LARGE = 413;
-/** SQLSTATEs register_device refuses its arguments with: an invalid or missing first row. */
-const REGISTRATION_ARGUMENT_CODES: ReadonlySet<string> = new Set(['22023', '22004']);
+/**
+ * PostgreSQL's class of data exceptions (SQLSTATE 22xxx): the server refused the data a call sent,
+ * which the same call would be refused again for (register_device's arguments).
+ */
+const DATA_EXCEPTION_CLASS = '22';
 
 type FailedCall = Extract<CallResult, { ok: false }>;
 
@@ -86,10 +89,10 @@ export const classifyCall = (phase: SyncPhase, call: FailedCall, attempted: numb
     case CALL_FAILURE.Malformed:
       return SYNC_CLASS.Malformed;
     case CALL_FAILURE.Http:
-      if (phase === SYNC_PHASE.Register && REGISTRATION_ARGUMENT_CODES.has(call.code)) {
+      if (phase === SYNC_PHASE.Register && call.code.startsWith(DATA_EXCEPTION_CLASS)) {
         return SYNC_CLASS.RegistrationRefused;
       }
-      return call.status === PAYLOAD_TOO_LARGE && attempted === 1
+      return call.status === HTTP_STATUS.PayloadTooLarge && attempted === 1
         ? SYNC_CLASS.TooLarge
         : SYNC_CLASS.Retry;
   }

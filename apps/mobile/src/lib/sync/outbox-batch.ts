@@ -1,6 +1,7 @@
 import type { LocalDb } from '../db/local-db';
 import { type OutboxEntry, readOutboxBatch } from '../db/outbox';
 import { OUTBOX_BATCH_BODY_BYTES, OUTBOX_BATCH_SIZE } from './constants';
+import { HTTP_STATUS } from './http-status';
 import { CALL_FAILURE, type CallResult } from './server-call';
 
 // How much of the outbox one request carries (decisions/offline.md, "Queue"): at most `limit`
@@ -12,8 +13,6 @@ import { CALL_FAILURE, type CallResult } from './server-call';
 
 /** The `{"commands":[...]}` around the envelopes, with room to spare. */
 const BODY_WRAPPER_BYTES = 1_024;
-const HTTP_PAYLOAD_TOO_LARGE = 413;
-const HTTP_SERVER_ERROR = 500;
 
 const ONE_BYTE_BELOW = 0x80;
 const TWO_BYTES_BELOW = 0x800;
@@ -48,7 +47,7 @@ export const nextBatch = (db: LocalDb, limit: number): readonly OutboxEntry[] =>
 const isTooBig = (call: Extract<CallResult, { ok: false }>): boolean =>
   call.failure === CALL_FAILURE.Network ||
   (call.failure === CALL_FAILURE.Http &&
-    (call.status === HTTP_PAYLOAD_TOO_LARGE || call.status >= HTTP_SERVER_ERROR));
+    (call.status === HTTP_STATUS.PayloadTooLarge || call.status >= HTTP_STATUS.ServerErrorMin));
 
 /**
  * The limit after a send of `sent` commands: half of them after a failure a smaller batch may
