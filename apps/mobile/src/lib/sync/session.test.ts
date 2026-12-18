@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { type AuthApi, ensureSession } from './session';
-import { manualTimers, settle } from './testing/fakes';
+import { manualTimers, settle } from './testing/manual-timers';
 
 type FakeAuth = AuthApi & { signIns: number };
 

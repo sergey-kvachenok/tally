@@ -67,11 +67,12 @@ describe('outbox', () => {
     expect(countPending(db)).toBe(4);
   });
 
-  it('removes confirmed rows and keeps refused ones out of the send order', () => {
+  it('removes confirmed rows; while a refused one waits, nothing is sendable', () => {
     const db = filled();
     removeFromOutbox(db, [testUuid(101)]);
+    expect(idsInSendOrder(db)).toEqual([testUuid(104), testUuid(103), testUuid(102)]);
     markOutboxRefused(db, testUuid(102), REFUSAL_REASON.SettingsNotFound);
-    expect(idsInSendOrder(db)).toEqual([testUuid(104), testUuid(103)]);
+    expect(idsInSendOrder(db)).toEqual([]);
     expect(countOutbox(db)).toEqual({ pending: 2, refused: 1 });
   });
 

@@ -10,7 +10,7 @@ import {
   persistedSession,
   testServerClient,
 } from './testing/controlled-server';
-import { manualTimers, settle } from './testing/fakes';
+import { manualTimers, settle } from './testing/manual-timers';
 
 // The one way to the server (server-call.ts), driven through the real supabase-js client with a
 // fetch and a session storage the test controls. The answer forms are the ones the installed SDK
@@ -96,6 +96,16 @@ describe('callServer', () => {
       () => new Promise<Response>(() => undefined),
       persistedSession(TEST_ID.User),
     );
+    const pending = call();
+    await settle();
+    timers.runNext();
+    expect(await pending).toMatchObject({ ok: false, failure: CALL_FAILURE.Network });
+  });
+
+  it('answers a body that never ends as a network failure at the deadline', async () => {
+    const stalled = () =>
+      new Response(new ReadableStream({ start: () => undefined }), { status: 200 });
+    const { timers, call } = await setup(stalled, persistedSession(TEST_ID.User));
     const pending = call();
     await settle();
     timers.runNext();

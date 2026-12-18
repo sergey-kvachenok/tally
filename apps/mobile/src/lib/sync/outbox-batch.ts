@@ -1,13 +1,14 @@
 import type { LocalDb } from '../db/local-db';
 import { type OutboxEntry, readOutboxBatch } from '../db/outbox';
-import { type TransportResult, TRANSPORT_FAILURE } from './apply-commands-transport';
 import { OUTBOX_BATCH_BODY_BYTES, OUTBOX_BATCH_SIZE } from './constants';
+import { CALL_FAILURE, type CallResult } from './server-call';
 
-// How much of the outbox one request carries (decisions/offline.md): at most `limit` commands
-// and at most OUTBOX_BATCH_BODY_BYTES of body; an envelope larger than that goes alone. A batch
-// the server or the network could not take (413, 5xx, no answer, a request timeout) makes the
-// next try half of what was sent, down to one command, so one batch never stalls the queue;
-// each delivered batch doubles the limit back up to OUTBOX_BATCH_SIZE.
+// How much of the outbox one request carries (decisions/offline.md, "Queue"): at most `limit`
+// commands and at most OUTBOX_BATCH_BODY_BYTES of body; an envelope larger than that goes alone. A
+// batch the server or the network could not take (413, 5xx, no answer, a request timeout) makes
+// the next try half of what was attempted, down to one command, so one batch never stalls the
+// queue; each delivered batch doubles the limit back up to OUTBOX_BATCH_SIZE. Halving follows the
+// attempted batch and its status, whatever outcome-class.ts makes of the failure.
 
 /** The `{"commands":[...]}` around the envelopes, with room to spare. */
 const BODY_WRAPPER_BYTES = 1_024;
@@ -43,16 +44,18 @@ export const nextBatch = (db: LocalDb, limit: number): readonly OutboxEntry[] =>
   return batch;
 };
 
+/** Whether a failed send is one a smaller batch may cure: no answer, too large, a server error. */
+const isTooBig = (call: Extract<CallResult, { ok: false }>): boolean =>
+  call.failure === CALL_FAILURE.Network ||
+  (call.failure === CALL_FAILURE.Http &&
+    (call.status === HTTP_PAYLOAD_TOO_LARGE || call.status >= HTTP_SERVER_ERROR));
+
 /**
  * The limit after a send of `sent` commands: half of them after a failure a smaller batch may
- * cure, doubled back up after a delivered batch.
+ * cure, doubled back up after a delivered batch, unchanged otherwise (nothing was attempted, or
+ * the failure is not the batch's size).
  */
-export const nextLimit = (limit: number, sent: number, response: TransportResult): number => {
-  if (response.ok) return Math.min(OUTBOX_BATCH_SIZE, limit * 2);
-  const status = response.status ?? 0;
-  const tooBig =
-    response.failure === TRANSPORT_FAILURE.Network ||
-    status === HTTP_PAYLOAD_TOO_LARGE ||
-    status >= HTTP_SERVER_ERROR;
-  return tooBig ? Math.max(1, Math.floor(Math.min(limit, sent) / 2)) : limit;
+export const nextLimit = (limit: number, sent: number, call: CallResult): number => {
+  if (call.ok) return Math.min(OUTBOX_BATCH_SIZE, limit * 2);
+  return isTooBig(call) ? Math.max(1, Math.floor(Math.min(limit, sent) / 2)) : limit;
 };

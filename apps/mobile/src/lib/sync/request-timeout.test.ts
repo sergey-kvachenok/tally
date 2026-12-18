@@ -1,14 +1,11 @@
-import { TEST_ID } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { createApplyCommandsTransport, TRANSPORT_FAILURE } from './apply-commands-transport';
-import { classifyOutcome, OUTCOME_CLASS } from './outcome-class';
 import { REQUEST_TIMEOUT_ERROR, withRequestTimeout } from './request-timeout';
-import { manualTimers, settle } from './testing/fakes';
-import { DEAD_LINK, hangingClient } from './testing/hanging-client';
+import { manualTimers } from './testing/manual-timers';
 
-// A request that never gets an answer settles after REQUEST_TIMEOUT_MS as a failed request:
-// the Edge Function call is a network failure (Retry), never an empty answer.
+// A request that never gets an answer settles after REQUEST_TIMEOUT_MS as a failed request,
+// never an empty answer; one whose signal is already aborted never reaches fetch. What an RPC
+// makes of these through the real client: server-call.test.ts.
 
 describe('request timeout', () => {
   it('aborts a request that never answers and clears the timer of one that does', async () => {
@@ -40,17 +37,19 @@ describe('request timeout', () => {
     expect(timers.pending()).toEqual([]);
   });
 
-  it.each(Object.values(DEAD_LINK))(
-    'a send on a dead link (%s) settles as a retryable failure',
-    async (link) => {
-      const { invoke, timers } = hangingClient(link);
-      // The transport's own deadline never fires here: the request's timeout is what settles it.
-      const sent = createApplyCommandsTransport(invoke, manualTimers())([]);
-      await settle();
-      timers.runNext();
-      const response = await sent;
-      expect(response).toMatchObject({ ok: false, failure: TRANSPORT_FAILURE.Network });
-      expect(classifyOutcome(response, TEST_ID.Command)).toBe(OUTCOME_CLASS.Retry);
-    },
-  );
+  it('never hands a request whose signal is already aborted to fetch', async () => {
+    const timers = manualTimers();
+    let fetched = 0;
+    const counted = withRequestTimeout(() => {
+      fetched += 1;
+      return Promise.resolve(new Response('ok'));
+    }, timers);
+    const aborted = new AbortController();
+    aborted.abort(new Error('the caller gave up'));
+    await expect(counted('http://localhost/x', { signal: aborted.signal })).rejects.toThrow(
+      'the caller gave up',
+    );
+    expect(fetched).toBe(0);
+    expect(timers.pending()).toEqual([]);
+  });
 });

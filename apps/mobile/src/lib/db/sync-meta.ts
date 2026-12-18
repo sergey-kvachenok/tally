@@ -3,13 +3,18 @@ import { z } from 'zod';
 
 import type { LocalDb } from './local-db';
 
-// Device-side keys in sync_meta (one row per key): the phone's user, its device id and the last
-// outbox sequence number handed out (outbox.ts), which outlives the rows that carried it.
+// Device-side keys in sync_meta (one row per key): the phone's user, its device id, the last
+// outbox sequence number handed out (outbox.ts), which outlives the rows that carried it, and the
+// registration's state (sync/registration.ts): the first settings row it is seeded with, the user
+// it succeeded for, and whether the server asked for it again.
 
 export const SYNC_META_KEY = {
   UserId: 'user_id',
   DeviceId: 'device_id',
   OutboxSeq: 'outbox_seq',
+  FirstSettingsRow: 'first_settings_row',
+  RegisteredUserId: 'registered_user_id',
+  ReregisterNeeded: 'reregister_needed',
 } as const;
 type SyncMetaKey = (typeof SYNC_META_KEY)[keyof typeof SYNC_META_KEY];
 
@@ -36,6 +41,10 @@ export const writeSyncMeta = (db: LocalDb, key: SyncMetaKey, value: string): voi
      ON CONFLICT (${C.key}) DO UPDATE SET ${C.value} = excluded.${C.value}`,
     [key, value],
   );
+};
+
+export const deleteSyncMeta = (db: LocalDb, key: SyncMetaKey): void => {
+  db.run(`DELETE FROM ${SYNC_META_TABLE} WHERE ${C.key} = ?`, [key]);
 };
 
 /** The stored value, or the one `create` makes, stored once and kept forever after. */

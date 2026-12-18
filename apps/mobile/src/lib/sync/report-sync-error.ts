@@ -1,13 +1,34 @@
 import { reportError } from '../errors/error-sink';
 
-// Failures that nothing else surfaces (degradation is loud): a local apply that threw, a
-// runtime that did not start. Tests inject their own; the app hands them to the error sink.
+// Failures that nothing else surfaces (degradation is loud): a local apply that threw, a runtime
+// that did not start, and each sync incident outcome-class.ts names (reported once per incident:
+// incident-reporter.ts). Tests inject their own; the app hands them to the error sink.
 
 export const SYNC_ERROR_KIND = {
   Runtime: 'runtime',
   LocalApply: 'local_apply',
+  /** A command the server refused as a rule: it waits for the user. */
+  Refused: 'sync_refused',
+  /** The command at the head of the queue failed to go several times in a row. */
+  StuckHead: 'sync_stuck_head',
+  /** A call before any queue head (the registration, the session) failed. */
+  Send: 'sync_send',
+  /** An answer the shared answer rules refuse: a contract break. */
+  MalformedAnswer: 'sync_malformed_answer',
+  /** A single command a gateway refused as too large. */
+  TooLarge: 'sync_too_large',
+  /** No persisted session of the stored user: nothing is sent until the user signs in. */
+  SessionLost: 'sync_session_lost',
+  /** The server keeps refusing the stored user's token. */
+  CredentialRejected: 'sync_credential_rejected',
+  /** register_device answered that this phone is not the account's open phone. */
+  NotOpenPhone: 'sync_not_open_phone',
+  /** The registration cannot be made: its seed is missing or the server refused its arguments. */
+  Registration: 'sync_registration',
+  /** The phone's own outbox or SQLite failed under the sync. */
+  Local: 'sync_local',
 } as const;
-type SyncErrorKind = (typeof SYNC_ERROR_KIND)[keyof typeof SYNC_ERROR_KIND];
+export type SyncErrorKind = (typeof SYNC_ERROR_KIND)[keyof typeof SYNC_ERROR_KIND];
 
 export type ReportSyncError = (kind: SyncErrorKind, detail: string) => void;
 

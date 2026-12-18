@@ -1,0 +1,415 @@
+import { COMMAND_KIND, type SentCommand, toSentCommand } from '@tally/shared/commands';
+import {
+  makeCommand,
+  makeSettings,
+  TEST_ID,
+  TEST_NOW,
+  testIsoAt,
+  testUuid,
+} from '@tally/shared/testing';
+import { describe, expect, it } from 'vitest';
+
+import type { LocalDb } from '../db/local-db';
+import { countOutbox, enqueueCommand } from '../db/outbox';
+import { OUTBOX_COLUMN, OUTBOX_TABLE } from '../db/schema/local';
+import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
+import { snapshotLocalDb } from '../db/testing/snapshot';
+import { createHarness, settingsInput } from '../store/testing/harness';
+import { OUTBOX_BATCH_BODY_BYTES, OUTBOX_BATCH_SIZE, STUCK_HEAD_REPORT_AFTER } from './constants';
+import { utf8Length } from './outbox-batch';
+import { SYNC_CLASS, SYNC_STOP } from './outcome-class';
+import { writeRegistrationSeed } from './registration';
+import { SYNC_ERROR_KIND } from './report-sync-error';
+import { createSync } from './sync-pass';
+import {
+  controlledFetch,
+  errorResponse,
+  jsonResponse,
+  memoryStorage,
+  persistedSession,
+  type RecordedRequest,
+  testServerClient,
+} from './testing/controlled-server';
+import { manualTimers } from './testing/manual-timers';
+
+// One sync pass (sync-pass.ts) through the real supabase-js client, over a phone database the
+// production dispatch fills. The server is a controlled fetch answering in the server's wire
+// forms (spelled out here as examples); the SQL itself answers in supabase/tests/phone-*.test.ts.
+
+const APPLY = 'apply_commands';
+const REGISTER = 'register_device';
+
+const appliedOutcome = (index: number, commandId: string) => ({
+  index,
+  commandId,
+  result: 'applied',
+  refusalReason: null,
+  duplicate: false,
+});
+const refusedOutcome = (index: number, commandId: string, refusalReason: string) => ({
+  index,
+  commandId,
+  result: 'refused',
+  refusalReason,
+  duplicate: false,
+});
+
+type Body = { readonly commands: readonly SentCommand[] };
+const commandsOf = (request: RecordedRequest): readonly SentCommand[] =>
+  (request.body as Body).commands;
+
+/** Answers every command applied: the server's answer to a batch it applies whole. */
+const allApplied = (request: RecordedRequest): Response =>
+  jsonResponse(200, { results: commandsOf(request).map((c, i) => appliedOutcome(i, c.commandId)) });
+
+type ApplyAnswer = (request: RecordedRequest, call: number) => Response | Promise<Response>;
+
+type Setup = {
+  readonly commands?: number;
+  readonly registered?: boolean;
+  readonly seed?: boolean;
+  readonly session?: object | null;
+  readonly register?: () => Response;
+  readonly apply?: ApplyAnswer;
+};
+
+const SEED = { ...makeSettings(), clientTs: TEST_NOW, updatedAt: TEST_NOW };
+
+const setup = (options: Setup = {}) => {
+  const h = createHarness();
+  for (let n = 0; n < (options.commands ?? 0); n += 1) {
+    h.dispatch(settingsInput({ restTimerEnabled: n % 2 === 0 }));
+  }
+  if (options.registered ?? true) {
+    writeSyncMeta(h.db, SYNC_META_KEY.RegisteredUserId, TEST_ID.User);
+  }
+  if (options.seed ?? false) writeRegistrationSeed(h.db, SEED);
+  const storage = memoryStorage();
+  storage.setSession(
+    options.session === undefined ? persistedSession(TEST_ID.User) : options.session,
+  );
+  let applyCalls = 0;
+  const server = controlledFetch((request) => {
+    if (request.rpc === REGISTER)
+      return (options.register ?? (() => jsonResponse(200, { open: true })))();
+    applyCalls += 1;
+    return (options.apply ?? allApplied)(request, applyCalls);
+  });
+  const timers = manualTimers();
+  const client = testServerClient(storage, server.fetch, timers);
+  const reported: string[] = [];
+  const sync = () =>
+    createSync({
+      db: h.db,
+      call: { client, userId: TEST_ID.User, timers },
+      deviceId: TEST_ID.Device,
+      report: (kind) => reported.push(kind),
+      onOutboxChanged: () => undefined,
+    });
+  return { h, storage, server, reported, sync };
+};
+
+const pendingIds = (db: LocalDb) =>
+  db
+    .all(`SELECT ${OUTBOX_COLUMN.commandId} FROM ${OUTBOX_TABLE} ORDER BY ${OUTBOX_COLUMN.seq}`)
+    .map((row) => row[OUTBOX_COLUMN.commandId]);
+
+const sentIds = (requests: readonly RecordedRequest[]) =>
+  requests.filter((r) => r.rpc === APPLY).flatMap((r) => commandsOf(r).map((c) => c.commandId));
+
+describe('registration in a pass', () => {
+  it('seeds a first registration with the stored first row, records it, then sends', async () => {
+    const { h, server, sync } = setup({ commands: 2, registered: false, seed: true });
+    expect(await sync().syncOnce()).toEqual({ done: true });
+    const [registration, send] = server.rpcRequests();
+    expect(registration).toMatchObject({
+      rpc: REGISTER,
+      body: { device_id: TEST_ID.Device, settings: SEED },
+    });
+    expect(send?.rpc).toBe(APPLY);
+    expect(readSyncMeta(h.db, SYNC_META_KEY.RegisteredUserId)).toBe(TEST_ID.User);
+    expect(readSyncMeta(h.db, SYNC_META_KEY.FirstSettingsRow)).toBeNull();
+    expect(countOutbox(h.db)).toEqual({ pending: 0, refused: 0 });
+  });
+
+  it('makes no registration call for a registered phone', async () => {
+    const { server, sync } = setup({ commands: 1 });
+    await sync().syncOnce();
+    expect(server.rpcRequests().map((r) => r.rpc)).toEqual([APPLY]);
+  });
+
+  it('holds a first registration without its seed, before any call, reported once', async () => {
+    const { h, server, reported, sync } = setup({ commands: 1, registered: false });
+    const before = snapshotLocalDb(h.db);
+    const pass = sync();
+    for (let i = 0; i < 2; i += 1) {
+      expect(await pass.syncOnce()).toEqual({
+        done: false,
+        cls: SYNC_CLASS.RegistrationRefused,
+        stop: SYNC_STOP.Held,
+      });
+    }
+    expect(server.rpcRequests()).toEqual([]);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
+    expect(reported).toEqual([SYNC_ERROR_KIND.Registration]);
+  });
+
+  it.each([
+    ['not the open phone', () => jsonResponse(200, { open: false }), SYNC_CLASS.NotOpen],
+    ['an invalid first row', () => errorResponse(400, '22023'), SYNC_CLASS.RegistrationRefused],
+    ['a missing first row', () => errorResponse(400, '22004'), SYNC_CLASS.RegistrationRefused],
+  ])('holds on %s: nothing sent, nothing on the phone changed', async (_, register, cls) => {
+    const { h, server, reported, sync } = setup({
+      commands: 1,
+      registered: false,
+      seed: true,
+      register,
+    });
+    const before = snapshotLocalDb(h.db);
+    const pass = sync();
+    await pass.syncOnce();
+    expect(await pass.syncOnce()).toEqual({ done: false, cls, stop: SYNC_STOP.Held });
+    expect(server.rpcRequests().map((r) => r.rpc)).toEqual([REGISTER, REGISTER]);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
+    expect(reported).toHaveLength(1);
+  });
+});
+
+describe('sending in a pass', () => {
+  it('sends in batches of OUTBOX_BATCH_SIZE in dispatch order, each with its row changes', async () => {
+    const { h, server, sync } = setup({ commands: OUTBOX_BATCH_SIZE + 10 });
+    const queued = pendingIds(h.db);
+    expect(await sync().syncOnce()).toEqual({ done: true });
+    const sends = server.rpcRequests();
+    expect(sends.map((r) => commandsOf(r).length)).toEqual([OUTBOX_BATCH_SIZE, 10]);
+    expect(sentIds(sends)).toEqual(queued);
+    // Each command carries the change its patch makes to the user's settings row, at its time.
+    sends.flatMap(commandsOf).forEach((command, n) => {
+      expect(command.changes).toEqual([
+        {
+          table: 'user_settings',
+          op: 'update',
+          id: TEST_ID.User,
+          patch: { restTimerEnabled: n % 2 === 0 },
+          clientTs: command.clientTs,
+        },
+      ]);
+    });
+  });
+
+  it('cuts a batch by its UTF-8 body bytes', async () => {
+    const { h, server, sync } = setup();
+    // No command of the vocabulary is this big yet: the stored envelope carries padding.
+    const padding = 'ж'.repeat(30_000);
+    for (let n = 0; n < 6; n += 1) {
+      const command = makeCommand(
+        COMMAND_KIND.UpdateSettings,
+        { restTimerEnabled: false, padding } as never,
+        { commandId: testUuid(8000 + n), clientTs: testIsoAt(n) },
+      );
+      enqueueCommand(h.db, toSentCommand(command, []));
+    }
+    await sync().syncOnce();
+    const sizes = server.rpcRequests().map((r) => utf8Length(JSON.stringify(r.body)));
+    expect(sizes.length).toBeGreaterThan(1);
+    for (const size of sizes) expect(size).toBeLessThanOrEqual(OUTBOX_BATCH_BODY_BYTES);
+    expect(countOutbox(h.db).pending).toBe(0);
+  });
+
+  it('a server error in the middle halves the next batch; the next pass resends in order', async () => {
+    const { h, server, sync } = setup({
+      commands: OUTBOX_BATCH_SIZE + 10,
+      apply: (request, call) => (call === 2 ? errorResponse(500, 'XX000') : allApplied(request)),
+    });
+    const queued = pendingIds(h.db);
+    const pass = sync();
+    expect(await pass.syncOnce()).toEqual({
+      done: false,
+      cls: SYNC_CLASS.Retry,
+      stop: SYNC_STOP.Backoff,
+    });
+    expect(await pass.syncOnce()).toEqual({ done: true });
+    const sizes = server.rpcRequests().map((r) => commandsOf(r).length);
+    // 50 delivered, 10 failed (500), then half of those 10, and doubled back after a delivery.
+    expect(sizes).toEqual([OUTBOX_BATCH_SIZE, 10, 5, 5]);
+    const delivered = server.rpcRequests().filter((_, index) => index !== 1);
+    expect(sentIds(delivered)).toEqual(queued);
+  });
+});
+
+describe('each class leaves the phone as it was', () => {
+  const answered = (results: unknown[]) => () => jsonResponse(200, { results });
+
+  it('a rule refusal: the prefix leaves, the refused one is marked, the rest waits', async () => {
+    const { h, server, reported, sync } = setup({
+      commands: 3,
+      apply: (request) => {
+        const [first, second] = commandsOf(request);
+        return jsonResponse(200, {
+          results: [
+            appliedOutcome(0, first?.commandId ?? ''),
+            refusedOutcome(1, second?.commandId ?? '', 'invalid_payload'),
+          ],
+        });
+      },
+    });
+    const [, second, third] = pendingIds(h.db);
+    expect(await sync().syncOnce()).toMatchObject({ cls: SYNC_CLASS.RuleRefusal });
+    expect(pendingIds(h.db)).toEqual([second, third]);
+    expect(countOutbox(h.db)).toEqual({ pending: 1, refused: 1 });
+    const after = snapshotLocalDb(h.db);
+    // Another trigger, and a fresh pass as after a restart: nothing more is sent.
+    expect(await sync().syncOnce()).toEqual({
+      done: false,
+      cls: SYNC_CLASS.RuleRefusal,
+      stop: SYNC_STOP.Held,
+    });
+    expect(server.rpcRequests()).toHaveLength(1);
+    expect(snapshotLocalDb(h.db)).toEqual(after);
+    expect(reported).toEqual([SYNC_ERROR_KIND.Refused]);
+  });
+
+  it('device_not_registered once: registers again without a seed, then resends from it', async () => {
+    const { h, server, sync } = setup({
+      commands: 2,
+      apply: (request, call) => {
+        const [first] = commandsOf(request);
+        return call === 1
+          ? jsonResponse(200, {
+              results: [refusedOutcome(0, first?.commandId ?? '', 'device_not_registered')],
+            })
+          : allApplied(request);
+      },
+    });
+    const queued = pendingIds(h.db);
+    expect(await sync().syncOnce()).toEqual({ done: true });
+    const requests = server.rpcRequests();
+    expect(requests.map((r) => r.rpc)).toEqual([APPLY, REGISTER, APPLY]);
+    expect(requests[1]?.body).toEqual({ device_id: TEST_ID.Device, settings: null });
+    expect(sentIds(requests.slice(2))).toEqual(queued);
+    expect(readSyncMeta(h.db, SYNC_META_KEY.RegisteredUserId)).toBe(TEST_ID.User);
+    expect(readSyncMeta(h.db, SYNC_META_KEY.ReregisterNeeded)).toBeNull();
+  });
+
+  it('device_not_registered twice for one head: a rule refusal', async () => {
+    const { h, sync } = setup({
+      commands: 1,
+      apply: (request) =>
+        jsonResponse(200, {
+          results: [
+            refusedOutcome(0, commandsOf(request)[0]?.commandId ?? '', 'device_not_registered'),
+          ],
+        }),
+    });
+    expect(await sync().syncOnce()).toMatchObject({ cls: SYNC_CLASS.RuleRefusal });
+    expect(countOutbox(h.db)).toEqual({ pending: 0, refused: 1 });
+  });
+
+  it.each([
+    [
+      'apply_failed',
+      (r: RecordedRequest) =>
+        answered([refusedOutcome(0, commandsOf(r)[0]?.commandId ?? '', 'apply_failed')])(),
+      SYNC_CLASS.Retry,
+      SYNC_STOP.Backoff,
+    ],
+    [
+      'an answer the rules refuse',
+      () => answered([appliedOutcome(0, testUuid(999))])(),
+      SYNC_CLASS.Malformed,
+      SYNC_STOP.Backoff,
+    ],
+    [
+      'an unreadable body',
+      () => jsonResponse(200, '{not json'),
+      SYNC_CLASS.Malformed,
+      SYNC_STOP.Backoff,
+    ],
+    [
+      'no answer',
+      () => Promise.reject(new TypeError('fetch failed')),
+      SYNC_CLASS.Network,
+      SYNC_STOP.Backoff,
+    ],
+    [
+      'a refused credential',
+      () => errorResponse(401, 'PGRST303'),
+      SYNC_CLASS.CredentialRejected,
+      SYNC_STOP.Held,
+    ],
+    [
+      'another error status',
+      () => errorResponse(409, '40001'),
+      SYNC_CLASS.Retry,
+      SYNC_STOP.Backoff,
+    ],
+  ] as const)('%s', async (_, apply, cls, stop) => {
+    const { h, sync } = setup({ commands: 2, apply });
+    const before = snapshotLocalDb(h.db);
+    expect(await sync().syncOnce()).toEqual({ done: false, cls, stop });
+    expect(snapshotLocalDb(h.db)).toEqual(before);
+  });
+
+  it('413 on one command: held, not repeated; on several: halved', async () => {
+    const one = setup({ commands: 1, apply: () => errorResponse(413, '') });
+    expect(await one.sync().syncOnce()).toMatchObject({
+      cls: SYNC_CLASS.TooLarge,
+      stop: SYNC_STOP.Held,
+    });
+    const several = setup({
+      commands: 4,
+      apply: (request, call) => (call === 1 ? errorResponse(413, '') : allApplied(request)),
+    });
+    const pass = several.sync();
+    expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Retry });
+    expect(await pass.syncOnce()).toEqual({ done: true });
+    expect(several.server.rpcRequests().map((r) => commandsOf(r).length)).toEqual([4, 2, 2]);
+  });
+
+  it('no session of the stored user: held, nothing sent, nothing changed', async () => {
+    const { h, server, sync } = setup({ commands: 1, session: null });
+    const before = snapshotLocalDb(h.db);
+    expect(await sync().syncOnce()).toEqual({
+      done: false,
+      cls: SYNC_CLASS.AuthLost,
+      stop: SYNC_STOP.Held,
+    });
+    expect(server.rpcRequests()).toEqual([]);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
+  });
+
+  it('a row that holds another command: held as local corruption, nothing sent', async () => {
+    const { h, server, sync } = setup({ commands: 2 });
+    const [first] = pendingIds(h.db);
+    h.db.run(
+      `UPDATE ${OUTBOX_TABLE} SET ${OUTBOX_COLUMN.commandId} = ? WHERE ${OUTBOX_COLUMN.commandId} = ?`,
+      [testUuid(4242), String(first)],
+    );
+    const before = snapshotLocalDb(h.db);
+    expect(await sync().syncOnce()).toEqual({
+      done: false,
+      cls: SYNC_CLASS.LocalCorrupt,
+      stop: SYNC_STOP.Held,
+    });
+    expect(server.rpcRequests()).toEqual([]);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
+  });
+});
+
+describe('reports', () => {
+  it('a head that keeps failing is reported once, after STUCK_HEAD_REPORT_AFTER sends', async () => {
+    let online = false;
+    const { reported, sync } = setup({
+      commands: 1,
+      apply: (request) => (online ? allApplied(request) : Promise.reject(new TypeError('offline'))),
+    });
+    const pass = sync();
+    for (let i = 1; i <= STUCK_HEAD_REPORT_AFTER + 2; i += 1) {
+      await pass.syncOnce();
+      expect(reported).toHaveLength(i < STUCK_HEAD_REPORT_AFTER ? 0 : 1);
+    }
+    online = true;
+    expect(await pass.syncOnce()).toEqual({ done: true });
+    expect(reported).toEqual([SYNC_ERROR_KIND.Send]);
+  });
+});
