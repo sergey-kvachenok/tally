@@ -2,6 +2,7 @@ import { COMMAND_RESULT, SERVER_REFUSAL } from '@tally/shared/commands';
 import { TEST_ID, testUuid } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { sqlLiteral } from '../schema/sql-text';
 import { CLIENT_ROLE, SchemaDb, SQLSTATE, sqlStateOf } from './harness';
 import {
   callerOf,
@@ -106,7 +107,7 @@ describe('access to the write path', () => {
       for (const sql of [
         'select * from public.command_log',
         `insert into public.command_log (user_id, command_id, device_id, kind, source, client_ts, envelope)
-         values ('${OWNER}', '${testUuid(199)}', '${TEST_ID.Device}', 'k', 's', now(), '{}')`,
+         values (${sqlLiteral(OWNER)}, ${sqlLiteral(testUuid(199))}, ${sqlLiteral(TEST_ID.Device)}, 'k', 's', now(), '{}')`,
         'delete from public.command_log',
       ]) {
         const failure = await db.asClient(caller, sql).then(

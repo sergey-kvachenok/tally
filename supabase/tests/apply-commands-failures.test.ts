@@ -2,6 +2,7 @@ import { COMMAND_RESULT, SERVER_REFUSAL } from '@tally/shared/commands';
 import { TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { sqlLiteral } from '../schema/sql-text';
 import { SchemaDb, sqlStateOf } from './harness';
 import { callerOf, logOf, seedAccount, send, settingsCommand, settingsRow } from './write-path';
 
@@ -18,8 +19,8 @@ const INJECT_FAILURE = [
   `
   create function public.zz_fail_on_marker() returns trigger language plpgsql as $$
   begin
-    if new.theme = '${FAILING_THEME}' and pg_catalog.current_setting('${FAIL_SETTING}', true) <> '' then
-      raise exception using errcode = pg_catalog.current_setting('${FAIL_SETTING}'),
+    if new.theme = ${sqlLiteral(FAILING_THEME)} and pg_catalog.current_setting(${sqlLiteral(FAIL_SETTING)}, true) <> '' then
+      raise exception using errcode = pg_catalog.current_setting(${sqlLiteral(FAIL_SETTING)}),
         message = 'injected', detail = 'a detail the client must not see';
     end if;
     return new;
@@ -38,7 +39,7 @@ const failWith = async (db: SchemaDb, code: string) =>
 const failLogInsert = async (db: SchemaDb, condition: string, code: string) => {
   await db.admin(`create function public.zz_fail_log() returns trigger language plpgsql as $$
     begin
-      if ${condition} then raise exception using errcode = '${code}'; end if;
+      if ${condition} then raise exception using errcode = ${sqlLiteral(code)}; end if;
       return new;
     end $$`);
   await db.admin(
@@ -121,7 +122,7 @@ describe('a failure in the middle of a batch', () => {
   ])(
     'of its log row (%s) answers apply_failed, unlogged, its write undone, the commands before it kept',
     async (_case, code) => {
-      await failLogInsert(db, `new.command_id = '${testUuid(102)}'`, code);
+      await failLogInsert(db, `new.command_id = ${sqlLiteral(testUuid(102))}`, code);
       const [first, second] = await send(db, owner, [
         settingsCommand(101, { theme: 'night' }, { clientTs: testIsoAt(1) }),
         settingsCommand(102, { theme: 'clay' }, { clientTs: testIsoAt(2) }),
