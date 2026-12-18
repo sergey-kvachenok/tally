@@ -191,6 +191,16 @@ return not exists (
 );
 revoke all on function public.cmd_loggable(jsonb) from public, anon, authenticated;
 
+-- Whether a failure is temporary, so the whole call fails and the phone retries it: SQLSTATE
+-- classes 40 and 53, and 55P03 (decisions/offline.md, "Refusal mapping").
+create function public.cmd_is_temporary_failure(state text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+return pg_catalog.left(state, 2) in ('40', '53') or state = '55P03';
+revoke all on function public.cmd_is_temporary_failure(text) from public, anon, authenticated;
+
 -- The one entry point clients write state through (security definer; the caller is auth.uid()).
 -- It takes the account's lock first, before it reads its argument. The commands run in clientTs
 -- order, then position; a command with no usable order (not an object, over the size cap, an
@@ -265,17 +275,17 @@ begin
     end if;
     refusal := null;
     failed := false;
+    -- Two rollback boundaries, one inside the other. The inner one undoes the writes of a command
+    -- its data refused (classes 22 and 23), so the refusal's log row is inserted after they are
+    -- gone; every other failure passes through it. The outer one undoes the command's writes and
+    -- its log row together when anything else fails, that insert included, and keeps the
+    -- commands before it. A single boundary could not both keep a refusal's log row and undo the
+    -- writes before it.
     begin
       begin
         perform public.cmd_wire_columns('cmd_envelope', item.raw, true);
         perform public.apply_row_changes(caller, item.sort_key, sent.changes);
-      exception when others then
-        if left(sqlstate, 2) in ('40', '53') or sqlstate = '55P03' then
-          raise exception using errcode = sqlstate, message = 'apply_commands: a temporary failure';
-        end if;
-        if left(sqlstate, 2) not in ('22', '23') then
-          raise;
-        end if;
+      exception when data_exception or integrity_constraint_violation then
         refusal := public.cmd_refusal('InvalidPayload');
       end;
       insert into public.command_log
@@ -283,8 +293,8 @@ begin
       values (caller, (sent.command_id #>> '{}')::uuid, (sent.device_id #>> '{}')::uuid,
         sent.kind #>> '{}', sent.source #>> '{}', item.sort_key, item.raw, refusal);
     exception when others then
-      if left(sqlstate, 2) in ('40', '53') or sqlstate = '55P03' then
-        raise exception using errcode = sqlstate, message = 'apply_commands: a temporary failure';
+      if public.cmd_is_temporary_failure(sqlstate) then
+        raise;
       end if;
       failed := true;
     end;
