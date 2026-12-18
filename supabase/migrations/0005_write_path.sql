@@ -99,8 +99,8 @@ $$;
 revoke all on function public.cmd_lock_account(uuid) from public, anon, authenticated;
 
 -- Where a sent command goes in its batch: its clientTs, read raw and alone, when it is an
--- object within the size cap (measured before any key is read) whose clientTs is admissible;
--- none otherwise.
+-- object within the size cap (measured before any key is read) whose clientTs is a JSON string
+-- of the admissible spelling; none otherwise.
 create function public.cmd_sort_key(sent jsonb)
 returns timestamptz
 language plpgsql
@@ -112,7 +112,8 @@ begin
     or pg_catalog.jsonb_typeof(sent) is distinct from 'object' then
     return null;
   end if;
-  return public.cmd_try_timestamptz(sent ->> public.cmd_wire_key('cmd_envelope', 'client_ts'));
+  return public.cmd_try_timestamptz(
+    public.cmd_json_text(sent -> public.cmd_wire_key('cmd_envelope', 'client_ts')));
 end;
 $$;
 revoke all on function public.cmd_sort_key(jsonb) from public, anon, authenticated;
@@ -125,22 +126,22 @@ language plpgsql
 stable
 set search_path = ''
 as $$
-declare
-  id jsonb;
 begin
   if pg_catalog.octet_length(sent::text) > public.cmd_max_envelope_bytes()
     or pg_catalog.jsonb_typeof(sent) is distinct from 'object' then
     return null;
   end if;
-  id := sent -> public.cmd_wire_key('cmd_envelope', 'command_id');
-  return case when pg_catalog.jsonb_typeof(id) = 'string' then id #>> '{}' end;
+  return public.cmd_json_text(sent -> public.cmd_wire_key('cmd_envelope', 'command_id'));
 end;
 $$;
 revoke all on function public.cmd_answer_id(jsonb) from public, anon, authenticated;
 
--- A sent command's known fields as raw JSON values, read through the generated record type once
--- they are checked. The record holds a JSON null as SQL NULL, so a comparison that must tell an
--- absent key from a null one reads the raw object (cmd_same_identity).
+-- A sent command's known fields, `changes` included, as the raw JSON values it carried, re-keyed
+-- to the attributes of the generated record type. It reads and validates nothing: nothing is
+-- converted, and each field is checked by whoever reads it, before it is read (cmd_loggable for
+-- the fields of the device and log lookup, cmd_wire_columns and apply_row_changes for the rest).
+-- The record holds a JSON null as SQL NULL, so a comparison that must tell an absent key from a
+-- null one reads the raw object (cmd_same_identity).
 create function public.cmd_envelope_of(sent jsonb)
 returns public.cmd_envelope
 language sql
@@ -203,6 +204,8 @@ revoke all on function public.cmd_loggable(jsonb) from public, anon, authenticat
 -- other, the insert of its log row included, is apply_failed, unlogged, the command's writes undone
 -- and the commands before it kept. The batch stops at the first command not applied; one call is
 -- one transaction, so state and log commit together. Raised errors carry a fixed message only.
+-- The envelope is projected raw (cmd_envelope_of validates nothing): the device and log lookup
+-- read only the fields cmd_loggable checked, and `changes` is read only after the log misses.
 create function public.apply_commands(commands jsonb)
 returns jsonb
 language plpgsql

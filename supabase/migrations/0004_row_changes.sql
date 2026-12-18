@@ -143,6 +143,17 @@ end;
 $$;
 revoke all on function public.cmd_is_uuid(text) from public, anon, authenticated;
 
+-- The text of a client's raw JSON value when it is a JSON string; none for any other value. A
+-- client's text that decides something before its object is checked (an order, a form, an echoed
+-- id) is read only through this: `->>` would give the text of a number or an object as well.
+create function public.cmd_json_text(value jsonb)
+returns text
+language sql
+immutable
+set search_path = ''
+return case when pg_catalog.jsonb_typeof(value) = 'string' then value #>> '{}' end;
+revoke all on function public.cmd_json_text(jsonb) from public, anon, authenticated;
+
 -- The camelCase key of a column of a wire object. A column the map has not is a defect of the
 -- write path, never a client's error: the write path names a field only through this, or through
 -- the attributes of a generated record type, so a renamed key fails its first call loudly.
@@ -168,8 +179,8 @@ $$;
 revoke all on function public.cmd_wire_key(text, text) from public, anon, authenticated;
 
 -- The rows of the map a client's object is checked against: its wire object's, and for a union
--- those of the form its discriminator names (none, when it names none). An unknown wire object is
--- a defect of the write path and fails as one.
+-- those of the form its discriminator names, read raw as a JSON string (none, when it names none).
+-- An unknown wire object is a defect of the write path and fails as one.
 create function public.cmd_wire_form(wire_object text, value jsonb)
 returns setof record
 language plpgsql
@@ -182,7 +193,7 @@ begin
   if not exists (select 1 from public.cmd_wire_fields() f where f.object = wire_object) then
     raise exception using errcode = 'XX000', message = 'no wire object ' || wire_object;
   end if;
-  select value ->> f.field into form from public.cmd_wire_fields() f
+  select public.cmd_json_text(value -> f.field) into form from public.cmd_wire_fields() f
   where f.object = wire_object and f.discriminator
   limit 1;
   return query select f.field, f.column_name, f.json_type, f.nullable, f.required, f.clock,
