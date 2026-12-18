@@ -286,16 +286,16 @@ end;
 $$;
 revoke all on function public.cmd_patch_columns(text, jsonb, uuid) from public, anon, authenticated;
 
--- A command's row changes, applied as the caller (decisions/offline.md, "Row changes"). Each
--- change is checked raw against the form of its operation (a key that form does not permit, such
--- as a row on an update, is refused), then must name an allowlisted table and operation, carry the
--- command's clientTs and name the caller's own row; a table keyed by anything but its owner
--- column, or an operation with no code here, is a defect of the server and fails as one (0A000).
--- The patches of one table fold in list order, the later field winning, and one statement writes
--- the fields sent while the client clock keeps the later of the row's and the command's (the
--- last-write-wins rule of decisions/data-model.md; the twin of mergeRowChange,
--- decisions/deliberate-twins.md). An update of a missing row writes nothing. Identifiers come only
--- from the allowlist and the map.
+-- A command's row changes, applied as the caller in list order (decisions/offline.md, "Row
+-- changes"). Each change is checked raw against the form of its operation (a key that form does
+-- not permit, such as a row on an update, is refused), then must name an allowlisted table and
+-- operation, carry the command's clientTs and name the caller's own row; a table keyed by anything
+-- but its owner column, or an operation with no code here, is a defect of the server and fails as
+-- one (0A000). Each change is then written by a statement of its own, so every value sent meets
+-- its column's type and checks, a later change's field winning by order; the client clock keeps
+-- the later of the row's and the command's (the last-write-wins rule of decisions/data-model.md;
+-- the twin of mergeRowChange, decisions/deliberate-twins.md). An update of a missing row writes
+-- nothing. Identifiers come only from the allowlist and the map.
 create function public.apply_row_changes(caller uuid, client_ts timestamptz, changes jsonb)
 returns void
 language plpgsql
@@ -305,8 +305,7 @@ declare
   raw jsonb;
   change public.cmd_row_change;
   target record;
-  folded jsonb := '{}';
-  pending record;
+  columns jsonb;
   assignments text;
 begin
   if changes is null or pg_catalog.jsonb_typeof(changes) is distinct from 'array' then
@@ -329,20 +328,15 @@ begin
     if not public.cmd_is_uuid(change.id #>> '{}') or (change.id #>> '{}')::uuid <> caller then
       raise exception using errcode = '22023', message = 'a row of another account';
     end if;
-    folded := folded || pg_catalog.jsonb_build_object(target.table_name,
-      coalesce(folded -> target.table_name, '{}'::jsonb)
-        || public.cmd_patch_columns(target.table_name, change.patch, caller));
-  end loop;
-  -- GREATEST below is a construct of SQL, not a function, so it has no schema.
-  for pending in select f.key as table_name, f.value as patch from pg_catalog.jsonb_each(folded) f
-  loop
+    columns := public.cmd_patch_columns(target.table_name, change.patch, caller);
     select pg_catalog.string_agg(pg_catalog.format('%I = r.%I', c, c), ', ') into assignments
-    from pg_catalog.jsonb_object_keys(pending.patch) c;
+    from pg_catalog.jsonb_object_keys(columns) c;
+    -- GREATEST below is a construct of SQL, not a function, so it has no schema.
     execute pg_catalog.format(
       'update %I.%I as t set %s client_ts = greatest(t.client_ts, $1) '
         || 'from pg_catalog.jsonb_populate_record(null::%I.%I, $2) as r where t.user_id = $3',
-      'public', pending.table_name, coalesce(assignments || ',', ''), 'public', pending.table_name)
-    using client_ts, pending.patch, caller;
+      'public', target.table_name, coalesce(assignments || ',', ''), 'public', target.table_name)
+    using client_ts, columns, caller;
   end loop;
 end;
 $$;

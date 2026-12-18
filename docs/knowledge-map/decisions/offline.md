@@ -170,9 +170,9 @@ none of it):
   cap: `commands.md`, "Envelope".
 
   What the server does today: an update of a table keyed by its owner column (the only one
-  allowlisted). The patches of one table fold in list order, the later field winning, into one
-  statement that writes only the fields named and keeps the later client clock; the caller's own
-  key with no row writes nothing. Target, with the first table that allowlists them: every id
+  allowlisted). Each change is written in list order by a statement of its own, so every value
+  sent meets its column's type and checks; it writes only the fields named, a later change winning
+  by order, and keeps the later client clock; the caller's own key with no row writes nothing. Target, with the first table that allowlists them: every id
   free or the caller's and every reference to a row of the caller's account (composite keys); per
   table one read, one delete and one upsert in list order; deletes child-first, writes
   parent-first by the tables' depth in the foreign keys; a row created by an upsert gets the

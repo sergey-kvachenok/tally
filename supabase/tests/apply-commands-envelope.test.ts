@@ -167,6 +167,23 @@ describe('a sent command', () => {
     expect(await settingsRow(db, TEST_ID.User)).toEqual(before);
   });
 
+  it.each([
+    ['a fraction for an integer', { defaultRestSec: 5.5 }],
+    ['a value its check refuses', { defaultRestSec: 3 }],
+  ])(
+    'patching %s, then a valid value of the same field, is refused, writing nothing',
+    async (_case, bad) => {
+      const command = withPatch(bad);
+      const [change] = command.changes;
+      const later = { ...change, patch: { defaultRestSec: 60 } };
+      const before = await settingsRow(db, TEST_ID.User);
+      expect(await outcomeOf(db, { ...command, changes: [change, later] })).toMatchObject({
+        refusalReason: SERVER_REFUSAL.InvalidPayload,
+      });
+      expect(await settingsRow(db, TEST_ID.User)).toEqual(before);
+    },
+  );
+
   it('patching writes the fields sent only; the clocks sent are ignored', async () => {
     const SERVER_WRITTEN = ['theme', 'client_ts', 'updated_at', 'version'];
     const untouched = (row: Record<string, unknown> | undefined) =>
