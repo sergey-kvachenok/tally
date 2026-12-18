@@ -23,7 +23,8 @@ type GestureDeps = {
 export const mergeToasts = (shown: readonly ToastRequest[]): ToastRequest | null => {
   const last = shown.at(-1);
   if (last === undefined || shown.length === 1) return last ?? null;
-  const refusal = shown.findLast((t) => t.kind === TOAST_KIND.Refusal);
+  // The newest refusal; a reverse scan, since the device's Hermes is not known to have findLast.
+  const refusal = [...shown].reverse().find((t) => t.kind === TOAST_KIND.Refusal);
   if (refusal !== undefined) return refusal;
   const undos = shown.flatMap((t) => (t.kind === TOAST_KIND.Undo ? [t] : []));
   const inverses = [...undos].reverse().flatMap((t) => t.inverses);
