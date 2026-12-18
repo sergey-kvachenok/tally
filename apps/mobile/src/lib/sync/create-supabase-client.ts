@@ -1,0 +1,34 @@
+import { createClient, type SupabaseClient, type SupportedStorage } from '@supabase/supabase-js';
+
+import type { Timers } from '../runtime/system-timers';
+import { withRequestTimeout } from './request-timeout';
+
+// The one way a Supabase client is made: its session persisted in the given storage (so the
+// phone's user survives restarts) and every request of it timed out (request-timeout.ts). The app
+// passes its key-value store and the device's fetch (supabase-client.ts); tests pass their own.
+
+export type ServerClient = SupabaseClient;
+
+type ClientDeps = {
+  readonly url: string;
+  readonly anonKey: string;
+  readonly storage: SupportedStorage;
+  readonly fetch: typeof fetch;
+  readonly timers: Timers;
+};
+
+export const createServerClient = (deps: ClientDeps): ServerClient => {
+  // supabase-js types an untyped database with `any` generics; no database types are generated
+  // here, since every call is an RPC by its generated name (client-rpc.generated.ts).
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+  return createClient(deps.url, deps.anonKey, {
+    auth: {
+      storage: deps.storage,
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+    },
+    // Every request settles: PostgREST and the auth refresh time out alike.
+    global: { fetch: withRequestTimeout(deps.fetch, deps.timers) },
+  });
+};
