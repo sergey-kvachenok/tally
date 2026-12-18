@@ -24,8 +24,8 @@ create table public.command_log (
 alter table public.command_log enable row level security;
 revoke all on table public.command_log from public, anon, authenticated;
 
--- The refusal codes, one outcome and the answer, from the shared wire contract
--- (supabase/schema/command-answer.ts).
+-- The refusal codes, one outcome, the answer and the registration's answer, from the shared wire
+-- contract (supabase/schema/command-answer.ts).
 -- generated:begin command_answer (generated; never edit by hand)
 create function public.cmd_refusal(reason_key text)
 returns text
@@ -63,6 +63,13 @@ immutable
 set search_path = ''
 return pg_catalog.jsonb_build_object('results', outcomes);
 revoke all on function public.cmd_answer(jsonb) from public, anon, authenticated;
+create function public.cmd_register_answer(is_open boolean)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+return pg_catalog.jsonb_build_object('open', is_open);
+revoke all on function public.cmd_register_answer(boolean) from public, anon, authenticated;
 -- generated:end command_answer
 
 -- The largest command the log keeps: bytes of the canonical text of one sent command, row changes
@@ -426,7 +433,7 @@ begin
     end if;
     perform public.cmd_create_settings(caller, settings);
   end if;
-  return pg_catalog.jsonb_build_object('open', is_open);
+  return public.cmd_register_answer(is_open);
 exception when others then
   raise exception using errcode = sqlstate, message = 'register_device failed';
 end;

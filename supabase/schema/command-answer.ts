@@ -3,6 +3,7 @@ import {
   COMMAND_RESULT,
   type CommandOutcome,
   commandOutcomeFieldsSchema,
+  registerDeviceAnswerSchema,
   SERVER_REFUSAL,
 } from '@tally/shared/wire';
 
@@ -12,8 +13,8 @@ import { sqlLiteral } from './sql-text';
 
 // The answer of apply_commands, rendered from the shared wire contract that the phone parses it
 // with: the refusal codes by the key the SQL names them with (cmd_refusal('InvalidPayload')), one
-// outcome (cmd_outcome) and the whole answer (cmd_answer). SQL never spells an answer key, a
-// result or a refusal code.
+// outcome (cmd_outcome), the whole answer (cmd_answer) and register_device's answer
+// (cmd_register_answer). SQL never spells an answer key, a result or a refusal code.
 
 export const COMMAND_ANSWER_BLOCK = 'command_answer';
 
@@ -79,5 +80,26 @@ const answerSql = (): string =>
     body: `return pg_catalog.jsonb_build_object(${sqlLiteral(RESULTS_KEY)}, outcomes);`,
   });
 
-/** The refusal codes, the outcome and the answer, as the block holds them. */
-export const commandAnswerSql = (): string => [refusalSql(), outcomeSql(), answerSql()].join('\n');
+/**
+ * The answer of register_device: its one key, read from the shared schema, holding whether the
+ * caller is the open phone. A schema of another shape is refused here, never guessed.
+ */
+const registerAnswerSql = (): string => {
+  const keys = Object.keys(registerDeviceAnswerSchema.shape);
+  const [key] = keys;
+  if (keys.length !== 1 || key === undefined) {
+    throw new Error(`register_device answers one key; the schema has ${keys.join(', ')}`);
+  }
+  return privateFunctionSql({
+    name: `${SERVER_SCHEMA}.cmd_register_answer`,
+    parameters: [['is_open', 'boolean']],
+    returns: 'jsonb',
+    language: 'sql',
+    volatility: 'immutable',
+    body: `return pg_catalog.jsonb_build_object(${sqlLiteral(key)}, is_open);`,
+  });
+};
+
+/** The refusal codes, the outcome, the answer and the registration's answer, as the block holds them. */
+export const commandAnswerSql = (): string =>
+  [refusalSql(), outcomeSql(), answerSql(), registerAnswerSql()].join('\n');
