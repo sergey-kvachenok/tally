@@ -187,9 +187,7 @@ stable
 set search_path = ''
 return not exists (
   select 1
-  from public.cmd_wire_form('cmd_envelope', sent) as f (field text, column_name text,
-    json_type text, nullable boolean, required boolean, clock boolean, is_uuid boolean,
-    is_instant boolean)
+  from public.cmd_wire_form('cmd_envelope', sent) as f
   join pg_catalog.pg_attribute a
     on a.attrelid = 'public.command_log'::regclass and a.attname = f.column_name
       and not a.attisdropped

@@ -64,9 +64,19 @@ revoke all on function public.cmd_try_timestamptz(text) from public, anon, authe
 -- (supabase/schema/wire-fields.ts).
 -- generated:begin wire_fields (generated; never edit by hand)
 create function public.cmd_wire_fields()
-returns table (object text, variant text, field text, column_name text, json_type text,
-  nullable boolean, required boolean, discriminator boolean, clock boolean, is_uuid boolean,
-  is_instant boolean)
+returns table (
+  object text,
+  variant text,
+  field text,
+  column_name text,
+  json_type text,
+  nullable boolean,
+  required boolean,
+  discriminator boolean,
+  clock boolean,
+  is_uuid boolean,
+  is_instant boolean
+)
 language sql
 immutable
 set search_path = ''
@@ -182,7 +192,8 @@ revoke all on function public.cmd_wire_key(text, text) from public, anon, authen
 -- those of the form its discriminator names, read raw as a JSON string (none, when it names none).
 -- An unknown wire object is a defect of the write path and fails as one.
 create function public.cmd_wire_form(wire_object text, value jsonb)
-returns setof record
+returns table (field text, column_name text, json_type text, nullable boolean, required boolean,
+  clock boolean, is_uuid boolean, is_instant boolean)
 language plpgsql
 stable
 set search_path = ''
@@ -222,10 +233,8 @@ as $$
   end, false)
   from pg_catalog.jsonb_each(cmd_wire_check.value) as v
   -- The parameter by its function's name: a bare `value` here would be v's column.
-  left join public.cmd_wire_form(cmd_wire_check.wire_object, cmd_wire_check.value)
-    as f (field text, column_name text,
-    json_type text, nullable boolean, required boolean, clock boolean, is_uuid boolean,
-    is_instant boolean) on f.field = v.key
+  left join public.cmd_wire_form(cmd_wire_check.wire_object, cmd_wire_check.value) as f
+    on f.field = v.key
 $$;
 revoke all on function public.cmd_wire_check(text, jsonb) from public, anon, authenticated;
 
@@ -262,9 +271,7 @@ begin
     raise exception using errcode = '22023', message = 'an unknown key or a value of another type';
   end if;
   if enforce_required and exists (
-    select 1 from public.cmd_wire_form(wire_object, value) as f (field text, column_name text,
-      json_type text, nullable boolean, required boolean, clock boolean, is_uuid boolean,
-      is_instant boolean)
+    select 1 from public.cmd_wire_form(wire_object, value) as f
     where f.required and not value ? f.field
   ) then
     raise exception using errcode = '22023', message = 'a required key is missing';

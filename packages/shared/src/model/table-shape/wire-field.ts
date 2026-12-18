@@ -20,13 +20,17 @@ export type WireField = {
 
 type WireSchema = z.ZodObject | z.ZodDiscriminatedUnion<readonly z.ZodObject[]>;
 
+/** The value of a literal of exactly one string; undefined for any other schema. */
+const stringLiteralOf = (field: z.core.$ZodType | undefined): string | undefined => {
+  if (!(field instanceof z.ZodLiteral) || field.values.size !== 1) return undefined;
+  const [value]: readonly unknown[] = [...field.values];
+  return typeof value === 'string' ? value : undefined;
+};
+
 const kindOf = (field: z.core.$ZodType): Omit<WireField, 'field' | 'required'> => {
   if (field instanceof z.ZodRecord) return { kind: WIRE_KIND.Object, nullable: false };
   if (field instanceof z.ZodArray) return { kind: WIRE_KIND.Array, nullable: false };
-  if (field instanceof z.ZodLiteral && field.values.size === 1) {
-    const [value]: readonly unknown[] = [...field.values];
-    if (typeof value === 'string') return { kind: WIRE_KIND.Text, nullable: false };
-  }
+  if (stringLiteralOf(field) !== undefined) return { kind: WIRE_KIND.Text, nullable: false };
   const { kind, nullable } = storageOf(field);
   return { kind, nullable };
 };
@@ -77,11 +81,8 @@ export type WireForms = {
 /** The name a union variant's discriminator gives it: its one string literal. */
 const variantName = (variant: z.ZodObject, discriminator: string): string => {
   const shape = variant.shape as Readonly<Record<string, z.core.$ZodType>>;
-  const field = shape[discriminator];
-  if (field instanceof z.ZodLiteral && field.values.size === 1) {
-    const [value]: readonly unknown[] = [...field.values];
-    if (typeof value === 'string') return value;
-  }
+  const name = stringLiteralOf(shape[discriminator]);
+  if (name !== undefined) return name;
   throw new TypeError(`A variant names itself by ${discriminator} with no string literal`);
 };
 

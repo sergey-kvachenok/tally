@@ -28,7 +28,7 @@ export const WIRE_FIELDS_BLOCK = 'wire_fields';
 const FUNCTION = `${SERVER_SCHEMA}.cmd_wire_fields`;
 
 /** The wire objects with a record type, by the type's name (the object's name in the map). */
-const WIRE_RECORDS = [
+export const WIRE_RECORDS = [
   { name: 'cmd_envelope', schema: sentCommandSchema },
   { name: 'cmd_row_change', schema: rowChangeWireSchema },
 ] as const;
@@ -46,21 +46,41 @@ const JSON_TYPE: Readonly<Record<WireKind, string>> = {
 
 const CLOCKS: ReadonlySet<string> = new Set([...ROW_CLOCK_FIELDS, ROW_CREATED_FIELD]);
 
+const TEXT = { sql: 'text', nullable: false } as const;
+const NULLABLE_TEXT = { sql: 'text', nullable: true } as const;
+const FLAG = { sql: 'boolean', nullable: false } as const;
+type MapColumn = typeof TEXT | typeof NULLABLE_TEXT | typeof FLAG;
+
+/**
+ * The columns of a row of the map, in the order the function returns them: the one list its row
+ * type, its values and its `returns table` derive from.
+ */
+const MAP_COLUMNS = {
+  object: TEXT,
+  /** The form this row belongs to: a union's discriminator value, null for a plain object. */
+  variant: NULLABLE_TEXT,
+  field: TEXT,
+  column_name: TEXT,
+  json_type: TEXT,
+  nullable: FLAG,
+  required: FLAG,
+  discriminator: FLAG,
+  clock: FLAG,
+  is_uuid: FLAG,
+  is_instant: FLAG,
+} as const satisfies Readonly<Record<string, MapColumn>>;
+
+type ValueOf<C extends MapColumn> = C extends typeof FLAG
+  ? boolean
+  : C extends typeof NULLABLE_TEXT
+    ? string | null
+    : string;
+
 /** One row of the map, as the function returns it. */
 export type WireFieldRow = {
-  readonly object: string;
-  /** The form this row belongs to: a union's discriminator value, null for a plain object. */
-  readonly variant: string | null;
-  readonly field: string;
-  readonly column_name: string;
-  readonly json_type: string;
-  readonly nullable: boolean;
-  readonly required: boolean;
-  readonly discriminator: boolean;
-  readonly clock: boolean;
-  readonly is_uuid: boolean;
-  readonly is_instant: boolean;
+  readonly [K in keyof typeof MAP_COLUMNS]: ValueOf<(typeof MAP_COLUMNS)[K]>;
 };
+const COLUMN_NAMES = Object.keys(MAP_COLUMNS) as readonly (keyof typeof MAP_COLUMNS)[];
 
 type Wire = Parameters<typeof wireVariantsOf>[0];
 
@@ -89,20 +109,19 @@ export const wireFieldRows = (): readonly WireFieldRow[] => [
   ...SERVER_ROW_SCHEMAS.flatMap(({ name, schema }) => rowsOf(name, schema, CLOCKS)),
 ];
 
-const valuesOf = (row: WireFieldRow): string => {
-  const texts = [row.object, row.variant, row.field, row.column_name, row.json_type].map((text) =>
-    text === null ? 'null' : sqlLiteral(text),
-  );
-  const flags = [
-    row.nullable,
-    row.required,
-    row.discriminator,
-    row.clock,
-    row.is_uuid,
-    row.is_instant,
-  ];
-  return `    (${[...texts, ...flags].join(', ')})`;
+const valueSql = (value: string | boolean | null): string => {
+  if (value === null) return 'null';
+  return typeof value === 'boolean' ? String(value) : sqlLiteral(value);
 };
+
+const valuesOf = (row: WireFieldRow): string =>
+  `    (${COLUMN_NAMES.map((column) => valueSql(row[column])).join(', ')})`;
+
+const RETURNS_SQL = [
+  'returns table (',
+  COLUMN_NAMES.map((column) => `  ${column} ${MAP_COLUMNS[column].sql}`).join(',\n'),
+  ')',
+].join('\n');
 
 const recordTypeSql = (name: string, fields: readonly WireField[]): string =>
   [
@@ -115,9 +134,7 @@ const recordTypeSql = (name: string, fields: readonly WireField[]): string =>
 export const wireFieldsSql = (): string =>
   [
     `create function ${FUNCTION}()`,
-    'returns table (object text, variant text, field text, column_name text, json_type text,',
-    '  nullable boolean, required boolean, discriminator boolean, clock boolean, is_uuid boolean,',
-    '  is_instant boolean)',
+    RETURNS_SQL,
     'language sql',
     'immutable',
     "set search_path = ''",

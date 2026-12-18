@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { type WireFieldRow, wireFieldRows } from '../schema/wire-fields';
+import { WIRE_RECORDS, type WireFieldRow, wireFieldRows } from '../schema/wire-fields';
 import { SchemaDb } from './harness';
 
 // The map of the wire keys has one owner, the shared schemas (supabase/schema/wire-fields.ts).
@@ -34,7 +34,7 @@ describe('the replayed map of the wire keys', () => {
     expect(byKey(replayed)).toEqual(byKey(wireFieldRows()));
   });
 
-  it.each(['cmd_envelope', 'cmd_row_change'])(
+  it.each(WIRE_RECORDS.map((record) => record.name))(
     'gives the record type %s every column of its object, in order of first use',
     async (object) => {
       const columns = [
