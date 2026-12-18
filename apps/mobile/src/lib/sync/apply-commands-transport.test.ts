@@ -19,7 +19,7 @@ describe('apply_commands transport', () => {
     const send = transport((name, body) => {
       calls.push([name, body]);
       return Promise.resolve({
-        data: { results: [{ commandId: command.commandId, result: 'applied' }] },
+        data: { results: [{ index: 0, commandId: command.commandId, result: 'applied' }] },
         error: null,
       });
     });
@@ -27,7 +27,7 @@ describe('apply_commands transport', () => {
     expect(calls).toEqual([[APPLY_COMMANDS_FUNCTION, { commands: [command] }]]);
     expect(result).toEqual({
       ok: true,
-      outcomes: [{ commandId: command.commandId, result: 'applied' }],
+      outcomes: [{ index: 0, commandId: command.commandId, result: 'applied' }],
     });
   });
 

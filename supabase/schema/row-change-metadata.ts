@@ -6,8 +6,9 @@ import { camelOf, pascalOf } from '@tally/shared/table-shape';
 
 import { replayedDatabase } from './replayed-database';
 
-// The client's row-change metadata, read from the replayed migrations: the allowlisted tables and
-// their operations (cmd_row_change_tables) and each table's primary key (the catalog). Rendered
+// The client's row-change metadata, read from the replayed migrations: the allowlisted tables, their
+// operations and each table's primary key, through the migrations' own query of them
+// (cmd_row_change_targets), which the write path reads too. Rendered
 // into the committed module the phone and the shared appliers import; tests/row-change-tables.
 // test.ts compares it with the replay and never writes it.
 
@@ -21,16 +22,10 @@ type AllowlistedTable = {
   readonly key: readonly string[];
 };
 
+/** The allowlist and keys as the migrations' own query gives them (cmd_row_change_targets). */
 const ALLOWLIST_SQL = `
-  select t.table_name as table, t.ops, array(
-    select a.attname::text
-    from pg_catalog.pg_constraint k
-    cross join unnest(k.conkey) with ordinality as c (attnum, position)
-    join pg_catalog.pg_attribute a on a.attrelid = k.conrelid and a.attnum = c.attnum
-    where k.conrelid = pg_catalog.to_regclass('public.' || t.table_name) and k.contype = 'p'
-    order by c.position
-  ) as key
-  from public.cmd_row_change_tables() t
+  select t.table_name as table, t.ops, t.key
+  from public.cmd_row_change_targets() t
   order by t.table_name`;
 
 const KNOWN_OPS: ReadonlySet<string> = new Set(Object.values(ROW_CHANGE_OP));

@@ -7,4 +7,10 @@ export * from './column-spec';
 export * from './storage-of';
 export * from './scalar-domain';
 export * from './row-schemas';
-export { rowCreatedShape, TIMESTAMP_FRACTION_DIGITS } from '../row-fields';
+export * from './wire-field';
+export {
+  ROW_CLOCK_FIELDS,
+  ROW_CREATED_FIELD,
+  rowCreatedShape,
+  TIMESTAMP_FRACTION_DIGITS,
+} from '../row-fields';

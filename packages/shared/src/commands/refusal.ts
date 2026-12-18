@@ -1,8 +1,20 @@
-// Refusal codes of the command layer: what the pure appliers refuse with, and the one code the
-// phone reads back from a send (an unexpected server error in one command: sent again).
+// Refusal codes of the command layer: what the pure appliers refuse with, and what the server's
+// write path answers (decisions/offline.md, "Refusal mapping", "Devices"; commands.md,
+// "Idempotency"). Which of them the phone acts on: offline.md, "One place classes a server answer".
+
+/**
+ * The codes apply_commands answers, by the key its SQL names them with: the server's answer
+ * helpers are generated from this registry (supabase/schema/command-answer.ts).
+ */
+export const SERVER_REFUSAL = {
+  InvalidPayload: 'invalid_payload',
+  CommandIdReused: 'command_id_reused',
+  DeviceNotRegistered: 'device_not_registered',
+  ApplyFailed: 'apply_failed',
+} as const;
 
 export const REFUSAL_REASON = {
   SettingsNotFound: 'settings_not_found',
-  ApplyFailed: 'apply_failed',
+  ...SERVER_REFUSAL,
 } as const;
 export type RefusalReason = (typeof REFUSAL_REASON)[keyof typeof REFUSAL_REASON];

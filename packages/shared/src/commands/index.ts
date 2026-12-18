@@ -3,6 +3,7 @@ export * from './envelope';
 export * from './refusal';
 export * from './payloads';
 export * from './command';
+export * from './wire';
 export * from './apply/read-model';
 export * from './apply/row-change';
 export * from './apply/apply-result';

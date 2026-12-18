@@ -5,17 +5,21 @@ names: `packages/shared/src/commands/vocabulary.ts` (`COMMAND_KIND`); each comma
 its applier.
 This file holds only what the requirements leave to the implementation; a step that adds a
 command adds its rules here. History lives in git log, never here. The server side named here
-(`apply_commands`, `command_log`) is the target step 2b builds (`offline.md`).
+(`apply_commands`, `command_log`) is built (`supabase/migrations/0005_write_path.sql`;
+`offline.md`, "Server dispatcher").
 
 - **Envelope.** The phone's command is `commandEnvelopeSchema` plus the kind's payload
   (`packages/shared/src/commands/envelope.ts`) and the `changes` its shared applier wrote
   (`offline.md`, "Row changes"). All entity ids are client UUID v4 inside the payload, so a
   command applies identically on the phone and on the server without waiting for a response.
-  A cap on the stored envelope's size, if the server write path sets one, applies to the whole
-  envelope, `changes` included, and is the server's alone: the phone keeps no copy of it.
-- **Idempotency.** `command_log(command_id)` forever. Same id, kind and payload again → its
-  stored result with `duplicate: true`, nothing written; same id, different kind or payload →
-  `command_id_reused`, not logged. `changes` are stored with the envelope but never compared.
+  The cap on the stored envelope's size (`cmd_max_envelope_bytes()`, the bytes of its canonical
+  JSON text) applies to the whole envelope, `changes` included, and is the server's alone: the
+  phone keeps no copy of it.
+- **Idempotency.** `command_log(user_id, command_id)` forever: command ids are the account's
+  (owner, 17 Dec 2026), so the same id in another account is another command. Same id, kind and
+  payload again → its stored result with `duplicate: true`, nothing written; same id, different
+  kind or payload → `command_id_reused`, not logged. `changes` are stored with the envelope but
+  never compared or read for a replay.
 - **Inverse = undo** (CLAUDE.md, "Invariants"). The applier returns the inverse with its
   changes; it restores every domain field (a restore carries the full rows; same-kind inverses
   carry the previous values of exactly the patched fields); only clocks move forward.
@@ -42,9 +46,11 @@ command adds its rules here. History lives in git log, never here. The server si
   command or one gesture group with one "Undo".
 - **Order ties break by id.** Cards on one position are ordered by id in binary order on the
   phone and in Postgres alike.
-- **One user's batches never interleave.** `apply_commands` takes a transaction advisory lock
-  per user before applying, so counts and shifts of two batches (a resend racing a send) cannot
-  cross.
+- **One user's batches never interleave.** `apply_commands` and `register_device` take one
+  transaction advisory lock per account (`cmd_lock_account`, a 64-bit hash of the account) before
+  anything else, so counts and shifts of two batches (a resend racing a send) cannot cross, and a
+  copy of a command id waits for its original and then finds it in the log. A hash collision of
+  two accounts only makes one call wait for the other.
 - **Storable text.** Text a payload carries is storable (`textSchema`: no NUL, no lone
   surrogate, which Postgres refuses for the whole call); validation refuses it, never cleans
   it.

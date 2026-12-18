@@ -31,8 +31,8 @@ it: CLAUDE.md, "Invariants". Design decisions:
 
 **Rules.**
 
-- `source` (`COMMAND_SOURCE`) is recorded in `command_log`, the server's log that step 2b
-  builds (`decisions/offline.md`); the only "assistant mark" is that column.
+- `source` (`COMMAND_SOURCE`) is recorded in `command_log`, the server's log
+  (`decisions/offline.md`, "Server dispatcher"); the only "assistant mark" is that column.
 - Unknown payload keys are refused. A patch payload supplies no defaults: it changes only the
   fields it names. The values a new settings row starts with are owned by `DEFAULT_SETTINGS`
   (`packages/shared/src/model/user.ts`).

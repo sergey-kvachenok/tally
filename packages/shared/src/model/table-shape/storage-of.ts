@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { TIMESTAMP_FRACTION_DIGITS } from '../row-fields';
+import { timestampSchema } from '../row-fields';
 import { noneOrAtLeastOf } from './scalar-domain';
 
 // How a row field is stored, read from its Zod schema: the one reader of Zod's internals. The
@@ -39,26 +39,19 @@ export type Storage = {
 
 /** The string formats a column holds; each only in the one form the row schemas use. */
 const UUID_FORMAT = 'uuid';
-const DATETIME_FORMAT = 'datetime';
 /** The integer format whose range is a Postgres integer's. */
 const INT32_FORMAT = 'int32';
 
-type StringDef = {
-  readonly format?: string;
-  readonly version?: string;
-  readonly precision?: number | null;
-  readonly offset?: boolean;
-  readonly local?: boolean;
-};
+type StringDef = { readonly format?: string; readonly version?: string };
 
 const refuse = (type: string, why: string): never => {
   throw new TypeError(`A row field of type ${type} ${why}`);
 };
 
 /**
- * A string's storage: plain text; a uuid of any version (a version-specific uuid would need a
- * check no renderer writes); a stored timestamp exactly as timestampSchema has it (UTC `Z`,
- * TIMESTAMP_FRACTION_DIGITS fraction digits). Every other form is refused.
+ * A string's storage: plain text, or a uuid of any version (a version-specific uuid would need a
+ * check no renderer writes). Every other form is refused; a stored timestamp is timestampSchema
+ * itself (storageOf).
  */
 const stringStorage = (field: z.core.$ZodType, type: string): Omit<Storage, 'nullable'> => {
   const def = field._zod.def as StringDef;
@@ -66,17 +59,12 @@ const stringStorage = (field: z.core.$ZodType, type: string): Omit<Storage, 'nul
   if (def.format === UUID_FORMAT && def.version === undefined) {
     return { kind: STORAGE_KIND.Uuid, check: null };
   }
-  const canonicalTimestamp =
-    def.precision === TIMESTAMP_FRACTION_DIGITS && def.offset === false && def.local === false;
-  if (def.format === DATETIME_FORMAT && canonicalTimestamp) {
-    return { kind: STORAGE_KIND.Timestamp, check: { kind: COLUMN_CHECK.StoredInstant } };
-  }
   return refuse(type, `has a ${def.format} form that no column holds exactly`);
 };
 
 /**
  * The storage of one row field. It supports only the forms the row schemas use: plain strings,
- * uuids, ISO timestamps with a zone, enums of strings, booleans and 32-bit integers, each
+ * uuids, the stored timestamp (timestampSchema), enums of strings, booleans and 32-bit integers, each
  * optionally nullable. Every other form is refused loudly, never guessed, and so is every check
  * no renderer would enforce (a length, a pattern, a refine without a registered domain, a check
  * that changes the value): the stored domain would then differ from the schema's.
@@ -88,6 +76,14 @@ export const storageOf = (field: z.core.$ZodType): Storage => {
   const type = inner._zod.def.type;
   const parts = field === inner ? [field] : [field, inner];
   const checks = parts.flatMap((part) => part._zod.def.checks ?? []);
+  if (inner === timestampSchema) {
+    // The stored timestamp is the one schema, its own check included; one added on a nullable
+    // wrapper would go unrendered.
+    if (field !== inner && (field._zod.def.checks ?? []).length > 0) {
+      refuse(type, 'adds a check to the stored timestamp');
+    }
+    return { kind: STORAGE_KIND.Timestamp, nullable, check: { kind: COLUMN_CHECK.StoredInstant } };
+  }
   const plain = (kind: StorageKind): Storage => {
     if (checks.length > 0) refuse(type, 'has a check no renderer enforces');
     return { kind, nullable, check: null };

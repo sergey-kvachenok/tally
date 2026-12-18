@@ -19,8 +19,8 @@ immutable
 set search_path = ''
 return case when pg_catalog.isfinite(value)
   then pg_catalog.date_trunc('milliseconds', value, 'UTC') end;
--- generated:end stored_instant
 revoke all on function public.stored_instant(timestamptz) from public, anon, authenticated;
+-- generated:end stored_instant
 
 -- The server clock of a row (updated_at): every insert and update stamps it, whatever the row
 -- says; it only drives pulls (decisions/data-model.md).

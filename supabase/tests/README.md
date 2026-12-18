@@ -21,11 +21,13 @@
   included; it does not audit schema `USAGE` or `CREATE`, other schemas, the `USAGE` of types and
   domains, or large objects. `client-privileges.test.ts` runs it here and `docs/setup.md` on
   Supabase, so the check has one copy.
-- **Races** are not proven here: a PGlite database has one session. `register-device.test.ts`
-  proves each registration alone; two first registrations of one account at once are safe by the
-  primary key of `account_phones` and its single upsert statement, which a check with two
-  connections on a real PostgreSQL 17 is to show (exactly one open phone, and only its caller
-  answered as the open one).
+- **Races** are not proven here: a PGlite database has one session. They run on a real
+  PostgreSQL through `pnpm db:races` (`../races/README.md`; the scenarios: `../races/races.sql`).
+  PGlite does not enforce a statement timeout either.
+- **The write path** (`apply-commands-*.test.ts`, `register-*.test.ts`) is driven as a client
+  through `write-path.ts`: commands built by the production applier, answers read with the
+  phone's own answer schema. A failure in the middle of a batch is injected by a test-only
+  trigger.
 - `catalog-seed.test.ts` validates the catalog source (`seed/catalog.json`) without a database.
 
 `stats-examples.json` holds historical examples of the deleted old schema's statistics: one

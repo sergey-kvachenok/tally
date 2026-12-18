@@ -12,14 +12,17 @@ export const networkError = (): Error =>
     name: 'FunctionsFetchError',
   });
 
+/** A fake server's answer for one command; the fake adds its position in the batch (`index`). */
+export type FakeAnswer = Omit<CommandOutcome, 'index'>;
+
 type FakeServer = {
   online: boolean;
   received: Command[];
   calls: number;
-  answer: (command: Command) => CommandOutcome;
+  answer: (command: Command) => FakeAnswer;
 };
 
-const applied = (command: Command): CommandOutcome => ({
+const applied = (command: Command): FakeAnswer => ({
   commandId: command.commandId,
   result: COMMAND_RESULT.Applied,
 });
@@ -38,7 +41,8 @@ export const fakeInvoke =
     if (!server.online) return Promise.resolve({ data: null, error: networkError() });
     const { commands } = body as { commands: Command[] };
     server.received.push(...commands);
-    return Promise.resolve({ data: { results: commands.map(server.answer) }, error: null });
+    const results = commands.map((command, index) => ({ ...server.answer(command), index }));
+    return Promise.resolve({ data: { results }, error: null });
   };
 
 export type ManualTimers = Timers & {

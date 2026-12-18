@@ -9,5 +9,11 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["tests/**/*.ts", "schema/**/*.ts", "functions/**/*.ts", "vitest.config.ts"]
+  "include": [
+    "tests/**/*.ts",
+    "schema/**/*.ts",
+    "races/**/*.ts",
+    "functions/**/*.ts",
+    "vitest.config.ts"
+  ]
 }

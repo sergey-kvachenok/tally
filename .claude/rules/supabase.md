@@ -6,9 +6,9 @@ paths:
 # Supabase rules
 
 Decisions and their reasons: `docs/knowledge-map/decisions/data-model.md` (schema, access,
-integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions). The entry point, the
-write helpers and the log named below are the target step 2b builds (`offline.md`, the list of
-what is not built yet).
+integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions). The entry point,
+the write helpers and the log named below are built (`migrations/0004_row_changes.sql`,
+`0005_write_path.sql`); what of them is not yet: `offline.md`, the list of what is not built.
 
 - **Postgres enforces access and persisted integrity authoritatively** (CLAUDE.md, "Who owns
   what"). Client reads go through RLS (the policies: `data-model.md`). Clients write workout
@@ -22,7 +22,7 @@ what is not built yet).
   helpers and the integrity rules stay generic: nothing in them names a command kind, and no
   per-command SQL applier is added.
 - **Schema is normalized:** one table per entity, snake_case, explicit columns with check
-  constraints; no JSON columns in place of fields. `command_log.payload` is the single
+  constraints; no JSON columns in place of fields. `command_log.envelope` is the single
   documented exception (audit, not state).
 - **Table shapes are generated.** The columns, types, nullability and row-local checks of a
   synced table (one with a row schema in `ROW_SCHEMAS`) are rendered from its row schema (`decisions/data-model.md`, "Table shapes have
@@ -46,9 +46,9 @@ what is not built yet).
   `tests/row-change-tables.test.ts` fails when the committed module is not what the replay gives,
   and the shared row schemas fail to compile when the allowlist names a table without one. The
   root package script runs the server blocks, then this, then the phone's schema. The server's
-  generators read shared code only through entry points that do not load the generated module
-  (`@tally/shared/table-shape`, `@tally/shared/row-change`), so they rebuild it when it is missing
-  or broken; `tests/generation-inputs.test.ts` fails when one loads it.
+  generators read shared code only through entry points that do not load the generated module,
+  so they rebuild it when it is missing or broken; `tests/generation-inputs.test.ts` fails when
+  one loads it.
 - **Migrations are the schema** (`migrations/NNNN_<topic>.sql`), deployed by CI
   (`decisions/platform.md`). Until the first install (what counts and whether it happened:
   `decisions/platform.md`, "First install"; read it before rewriting a migration or resetting
@@ -57,14 +57,31 @@ what is not built yet).
   version: a shipped definition is superseded in a forward migration. Read the live definitions
   after all migrations (the replayed catalog), not an old migration's text; new work reuses a
   domain, a catalog fact, a policy helper or an existing function.
+- **The wire keys are generated.** The write path never spells a camelCase key or the spelling
+  rule: the map of the wire keys, per form of a union (a row change per operation), and the
+  record types of a sent command and a row change, which hold raw JSON, are rendered from the
+  shared schemas that own them (`schema/wire-fields.ts`); hand-written SQL names a field only
+  through those records or `cmd_wire_key`, which fails loudly on a column the map has not; the answer, its
+  results and the refusal codes from the shared wire contract (`schema/command-answer.ts`), and
+  the acceptance of a client's timestamp text from the stored precision
+  (`schema/stored-instant.ts`), each into a marked block like the table shapes. A client's JSON is
+  checked against the map, raw, before any conversion (a record conversion coerces, and holds a
+  JSON null as SQL NULL), and re-keyed by it. The SQL text rules of the generators have one
+  owner (`schema/sql-text.ts`). `tests/wire-fields.test.ts` compares the replayed map with the rendering.
 - **Edge Functions are thin routers over SQL functions.** The dispatcher:
   `decisions/offline.md`, "Server dispatcher"; idempotency: `decisions/commands.md`.
 - **Tests:** schema tests (`tests/*.test.ts`) run every migration on an embedded Postgres
   (PGlite, pinned to the hosted major version: `docs/dependencies.md`) in `pnpm test`, through
   `tests/harness.ts`; its Supabase stand-ins are test-only (`tests/README.md`). Each table,
   view or function for clients gets the isolation test of standing proof 1
-  (`docs/acceptance.md`). pgTAP is not run (it needs a local Supabase in CI).
-- **Functions** pin `search_path` (`set search_path = ''`) and qualify every object they use.
+  (`docs/acceptance.md`). pgTAP is not run (it needs a local Supabase in CI). What needs two
+  sessions at once (races of the write path) runs on a real PostgreSQL of the project's major
+  version through `pnpm db:races` (`races/README.md`), its own CI job, with the same stand-ins
+  and migrations.
+- **Functions** pin `search_path` (`set search_path = ''`) and qualify every object they use;
+  only the entry points clients call are security definer. Two checks hold this for every
+  function of `public` (`checks/functions-without-pinned-search-path.sql`,
+  `checks/security-definer-functions.sql`; `tests/function-safety.test.ts` and `docs/setup.md`).
 - **Time.** Timestamps are `timestamptz` in UTC. A stored instant has the precision of
   `timestampSchema` (`packages/shared/src/model/row-fields.ts`), defined once in SQL by the
   generated `public.stored_instant()` (`supabase/schema/stored-instant.ts`): the generated column
@@ -73,4 +90,4 @@ what is not built yet).
   `.1230001Z` rounds to `.123` and passes); the text form is enforced at the boundary, by Zod on
   the phone and by the server's envelope acceptance. Wall time (`now()`) never decides what a
   command writes: a function that takes a client time uses it. `now()` stamps bookkeeping
-  columns (`created_at`, `updated_at`, `applied_at`) and bounds a pull (`sync_pull_bound()`).
+  columns (`created_at`, `updated_at`) and bounds a pull (`sync_pull_bound()`).

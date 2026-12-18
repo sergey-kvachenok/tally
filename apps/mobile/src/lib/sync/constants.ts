@@ -11,5 +11,8 @@ export const OUTBOX_BATCH_BODY_BYTES = 262_144;
  */
 export const REQUEST_TIMEOUT_MS = 30_000;
 
-/** Edge Function that applies a batch of commands with the user's JWT. */
+/**
+ * The name the transport calls a batch under. No Edge Function has it: the server's
+ * apply_commands is a PostgREST RPC, which step 2c switches the transport to.
+ */
 export const APPLY_COMMANDS_FUNCTION = 'apply_commands';

@@ -1,0 +1,83 @@
+import {
+  applyCommandsAnswerSchema,
+  COMMAND_RESULT,
+  type CommandOutcome,
+  commandOutcomeSchema,
+  SERVER_REFUSAL,
+} from '@tally/shared/wire';
+
+import { privateFunctionSql } from './function-sql';
+import { SERVER_SCHEMA } from './server-schema';
+import { sqlLiteral } from './sql-text';
+
+// The answer of apply_commands, rendered from the shared wire contract that the phone parses it
+// with: the refusal codes by the key the SQL names them with (cmd_refusal('InvalidPayload')), one
+// outcome (cmd_outcome) and the whole answer (cmd_answer). SQL never spells an answer key, a
+// result or a refusal code.
+
+export const COMMAND_ANSWER_BLOCK = 'command_answer';
+
+/** The SQL that gives each key of an outcome, from the parameters of cmd_outcome. */
+const OUTCOME_VALUE: { readonly [K in keyof CommandOutcome]-?: string } = {
+  index: 'answer_index',
+  commandId: 'command_id',
+  result: `case when refusal_reason is null then ${sqlLiteral(COMMAND_RESULT.Applied)} else ${sqlLiteral(
+    COMMAND_RESULT.Refused,
+  )} end`,
+  refusalReason: 'refusal_reason',
+  duplicate: 'duplicate',
+};
+
+/** The key of the answer that holds the outcomes. */
+const RESULTS_KEY: keyof typeof applyCommandsAnswerSchema.shape = 'results';
+
+const refusalSql = (): string =>
+  privateFunctionSql({
+    name: `${SERVER_SCHEMA}.cmd_refusal`,
+    parameters: [['reason_key', 'text']],
+    returns: 'text',
+    language: 'plpgsql',
+    volatility: 'immutable',
+    body: [
+      'as $$',
+      'begin',
+      '  case reason_key',
+      ...Object.entries(SERVER_REFUSAL).map(
+        ([key, code]) => `    when ${sqlLiteral(key)} then return ${sqlLiteral(code)};`,
+      ),
+      '  end case;',
+      'end;',
+      '$$;',
+    ].join('\n'),
+  });
+
+const outcomeSql = (): string => {
+  const keys = Object.keys(commandOutcomeSchema.shape) as (keyof CommandOutcome)[];
+  const pairs = keys.map((key) => `${sqlLiteral(key)}, ${OUTCOME_VALUE[key]}`).join(',\n  ');
+  return privateFunctionSql({
+    name: `${SERVER_SCHEMA}.cmd_outcome`,
+    parameters: [
+      ['answer_index', 'integer'],
+      ['command_id', 'text'],
+      ['refusal_reason', 'text'],
+      ['duplicate', 'boolean'],
+    ],
+    returns: 'jsonb',
+    language: 'sql',
+    volatility: 'immutable',
+    body: `return pg_catalog.jsonb_build_object(\n  ${pairs}\n);`,
+  });
+};
+
+const answerSql = (): string =>
+  privateFunctionSql({
+    name: `${SERVER_SCHEMA}.cmd_answer`,
+    parameters: [['outcomes', 'jsonb']],
+    returns: 'jsonb',
+    language: 'sql',
+    volatility: 'immutable',
+    body: `return pg_catalog.jsonb_build_object(${sqlLiteral(RESULTS_KEY)}, outcomes);`,
+  });
+
+/** The refusal codes, the outcome and the answer, as the block holds them. */
+export const commandAnswerSql = (): string => [refusalSql(), outcomeSql(), answerSql()].join('\n');

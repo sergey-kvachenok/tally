@@ -1,15 +1,11 @@
 import { readFileSync } from 'node:fs';
 
 import type { PGlite, Transaction } from '@electric-sql/pglite';
-import { snakeOf } from '@tally/shared/model';
+import { snakeOf, TABLE_NAME } from '@tally/shared/model';
 
-import {
-  CLIENT_ROLE,
-  CLIENT_ROLES,
-  type ClientRole,
-  JWT_SUB_SETTING,
-  replayedDatabase,
-} from '../schema/replayed-database';
+import { CLIENT_ROLE, CLIENT_ROLES, type ClientRole } from '../schema/client-roles';
+import { JWT_SUB_SETTING, replayedDatabase } from '../schema/replayed-database';
+import { SERVER_SCHEMA } from '../schema/server-schema';
 
 // The replayed database (schema/replayed-database.ts) with the calls the schema tests make: as
 // the migration role, and as a client in a transaction.
@@ -17,6 +13,18 @@ import {
 export { CLIENT_ROLE, CLIENT_ROLES };
 
 export type Row = Record<string, unknown>;
+
+/** The SQLSTATE codes the schema tests expect, by PostgreSQL's names for them. */
+export const SQLSTATE = {
+  InsufficientPrivilege: '42501',
+  NullValueNotAllowed: '22004',
+  InvalidParameterValue: '22023',
+  ForeignKeyViolation: '23503',
+  QueryCanceled: '57014',
+} as const;
+
+/** The settings table as the tests name it. */
+export const SETTINGS_TABLE = `${SERVER_SCHEMA}.${TABLE_NAME.UserSettings}`;
 
 /** SQLSTATE classes of data the schema refuses: data exceptions and integrity violations. */
 const DATA_REFUSAL_CLASSES: ReadonlySet<string> = new Set(['22', '23']);

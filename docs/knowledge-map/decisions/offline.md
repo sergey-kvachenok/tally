@@ -7,12 +7,25 @@ account and the erase: `account.md`.
 The rules below are the target per the requirements. The code has today: dispatch and the
 outbox with its refusal mark (`apps/mobile/src/lib/db/outbox.ts`); the sender, the transport, the
 classification of an answer and the request deadline (`apps/mobile/src/lib/sync/`), proven by
-tests only; the anonymous first sign-in at start (`apps/mobile/src/lib/sync/session.ts`). Not
-built yet, each landing with its step (until then an agent keeps the present behaviour working
-and extends none of it):
+tests only; the anonymous first sign-in at start (`apps/mobile/src/lib/sync/session.ts`); on the
+server, the write path below ("Server dispatcher", "Row changes", "Refusal mapping", "Devices":
+`apply_commands`, `supabase/migrations/0005_write_path.sql`) and the registration. Not built yet,
+each landing with its step (until then an agent keeps the present behaviour working and extends
+none of it):
 
-- everything the server does below: `apply_commands`, the row changes, the refusal mapping,
-  `sync_pull_bound()` (the registration of a phone, `register_device`, is built);
+- on the server, `sync_pull_bound()`, and row changes other than an update of a table keyed by
+  its owner column (no table allowlists another yet);
+- the phone's half of the wire contract (`@tally/shared/wire`; step 2c): the transport still
+  calls an Edge Function where the server answers a PostgREST RPC; outcomes are matched by
+  commandId, where the server gives each outcome's position in the batch (`index`) and a null
+  `commandId` for a command it could not read, so the phone is to match by `index` and compare
+  `commandId` only when one is given; `device_not_registered` is classed as a rule refusal, where
+  "Devices" asks for a registration and one resend;
+- the send order for commands of one `clientTs`: the outbox breaks the tie by command id
+  (`OUTBOX_SEND_ORDER`, `apps/mobile/src/lib/db/schema/local.ts`), not by dispatch order, and the
+  server applies them in the order sent. Step 2c keeps dispatch order and proves it with a batch
+  the real outbox produces, with a tied clock and command ids that sort against dispatch order,
+  ending on the server in the phone's rows;
 - sending the outbox from the app: nothing triggers the sender, nothing checks the network or
   the session before a send, and the retry backoff and the reports of failed sends are absent;
 - the one way to the server that carries the stored user's token, and the check for a lost
@@ -41,8 +54,7 @@ and extends none of it):
 - **Queue.** Every change applies locally first, then enters the outbox. It is sent only while
   the network and the session are there and no refusal is open (requirements 8: one "not
   sending" state with three reasons). The unsent count («Не отправлено») is the waiting
-  changes: a refused change is counted on the refusal plaque instead (requirements 8). Batches go to `apply_commands`, applied in `clientTs` order, one transaction per
-  command. A batch holds at most `OUTBOX_BATCH_SIZE` commands and `OUTBOX_BATCH_BODY_BYTES` of
+  changes: a refused change is counted on the refusal plaque instead (requirements 8). Batches go to `apply_commands`, applied as "Server dispatcher" says. A batch holds at most `OUTBOX_BATCH_SIZE` commands and `OUTBOX_BATCH_BODY_BYTES` of
   envelopes (`apps/mobile/src/lib/sync/constants.ts`; a larger envelope goes alone); a send
   answered 413 or 5xx, or not answered, halves the next batch (down to one command) and each
   delivered batch doubles it back.
@@ -120,32 +132,68 @@ and extends none of it):
 - **A fetched copy never undoes a confirm.** Pull, a discard and a later fetch read the rows
   outbox commands hold before they fetch; those rows stay held at write time even if a flush
   confirmed the command meanwhile, and are fetched again later.
-- **Server dispatcher.** `apply_commands` (SQL, security definer, caller = `auth.uid()`)
-  orders a batch by `clientTs`, then position. Each command runs in its own subtransaction: a
-  refusal rolls back that command only and is logged. Copies of one command id are serialized
-  by a transaction-scoped advisory lock; a logged id answers its replay (`commands.md`,
-  "Idempotency"). The `command_log` row is inserted once, with its final result. After a rule
-  refusal the rest of the batch is not applied: those changes wait (requirements 8,
-  «Сервер не принял изменение»; target, above).
+- **Server dispatcher.** `apply_commands` (SQL, security definer, caller = `auth.uid()`, called
+  as a PostgREST RPC) is one transaction per call, and each command it applies has rollback
+  boundaries of its own inside it (owner, 17 Dec 2026; which ones: below): a rule refusal keeps
+  the commands applied before it, and a temporary failure rolls the whole call back. It first takes the account's lock (`commands.md`, "One user's batches
+  never interleave") before it reads its argument, which also serializes every copy of one
+  command id: a resend waits for its
+  original, then reads the log. It orders the batch by `clientTs`, then position. A command it
+  cannot order (not an object, over the size cap of `commands.md`, "Envelope", measured before
+  any key is read, or a `clientTs` other than the shared `timestampSchema`) goes first: it is
+  refused `invalid_payload`, unlogged, before anything applies. Every other command is decided
+  when the order reaches it, never ahead of the commands before it, in this precedence: a field
+  the log cannot hold (`cmd_loggable`, `supabase/migrations/0005_write_path.sql`: every envelope
+  field the log keeps in a column of its own, checked raw):
+  `invalid_payload`, unlogged; a device the caller has not registered: `device_not_registered`,
+  unlogged; a logged id (`commands.md`, "Idempotency"): the stored result, before its row changes
+  are read, kind and payload compared raw (a payload left out is not a null one); then its
+  content and row changes and its log row, in two rollback boundaries, one inside the other. The
+  outer one holds the content's writes and the log row: applied, both are kept together. The
+  inner one holds only the content's writes: a refusal of its data ("Refusal mapping") undoes
+  them, and the refusal's log row is then inserted inside the outer one: refused
+  `invalid_payload` and logged, nothing of its content kept. Any other failure but a temporary
+  one, the insert of either log row included, undoes the outer one: `apply_failed`, unlogged,
+  with the command's writes undone and the commands before it kept. One boundary could not both
+  keep a refusal's log row and undo the writes before it. The `command_log` row is inserted
+  once, with its final result, and commits with the state. The first command not applied stops the batch: the
+  rest wait (requirements 8, «Сервер не принял изменение»). Each outcome names the command's
+  position in the batch (`index`) and its id as the text it was sent, whenever that was a string,
+  or none (`@tally/shared/wire`).
 - **Row changes.** Every envelope carries `changes` (the `RowChange[]` its shared applier
-  wrote), applied by `apply_row_changes`; the kind is audit only (a PascalCase name). Tables
+  wrote), applied by `apply_row_changes`; the kind and the source are audit only (an unknown
+  string of either is recorded, never refused). Tables
   and ops: the server-owned allowlist `cmd_row_change_tables()`, from which the client's table,
   key and operation metadata is generated (`.claude/rules/supabase.md`). Keys are camelCase columns of
   the table; `createdAt`, `updatedAt` and generated columns are ignored; `userId` is the
   caller's; a named `id` equals the
-  change's; each change's `clientTs` is the command's. Every id is free or the caller's, and
-  every reference is to a row of the caller's account (composite keys). Rows merge by the
-  last-write-wins rule of `data-model.md`. Per table one read, one delete and one upsert in list
-  order; deletes run child-first, writes parent-first by the tables' depth in the foreign keys;
-  a row created by an upsert gets the column defaults under its fields. The command is atomic.
-  The envelope's size cap: `commands.md`, "Envelope".
+  change's; each change's `clientTs` is the command's. A client's JSON is checked against the
+  generated map of the wire keys (`supabase/schema/wire-fields.ts`) before anything converts it:
+  the keys its operation's form permits and requires, each value of its field's JSON type, form
+  and nullability, never coerced. On a table keyed by its owner column, a change that names
+  another account's row is refused before any row is read, whether that row exists or not. Rows
+  merge by the last-write-wins rule of `data-model.md`. The command is atomic. The envelope's size
+  cap: `commands.md`, "Envelope".
+
+  What the server does today: an update of a table keyed by its owner column (the only one
+  allowlisted). Each change is written in list order by a statement of its own, so every value
+  sent meets its column's type and checks; it writes only the fields named, a later change winning
+  by order, and keeps the later client clock; the caller's own key with no row writes nothing. Target, with the first table that allowlists them: every id
+  free or the caller's and every reference to a row of the caller's account (composite keys); per
+  table one read, one delete and one upsert in list order; deletes child-first, writes
+  parent-first by the tables' depth in the foreign keys; a row created by an upsert gets the
+  column defaults under its fields.
+
 - **Refusal mapping.** SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload`
   (logged); a unique violation of `workouts_active_idx` is `active_workout_exists`. Temporary
   classes 40, 53 and 55P03 are raised again: the batch fails and the phone retries. Anything
-  else is `apply_failed`, never logged, so a resend applies. An envelope `command_log` cannot
-  hold (over the size cap of `commands.md`, "Envelope", or `clientTs` other than the shared
-  `timestampSchema`) is refused `invalid_payload`, unlogged. The phone reads back only
-  `apply_failed` among the server's own codes (`REFUSAL_REASON`).
+  else is `apply_failed`, never logged, so a resend applies. A command the log cannot hold is
+  refused `invalid_payload`, unlogged ("Server dispatcher": over the size cap, a `clientTs` other
+  than the shared `timestampSchema`, or a field the log's columns cannot take). Errors the call
+  raises carry their SQLSTATE and a fixed message, never SQL detail. The codes are
+  `SERVER_REFUSAL` (`packages/shared/src/commands/refusal.ts`); the phone retries `apply_failed`,
+  registers again on `device_not_registered` ("Devices") and treats every other code as a rule
+  refusal.
 - **Devices.** Every command's `deviceId` must be a registered phone of the caller
   (`devices`), else `device_not_registered`, unlogged. The phone registers through
   `register_device` (`account.md`) before its first send (remembered per user); a

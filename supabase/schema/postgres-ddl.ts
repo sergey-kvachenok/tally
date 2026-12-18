@@ -6,6 +6,7 @@ import {
   type StorageKind,
 } from '@tally/shared/table-shape';
 
+import { sqlLiteral } from './sql-text';
 import { storedInstantOf } from './stored-instant';
 
 // Postgres DDL rendered from column specs, never written by hand: the columns of a server table,
@@ -31,8 +32,6 @@ const identifier = (name: string): string => {
   return name;
 };
 
-const literal = (value: string): string => `'${value.replaceAll("'", "''")}'`;
-
 const wholeNumber = (value: number): string => {
   if (!Number.isSafeInteger(value)) throw new TypeError(`Not a whole number: ${String(value)}`);
   return String(value);
@@ -41,7 +40,7 @@ const wholeNumber = (value: number): string => {
 const predicateOf = (column: string, check: ColumnCheck): string => {
   switch (check.kind) {
     case COLUMN_CHECK.OneOf:
-      return `${column} in (${check.values.map(literal).join(', ')})`;
+      return `${column} in (${check.values.map(sqlLiteral).join(', ')})`;
     case COLUMN_CHECK.NoneOrAtLeast:
       return `${column} = ${wholeNumber(check.none)} or ${column} >= ${wholeNumber(check.min)}`;
     case COLUMN_CHECK.StoredInstant:

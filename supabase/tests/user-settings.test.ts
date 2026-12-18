@@ -1,14 +1,13 @@
-import { rowClockShape, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
+import { rowClockShape, userSettingsSchema } from '@tally/shared/model';
 import { makeSettings, TEST_ID, TEST_NOW } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { SchemaDb } from './harness';
+import { SchemaDb, SETTINGS_TABLE } from './harness';
 
 // The settings table's own behaviour: its row-local domains refuse in Postgres exactly what the
 // row schema refuses (independent examples, run in both runtimes), and the server stamps its
 // clocks.
 
-const TABLE = `public.${TABLE_NAME.UserSettings}`;
 const PAST = '2020-01-01T00:00:00.000Z';
 const storedRow = (overrides: Record<string, unknown>) => ({
   ...makeSettings(),
@@ -48,7 +47,7 @@ describe('the settings table', () => {
     '%s = %s: accepted %s by the row schema and by Postgres',
     async (field, value, ok) => {
       expect(userSettingsSchema.shape[field].safeParse(value).success).toBe(ok);
-      expect(await db.accepts(TABLE, storedRow({ [field]: value }))).toBe(ok);
+      expect(await db.accepts(SETTINGS_TABLE, storedRow({ [field]: value }))).toBe(ok);
     },
   );
 
@@ -70,7 +69,7 @@ describe('the settings table', () => {
     ['-infinity', false, false],
   ] as const)('clientTs %s: row schema %s, Postgres %s', async (value, schemaOk, postgresOk) => {
     expect(rowClockShape.clientTs.safeParse(value).success).toBe(schemaOk);
-    expect(await db.accepts(TABLE, storedRow({ clientTs: value }))).toBe(postgresOk);
+    expect(await db.accepts(SETTINGS_TABLE, storedRow({ clientTs: value }))).toBe(postgresOk);
   });
 
   it('stores each kind of field in its native type', async () => {
@@ -79,7 +78,10 @@ describe('the settings table', () => {
        from pg_catalog.pg_attribute a
        where a.attrelid = $1::regclass and a.attname = any ($2::text[])
        order by a.attname`,
-      [TABLE, ['user_id', 'locale', 'default_rest_sec', 'rest_timer_enabled', 'client_ts']],
+      [
+        SETTINGS_TABLE,
+        ['user_id', 'locale', 'default_rest_sec', 'rest_timer_enabled', 'client_ts'],
+      ],
     );
     expect(types).toEqual([
       { column: 'client_ts', type: 'timestamp with time zone' },
@@ -96,16 +98,16 @@ describe('the settings table', () => {
        from pg_catalog.pg_attrdef d
        join pg_catalog.pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum
        where d.adrelid = $1::regclass`,
-      [TABLE],
+      [SETTINGS_TABLE],
     );
     expect(defaults).toEqual([{ column: 'created_at', expression: 'stored_instant(now())' }]);
   });
 
   it('stamps created_at and updated_at with the server clock, whatever the row says', async () => {
-    await db.insert(TABLE, storedRow({ updatedAt: PAST }));
+    await db.insert(SETTINGS_TABLE, storedRow({ updatedAt: PAST }));
     const [row] = await db.admin(
       `select created_at > $1::timestamptz as created, updated_at > $1::timestamptz as updated
-       from ${TABLE}`,
+       from ${SETTINGS_TABLE}`,
       [PAST],
     );
     expect(row).toEqual({ created: true, updated: true });

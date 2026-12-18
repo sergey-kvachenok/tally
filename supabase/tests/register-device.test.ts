@@ -1,28 +1,26 @@
 import { TEST_ID, testUuid } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { CLIENT_ROLE, SchemaDb, sqlStateOf } from './harness';
+import { CLIENT_ROLE, SchemaDb, SQLSTATE, sqlStateOf } from './harness';
+import { phoneSettingsRow, REGISTER_SQL } from './write-path';
 
 // Registration and the open phone (decisions/account.md), and standing proof 1 for them: only
 // register_device reaches the two tables, it writes the caller's rows only, and a repeat or a
 // second phone never takes the account over.
 
-const REGISTER = 'select public.register_device($1) as answer';
+const phoneRow = (userId: string) => JSON.stringify(phoneSettingsRow(userId));
 const PHONE = testUuid(201);
 const SECOND_PHONE = testUuid(202);
 const STRANGERS_PHONE = testUuid(203);
-const FOREIGN_KEY_VIOLATION = '23503';
 const owner = { role: CLIENT_ROLE.Authenticated, userId: TEST_ID.User };
 const stranger = { role: CLIENT_ROLE.Authenticated, userId: TEST_ID.OtherUser };
 const signedOut = { role: CLIENT_ROLE.Anon, userId: null };
 const noUser = { role: CLIENT_ROLE.Authenticated, userId: null };
-const INSUFFICIENT_PRIVILEGE = '42501';
-const NULL_VALUE_NOT_ALLOWED = '22004';
 
 describe('register_device', () => {
   let db: SchemaDb;
   const register = async (caller: typeof owner, deviceId: string) =>
-    (await db.commitAs(caller, REGISTER, [deviceId]))[0]?.answer;
+    (await db.commitAs(caller, REGISTER_SQL, [deviceId, phoneRow(caller.userId)]))[0]?.answer;
   /** Every registration row, with xmin: a write gives a row a new one. */
   const rows = async () => ({
     devices: await db.admin(
@@ -47,9 +45,19 @@ describe('register_device', () => {
   afterAll(async () => db.close());
 
   it('refuses a signed-out caller, a caller with no subject and no device id', async () => {
-    expect(await failureOf(db.commitAs(signedOut, REGISTER, [PHONE]))).toBe(INSUFFICIENT_PRIVILEGE);
-    expect(await failureOf(db.commitAs(noUser, REGISTER, [PHONE]))).toBe(INSUFFICIENT_PRIVILEGE);
-    expect(await failureOf(db.commitAs(owner, REGISTER, [null]))).toBe(NULL_VALUE_NOT_ALLOWED);
+    const row = phoneRow(TEST_ID.User);
+    expect(await failureOf(db.commitAs(signedOut, REGISTER_SQL, [PHONE, row]))).toBe(
+      SQLSTATE.InsufficientPrivilege,
+    );
+    expect(await failureOf(db.commitAs(noUser, REGISTER_SQL, [PHONE, row]))).toBe(
+      SQLSTATE.InsufficientPrivilege,
+    );
+    expect(await failureOf(db.commitAs(owner, REGISTER_SQL, [null, row]))).toBe(
+      SQLSTATE.NullValueNotAllowed,
+    );
+    expect(await failureOf(db.commitAs(owner, REGISTER_SQL, [PHONE, null]))).toBe(
+      SQLSTATE.NullValueNotAllowed,
+    );
     expect(await rows()).toEqual({ devices: [], phones: [] });
   });
 
@@ -102,7 +110,7 @@ describe('register_device', () => {
       'update public.account_phones set device_id = $1 where user_id = $2',
       [STRANGERS_PHONE, TEST_ID.User],
     );
-    expect(await failureOf(pointAtStrangersPhone)).toBe(FOREIGN_KEY_VIOLATION);
+    expect(await failureOf(pointAtStrangersPhone)).toBe(SQLSTATE.ForeignKeyViolation);
   });
 
   it('records a registering phone when the account is open on none', async () => {
@@ -122,7 +130,9 @@ describe('register_device', () => {
         'update public.account_phones set device_id = null',
       ]) {
         const params = sql.includes('$2') ? [PHONE, TEST_ID.User] : [];
-        expect(await failureOf(db.asClient(caller, sql, params)), sql).toBe(INSUFFICIENT_PRIVILEGE);
+        expect(await failureOf(db.asClient(caller, sql, params)), sql).toBe(
+          SQLSTATE.InsufficientPrivilege,
+        );
       }
     }
   });
