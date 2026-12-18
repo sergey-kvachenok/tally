@@ -2,6 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 import { CLIENT_ROLES } from './client-roles';
 import { readMigrations } from './migration-blocks';
+import { sqlLiteral } from './sql-text';
 
 // Every migration replayed on an embedded PostgreSQL (PGlite), the way the Supabase CLI applies
 // them, over stand-ins for what a Supabase project gives the migrations: the auth schema with
@@ -23,7 +24,7 @@ export const SUPABASE_STAND_INS = `
 create schema auth;
 create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$
-  select nullif(pg_catalog.current_setting('${JWT_SUB_SETTING}', true), '')::uuid
+  select nullif(pg_catalog.current_setting(${sqlLiteral(JWT_SUB_SETTING)}, true), '')::uuid
 $$;
 ${CLIENT_ROLES.map((role) => `create role ${role} nologin;`).join('\n')}
 grant usage on schema public, auth to ${ROLES};
