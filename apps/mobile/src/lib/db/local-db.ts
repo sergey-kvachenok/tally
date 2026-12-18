@@ -27,14 +27,15 @@ export const withTransactions = (driver: LocalDbDriver): LocalDb => {
       depth += 1;
       try {
         const result = fn();
-        depth -= 1;
         driver.exec(`RELEASE ${name}`);
         return result;
       } catch (error) {
-        depth -= 1;
         driver.exec(`ROLLBACK TO ${name}`);
         driver.exec(`RELEASE ${name}`);
         throw error;
+      } finally {
+        // Exactly once per level, whatever failed: a failed RELEASE must not unwind it twice.
+        depth -= 1;
       }
     },
   };
