@@ -115,9 +115,8 @@ and default grants: `supabase/tests/README.md`): they must be run on Supabase, l
 
 6. Every function of `public` pins its `search_path`, and only the entry points clients call
    run with their owner's rights: `supabase/checks/functions-without-pinned-search-path.sql`
-   gives no rows and `supabase/checks/security-definer-functions.sql` exactly
-   `apply_commands(jsonb)` and `register_device(uuid,jsonb)` (the schema tests expect the same:
-   `supabase/tests/function-safety.test.ts`), run with psql as in item 2.
+   gives no rows and `supabase/checks/security-definer-functions.sql` exactly the entry points
+   the schema tests expect (`supabase/tests/function-safety.test.ts`), run with psql as in item 2.
 
 7. The client roles cannot log in or bypass RLS: both rows show `rolcanlogin` and `rolbypassrls`
    false. `rolinherit` is recorded as Supabase sets it; a change from the last run is looked into.

@@ -22,9 +22,8 @@
   domains, or large objects. `client-privileges.test.ts` runs it here and `docs/setup.md` on
   Supabase, so the check has one copy.
 - **Races** are not proven here: a PGlite database has one session. They run on a real
-  PostgreSQL through `pnpm db:races` (`../races/README.md`): a resend racing its send, two
-  batches of one account, two registrations at once, a statement timeout mid-batch and two
-  accounts with the same command id. PGlite does not enforce a statement timeout either.
+  PostgreSQL through `pnpm db:races` (`../races/README.md`; the scenarios: `../races/races.sql`).
+  PGlite does not enforce a statement timeout either.
 - **The write path** (`apply-commands-*.test.ts`, `register-*.test.ts`) is driven as a client
   through `write-path.ts`: commands built by the production applier, answers read with the
   phone's own answer schema. A failure in the middle of a batch is injected by a test-only

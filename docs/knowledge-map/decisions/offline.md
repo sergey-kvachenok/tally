@@ -143,7 +143,8 @@ none of it):
   any key is read, or a `clientTs` other than the shared `timestampSchema`) goes first: it is
   refused `invalid_payload`, unlogged, before anything applies. Every other command is decided
   when the order reaches it, never ahead of the commands before it, in this precedence: a field
-  the log cannot hold (an id that is not a uuid, a `kind` or `source` that is not a string):
+  the log cannot hold (`cmd_loggable`, `supabase/migrations/0005_write_path.sql`: every envelope
+  field the log keeps in a column of its own, checked raw):
   `invalid_payload`, unlogged; a device the caller has not registered: `device_not_registered`,
   unlogged; a logged id (`commands.md`, "Idempotency"): the stored result, before its row changes
   are read, kind and payload compared raw (a payload left out is not a null one); then, in one
