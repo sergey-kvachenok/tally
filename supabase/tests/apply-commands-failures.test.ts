@@ -34,6 +34,17 @@ const batch = () => [
 ];
 const failWith = async (db: SchemaDb, code: string) =>
   db.admin('select pg_catalog.set_config($1, $2, false)', [FAIL_SETTING, code]);
+/** Makes the insert of a log row fail with `code` when `condition` holds of the row (`new`). */
+const failLogInsert = async (db: SchemaDb, condition: string, code: string) => {
+  await db.admin(`create function public.zz_fail_log() returns trigger language plpgsql as $$
+    begin
+      if ${condition} then raise exception using errcode = '${code}'; end if;
+      return new;
+    end $$`);
+  await db.admin(
+    'create trigger zz_fail_log before insert on public.command_log for each row execute function public.zz_fail_log()',
+  );
+};
 
 describe('a failure in the middle of a batch', () => {
   let db: SchemaDb;
@@ -110,14 +121,7 @@ describe('a failure in the middle of a batch', () => {
   ])(
     'of its log row (%s) answers apply_failed, unlogged, its write undone, the commands before it kept',
     async (_case, code) => {
-      await db.admin(`create function public.zz_fail_log() returns trigger language plpgsql as $$
-      begin
-        if new.command_id = '${testUuid(102)}' then raise exception using errcode = '${code}'; end if;
-        return new;
-      end $$`);
-      await db.admin(
-        'create trigger zz_fail_log before insert on public.command_log for each row execute function public.zz_fail_log()',
-      );
+      await failLogInsert(db, `new.command_id = '${testUuid(102)}'`, code);
       const [first, second] = await send(db, owner, [
         settingsCommand(101, { theme: 'night' }, { clientTs: testIsoAt(1) }),
         settingsCommand(102, { theme: 'clay' }, { clientTs: testIsoAt(2) }),
@@ -134,14 +138,7 @@ describe('a failure in the middle of a batch', () => {
   );
 
   it('of the log row of a refusal answers apply_failed, unlogged, the commands before it kept', async () => {
-    await db.admin(`create function public.zz_fail_log() returns trigger language plpgsql as $$
-      begin
-        if new.refusal_reason is not null then raise exception using errcode = 'XX000'; end if;
-        return new;
-      end $$`);
-    await db.admin(
-      'create trigger zz_fail_log before insert on public.command_log for each row execute function public.zz_fail_log()',
-    );
+    await failLogInsert(db, 'new.refusal_reason is not null', 'XX000');
     const refusedCommand = settingsCommand(102, { theme: 'clay' }, { clientTs: testIsoAt(2) });
     const [first, second] = await send(db, owner, [
       settingsCommand(101, { theme: 'night' }, { clientTs: testIsoAt(1) }),

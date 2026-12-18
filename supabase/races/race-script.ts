@@ -8,6 +8,7 @@ import { readMigrations } from '../schema/migration-blocks';
 import { projectMajorVersion } from '../schema/project-config';
 import { CLIENT_ROLE } from '../schema/client-roles';
 import { JWT_SUB_SETTING, SUPABASE_STAND_INS } from '../schema/replayed-database';
+import { sqlLiteral } from '../schema/sql-text';
 import { SQLSTATE } from '../tests/harness';
 import { phoneSettingsRow, settingsCommand } from '../tests/write-path';
 
@@ -25,6 +26,8 @@ const RACES_SQL = fileURLToPath(new URL('./races.sql', import.meta.url));
 const account = (n: number) => testUuid(700 + n);
 const device = (n: number) => testUuid(800 + n);
 const SHARED_PHONE = testUuid(899);
+/** R5's two commands: its probe trigger picks the second by its theme and checks the first's. */
+const R5_THEME = { first: 'night', second: 'steel' } as const;
 /** The phone's own settings row, as a registration sends it. */
 const phoneRow = (userId: string, locale: 'ru' | 'pl' = 'ru') =>
   phoneSettingsRow(userId, { locale, clientTs: testIsoAt(0) });
@@ -57,8 +60,8 @@ const inputs = (): Readonly<Record<string, unknown>> => {
   const r2First = [command(2001, account(2), device(2), 1, { theme: 'clay', weightUnit: 'lb' })];
   const r2Second = [command(2002, account(2), device(2), 2, { theme: 'steel' })];
   const r5 = [
-    command(5001, account(5), device(5), 1, { theme: 'night' }),
-    command(5002, account(5), device(5), 2, { theme: 'steel' }),
+    command(5001, account(5), device(5), 1, { theme: R5_THEME.first }),
+    command(5002, account(5), device(5), 2, { theme: R5_THEME.second }),
   ];
   const r6Command = 6001;
   const r6A = [command(r6Command, account(6), SHARED_PHONE, 1, { theme: 'night' })];
@@ -92,6 +95,8 @@ const inputs = (): Readonly<Record<string, unknown>> => {
     r4_row_b: phoneRow(account(4), 'pl'),
     r5_batch: r5,
     r5_applied: answered(r5, false),
+    r5_first_theme: R5_THEME.first,
+    r5_second_theme: R5_THEME.second,
     r6_command: testUuid(r6Command),
     r6_batch_a: r6A,
     r6_batch_b: r6B,
@@ -99,14 +104,13 @@ const inputs = (): Readonly<Record<string, unknown>> => {
   };
 };
 
-const DOLLAR_TAG = '$input$';
 const inputSql = (): string =>
   [
     'create schema races;',
     'create table races.input (name text primary key, value jsonb not null);',
     'insert into races.input (name, value) values',
     Object.entries(inputs())
-      .map(([name, value]) => `  ('${name}', ${DOLLAR_TAG}${JSON.stringify(value)}${DOLLAR_TAG})`)
+      .map(([name, value]) => `  (${sqlLiteral(name)}, ${sqlLiteral(JSON.stringify(value))})`)
       .join(',\n') + ';',
   ].join('\n');
 

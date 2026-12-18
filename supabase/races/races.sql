@@ -11,6 +11,10 @@ return (select i.value from races.input i where i.name = entry);
 create function races.id(entry text) returns uuid language sql stable
 return (races.input(entry) #>> '{}')::uuid;
 
+-- The bound of every wait of a check: this many polls, this far apart.
+create function races.polls() returns integer language sql immutable return 200;
+create function races.poll_seconds() returns double precision language sql immutable return 0.05;
+
 create function races.check(condition boolean, what text) returns void language plpgsql as $$
 begin
   if condition is not true then
@@ -54,7 +58,7 @@ returns void language plpgsql as $$
 declare
   key constant bigint := public.cmd_account_lock_key(account);
 begin
-  for attempt in 1..200 loop
+  for attempt in 1..races.polls() loop
     if exists (
       select 1 from pg_catalog.pg_locks l
       where l.pid = waiter and not l.granted and l.locktype = 'advisory' and l.objsubid = 1
@@ -62,7 +66,7 @@ begin
     ) and pg_catalog.pg_blocking_pids(waiter) = array[holder] then
       return;
     end if;
-    perform pg_catalog.pg_sleep(0.05);
+    perform pg_catalog.pg_sleep(races.poll_seconds());
   end loop;
   raise exception 'race check failed: backend % never waited for the lock of % held by %',
     waiter, account, holder;
@@ -73,9 +77,9 @@ create function races.answer_of(session text) returns jsonb language plpgsql as 
 declare
   answer jsonb;
 begin
-  for attempt in 1..200 loop
+  for attempt in 1..races.polls() loop
     exit when races.dblink_is_busy(session) = 0;
-    perform pg_catalog.pg_sleep(0.05);
+    perform pg_catalog.pg_sleep(races.poll_seconds());
   end loop;
   perform races.check(races.dblink_is_busy(session) = 0, session || ' answers in time');
   select t.answer into answer from races.dblink_get_result(session) as t(answer jsonb);
@@ -229,9 +233,9 @@ begin
   execute pg_catalog.format($sql$
     create function races.r5_probe() returns trigger language plpgsql as $f$
     begin
-      if new.user_id = %L and new.theme = 'steel'
+      if new.user_id = %L and new.theme = %L
         and pg_catalog.current_setting('races.r5_armed', true) = 'on' then
-        if (select s.theme from public.user_settings s where s.user_id = new.user_id) <> 'night'
+        if (select s.theme from public.user_settings s where s.user_id = new.user_id) <> %L
           or (select count(*) from public.command_log l where l.user_id = new.user_id) <> 1 then
           raise exception 'R5: the first command is not visible before the sleep';
         end if;
@@ -239,7 +243,8 @@ begin
       end if;
       return new;
     end $f$
-  $sql$, races.id('u5'));
+  $sql$, races.id('u5'), races.input('r5_second_theme') #>> '{}',
+    races.input('r5_first_theme') #>> '{}');
   create trigger r5_probe before update on public.user_settings
     for each row execute function races.r5_probe();
 end $r5$;
