@@ -11,6 +11,7 @@ import {
 } from '@tally/shared/table-shape';
 import { sentCommandSchema } from '@tally/shared/wire';
 
+import { privateFunctionSql } from './function-sql';
 import { SERVER_SCHEMA } from './server-schema';
 import { SERVER_ROW_SCHEMAS } from './server-tables';
 import { quotedIdentifier, sqlLiteral } from './sql-text';
@@ -117,8 +118,8 @@ const valueSql = (value: string | boolean | null): string => {
 const valuesOf = (row: WireFieldRow): string =>
   `    (${COLUMN_NAMES.map((column) => valueSql(row[column])).join(', ')})`;
 
-const RETURNS_SQL = [
-  'returns table (',
+const RESULT_SQL = [
+  'table (',
   COLUMN_NAMES.map((column) => `  ${column} ${MAP_COLUMNS[column].sql}`).join(',\n'),
   ')',
 ].join('\n');
@@ -133,15 +134,13 @@ const recordTypeSql = (name: string, fields: readonly WireField[]): string =>
 /** The map function and the record types, as the block holds them. */
 export const wireFieldsSql = (): string =>
   [
-    `create function ${FUNCTION}()`,
-    RETURNS_SQL,
-    'language sql',
-    'immutable',
-    "set search_path = ''",
-    'as $$',
-    '  values',
-    wireFieldRows().map(valuesOf).join(',\n'),
-    '$$;',
-    `revoke all on function ${FUNCTION}() from public, anon, authenticated;`,
+    privateFunctionSql({
+      name: FUNCTION,
+      parameters: [],
+      returns: RESULT_SQL,
+      language: 'sql',
+      volatility: 'immutable',
+      body: ['as $$', '  values', wireFieldRows().map(valuesOf).join(',\n'), '$$;'].join('\n'),
+    }),
     ...WIRE_RECORDS.map(({ name, schema }) => recordTypeSql(name, wireFieldsOf(schema))),
   ].join('\n');

@@ -3,13 +3,8 @@ import { readFileSync } from 'node:fs';
 import type { PGlite, Transaction } from '@electric-sql/pglite';
 import { snakeOf, TABLE_NAME } from '@tally/shared/model';
 
-import {
-  CLIENT_ROLE,
-  CLIENT_ROLES,
-  type ClientRole,
-  JWT_SUB_SETTING,
-  replayedDatabase,
-} from '../schema/replayed-database';
+import { CLIENT_ROLE, CLIENT_ROLES, type ClientRole } from '../schema/client-roles';
+import { JWT_SUB_SETTING, replayedDatabase } from '../schema/replayed-database';
 import { SERVER_SCHEMA } from '../schema/server-schema';
 
 // The replayed database (schema/replayed-database.ts) with the calls the schema tests make: as

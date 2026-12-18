@@ -6,7 +6,8 @@ import { testIsoAt, testUuid } from '@tally/shared/testing';
 
 import { readMigrations } from '../schema/migration-blocks';
 import { projectMajorVersion } from '../schema/project-config';
-import { CLIENT_ROLE, JWT_SUB_SETTING, SUPABASE_STAND_INS } from '../schema/replayed-database';
+import { CLIENT_ROLE } from '../schema/client-roles';
+import { JWT_SUB_SETTING, SUPABASE_STAND_INS } from '../schema/replayed-database';
 import { SQLSTATE } from '../tests/harness';
 import { phoneSettingsRow, settingsCommand } from '../tests/write-path';
 

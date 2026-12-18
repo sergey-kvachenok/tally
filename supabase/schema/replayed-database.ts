@@ -1,5 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 
+import { CLIENT_ROLES } from './client-roles';
 import { readMigrations } from './migration-blocks';
 
 // Every migration replayed on an embedded PostgreSQL (PGlite), the way the Supabase CLI applies
@@ -8,10 +9,6 @@ import { readMigrations } from './migration-blocks';
 // revoke shows. The stand-ins are not Supabase's real roles or defaults: what only the hosted
 // project can show is listed in tests/README.md. The schema tests and the generator of the
 // client's row-change metadata read the database this gives.
-
-export const CLIENT_ROLE = { Anon: 'anon', Authenticated: 'authenticated' } as const;
-export type ClientRole = (typeof CLIENT_ROLE)[keyof typeof CLIENT_ROLE];
-export const CLIENT_ROLES: readonly ClientRole[] = Object.values(CLIENT_ROLE);
 
 /** The claim auth.uid() reads: the signed-in user of a request. */
 export const JWT_SUB_SETTING = 'request.jwt.claim.sub';
