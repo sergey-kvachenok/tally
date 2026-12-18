@@ -87,25 +87,31 @@ describe('outbox sender', () => {
     expect(marked?.[OUTBOX_COLUMN.refusalReason]).toBe(REFUSAL_REASON.SettingsNotFound);
   });
 
-  it.each([
-    ['apply_failed', REFUSAL_REASON.ApplyFailed],
-    ['a refusal without a reason', undefined],
-  ])('%s is a server error: it and every later command stay queued in order', async (_, why) => {
-    const { db, server, sender, refusedIds } = setup(3);
-    server.answer = (c) =>
-      c.commandId === testUuid(102)
-        ? { commandId: c.commandId, result: COMMAND_RESULT.Refused, refusalReason: why }
-        : { commandId: c.commandId, result: COMMAND_RESULT.Applied };
-    expect(await sender.flush()).toMatchObject({ ok: false, failure: SENDER_FAILURE.ServerError });
-    expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([testUuid(102), testUuid(103)]);
-    expect(refusedIds()).toEqual([]);
-    server.answer = (c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied });
-    expect(await sender.flush()).toEqual({ ok: true, confirmed: 2, refused: 0 });
-    expect(server.received.map((c) => c.commandId).slice(3)).toEqual([
-      testUuid(102),
-      testUuid(103),
-    ]);
-  });
+  it.each([['apply_failed', REFUSAL_REASON.ApplyFailed]])(
+    '%s is a server error: it and every later command stay queued in order',
+    async (_, why) => {
+      const { db, server, sender, refusedIds } = setup(3);
+      server.answer = (c) =>
+        c.commandId === testUuid(102)
+          ? { commandId: c.commandId, result: COMMAND_RESULT.Refused, refusalReason: why }
+          : { commandId: c.commandId, result: COMMAND_RESULT.Applied };
+      expect(await sender.flush()).toMatchObject({
+        ok: false,
+        failure: SENDER_FAILURE.ServerError,
+      });
+      expect(readOutboxBatch(db, 10).map((e) => e.commandId)).toEqual([
+        testUuid(102),
+        testUuid(103),
+      ]);
+      expect(refusedIds()).toEqual([]);
+      server.answer = (c) => ({ commandId: c.commandId, result: COMMAND_RESULT.Applied });
+      expect(await sender.flush()).toEqual({ ok: true, confirmed: 2, refused: 0 });
+      expect(server.received.map((c) => c.commandId).slice(3)).toEqual([
+        testUuid(102),
+        testUuid(103),
+      ]);
+    },
+  );
 
   it('treats an applied duplicate as confirmed', async () => {
     const { db, server, sender } = setup(1);
@@ -145,7 +151,7 @@ describe('outbox sender', () => {
   it('stops with a failure when the server leaves a command unanswered', async () => {
     const { db, server, sender } = setup(2);
     server.answer = (c) => ({
-      commandId: c.commandId === testUuid(101) ? c.commandId : null,
+      commandId: c.commandId === testUuid(101) ? c.commandId : testUuid(999),
       result: COMMAND_RESULT.Applied,
     });
     expect(await sender.flush()).toMatchObject({ ok: false, failure: SENDER_FAILURE.ServerError });

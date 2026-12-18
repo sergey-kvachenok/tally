@@ -4,6 +4,7 @@ export * from './refusal';
 export * from './payloads';
 export * from './command';
 export * from './wire';
+export * from './answer-rules';
 export * from './apply/read-model';
 export * from './apply/row-change';
 export * from './apply/apply-result';

@@ -1,8 +1,10 @@
 import {
   applyCommandsAnswerSchema,
+  checkBatchPreconditions,
   COMMAND_KIND,
   type CommandOutcome,
   type SentCommand,
+  validateAnswer,
 } from '@tally/shared/commands';
 import { TABLE_NAME, type UserSettings } from '@tally/shared/model';
 import {
@@ -73,14 +75,27 @@ export const settingsCommand = (
   return sentCommandOf(model, command);
 };
 
-/** Sends a batch as `caller` and commits, as a request through the Data API does. */
+/**
+ * Sends a batch as `caller` and commits, as a request through the Data API does. When the batch
+ * meets the phone's preconditions, the answer must pass the shared answer rules the phone settles
+ * by (validateAnswer): the SQL's real answers are checked against the one owner of those rules.
+ */
 export const send = async (
   db: SchemaDb,
   caller: Caller,
   commands: readonly unknown[],
 ): Promise<readonly CommandOutcome[]> => {
   const [row] = await db.commitAs(caller, SEND_SQL, [JSON.stringify(commands)]);
-  return applyCommandsAnswerSchema.parse(row?.answer).results;
+  const { results } = applyCommandsAnswerSchema.parse(row?.answer);
+  const batch = checkBatchPreconditions(commands);
+  if (batch.ok) {
+    const verdict = validateAnswer(
+      batch.commands.map((command) => command.commandId),
+      row?.answer,
+    );
+    if (!verdict.ok) throw new Error(`an answer the shared rules refuse: ${verdict.issue}`);
+  }
+  return results;
 };
 
 /** The account's settings row with its row version (xmin): a write gives it a new one. */

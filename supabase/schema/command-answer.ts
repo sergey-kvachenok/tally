@@ -2,7 +2,7 @@ import {
   applyCommandsAnswerSchema,
   COMMAND_RESULT,
   type CommandOutcome,
-  commandOutcomeSchema,
+  commandOutcomeFieldsSchema,
   SERVER_REFUSAL,
 } from '@tally/shared/wire';
 
@@ -52,7 +52,7 @@ const refusalSql = (): string =>
   });
 
 const outcomeSql = (): string => {
-  const keys = Object.keys(commandOutcomeSchema.shape) as (keyof CommandOutcome)[];
+  const keys = Object.keys(commandOutcomeFieldsSchema.shape) as (keyof CommandOutcome)[];
   const pairs = keys.map((key) => `${sqlLiteral(key)}, ${OUTCOME_VALUE[key]}`).join(',\n  ');
   return privateFunctionSql({
     name: `${SERVER_SCHEMA}.cmd_outcome`,

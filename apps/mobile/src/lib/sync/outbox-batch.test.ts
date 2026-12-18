@@ -25,6 +25,8 @@ describe('batch size', () => {
         index,
         commandId: c.commandId,
         result: COMMAND_RESULT.Applied,
+        refusalReason: null,
+        duplicate: false,
       })),
     });
   /**

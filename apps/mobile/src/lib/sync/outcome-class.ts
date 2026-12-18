@@ -31,8 +31,7 @@ export const classifyOutcome = (response: TransportResult, commandId: string): O
   const outcome = response.outcomes.find((o) => o.commandId === commandId);
   if (outcome === undefined) return OUTCOME_CLASS.Retry;
   if (outcome.result === COMMAND_RESULT.Applied) return OUTCOME_CLASS.Confirmed;
-  const reason = outcome.refusalReason ?? null;
-  if (reason === null || SERVER_ERROR_REASONS.has(reason)) return OUTCOME_CLASS.Retry;
+  if (SERVER_ERROR_REASONS.has(outcome.refusalReason)) return OUTCOME_CLASS.Retry;
   return OUTCOME_CLASS.Refused;
 };
 

@@ -10,7 +10,7 @@ import type { ApplyResult, Clock } from '../commands/apply/apply-result';
 import type { ReadModel } from '../commands/apply/read-model';
 import { COMMAND_SOURCE } from '../commands/envelope';
 import type { ImplementedKind } from '../commands/payloads';
-import type { SentCommand } from '../commands/wire';
+import { type SentCommand, toSentCommand } from '../commands/wire';
 import { fixedClock, TEST_NOW } from './clock';
 import { TEST_ID } from './ids';
 
@@ -48,5 +48,5 @@ export const sentCommandOf = (
 ): SentCommand => {
   const result = applyCommand(model, command, clock);
   if (!result.ok) throw new Error(`${command.kind} was refused: ${result.refusal}`);
-  return { ...command, changes: [...result.changes] };
+  return toSentCommand(command, result.changes);
 };
