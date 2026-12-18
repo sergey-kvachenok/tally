@@ -9,8 +9,9 @@ import { REQUEST_TIMEOUT_ERROR, withinDeadline } from './request-timeout';
 import type { Timers } from '../runtime/system-timers';
 
 // The send of a batch: request `{ commands }`, answer `applyCommandsAnswerSchema` (the wire
-// contract's owner, @tally/shared/commands). Today it calls an Edge Function of that name; the
-// switch to the server's PostgREST RPC is step 2c (decisions/offline.md).
+// contract's owner, @tally/shared/commands), which only the server's PostgREST RPC gives. The
+// transport still calls functions.invoke, which nothing answers: there is no Edge Function. It is
+// switched to the RPC in the next part, step 2c (decisions/offline.md).
 
 export const TRANSPORT_FAILURE = {
   /** No network or the request did not complete: retry later. */

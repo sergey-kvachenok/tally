@@ -136,7 +136,8 @@ none of it):
   as a PostgREST RPC) is one transaction per call, with a subtransaction per command (owner, 17
   Dec 2026): a rule refusal keeps the commands applied before it, and a temporary failure rolls
   the whole call back. It first takes the account's lock (`commands.md`, "One user's batches
-  never interleave"), which also serializes every copy of one command id: a resend waits for its
+  never interleave") before it reads its argument, which also serializes every copy of one
+  command id: a resend waits for its
   original, then reads the log. It orders the batch by `clientTs`, then position. A command it
   cannot order (not an object, over the size cap of `commands.md`, "Envelope", measured before
   any key is read, or a `clientTs` other than the shared `timestampSchema`) goes first: it is
@@ -145,12 +146,14 @@ none of it):
   the log cannot hold (an id that is not a uuid, a `kind` or `source` that is not a string):
   `invalid_payload`, unlogged; a device the caller has not registered: `device_not_registered`,
   unlogged; a logged id (`commands.md`, "Idempotency"): the stored result, before its row changes
-  are read; then its content and row changes, applied or refused `invalid_payload` and logged;
-  any other failure: `apply_failed`, unlogged. The `command_log` row is inserted once, with its
-  final result, and commits with the state. The first command not applied stops the batch: the
+  are read, kind and payload compared raw (a payload left out is not a null one); then, in one
+  subtransaction, its content and row changes and its log row: applied, or refused
+  `invalid_payload` and logged; any other failure, the insert of its log row included:
+  `apply_failed`, unlogged, with the command's writes undone. The `command_log` row is inserted
+  once, with its final result, and commits with the state. The first command not applied stops the batch: the
   rest wait (requirements 8, «Сервер не принял изменение»). Each outcome names the command's
-  position in the batch (`index`) and its id as sent, or none when it was not read
-  (`@tally/shared/wire`).
+  position in the batch (`index`) and its id as the text it was sent, whenever that was a string,
+  or none (`@tally/shared/wire`).
 - **Row changes.** Every envelope carries `changes` (the `RowChange[]` its shared applier
   wrote), applied by `apply_row_changes`; the kind and the source are audit only (an unknown
   string of either is recorded, never refused). Tables
@@ -160,15 +163,21 @@ none of it):
   caller's; a named `id` equals the
   change's; each change's `clientTs` is the command's. A client's JSON is checked against the
   generated map of the wire keys (`supabase/schema/wire-fields.ts`) before anything converts it:
-  known keys, each value of its field's JSON type, form and nullability, never coerced. An
-  update writes only the fields it names. On a table keyed by its owner column, a change that
-  names another account's row is refused before any row is read, whether that row exists or
-  not; the caller's own key with no row writes nothing. Every id is free or the caller's, and
-  every reference is to a row of the caller's account (composite keys). Rows merge by the
-  last-write-wins rule of `data-model.md`. Per table one read, one delete and one upsert in list
-  order; deletes run child-first, writes parent-first by the tables' depth in the foreign keys;
-  a row created by an upsert gets the column defaults under its fields. The command is atomic.
-  The envelope's size cap: `commands.md`, "Envelope".
+  the keys its operation's form permits and requires, each value of its field's JSON type, form
+  and nullability, never coerced. On a table keyed by its owner column, a change that names
+  another account's row is refused before any row is read, whether that row exists or not. Rows
+  merge by the last-write-wins rule of `data-model.md`. The command is atomic. The envelope's size
+  cap: `commands.md`, "Envelope".
+
+  What the server does today: an update of a table keyed by its owner column (the only one
+  allowlisted). The patches of one table fold in list order, the later field winning, into one
+  statement that writes only the fields named and keeps the later client clock; the caller's own
+  key with no row writes nothing. Target, with the first table that allowlists them: every id
+  free or the caller's and every reference to a row of the caller's account (composite keys); per
+  table one read, one delete and one upsert in list order; deletes child-first, writes
+  parent-first by the tables' depth in the foreign keys; a row created by an upsert gets the
+  column defaults under its fields.
+
 - **Refusal mapping.** SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload`
   (logged); a unique violation of `workouts_active_idx` is `active_workout_exists`. Temporary
   classes 40, 53 and 55P03 are raised again: the batch fails and the phone retries. Anything

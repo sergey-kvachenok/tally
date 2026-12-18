@@ -58,13 +58,16 @@ the write helpers and the log named below are built (`migrations/0004_row_change
   after all migrations (the replayed catalog), not an old migration's text; new work reuses a
   domain, a catalog fact, a policy helper or an existing function.
 - **The wire keys are generated.** The write path never spells a camelCase key or the spelling
-  rule: the map of the wire keys and the record types of a sent command and a row change are
-  rendered from the shared schemas that own them (`schema/wire-fields.ts`), the answer, its
+  rule: the map of the wire keys, per form of a union (a row change per operation), and the
+  record types of a sent command and a row change, which hold raw JSON, are rendered from the
+  shared schemas that own them (`schema/wire-fields.ts`); hand-written SQL names a field only
+  through those records or `cmd_wire_key`, which fails loudly on a column the map has not; the answer, its
   results and the refusal codes from the shared wire contract (`schema/command-answer.ts`), and
   the acceptance of a client's timestamp text from the stored precision
   (`schema/stored-instant.ts`), each into a marked block like the table shapes. A client's JSON is
-  checked against the map, raw, before any conversion (a record conversion coerces), and re-keyed
-  by it. `tests/wire-fields.test.ts` compares the replayed map with the rendering.
+  checked against the map, raw, before any conversion (a record conversion coerces, and holds a
+  JSON null as SQL NULL), and re-keyed by it. The SQL text rules of the generators have one
+  owner (`schema/sql-text.ts`). `tests/wire-fields.test.ts` compares the replayed map with the rendering.
 - **Edge Functions are thin routers over SQL functions.** The dispatcher:
   `decisions/offline.md`, "Server dispatcher"; idempotency: `decisions/commands.md`.
 - **Tests:** schema tests (`tests/*.test.ts`) run every migration on an embedded Postgres
