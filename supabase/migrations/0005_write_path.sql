@@ -207,6 +207,16 @@ set search_path = ''
 return pg_catalog.left(state, 2) in ('40', '53') or state = '55P03';
 revoke all on function public.cmd_is_temporary_failure(text) from public, anon, authenticated;
 
+-- Whether a failure is a refusal of the client's data (casts, checks, keys), so what it sent is
+-- refused, not failed: SQLSTATE classes 22 and 23 (decisions/offline.md, "Refusal mapping").
+create function public.cmd_is_data_refusal(state text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+return pg_catalog.left(state, 2) in ('22', '23');
+revoke all on function public.cmd_is_data_refusal(text) from public, anon, authenticated;
+
 -- The one entry point clients write state through (security definer; the caller is auth.uid()).
 -- It takes the account's lock first, before it reads its argument. The commands run in clientTs
 -- order, then position; a command with no usable order (not an object, over the size cap, an
@@ -282,7 +292,7 @@ begin
     refusal := null;
     failed := false;
     -- Two rollback boundaries, one inside the other. The inner one undoes the writes of a command
-    -- its data refused (classes 22 and 23), so the refusal's log row is inserted after they are
+    -- its data refused (cmd_is_data_refusal), so the refusal's log row is inserted after they are
     -- gone; every other failure passes through it. The outer one undoes the command's writes and
     -- its log row together when anything else fails, that insert included, and keeps the
     -- commands before it. A single boundary could not both keep a refusal's log row and undo the
@@ -291,7 +301,10 @@ begin
       begin
         perform public.cmd_wire_columns('cmd_envelope', item.raw, true);
         perform public.apply_row_changes(caller, item.sort_key, sent.changes);
-      exception when data_exception or integrity_constraint_violation then
+      exception when others then
+        if not public.cmd_is_data_refusal(sqlstate) then
+          raise;
+        end if;
         refusal := public.cmd_refusal('InvalidPayload');
       end;
       insert into public.command_log
@@ -361,8 +374,11 @@ begin
       || 'on conflict (user_id) do nothing',
     'public', 'user_settings', names, values_sql, 'public', 'user_settings')
   using columns;
-exception when data_exception or integrity_constraint_violation then
-  raise exception using errcode = '22023', message = 'the first settings row is invalid';
+exception when others then
+  if public.cmd_is_data_refusal(sqlstate) then
+    raise exception using errcode = '22023', message = 'the first settings row is invalid';
+  end if;
+  raise;
 end;
 $$;
 revoke all on function public.cmd_create_settings(uuid, jsonb) from public, anon, authenticated;
