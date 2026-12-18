@@ -5,40 +5,26 @@ sees without it: requirements 1 (an inactive action names its reason), 7 «Бе�
 account and the erase: `account.md`.
 
 The rules below are the target per the requirements. The code has today: dispatch and the
-outbox with its refusal mark (`apps/mobile/src/lib/db/outbox.ts`); the sender, the transport, the
-classification of an answer and the request deadline (`apps/mobile/src/lib/sync/`), proven by
-tests only; the anonymous first sign-in at start (`apps/mobile/src/lib/sync/session.ts`); on the
-server, the write path below ("Server dispatcher", "Row changes", "Refusal mapping", "Devices":
+outbox with its refusal mark (`apps/mobile/src/lib/db/outbox.ts`); the sync pass of a phone bound
+to its user (`createSync`, `apps/mobile/src/lib/sync/sync-pass.ts`): the registration, the send
+through the one way to the server (`apps/mobile/src/lib/sync/server-call.ts`), the shared answer
+rules, the one classifier and the reports, proven by tests (`phone-to-server.test.ts` against the
+SQL); the runtime that assembles it (`apps/mobile/src/lib/runtime/create-runtime.ts`); the
+anonymous first sign-in at start (`apps/mobile/src/lib/sync/session.ts`); on the server, the
+write path below ("Server dispatcher", "Row changes", "Refusal mapping", "Devices":
 `apply_commands`, `supabase/migrations/0005_write_path.sql`) and the registration. Not built yet,
 each landing with its step (until then an agent keeps the present behaviour working and extends
 none of it):
 
 - on the server, `sync_pull_bound()`, and row changes other than an update of a table keyed by
   its owner column (no table allowlists another yet);
-- the phone's half of the wire contract (`@tally/shared/wire`; step 2c): the transport still
-  calls an Edge Function where the server answers a PostgREST RPC; outcomes are matched by
-  commandId, where the server gives each outcome's position in the batch (`index`) and a null
-  `commandId` for a command it could not read, so the phone is to match by `index` and compare
-  `commandId` only when one is given; `device_not_registered` is classed as a rule refusal, where
-  "Devices" asks for a registration and one resend;
-- the send order for commands of one `clientTs`: the outbox breaks the tie by command id
-  (`OUTBOX_SEND_ORDER`, `apps/mobile/src/lib/db/schema/local.ts`), not by dispatch order, and the
-  server applies them in the order sent. Step 2c keeps dispatch order and proves it with a batch
-  the real outbox produces, with a tied clock and command ids that sort against dispatch order,
-  ending on the server in the phone's rows;
-- sending the outbox from the app: nothing triggers the sender, nothing checks the network or
-  the session before a send, and the retry backoff and the reports of failed sends are absent;
-- the one way to the server that carries the stored user's token, and the check for a lost
-  session;
-- the device registration before the first send and its re-registration;
+- work before the account (step 2v, part B): the start still needs the network at the first
+  launch (`ensureSession`), and nothing in the app triggers a sync pass: no trigger, no retry
+  backoff, no check of the app being in the foreground before a call;
 - reading from the server (the account load, a later fetch, the server's copies for «Убрать»),
   so no server row reaches the phone yet;
-- «Повторить» and «Убрать»; the queue waiting behind an open refusal (the sender still sends the
-  changes after it: `SENDABLE_SQL` in `apps/mobile/src/lib/db/outbox.ts`);
-- the `moved` and `deleted` answers (`classifyOutcome` has no such class:
-  `apps/mobile/src/lib/sync/outcome-class.ts`); `changes` in every envelope;
-- reports of sync failures other than a local apply that threw and a runtime that did not start
-  (`apps/mobile/src/lib/sync/report-sync-error.ts`).
+- «Повторить» and «Убрать», and the plaque of a refused change (step 5);
+- the `moved` and `deleted` answers (`outcome-class.ts` has no such class).
 
 ## Rules
 
@@ -57,25 +43,42 @@ none of it):
   changes: a refused change is counted on the refusal plaque instead (requirements 8). Batches go to `apply_commands`, applied as "Server dispatcher" says. A batch holds at most `OUTBOX_BATCH_SIZE` commands and `OUTBOX_BATCH_BODY_BYTES` of
   envelopes (`apps/mobile/src/lib/sync/constants.ts`; a larger envelope goes alone); a send
   answered 413 or 5xx, or not answered, halves the next batch (down to one command) and each
-  delivered batch doubles it back.
-- **One place classes a server answer** (`classifyOutcome`, `sync/outcome-class.ts`). Applied
-  (a duplicate too): the command leaves the outbox. A server error (`apply_failed`, a refusal
-  without a reason, a command left unanswered, any failed request: network, timeout, HTTP
-  error, unreadable body) keeps the command where it is: the flush stops there and is retried
-  with a backoff. The failed sends of the command the queue waits on are counted, and only
-  its; after a few it is reported once. A flush that failed before sending anything is reported
-  once per run of that failure (a send or a success ends the run).
-  A call refused for want of the stored user's session is the session's loss (below). `moved`
-  and `deleted` erase the phone (CLAUDE.md, "Invariants"; `account.md`). Any other refusal is a rule refusal: the command
-  stays in the outbox with its refusal reason (`outboxRowSchema`,
-  `apps/mobile/src/lib/db/schema/local.ts`) and its rows (nothing overwrites them), and the
-  queue waits behind it.
+  delivered batch doubles it back; halving follows the attempted batch and its status, whatever
+  the answer is classed as. A single command answered 413 (a gateway can refuse before SQL) is
+  held and reported, not sent again in a loop.
+- **Send order.** The phone sends in the order the server applies a batch ("Server dispatcher":
+  `clientTs`, then position): by `clientTs`, then by dispatch order, a sequence number the outbox
+  hands out and never reuses (`OUTBOX_SEND_ORDER`, `apps/mobile/src/lib/db/schema/local.ts`). So
+  the commands the server applied are a prefix of what was sent, which the shared answer rules
+  rely on (`validateAnswer`, `packages/shared/src/commands/answer-rules.ts`), and the phone's
+  queue replayed on the server ends in the phone's rows. Limit: when the phone's clock moved back
+  between two edits of one field, the server applies them in time order and keeps the value of
+  the later time while the phone shows the later edit; this is the plan's known limitation "the
+  phone clock jumped back" (the plan, "Simplification decisions"), pinned by a test, not a
+  mechanism.
+- **One place classes a server answer** (`SYNC_CLASS`, `apps/mobile/src/lib/sync/outcome-class.ts`;
+  each class backs off or holds). An answer is settled only once the shared answer rules accept
+  it (`validateAnswer`); its applied prefix (a duplicate too) leaves the outbox and its terminal
+  outcome is recorded in the same transaction. A server error (`apply_failed`, any failed
+  request: network, timeout, an error status, an answer the rules refuse) keeps the command
+  where it is: the pass stops there and is retried with a backoff. Reports are once per incident
+  (a phase, the queue head, a class: `incident-reporter.ts`): the failed sends of the command the
+  queue waits on are counted, and only its, and after `STUCK_HEAD_REPORT_AFTER` it is reported
+  once; a failure before any queue head (the registration, the session) is reported once; an
+  incident ends when its condition does. A refused command found waiting at start is reported
+  once. A call refused for want of the stored user's session is the session's loss (below); a
+  token the server refuses while the session still holds it is held and reported, never resent
+  in a loop. `moved` and `deleted` erase the phone (CLAUDE.md, "Invariants"; `account.md`). Any
+  other refusal is a rule refusal: the command stays in the outbox with its refusal reason
+  (`outboxRowSchema`, `apps/mobile/src/lib/db/schema/local.ts`) and its rows (nothing overwrites
+  them), and nothing is sent while it waits. An outbox row whose envelope is not the command it
+  is keyed by is local corruption: held and reported, nothing sent.
 - **The user decides about a refusal** with «Повторить» and «Убрать» (requirements 8; a count,
   no list; both need the network and the session). "Retry" clears the refusal mark and sends
   the refused commands again in order, each under a new command id given in one outbox
   transaction (the same after a sign-in that resends a refused change), so the server evaluates
   it anew and its log keeps the refusal; a command sent without an answer keeps its id
-  (target, step 2c or 5). "Discard" replaces the
+  (target, step 5). "Discard" replaces the
   refused commands' rows by the server's copies (deleted when the server's complete answer has
   none; rows a waiting command wrote are fetched again later) and removes the commands in one
   transaction; its "Undo" (`UNDO_WINDOW_MS`) restores the rows and the outbox rows exactly, in
@@ -101,10 +104,13 @@ none of it):
   `Authorization` (a session dropped after the check gives 401, never the anon key). Without
   that token the call fails like an unreachable server (retried), never an empty success.
 - **Every call to the server settles.** The Supabase client's fetch (`withRequestTimeout`) gives
-  each request `REQUEST_TIMEOUT_MS` for its headers and its whole body (PostgREST, Edge
-  Functions and the auth refresh alike), and every awaited supabase-js call (the session's auth
-  calls, the send's Edge Function call), which can stall outside fetch too, gets the same
-  deadline (`withinDeadline`; both in `apps/mobile/src/lib/sync/request-timeout.ts`). On expiry
+  each request `REQUEST_TIMEOUT_MS` for its headers and its whole body (PostgREST and the auth
+  refresh alike), and every awaited supabase-js call (the session's auth calls, an RPC), which
+  can stall outside fetch too, gets the same deadline (`withinDeadline`; both in
+  `apps/mobile/src/lib/sync/request-timeout.ts`). An RPC gets its deadline's signal, and a request
+  whose signal is already aborted never reaches fetch: supabase-js reads its own session before
+  it builds a request. A request that still leaves late carries the same command ids, which the
+  server's log answers as duplicates (`commands.md`, "Idempotency"); nothing more guards it. On expiry
   a request is aborted (the fetch wrapper hands its signal to fetch); an awaited SDK call is not
   aborted, only the wait for it ends, and a late answer is ignored. Either way the call fails like
   the network: a dead link never hangs the start or a flush (a timed-out refresh keeps the
@@ -196,14 +202,19 @@ none of it):
   refusal.
 - **Devices.** Every command's `deviceId` must be a registered phone of the caller
   (`devices`), else `device_not_registered`, unlogged. The phone registers through
-  `register_device` (`account.md`) before its first send (remembered per user); a
-  `device_not_registered` answer must re-register and resend that command (and the ones after
-  it) once; a second one is a rule refusal.
+  `register_device` (`account.md`) before its first send (remembered per user, durably:
+  `apps/mobile/src/lib/sync/registration.ts`); a `device_not_registered` answer re-registers (a
+  durable "register again", which sends no first row) and resends that command and the ones
+  after it, once per command and process run (a restart renews it); a second one is a rule
+  refusal.
 - **Loud degradation.** Every sync failure nothing else surfaces goes to one sink
-  (`apps/mobile/src/lib/sync/report-sync-error.ts`): today a local apply that threw and a
-  runtime that did not start; the send, a command stuck at the head of the queue, retry or
-  discard of a refusal, pull, an unreadable row, registration and a lost session report there
-  as each is built. `dispatch` never throws (`local_apply_failed`).
+  (`apps/mobile/src/lib/sync/report-sync-error.ts`, `SYNC_ERROR_KIND`): a local apply that threw,
+  a runtime that did not start, and each sync incident (above); retry or discard of a refusal
+  and pull report there as each is built. `dispatch` never throws (`local_apply_failed`).
+- **The first settings row is a system write.** The phone writes its first settings row at its
+  first start (`apps/mobile/src/lib/runtime/first-settings.ts`), never through dispatch, and keeps
+  it as the registration's seed in the same transaction; the server gets it only through
+  `register_device` (`data-model.md`, "One write path").
 - **Local deletes take phone-only rows along.** A command that deletes a set, a card or a
   workout also deletes the phone-only rows that point at it, explicitly, because the phone's
   SQLite has no cascades; a pull, a discard or a later fetch that deletes such a row

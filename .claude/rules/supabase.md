@@ -68,6 +68,14 @@ the write helpers and the log named below are built (`migrations/0004_row_change
   checked against the map, raw, before any conversion (a record conversion coerces, and holds a
   JSON null as SQL NULL), and re-keyed by it. The SQL text rules of the generators have one
   owner (`schema/sql-text.ts`). `tests/wire-fields.test.ts` compares the replayed map with the rendering.
+  register_device's answer key is rendered the same way, from `registerDeviceAnswerSchema`. The
+  shared answer rules (`validateAnswer`, `packages/shared/src/commands/answer-rules.ts`), which
+  the phone settles by, run over the SQL's real answers in the write-path tests
+  (`tests/write-path.ts`, `send`).
+- **The client's RPC names are generated from SQL.** The functions a signed-in client may execute
+  and their argument names are read from the replayed catalog (`schema/client-rpc.ts`) into
+  `apps/mobile/src/lib/sync/client-rpc.generated.ts`, which the phone calls them through;
+  `tests/client-rpc.test.ts` fails when the committed module leaves the replay.
 - **Edge Functions are thin routers over SQL functions.** The dispatcher:
   `decisions/offline.md`, "Server dispatcher"; idempotency: `decisions/commands.md`.
 - **Tests:** schema tests (`tests/*.test.ts`) run every migration on an embedded Postgres

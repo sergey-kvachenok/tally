@@ -33,7 +33,8 @@ and policy helper named below is the target of the step that builds it.
   `account.md`), which writes only the caller's registration rows; clients have no privilege on
   those tables. The registration creates the first settings row of a new account and never
   touches an existing one (owner, 17 Dec 2026): only for the open phone of an account with no
-  settings row, the phone's own row, checked as a row change is and by the table's own checks,
+  settings row, the phone's own first row as it was created there (never the current one: edits
+  reach the server through their commands), checked as a row change is and by the table's own checks,
   and read only then (otherwise neither SQL NULL nor a JSON null in its place matters); a refused
   or missing row fails the registration (`register_device`, `supabase/migrations/0005_write_path.sql`). Server-side
   writers: the sign-up trigger and the account functions (`account.md`). The schema test harness must
