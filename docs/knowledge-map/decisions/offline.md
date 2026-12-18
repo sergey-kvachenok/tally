@@ -133,9 +133,9 @@ none of it):
   outbox commands hold before they fetch; those rows stay held at write time even if a flush
   confirmed the command meanwhile, and are fetched again later.
 - **Server dispatcher.** `apply_commands` (SQL, security definer, caller = `auth.uid()`, called
-  as a PostgREST RPC) is one transaction per call, with a subtransaction per command (owner, 17
-  Dec 2026): a rule refusal keeps the commands applied before it, and a temporary failure rolls
-  the whole call back. It first takes the account's lock (`commands.md`, "One user's batches
+  as a PostgREST RPC) is one transaction per call, and each command it applies has rollback
+  boundaries of its own inside it (owner, 17 Dec 2026; which ones: below): a rule refusal keeps
+  the commands applied before it, and a temporary failure rolls the whole call back. It first takes the account's lock (`commands.md`, "One user's batches
   never interleave") before it reads its argument, which also serializes every copy of one
   command id: a resend waits for its
   original, then reads the log. It orders the batch by `clientTs`, then position. A command it
@@ -147,10 +147,15 @@ none of it):
   field the log keeps in a column of its own, checked raw):
   `invalid_payload`, unlogged; a device the caller has not registered: `device_not_registered`,
   unlogged; a logged id (`commands.md`, "Idempotency"): the stored result, before its row changes
-  are read, kind and payload compared raw (a payload left out is not a null one); then, in one
-  subtransaction, its content and row changes and its log row: applied, or refused
-  `invalid_payload` and logged; any other failure, the insert of its log row included:
-  `apply_failed`, unlogged, with the command's writes undone. The `command_log` row is inserted
+  are read, kind and payload compared raw (a payload left out is not a null one); then its
+  content and row changes and its log row, in two rollback boundaries, one inside the other. The
+  outer one holds the content's writes and the log row: applied, both are kept together. The
+  inner one holds only the content's writes: a refusal of its data ("Refusal mapping") undoes
+  them, and the refusal's log row is then inserted inside the outer one: refused
+  `invalid_payload` and logged, nothing of its content kept. Any other failure but a temporary
+  one, the insert of either log row included, undoes the outer one: `apply_failed`, unlogged,
+  with the command's writes undone and the commands before it kept. One boundary could not both
+  keep a refusal's log row and undo the writes before it. The `command_log` row is inserted
   once, with its final result, and commits with the state. The first command not applied stops the batch: the
   rest wait (requirements 8, «Сервер не принял изменение»). Each outcome names the command's
   position in the batch (`index`) and its id as the text it was sent, whenever that was a string,

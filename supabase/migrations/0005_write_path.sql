@@ -224,11 +224,12 @@ revoke all on function public.cmd_is_data_refusal(text) from public, anon, authe
 -- reached, in this order (decisions/offline.md, "Server dispatcher"): a field the log cannot hold
 -- refuses it unlogged; an unregistered device refuses it unlogged; a logged id answers from the log
 -- (same kind and payload: the stored result, a duplicate, whatever its row changes; else
--- command_id_reused, unlogged); then, in one subtransaction, its content is checked and applied
--- and its log row inserted: applied, or refused invalid_payload (SQLSTATE classes 22 and 23 of the
--- content) and logged. A temporary failure (classes 40 and 53, 55P03) fails the whole call; any
--- other, the insert of its log row included, is apply_failed, unlogged, the command's writes undone
--- and the commands before it kept. The batch stops at the first command not applied; one call is
+-- command_id_reused, unlogged); then its content is checked and applied and its log row inserted,
+-- in two rollback boundaries (below): applied, its writes and its log row kept together; or
+-- refused invalid_payload (cmd_is_data_refusal), its writes undone before its log row is inserted.
+-- A temporary failure (cmd_is_temporary_failure) fails the whole call; any other, the insert of its
+-- log row included, is apply_failed, unlogged, the command's writes undone and the commands before
+-- it kept. The batch stops at the first command not applied; one call is
 -- one transaction, so state and log commit together. Raised errors carry a fixed message only.
 -- The envelope is projected raw (cmd_envelope_of validates nothing): the device and log lookup
 -- read only the fields cmd_loggable checked, and `changes` is read only after the log misses.
@@ -291,12 +292,11 @@ begin
     end if;
     refusal := null;
     failed := false;
-    -- Two rollback boundaries, one inside the other. The inner one undoes the writes of a command
-    -- its data refused (cmd_is_data_refusal), so the refusal's log row is inserted after they are
-    -- gone; every other failure passes through it. The outer one undoes the command's writes and
-    -- its log row together when anything else fails, that insert included, and keeps the
-    -- commands before it. A single boundary could not both keep a refusal's log row and undo the
-    -- writes before it.
+    -- The two rollback boundaries of decisions/offline.md, "Server dispatcher". The inner one
+    -- holds the content's writes and undoes them when its data is refused (cmd_is_data_refusal),
+    -- so the refusal's log row is inserted after they are gone; every other failure passes
+    -- through it. The outer one holds the content's writes and the log row, and undoes both
+    -- together when anything else fails, that insert included, keeping the commands before it.
     begin
       begin
         perform public.cmd_wire_columns('cmd_envelope', item.raw, true);
