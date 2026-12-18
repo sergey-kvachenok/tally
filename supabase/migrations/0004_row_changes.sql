@@ -274,6 +274,28 @@ end;
 $$;
 revoke all on function public.cmd_wire_columns(text, jsonb, boolean) from public, anon, authenticated;
 
+-- Refuses a client's value that names the owner of a row unless it is the caller's id: the owner
+-- column of a row or a patch, and the key of a change to a table keyed by its owner column. Text
+-- that is no uuid names no caller. A refusal is 22023, a refusal of the client's data.
+create function public.cmd_require_caller(owner_id text, caller uuid)
+returns void
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  owner uuid;
+begin
+  if public.cmd_is_uuid(owner_id) then
+    owner := owner_id::uuid;
+  end if;
+  if owner is distinct from caller then
+    raise exception using errcode = '22023', message = 'a row of another account';
+  end if;
+end;
+$$;
+revoke all on function public.cmd_require_caller(text, uuid) from public, anon, authenticated;
+
 -- The columns a patch of the caller's row writes: the keys sent, checked and re-keyed; the owner
 -- column, when named, must be the caller; the clocks are not the client's (decisions/offline.md,
 -- "Row changes": ignored), so they are left out.
@@ -286,8 +308,8 @@ as $$
 declare
   columns jsonb := public.cmd_wire_columns(table_name, patch, false);
 begin
-  if columns ? 'user_id' and (columns ->> 'user_id')::uuid is distinct from caller then
-    raise exception using errcode = '22023', message = 'a row of another account';
+  if columns ? 'user_id' then
+    perform public.cmd_require_caller(columns ->> 'user_id', caller);
   end if;
   return columns - array(
     select f.column_name from public.cmd_wire_fields() f
@@ -336,9 +358,7 @@ begin
     if target.key is distinct from array['user_id'] or change.op #>> '{}' <> 'update' then
       raise exception using errcode = '0A000', message = 'no write code for this table or operation';
     end if;
-    if not public.cmd_is_uuid(change.id #>> '{}') or (change.id #>> '{}')::uuid <> caller then
-      raise exception using errcode = '22023', message = 'a row of another account';
-    end if;
+    perform public.cmd_require_caller(change.id #>> '{}', caller);
     columns := public.cmd_patch_columns(target.table_name, change.patch, caller);
     select pg_catalog.string_agg(pg_catalog.format('%I = r.%I', c, c), ', ') into assignments
     from pg_catalog.jsonb_object_keys(columns) c;

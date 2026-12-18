@@ -98,9 +98,19 @@ end;
 $$;
 revoke all on function public.cmd_lock_account(uuid) from public, anon, authenticated;
 
--- Where a sent command goes in its batch: its clientTs, read raw and alone, when it is an
--- object within the size cap (measured before any key is read) whose clientTs is a JSON string
--- of the admissible spelling; none otherwise.
+-- Whether any key of a sent command may be read: it is an object within the size cap, measured
+-- before any key is read. Its order and the id its answer echoes are read only from such a one.
+create function public.cmd_inspectable(sent jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+return coalesce(pg_catalog.octet_length(sent::text) <= public.cmd_max_envelope_bytes()
+  and pg_catalog.jsonb_typeof(sent) = 'object', false);
+revoke all on function public.cmd_inspectable(jsonb) from public, anon, authenticated;
+
+-- Where a sent command goes in its batch: its clientTs, read raw and alone, when the command is
+-- inspectable and its clientTs is a JSON string of the admissible spelling; none otherwise.
 create function public.cmd_sort_key(sent jsonb)
 returns timestamptz
 language plpgsql
@@ -108,8 +118,7 @@ stable
 set search_path = ''
 as $$
 begin
-  if pg_catalog.octet_length(sent::text) > public.cmd_max_envelope_bytes()
-    or pg_catalog.jsonb_typeof(sent) is distinct from 'object' then
+  if not public.cmd_inspectable(sent) then
     return null;
   end if;
   return public.cmd_try_timestamptz(
@@ -118,8 +127,8 @@ end;
 $$;
 revoke all on function public.cmd_sort_key(jsonb) from public, anon, authenticated;
 
--- The command id an answer echoes: the text the command carried, when it is an object within the
--- size cap whose id is a JSON string, whatever that text is; none otherwise (not read).
+-- The command id an answer echoes: the text the command carried, when the command is inspectable
+-- and its id is a JSON string, whatever that text is; none otherwise (not read).
 create function public.cmd_answer_id(sent jsonb)
 returns text
 language plpgsql
@@ -127,8 +136,7 @@ stable
 set search_path = ''
 as $$
 begin
-  if pg_catalog.octet_length(sent::text) > public.cmd_max_envelope_bytes()
-    or pg_catalog.jsonb_typeof(sent) is distinct from 'object' then
+  if not public.cmd_inspectable(sent) then
     return null;
   end if;
   return public.cmd_json_text(sent -> public.cmd_wire_key('cmd_envelope', 'command_id'));
@@ -339,8 +347,8 @@ begin
   ) then
     raise exception using errcode = '22023', message = 'a field of the row is missing';
   end if;
-  if columns ? 'user_id' and (columns ->> 'user_id')::uuid is distinct from caller then
-    raise exception using errcode = '22023', message = 'a row of another account';
+  if columns ? 'user_id' then
+    perform public.cmd_require_caller(columns ->> 'user_id', caller);
   end if;
   columns := (columns - array(
     select f.column_name from public.cmd_wire_fields() f
