@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { sqlLiteral } from '../schema/sql-text';
 import { SchemaDb, sqlStateOf } from './harness';
+import { FAILING_THEME, failWith, injectFailure } from './fail-on-marker';
 import { callerOf, logOf, seedAccount, send, settingsCommand, settingsRow } from './write-path';
 
 // Acceptance 2b: a failure raised in the middle of a batch, after a command that applied, then
@@ -13,28 +14,10 @@ import { callerOf, logOf, seedAccount, send, settingsCommand, settingsRow } from
 // before it stay. A statement timeout: the races on a real PostgreSQL (supabase/races).
 
 const owner = callerOf(TEST_ID.User);
-const FAIL_SETTING = 'tally_test.fail_code';
-const FAILING_THEME = 'steel';
-const INJECT_FAILURE = [
-  `
-  create function public.zz_fail_on_marker() returns trigger language plpgsql as $$
-  begin
-    if new.theme = ${sqlLiteral(FAILING_THEME)} and pg_catalog.current_setting(${sqlLiteral(FAIL_SETTING)}, true) <> '' then
-      raise exception using errcode = pg_catalog.current_setting(${sqlLiteral(FAIL_SETTING)}),
-        message = 'injected', detail = 'a detail the client must not see';
-    end if;
-    return new;
-  end $$`,
-  `create trigger zz_fail_on_marker before update on public.user_settings
-    for each row execute function public.zz_fail_on_marker()`,
-];
-
 const batch = () => [
   settingsCommand(101, { theme: 'night' }, { clientTs: testIsoAt(1) }),
   settingsCommand(102, { theme: FAILING_THEME }, { clientTs: testIsoAt(2) }),
 ];
-const failWith = async (db: SchemaDb, code: string) =>
-  db.admin('select pg_catalog.set_config($1, $2, false)', [FAIL_SETTING, code]);
 /** Makes the insert of a log row fail with `code` when `condition` holds of the row (`new`). */
 const failLogInsert = async (db: SchemaDb, condition: string, code: string) => {
   await db.admin(`create function public.zz_fail_log() returns trigger language plpgsql as $$
@@ -52,7 +35,7 @@ describe('a failure in the middle of a batch', () => {
   beforeEach(async () => {
     db = await SchemaDb.create();
     await seedAccount(db, TEST_ID.User);
-    for (const statement of INJECT_FAILURE) await db.admin(statement);
+    await injectFailure(db);
   });
   afterEach(async () => db.close());
 
