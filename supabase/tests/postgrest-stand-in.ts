@@ -1,5 +1,6 @@
 import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import {
+  DATA_API_RPC_PATH,
   errorResponse,
   jsonResponse,
   TEST_ANON_KEY,
@@ -14,7 +15,6 @@ import { type Caller, CLIENT_ROLE, type SchemaDb, sqlStateOf } from './harness';
 // mapping of an error to an HTTP status: an error answers 400 with its SQLSTATE, and no test of
 // the phone relies on that status.
 
-const RPC_PATH = '/rest/v1/rpc/';
 const BEARER = 'Bearer ';
 const NOT_FOUND = 404;
 const BAD_REQUEST = 400;
@@ -60,8 +60,10 @@ export const postgrestStandIn = (db: SchemaDb): PostgrestStandIn => {
   let after: ((call: StandInCall) => Promise<void>) | null = null;
   const fetchImpl: typeof fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
-    const rpc = rpcNamed(url.pathname.slice(url.pathname.indexOf(RPC_PATH) + RPC_PATH.length));
-    if (!url.pathname.includes(RPC_PATH) || rpc === undefined) {
+    const rpc = rpcNamed(
+      url.pathname.slice(url.pathname.indexOf(DATA_API_RPC_PATH) + DATA_API_RPC_PATH.length),
+    );
+    if (!url.pathname.includes(DATA_API_RPC_PATH) || rpc === undefined) {
       return errorResponse(NOT_FOUND, 'PGRST202');
     }
     const names: readonly string[] = Object.values(rpc.args);

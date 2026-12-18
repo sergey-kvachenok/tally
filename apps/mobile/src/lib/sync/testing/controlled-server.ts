@@ -11,8 +11,9 @@ import { createServerClient, type ServerClient } from '../create-supabase-client
 export const TEST_SERVER_URL = 'http://localhost:54321';
 export const TEST_ANON_KEY = 'test-anon-key';
 
-/** The path of a Data API RPC, and the suffix of the key the SDK keeps its session under. */
-const RPC_PATH = '/rest/v1/rpc/';
+/** The path prefix of a Data API RPC, as PostgREST serves it. */
+export const DATA_API_RPC_PATH = '/rest/v1/rpc/';
+/** The suffix of the key the SDK keeps its session under. */
 const SESSION_KEY_SUFFIX = '-auth-token';
 /** 2100-01-01 in seconds: a session that never needs a refresh in a test. */
 const FAR_FUTURE_EXPIRY_S = 4_102_444_800;
@@ -101,10 +102,10 @@ export const controlledFetch = (answer: Answer) => {
   const requests: RecordedRequest[] = [];
   const fetchImpl: typeof fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
-    const at = url.pathname.indexOf(RPC_PATH);
+    const at = url.pathname.indexOf(DATA_API_RPC_PATH);
     const text = typeof init?.body === 'string' ? init.body : null;
     const request: RecordedRequest = {
-      rpc: at < 0 ? null : url.pathname.slice(at + RPC_PATH.length),
+      rpc: at < 0 ? null : url.pathname.slice(at + DATA_API_RPC_PATH.length),
       authorization: new Headers(init?.headers).get('Authorization'),
       body: text === null ? null : (JSON.parse(text) as unknown),
     };
