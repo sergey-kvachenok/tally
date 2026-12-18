@@ -22,8 +22,9 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   command_id TEXT NOT NULL PRIMARY KEY,
   kind TEXT NOT NULL,
   client_ts TEXT NOT NULL,
+  seq INTEGER NOT NULL,
   envelope TEXT NOT NULL,
   refusal_reason TEXT
 );`,
-  `CREATE INDEX IF NOT EXISTS outbox_order_idx ON outbox (client_ts, command_id);`,
+  `CREATE INDEX IF NOT EXISTS outbox_order_idx ON outbox (client_ts, seq);`,
 ];

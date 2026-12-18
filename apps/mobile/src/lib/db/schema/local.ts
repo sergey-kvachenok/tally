@@ -10,19 +10,27 @@ import type { IndexSpec } from './ddl';
 export const OUTBOX_TABLE = 'outbox';
 
 /**
- * One unconfirmed command; the full envelope travels as JSON (audit shape). A rule refusal marks
- * a command with its reason instead of removing it.
+ * One unconfirmed command: the command as it is sent (envelope and row changes) as JSON, its
+ * place in dispatch order (`seq`, never reused: sync-meta.ts) and, once a rule refused it, the
+ * reason, which marks it instead of removing it.
  */
 export const outboxRowSchema = commandEnvelopeSchema
   .pick({ commandId: true, kind: true, clientTs: true })
-  .extend({ envelope: z.string(), refusalReason: z.string().nullable() });
+  .extend({
+    seq: z.int32(),
+    envelope: z.string(),
+    refusalReason: z.string().nullable(),
+  });
 
 export const OUTBOX_COLUMN = columnNamesOf(outboxRowSchema);
 
 const C = OUTBOX_COLUMN;
 
-/** The order the outbox is sent in: clientTs, then command id (its index follows it). */
-const OUTBOX_SEND_COLUMNS: readonly string[] = [C.clientTs, C.commandId];
+/**
+ * The order the outbox is sent in (decisions/offline.md, "Queue"): clientTs, then dispatch order;
+ * its index follows it.
+ */
+const OUTBOX_SEND_COLUMNS: readonly string[] = [C.clientTs, C.seq];
 export const OUTBOX_SEND_ORDER = OUTBOX_SEND_COLUMNS.join(', ');
 
 /** The phone's indexes: a policy of their own, declared over the derived column names. */

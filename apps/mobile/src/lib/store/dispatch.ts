@@ -7,6 +7,7 @@ import {
   type ReadModel,
   type RowChange,
   parseCommand,
+  toSentCommand,
   withEnvelope,
 } from '@tally/shared/commands';
 import type { MessageRef } from '@tally/shared/i18n';
@@ -91,8 +92,8 @@ const run = (
   const reads = readThrough(model);
   // Describe before apply (the toast names what is about to change), only for a toast.
   const description = undoable ? describeCommand(command, reads) : null;
-  const result = applyLocally(deps.db, reads, command, deps.clock, () => {
-    enqueueCommand(deps.db, command);
+  const result = applyLocally(deps.db, reads, command, deps.clock, (applied) => {
+    enqueueCommand(deps.db, toSentCommand(command, applied.changes));
   });
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
   // Committed from here on: a failure to show it is reported, the answer stays applied.

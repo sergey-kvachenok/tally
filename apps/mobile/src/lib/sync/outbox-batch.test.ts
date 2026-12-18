@@ -1,4 +1,4 @@
-import { type Command, COMMAND_KIND } from '@tally/shared/commands';
+import { type Command, COMMAND_KIND, toSentCommand } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
 import { makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
@@ -41,7 +41,7 @@ describe('batch size', () => {
         { restTimerEnabled: false, padding } as never,
         { commandId: testUuid(8000 + n), clientTs: testIsoAt(n) },
       );
-      enqueueCommand(db, command);
+      enqueueCommand(db, toSentCommand(command, []));
     }
   };
 
@@ -51,7 +51,8 @@ describe('batch size', () => {
 
   it('fifty small commands go in one request', async () => {
     const db = openMigratedNodeDb();
-    for (let n = 0; n < OUTBOX_BATCH_SIZE; n += 1) enqueueCommand(db, command(n));
+    for (let n = 0; n < OUTBOX_BATCH_SIZE; n += 1)
+      enqueueCommand(db, toSentCommand(command(n), []));
     const sizes: number[] = [];
     const send: SendCommands = (commands) => {
       sizes.push(commands.length);

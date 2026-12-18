@@ -3,11 +3,13 @@ import { z } from 'zod';
 
 import type { LocalDb } from './local-db';
 
-// Device-side keys in sync_meta (one row per key): the phone's user and its device id.
+// Device-side keys in sync_meta (one row per key): the phone's user, its device id and the last
+// outbox sequence number handed out (outbox.ts), which outlives the rows that carried it.
 
 export const SYNC_META_KEY = {
   UserId: 'user_id',
   DeviceId: 'device_id',
+  OutboxSeq: 'outbox_seq',
 } as const;
 type SyncMetaKey = (typeof SYNC_META_KEY)[keyof typeof SYNC_META_KEY];
 
@@ -17,6 +19,9 @@ export const SYNC_META_TABLE = 'sync_meta';
 export const syncMetaRowSchema = z.object({ key: z.enum(SYNC_META_KEY), value: z.string() });
 
 const C = columnNamesOf(syncMetaRowSchema);
+
+/** The first number a counter gives. */
+const FIRST_COUNT = 1;
 
 export const readSyncMeta = (db: LocalDb, key: SyncMetaKey): string | null => {
   const value = db.all(`SELECT ${C.value} FROM ${SYNC_META_TABLE} WHERE ${C.key} = ?`, [key])[0]?.[
@@ -40,4 +45,20 @@ export const ensureSyncMeta = (db: LocalDb, key: SyncMetaKey, create: () => stri
   const value = create();
   writeSyncMeta(db, key, value);
   return value;
+};
+
+/**
+ * The counter under `key`, one more than the last it gave (1 at first), in one statement. A
+ * transaction that rolls back takes its number back with it; no committed row ever held it.
+ */
+export const nextSyncMetaCount = (db: LocalDb, key: SyncMetaKey): number => {
+  const [row] = db.all(
+    `INSERT INTO ${SYNC_META_TABLE} (${C.key}, ${C.value}) VALUES (?, ?)
+     ON CONFLICT (${C.key}) DO UPDATE SET ${C.value} = CAST(${C.value} AS INTEGER) + 1
+     RETURNING ${C.value}`,
+    [key, String(FIRST_COUNT)],
+  );
+  const count = Number(row?.[C.value]);
+  if (!Number.isSafeInteger(count)) throw new Error(`sync_meta ${key} is not a count`);
+  return count;
 };

@@ -1,4 +1,4 @@
-import { type Command, COMMAND_KIND, REFUSAL_REASON } from '@tally/shared/commands';
+import { type Command, COMMAND_KIND, REFUSAL_REASON, toSentCommand } from '@tally/shared/commands';
 import { COMMAND_RESULT } from '@tally/shared/model';
 import { makeCommand, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
@@ -38,7 +38,7 @@ const refusedAs = (commandId: string, refusalReason: string): FakeAnswer => ({
 
 const setup = (count: number) => {
   const db = openMigratedNodeDb();
-  for (let n = 1; n <= count; n += 1) enqueueCommand(db, command(100 + n));
+  for (let n = 1; n <= count; n += 1) enqueueCommand(db, toSentCommand(command(100 + n), []));
   const server = createFakeServer();
   server.online = true;
   let changes = 0;
@@ -64,7 +64,7 @@ describe('outbox sender', () => {
 
   it('sends in clientTs order and in batches of OUTBOX_BATCH_SIZE', async () => {
     const { db, server, sender } = setup(OUTBOX_BATCH_SIZE + 5);
-    enqueueCommand(db, command(1));
+    enqueueCommand(db, toSentCommand(command(1), []));
     await sender.flush();
     expect(server.calls).toBe(2);
     expect(server.received[0]?.commandId).toBe(testUuid(1));
@@ -133,7 +133,7 @@ describe('outbox sender', () => {
 
   it('settles after the request deadline when the call never does, everything kept', async () => {
     const db = openMigratedNodeDb();
-    enqueueCommand(db, command(101));
+    enqueueCommand(db, toSentCommand(command(101), []));
     const timers = manualTimers();
     const silent = () => new Promise<never>(() => undefined);
     const sender = createOutboxSender({

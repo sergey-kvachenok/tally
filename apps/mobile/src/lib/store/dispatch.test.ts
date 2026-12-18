@@ -8,6 +8,7 @@ import { countPending } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { countingDb } from '../db/testing/counting-db';
 import { OUTBOX_TABLE } from '../db/schema/local';
+import { SYNC_META_TABLE } from '../db/sync-meta';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { DISPATCH_FAILURE } from './dispatch-types';
 import { createHarness, openSettingsDb, settingsInput } from './testing/harness';
@@ -95,6 +96,8 @@ describe('dispatch', () => {
       // the point update reads the row back once
       [`select ${TABLE_NAME.UserSettings}`]: 3,
       [`insert ${TABLE_NAME.UserSettings}`]: 1,
+      // the dispatch sequence number, then the queued command
+      [`insert ${SYNC_META_TABLE}`]: 1,
       [`insert ${OUTBOX_TABLE}`]: 1,
       // the command's transaction and the writer's nested one
       savepoint: 2,

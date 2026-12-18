@@ -1,4 +1,4 @@
-import type { Command } from '@tally/shared/commands';
+import type { SentCommand } from '@tally/shared/commands';
 import type { z } from 'zod';
 
 import type { LocalDb, SqlRow, SqlValue } from './local-db';
@@ -9,8 +9,10 @@ import {
   outboxRowSchema,
 } from './schema/local';
 import { chunked, sqlList } from './sql-list';
+import { nextSyncMetaCount, SYNC_META_KEY } from './sync-meta';
 
-// The command outbox: unconfirmed commands in send order (OUTBOX_SEND_ORDER). A command a rule
+// The command outbox: unconfirmed commands as they are sent (envelope and row changes), in send
+// order (OUTBOX_SEND_ORDER: clientTs, then the dispatch sequence `seq`). A command a rule
 // refused is marked refused: it keeps its reason, leaves the send order and stays on the phone
 // until the user decides about it; nothing removes it on a server answer alone.
 
@@ -32,15 +34,20 @@ const entryOf = (row: SqlRow): OutboxEntry =>
 type OutboxCounts = { readonly pending: number; readonly refused: number };
 
 /** What one queued command writes, per column: the insert takes its columns and values from it. */
-const queuedRowOf = (command: Command): Readonly<Record<string, SqlValue>> => ({
+const queuedRowOf = (command: SentCommand, seq: number): Readonly<Record<string, SqlValue>> => ({
   [C.commandId]: command.commandId,
   [C.kind]: command.kind,
   [C.clientTs]: command.clientTs,
+  [C.seq]: seq,
   [C.envelope]: JSON.stringify(command),
 });
 
-export const enqueueCommand = (db: LocalDb, command: Command): void => {
-  const row = queuedRowOf(command);
+/**
+ * Queues a command as it is sent, with the next dispatch sequence number. Called inside the
+ * dispatch transaction, so a rolled-back gesture takes its number back too.
+ */
+export const enqueueCommand = (db: LocalDb, command: SentCommand): void => {
+  const row = queuedRowOf(command, nextSyncMetaCount(db, SYNC_META_KEY.OutboxSeq));
   const columns = Object.keys(row);
   db.run(
     `INSERT INTO ${OUTBOX_TABLE} (${columns.join(', ')})
