@@ -1,5 +1,6 @@
 import { type RefusedOutcome, SERVER_REFUSAL } from '@tally/shared/commands';
 
+import { STUCK_HEAD_REPORT_AFTER } from './constants';
 import { HTTP_STATUS } from './http-status';
 import { SYNC_ERROR_KIND, type SyncErrorKind } from './report-sync-error';
 import { CALL_FAILURE, type CallResult } from './server-call';
@@ -44,24 +45,49 @@ export type SyncStop = (typeof SYNC_STOP)[keyof typeof SYNC_STOP];
 /** The classes that stop a pass (a re-registration does not). */
 export type StopClass = Exclude<SyncClass, typeof SYNC_CLASS.Reregister>;
 
-type ClassPolicy = { readonly stop: SyncStop; readonly report: SyncErrorKind };
+/** How an incident is reported: as which kind, after how many failures in a row. */
+type Reporting = { readonly kind: SyncErrorKind; readonly after: number };
+type ClassPolicy = {
+  readonly stop: SyncStop;
+  readonly report: Reporting;
+  /** For a failure of the command at the head of the queue, when it is reported another way. */
+  readonly atHead?: Reporting;
+};
 
-/** Per class: whether the pass backs off or holds, and the kind its incident is reported as. */
+const atOnce = (kind: SyncErrorKind): Reporting => ({ kind, after: 1 });
+/** A failed call the next try may cure: the queue's head is given several before it is stuck. */
+const TRY_AGAIN: ClassPolicy = {
+  stop: SYNC_STOP.Backoff,
+  report: atOnce(SYNC_ERROR_KIND.Send),
+  atHead: { kind: SYNC_ERROR_KIND.StuckHead, after: STUCK_HEAD_REPORT_AFTER },
+};
+const held = (kind: SyncErrorKind): ClassPolicy => ({
+  stop: SYNC_STOP.Held,
+  report: atOnce(kind),
+});
+
+/** Per class: whether the pass backs off or holds, and how its incident is reported. */
 export const CLASS_POLICY: Readonly<Record<StopClass, ClassPolicy>> = {
-  [SYNC_CLASS.RuleRefusal]: { stop: SYNC_STOP.Held, report: SYNC_ERROR_KIND.Refused },
-  [SYNC_CLASS.Retry]: { stop: SYNC_STOP.Backoff, report: SYNC_ERROR_KIND.Send },
-  [SYNC_CLASS.Network]: { stop: SYNC_STOP.Backoff, report: SYNC_ERROR_KIND.Send },
-  [SYNC_CLASS.Malformed]: { stop: SYNC_STOP.Backoff, report: SYNC_ERROR_KIND.MalformedAnswer },
-  [SYNC_CLASS.TooLarge]: { stop: SYNC_STOP.Held, report: SYNC_ERROR_KIND.TooLarge },
-  [SYNC_CLASS.AuthLost]: { stop: SYNC_STOP.Held, report: SYNC_ERROR_KIND.SessionLost },
-  [SYNC_CLASS.CredentialRejected]: {
-    stop: SYNC_STOP.Held,
-    report: SYNC_ERROR_KIND.CredentialRejected,
+  [SYNC_CLASS.RuleRefusal]: held(SYNC_ERROR_KIND.Refused),
+  [SYNC_CLASS.Retry]: TRY_AGAIN,
+  [SYNC_CLASS.Network]: TRY_AGAIN,
+  [SYNC_CLASS.Malformed]: {
+    stop: SYNC_STOP.Backoff,
+    report: atOnce(SYNC_ERROR_KIND.MalformedAnswer),
   },
-  [SYNC_CLASS.NotOpen]: { stop: SYNC_STOP.Held, report: SYNC_ERROR_KIND.NotOpenPhone },
-  [SYNC_CLASS.RegistrationRefused]: { stop: SYNC_STOP.Held, report: SYNC_ERROR_KIND.Registration },
-  [SYNC_CLASS.LocalCorrupt]: { stop: SYNC_STOP.Held, report: SYNC_ERROR_KIND.Local },
-  [SYNC_CLASS.LocalFailure]: { stop: SYNC_STOP.Backoff, report: SYNC_ERROR_KIND.Local },
+  [SYNC_CLASS.TooLarge]: held(SYNC_ERROR_KIND.TooLarge),
+  [SYNC_CLASS.AuthLost]: held(SYNC_ERROR_KIND.SessionLost),
+  [SYNC_CLASS.CredentialRejected]: held(SYNC_ERROR_KIND.CredentialRejected),
+  [SYNC_CLASS.NotOpen]: held(SYNC_ERROR_KIND.NotOpenPhone),
+  [SYNC_CLASS.RegistrationRefused]: held(SYNC_ERROR_KIND.Registration),
+  [SYNC_CLASS.LocalCorrupt]: held(SYNC_ERROR_KIND.Local),
+  [SYNC_CLASS.LocalFailure]: { stop: SYNC_STOP.Backoff, report: atOnce(SYNC_ERROR_KIND.Local) },
+};
+
+/** How a failure of `cls` is reported, at the head of the queue or, with null, before any head. */
+export const reportingOf = (cls: StopClass, head: string | null): Reporting => {
+  const { report, atHead } = CLASS_POLICY[cls];
+  return head === null ? report : (atHead ?? report);
 };
 
 /** The call a class came from: the registration or the send of a batch. */
@@ -75,6 +101,10 @@ export type SyncPhase = (typeof SYNC_PHASE)[keyof typeof SYNC_PHASE];
 const DATA_EXCEPTION_CLASS = '22';
 
 type FailedCall = Extract<CallResult, { ok: false }>;
+
+/** Whether a call failed on the phone's session: that is never a failure of the command it carried. */
+export const failedOnSession = (call: FailedCall): boolean =>
+  call.failure === CALL_FAILURE.NoSession || call.failure === CALL_FAILURE.SessionUnreadable;
 
 /** The class of a call that got no usable answer; `attempted` is how many commands it carried. */
 export const classifyCall = (phase: SyncPhase, call: FailedCall, attempted: number): StopClass => {

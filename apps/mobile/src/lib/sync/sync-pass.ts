@@ -15,6 +15,7 @@ import {
   CLASS_POLICY,
   classifyCall,
   classifyRefusal,
+  failedOnSession,
   type StopClass,
   SYNC_CLASS,
   SYNC_PHASE,
@@ -126,7 +127,7 @@ export const createSync = (
       limit.value = limitAfterFailure(limit.value, ids.length, call);
       return stopped(
         SYNC_PHASE.Send,
-        head,
+        failedOnSession(call) ? null : head,
         classifyCall(SYNC_PHASE.Send, call, ids.length),
         call.detail,
       );

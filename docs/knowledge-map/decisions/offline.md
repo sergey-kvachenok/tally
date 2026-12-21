@@ -62,10 +62,12 @@ none of it):
   outcome is recorded in the same transaction. A server error (`apply_failed`, any failed
   request: network, timeout, an error status, an answer the rules refuse) keeps the command
   where it is: the pass stops there and is retried with a backoff. Reports are once per incident
-  (a phase, the queue head, a class: `incident-reporter.ts`): the failed sends of the command the
-  queue waits on are counted, and only its, and after `STUCK_HEAD_REPORT_AFTER` it is reported
-  once; a failure before any queue head (the registration, the session) is reported once; an
-  incident ends when its condition does. A refused command found waiting at start is reported
+  (a phase, the queue head, the kind it is reported as: `incident-reporter.ts`), and an incident
+  ends when its condition does. How each class is reported is its policy (`CLASS_POLICY`): the
+  failed sends that only wait for another try are counted for the command the queue waits on,
+  and after `STUCK_HEAD_REPORT_AFTER` in a row it is reported as stuck; everything else, an
+  answer the rules refuse included, is reported at once. A failure of the registration or of
+  the session is not the command's: it is reported at once too and never counted against it. A refused command found waiting at start is reported
   once. A call refused for want of the stored user's session is the session's loss (below); a
   token the server refuses while the session still holds it is held and reported, never resent
   in a loop. `moved` and `deleted` erase the phone (CLAUDE.md, "Invariants"; `account.md`). Any

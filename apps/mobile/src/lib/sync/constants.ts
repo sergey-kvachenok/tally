@@ -12,7 +12,8 @@ export const OUTBOX_BATCH_BODY_BYTES = 262_144;
 export const REQUEST_TIMEOUT_MS = 30_000;
 
 /**
- * Failed sends of the command at the head of the queue before that incident is reported (once):
- * one failure is the network's ordinary weather, several in a row are worth a look.
+ * Failed sends of the command at the head of the queue before it is reported as stuck (once): one
+ * failure is the network's ordinary weather, several in a row are worth a look. Which failures
+ * count: outcome-class.ts.
  */
 export const STUCK_HEAD_REPORT_AFTER = 5;

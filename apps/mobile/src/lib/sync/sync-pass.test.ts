@@ -18,7 +18,12 @@ import { OUTBOX_COLUMN, OUTBOX_TABLE } from '../db/schema/local';
 import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createHarness, settingsInput } from '../store/testing/harness';
-import { OUTBOX_BATCH_BODY_BYTES, OUTBOX_BATCH_SIZE, STUCK_HEAD_REPORT_AFTER } from './constants';
+import {
+  OUTBOX_BATCH_BODY_BYTES,
+  OUTBOX_BATCH_SIZE,
+  REQUEST_TIMEOUT_MS,
+  STUCK_HEAD_REPORT_AFTER,
+} from './constants';
 import { SYNC_CLASS, SYNC_STOP } from './outcome-class';
 import { writeRegistrationSeed } from './registration';
 import { SYNC_ERROR_KIND } from './report-sync-error';
@@ -32,7 +37,7 @@ import {
   type RecordedRequest,
   testServerClient,
 } from './testing/controlled-server';
-import { manualTimers } from './testing/manual-timers';
+import { manualTimers, settle } from './testing/manual-timers';
 
 // One sync pass (sync-pass.ts) through the real supabase-js client, over a phone database the
 // production dispatch fills. The server is a controlled fetch answering in the server's wire
@@ -93,7 +98,7 @@ const setup = (options: Setup = {}) => {
       report: (kind) => reported.push(kind),
       onOutboxChanged: () => undefined,
     });
-  return { h, storage, server, reported, sync };
+  return { h, storage, timers, server, reported, sync };
 };
 
 const pendingIds = (db: LocalDb) =>
@@ -429,19 +434,76 @@ describe('each class leaves the phone as it was', () => {
 });
 
 describe('reports', () => {
-  it('a head that keeps failing is reported once, after STUCK_HEAD_REPORT_AFTER sends', async () => {
+  it('a head that keeps failing, whatever the failure, is reported once as stuck', async () => {
     let online = false;
+    const failures = [
+      () => Promise.reject(new TypeError('offline')),
+      () => errorResponse(500, 'XX000'),
+      (r: RecordedRequest) =>
+        jsonResponse(200, {
+          results: [refusedOutcome(0, commandsOf(r)[0]?.commandId ?? '', 'apply_failed')],
+        }),
+    ];
     const { reported, sync } = setup({
       commands: 1,
-      apply: (request) => (online ? allApplied(request) : Promise.reject(new TypeError('offline'))),
+      apply: (request, call) =>
+        online
+          ? allApplied(request)
+          : (failures[call % failures.length]?.(request) ?? errorResponse(500, '')),
     });
     const pass = sync();
     for (let i = 1; i <= STUCK_HEAD_REPORT_AFTER + 2; i += 1) {
       await pass.syncOnce();
-      expect(reported).toHaveLength(i < STUCK_HEAD_REPORT_AFTER ? 0 : 1);
+      expect(reported).toEqual(i < STUCK_HEAD_REPORT_AFTER ? [] : [SYNC_ERROR_KIND.StuckHead]);
     }
     online = true;
     expect(await pass.syncOnce()).toEqual({ done: true });
+    expect(reported).toEqual([SYNC_ERROR_KIND.StuckHead]);
+  });
+
+  it('a malformed answer is reported at once, once, and again after a recovery', async () => {
+    let broken = true;
+    const { h, reported, sync } = setup({
+      commands: 2,
+      apply: (request) => (broken ? jsonResponse(200, { results: [] }) : allApplied(request)),
+    });
+    const pass = sync();
+    await pass.syncOnce();
+    await pass.syncOnce();
+    expect(reported).toEqual([SYNC_ERROR_KIND.MalformedAnswer]);
+    broken = false;
+    expect(await pass.syncOnce()).toEqual({ done: true });
+    broken = true;
+    h.dispatch(settingsInput({ theme: 'night' }));
+    await pass.syncOnce();
+    expect(reported).toEqual([SYNC_ERROR_KIND.MalformedAnswer, SYNC_ERROR_KIND.MalformedAnswer]);
+  });
+
+  it('a session that could not be read is an incident of its own, never the command’s', async () => {
+    let online = false;
+    const { h, storage, timers, server, reported, sync } = setup({
+      commands: 1,
+      apply: (request) => (online ? allApplied(request) : Promise.reject(new TypeError('offline'))),
+    });
+    const pass = sync();
+    const passWithoutSession = async () => {
+      const release = storage.holdRead(1);
+      const stalled = pass.syncOnce();
+      await settle();
+      timers.advance(REQUEST_TIMEOUT_MS);
+      expect(await stalled).toMatchObject({ cls: SYNC_CLASS.Network });
+      release();
+      await settle();
+    };
+    for (let i = 1; i < STUCK_HEAD_REPORT_AFTER; i += 1) await pass.syncOnce();
+    await passWithoutSession();
+    await passWithoutSession();
+    expect(server.rpcRequests()).toHaveLength(STUCK_HEAD_REPORT_AFTER - 1);
     expect(reported).toEqual([SYNC_ERROR_KIND.Send]);
+    online = true;
+    expect(await pass.syncOnce()).toEqual({ done: true });
+    h.dispatch(settingsInput({ theme: 'night' }));
+    await passWithoutSession();
+    expect(reported).toEqual([SYNC_ERROR_KIND.Send, SYNC_ERROR_KIND.Send]);
   });
 });
