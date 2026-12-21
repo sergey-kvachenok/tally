@@ -8,8 +8,9 @@ import { CALL_FAILURE, type CallResult } from './server-call';
 // commands and at most OUTBOX_BATCH_BODY_BYTES of body; an envelope larger than that goes alone. A
 // batch the server or the network could not take (413, 5xx, no answer, a request timeout) makes
 // the next try half of what was attempted, down to one command, so one batch never stalls the
-// queue; each delivered batch doubles the limit back up to OUTBOX_BATCH_SIZE. Halving follows the
-// attempted batch and its status, whatever outcome-class.ts makes of the failure.
+// queue; each delivered batch, one whose answer the shared answer rules accepted, doubles the limit
+// back up to OUTBOX_BATCH_SIZE. Halving follows the attempted batch and its status, whatever
+// outcome-class.ts makes of the failure.
 
 /** The `{"commands":[...]}` around the envelopes, with room to spare. */
 const BODY_WRAPPER_BYTES = 1_024;
@@ -43,18 +44,20 @@ export const nextBatch = (db: LocalDb, limit: number): readonly OutboxEntry[] =>
   return batch;
 };
 
+type FailedCall = Extract<CallResult, { ok: false }>;
+
 /** Whether a failed send is one a smaller batch may cure: no answer, too large, a server error. */
-const isTooBig = (call: Extract<CallResult, { ok: false }>): boolean =>
+const isTooBig = (call: FailedCall): boolean =>
   call.failure === CALL_FAILURE.Network ||
   (call.failure === CALL_FAILURE.Http &&
     (call.status === HTTP_STATUS.PayloadTooLarge || call.status >= HTTP_STATUS.ServerErrorMin));
 
 /**
- * The limit after a send of `sent` commands: half of them after a failure a smaller batch may
- * cure, doubled back up after a delivered batch, unchanged otherwise (nothing was attempted, or
- * the failure is not the batch's size).
+ * The limit after a failed send of `sent` commands: half of them when a smaller batch may cure
+ * the failure, unchanged otherwise (nothing was attempted, or it is not the batch's size).
  */
-export const nextLimit = (limit: number, sent: number, call: CallResult): number => {
-  if (call.ok) return Math.min(OUTBOX_BATCH_SIZE, limit * 2);
-  return isTooBig(call) ? Math.max(1, Math.floor(Math.min(limit, sent) / 2)) : limit;
-};
+export const limitAfterFailure = (limit: number, sent: number, call: FailedCall): number =>
+  isTooBig(call) ? Math.max(1, Math.floor(Math.min(limit, sent) / 2)) : limit;
+
+/** The limit after a delivered batch: doubled back up. */
+export const limitAfterDelivery = (limit: number): number => Math.min(OUTBOX_BATCH_SIZE, limit * 2);

@@ -43,7 +43,7 @@ none of it):
   changes: a refused change is counted on the refusal plaque instead (requirements 8). Batches go to `apply_commands`, applied as "Server dispatcher" says. A batch holds at most `OUTBOX_BATCH_SIZE` commands and `OUTBOX_BATCH_BODY_BYTES` of
   envelopes (`apps/mobile/src/lib/sync/constants.ts`; a larger envelope goes alone); a send
   answered 413 or 5xx, or not answered, halves the next batch (down to one command) and each
-  delivered batch doubles it back; halving follows the attempted batch and its status, whatever
+  delivered batch (one whose answer the shared answer rules accept) doubles it back; halving follows the attempted batch and its status, whatever
   the answer is classed as. A single command answered 413 (a gateway can refuse before SQL) is
   held and reported, not sent again in a loop.
 - **Send order.** The phone sends in the order the server applies a batch ("Server dispatcher":

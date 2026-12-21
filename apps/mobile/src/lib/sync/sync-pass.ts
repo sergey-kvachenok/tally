@@ -10,7 +10,7 @@ import { errorDetail } from '../errors/error-detail';
 import { CLIENT_RPC } from './client-rpc.generated';
 import { OUTBOX_BATCH_SIZE } from './constants';
 import { createIncidentReporter } from './incident-reporter';
-import { nextBatch, nextLimit } from './outbox-batch';
+import { limitAfterDelivery, limitAfterFailure, nextBatch } from './outbox-batch';
 import {
   CLASS_POLICY,
   classifyCall,
@@ -122,8 +122,8 @@ export const createSync = (
     const call = await callServer(deps.call, ApplyCommands.name, {
       [ApplyCommands.args.commands]: batch.commands,
     });
-    limit.value = nextLimit(limit.value, ids.length, call);
     if (!call.ok) {
+      limit.value = limitAfterFailure(limit.value, ids.length, call);
       return stopped(
         SYNC_PHASE.Send,
         head,
@@ -133,6 +133,7 @@ export const createSync = (
     }
     const verdict = validateAnswer(ids, call.data);
     if (!verdict.ok) return stopped(SYNC_PHASE.Send, head, SYNC_CLASS.Malformed, verdict.issue);
+    limit.value = limitAfterDelivery(limit.value);
     const outcome = verdict.terminal;
     const refusedId = outcome === null ? null : (ids[outcome.index] ?? null);
     const cls =

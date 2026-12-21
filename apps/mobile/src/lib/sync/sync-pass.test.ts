@@ -19,7 +19,6 @@ import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createHarness, settingsInput } from '../store/testing/harness';
 import { OUTBOX_BATCH_BODY_BYTES, OUTBOX_BATCH_SIZE, STUCK_HEAD_REPORT_AFTER } from './constants';
-import { utf8Length } from './outbox-batch';
 import { SYNC_CLASS, SYNC_STOP } from './outcome-class';
 import { writeRegistrationSeed } from './registration';
 import { SYNC_ERROR_KIND } from './report-sync-error';
@@ -187,9 +186,10 @@ describe('sending in a pass', () => {
 
   it('cuts a batch by its UTF-8 body bytes', async () => {
     const { h, server, sync } = setup();
-    // No command of the vocabulary is this big yet: the stored envelope carries padding.
-    const padding = 'ж'.repeat(30_000);
-    for (let n = 0; n < 6; n += 1) {
+    // No command of the vocabulary is this big yet: the stored envelope carries padding, of
+    // characters of every UTF-8 width (10 bytes in 5 UTF-16 units).
+    const padding = 'aж€💪'.repeat(6_000);
+    for (let n = 0; n < 9; n += 1) {
       const command = makeCommand(
         COMMAND_KIND.UpdateSettings,
         { restTimerEnabled: false, padding } as never,
@@ -198,16 +198,27 @@ describe('sending in a pass', () => {
       enqueueCommand(h.db, toSentCommand(command, []));
     }
     await sync().syncOnce();
-    const sizes = server.rpcRequests().map((r) => utf8Length(JSON.stringify(r.body)));
-    expect(sizes.length).toBeGreaterThan(1);
+    const sends = server.rpcRequests();
+    const sizes = sends.map((r) => new TextEncoder().encode(JSON.stringify(r.body)).length);
     for (const size of sizes) expect(size).toBeLessThanOrEqual(OUTBOX_BATCH_BODY_BYTES);
+    // Four envelopes of 60 KB and a little fit in 256 KiB, a fifth does not.
+    expect(sends.map((r) => commandsOf(r).length)).toEqual([4, 4, 1]);
     expect(countOutbox(h.db).pending).toBe(0);
   });
 
-  it('a server error in the middle halves the next batch; the next pass resends in order', async () => {
+  const FULL = OUTBOX_BATCH_SIZE;
+  const HALF = FULL / 2;
+  /** An answer the shared rules refuse: one outcome for a longer batch. */
+  const shortAnswer = (request: RecordedRequest) =>
+    jsonResponse(200, appliedAnswer(commandsOf(request).slice(0, 1)));
+
+  it.each([
+    ['a server error', () => errorResponse(500, 'XX000')],
+    ['a request too large', () => errorResponse(413, '')],
+  ])('%s in the middle halves the batch; delivered ones double it back', async (_, failed) => {
     const { h, server, sync } = setup({
-      commands: OUTBOX_BATCH_SIZE + 10,
-      apply: (request, call) => (call === 2 ? errorResponse(500, 'XX000') : allApplied(request)),
+      commands: 3 * FULL,
+      apply: (request, call) => (call === 2 ? failed() : allApplied(request)),
     });
     const queued = pendingIds(h.db);
     const pass = sync();
@@ -217,11 +228,39 @@ describe('sending in a pass', () => {
       stop: SYNC_STOP.Backoff,
     });
     expect(await pass.syncOnce()).toEqual({ done: true });
-    const sizes = server.rpcRequests().map((r) => commandsOf(r).length);
-    // 50 delivered, 10 failed (500), then half of those 10, and doubled back after a delivery.
-    expect(sizes).toEqual([OUTBOX_BATCH_SIZE, 10, 5, 5]);
-    const delivered = server.rpcRequests().filter((_, index) => index !== 1);
+    // One delivered, one failed, then half of it, and a full one again after that delivery.
+    expect(server.rpcRequests().map((r) => commandsOf(r).length)).toEqual([
+      FULL,
+      FULL,
+      HALF,
+      FULL,
+      HALF,
+    ]);
+    const delivered = server.rpcRequests().filter((_request, index) => index !== 1);
     expect(sentIds(delivered)).toEqual(queued);
+  });
+
+  it('an answer the rules refuse is no delivery: the batch stays halved', async () => {
+    const { server, sync } = setup({
+      commands: 2 * FULL + 10,
+      apply: (request, call) =>
+        call === 1
+          ? errorResponse(500, 'XX000')
+          : call === 2
+            ? shortAnswer(request)
+            : allApplied(request),
+    });
+    const pass = sync();
+    await pass.syncOnce();
+    expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Malformed });
+    expect(await pass.syncOnce()).toEqual({ done: true });
+    expect(server.rpcRequests().map((r) => commandsOf(r).length)).toEqual([
+      FULL,
+      HALF,
+      HALF,
+      FULL,
+      HALF + 10,
+    ]);
   });
 });
 
@@ -338,20 +377,12 @@ describe('each class leaves the phone as it was', () => {
     expect(snapshotLocalDb(h.db)).toEqual(before);
   });
 
-  it('413 on one command: held, not repeated; on several: halved', async () => {
-    const one = setup({ commands: 1, apply: () => errorResponse(413, '') });
-    expect(await one.sync().syncOnce()).toMatchObject({
+  it('413 on one command: held, not repeated', async () => {
+    const { sync } = setup({ commands: 1, apply: () => errorResponse(413, '') });
+    expect(await sync().syncOnce()).toMatchObject({
       cls: SYNC_CLASS.TooLarge,
       stop: SYNC_STOP.Held,
     });
-    const several = setup({
-      commands: 4,
-      apply: (request, call) => (call === 1 ? errorResponse(413, '') : allApplied(request)),
-    });
-    const pass = several.sync();
-    expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Retry });
-    expect(await pass.syncOnce()).toEqual({ done: true });
-    expect(several.server.rpcRequests().map((r) => commandsOf(r).length)).toEqual([4, 2, 2]);
   });
 
   it('no session of the stored user: held, nothing sent, nothing changed', async () => {
