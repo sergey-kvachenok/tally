@@ -42,7 +42,7 @@ describe('callServer', () => {
     );
     expect(await call()).toEqual({ ok: true, data: { open: true } });
     expect(server.rpcRequests()).toEqual([
-      { rpc: RPC, authorization: `Bearer ${TEST_ID.User}`, body: ARGS },
+      { rpc: RPC, authorization: `Bearer ${TEST_ID.User}`, args: ARGS },
     ]);
   });
 

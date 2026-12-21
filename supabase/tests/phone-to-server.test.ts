@@ -1,13 +1,10 @@
 import {
+  type ApplyCommandsAnswer,
   type Clock,
   COMMAND_KIND,
-  type CommandOutcome,
-  COMMAND_SOURCE,
   SERVER_REFUSAL,
-  type SentCommand,
   toSentCommand,
 } from '@tally/shared/commands';
-import type { PayloadOf } from '@tally/shared/commands';
 import { DEFAULT_SETTINGS } from '@tally/shared/model';
 import {
   fixedClock,
@@ -20,8 +17,15 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { countOutbox, enqueueCommand } from '../../apps/mobile/src/lib/db/outbox';
+import { settingsInput } from '../../apps/mobile/src/lib/store/testing/harness';
+import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import { OUTBOX_BATCH_SIZE } from '../../apps/mobile/src/lib/sync/constants';
 import { SYNC_CLASS, SYNC_STOP } from '../../apps/mobile/src/lib/sync/outcome-class';
+import {
+  batchesOf,
+  commandsOf,
+  sentIds,
+} from '../../apps/mobile/src/lib/sync/testing/recorded-batches';
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { FAILING_THEME, failWith, injectFailure } from './fail-on-marker';
 import { type Row, SchemaDb } from './harness';
@@ -34,30 +38,18 @@ import { logOf, settingsRow } from './write-path';
 // migrations behind the Data API stand-in (phone.ts, postgrest-stand-in.ts). The expected rows
 // are spelled from the edits made, never computed by the code under test.
 
-const APPLY = 'apply_commands';
-const REGISTER = 'register_device';
+const APPLY = CLIENT_RPC.ApplyCommands.name;
+const REGISTER = CLIENT_RPC.RegisterDevice.name;
 
-type Patch = PayloadOf<typeof COMMAND_KIND.UpdateSettings>;
-const edit = (phone: Phone, patch: Patch) => {
-  const result = phone.runtime.dispatch({
-    kind: COMMAND_KIND.UpdateSettings,
-    source: COMMAND_SOURCE.Ui,
-    payload: patch,
-  });
+const edit = (phone: Phone, patch: Parameters<typeof settingsInput>[0]) => {
+  const result = phone.runtime.dispatch(settingsInput(patch));
   if (!result.ok) throw new Error(`the edit was not applied: ${result.reason}`);
   return result.command.commandId;
 };
 
-const sentIds = (phone: Phone) =>
-  phone.server.calls
-    .filter((call) => call.rpc === APPLY)
-    .flatMap((call) => (call.args.commands as SentCommand[]).map((command) => command.commandId));
-
 /** The outcomes the server gave in each answer to a batch, in order. */
 const outcomesOf = (phone: Phone) =>
-  phone.server.calls
-    .filter((call) => call.rpc === APPLY)
-    .map((call) => (call.answer as { results: CommandOutcome[] }).results);
+  batchesOf(phone.server.calls).map((call) => (call.answer as ApplyCommandsAnswer).results);
 
 /** Loses the answer of the first batch, once the server committed it. */
 const loseFirstBatchAnswer = (phone: Phone) => {
@@ -104,7 +96,7 @@ describe('the phone’s queue on the server', () => {
       rest_timer_enabled: DEFAULT_SETTINGS.restTimerEnabled,
     });
     expect(phone.server.calls.map((call) => call.rpc)).toEqual([REGISTER, APPLY, APPLY]);
-    expect(sentIds(phone)).toEqual(dispatched);
+    expect(sentIds(phone.server.calls)).toEqual(dispatched);
     // 55 edits: the last (n = 54) is theme index 0 and an even n.
     expect(await settingsRow(db, TEST_ID.User)).toMatchObject({
       theme: 'night',
@@ -125,7 +117,10 @@ describe('the phone’s queue on the server', () => {
         ? {
             ...call,
             args: {
-              commands: (call.args.commands as SentCommand[]).map((c) => ({ ...c, changes: [] })),
+              [CLIENT_RPC.ApplyCommands.args.commands]: commandsOf(call).map((c) => ({
+                ...c,
+                changes: [],
+              })),
             },
           }
         : call,
@@ -177,10 +172,8 @@ describe('the phone’s queue on the server', () => {
     expect(countOutbox(phone.local).pending).toBe(3);
     expect(await phone.runtime.syncOnce()).toEqual({ done: true });
     // The same commands under the same ids, in smaller batches after a send with no answer.
-    const [first, ...again] = phone.server.calls.filter((call) => call.rpc === APPLY);
-    expect(again.flatMap((call) => call.args.commands as SentCommand[])).toEqual(
-      first?.args.commands,
-    );
+    const [first, ...again] = batchesOf(phone.server.calls);
+    expect(again.flatMap(commandsOf)).toEqual(first === undefined ? [] : commandsOf(first));
     // The server knew every command of the resend, and none of the first batch.
     const [answered, ...repeated] = outcomesOf(phone);
     expect(answered?.map((outcome) => outcome.duplicate)).toEqual([false, false, false]);
@@ -238,7 +231,7 @@ describe('the phone’s queue on the server', () => {
     ]);
     expect(await settingsRow(db, TEST_ID.User)).toMatchObject({ theme: DEFAULT_SETTINGS.theme });
     await phone.runtime.syncOnce();
-    expect(phone.server.calls.filter((call) => call.rpc === APPLY)).toHaveLength(1);
+    expect(batchesOf(phone.server.calls)).toHaveLength(1);
   });
 
   it('keeps the approved limit of a clock moved back: the server keeps the later time', async () => {

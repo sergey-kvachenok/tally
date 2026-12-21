@@ -77,6 +77,7 @@ export type RefusedOutcome = z.infer<typeof refusedOutcomeSchema>;
 
 /** The answer of one apply_commands call: the outcomes in the order the server reached them. */
 export const applyCommandsAnswerSchema = z.strictObject({ results: z.array(commandOutcomeSchema) });
+export type ApplyCommandsAnswer = z.infer<typeof applyCommandsAnswerSchema>;
 
 /**
  * The answer of register_device: whether the calling phone is the account's open phone. Its one

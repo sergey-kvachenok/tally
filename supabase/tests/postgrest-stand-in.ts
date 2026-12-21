@@ -7,6 +7,7 @@ import {
 } from '../../apps/mobile/src/lib/sync/testing/controlled-server';
 import { SERVER_SCHEMA } from '../schema/server-schema';
 import { type Caller, CLIENT_ROLE, type SchemaDb, sqlStateOf } from './harness';
+import { callerOf } from './write-path';
 
 // A test-only stand-in of the Data API for the phone's real client: a fetch that takes an RPC
 // request as PostgREST receives it and runs the named function on the replayed database as the
@@ -47,12 +48,12 @@ export type PostgrestStandIn = {
 const rpcNamed = (name: string | null): Rpc | undefined =>
   Object.values(CLIENT_RPC).find((rpc) => rpc.name === name);
 
-const callerOf = (authorization: string | null): Caller => {
+const callerOfBearer = (authorization: string | null): Caller => {
   const token =
     authorization?.startsWith(BEARER) === true ? authorization.slice(BEARER.length) : '';
   return token === '' || token === TEST_ANON_KEY
     ? { role: CLIENT_ROLE.Anon, userId: null }
-    : { role: CLIENT_ROLE.Authenticated, userId: token };
+    : callerOf(token);
 };
 
 /** A JSON value as a query parameter: objects and arrays as JSON text, the rest as they are. */
@@ -79,7 +80,7 @@ export const postgrestStandIn = (db: SchemaDb): PostgrestStandIn => {
     let rows: Record<string, unknown>[];
     try {
       rows = await db.commitAs(
-        callerOf(new Headers(init.headers).get('Authorization')),
+        callerOfBearer(new Headers(init.headers).get('Authorization')),
         sql,
         names.map((name) => paramOf(call.args[name])),
       );

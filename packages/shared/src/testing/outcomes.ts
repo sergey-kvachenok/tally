@@ -1,4 +1,4 @@
-import { type CommandOutcome, COMMAND_RESULT } from '../commands/wire';
+import { type ApplyCommandsAnswer, type CommandOutcome, COMMAND_RESULT } from '../commands/wire';
 
 // The answers of apply_commands as the server gives them, for tests that need a valid one. A
 // malformed answer is a literal of its test, never built here.
@@ -34,6 +34,6 @@ export const refusedOutcome = (
 export const appliedAnswer = (
   batch: readonly { readonly commandId: string }[],
   duplicate = false,
-): { readonly results: readonly CommandOutcome[] } => ({
+): ApplyCommandsAnswer => ({
   results: batch.map(({ commandId }, index) => appliedOutcome(index, commandId, duplicate)),
 });

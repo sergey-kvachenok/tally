@@ -1,4 +1,4 @@
-import { COMMAND_KIND, type SentCommand, toSentCommand } from '@tally/shared/commands';
+import { COMMAND_KIND, toSentCommand } from '@tally/shared/commands';
 import {
   appliedAnswer,
   appliedOutcome,
@@ -27,6 +27,7 @@ import {
   REQUEST_TIMEOUT_MS,
   STUCK_HEAD_REPORT_AFTER,
 } from './constants';
+import { CLIENT_RPC } from './client-rpc.generated';
 import { SYNC_CLASS, SYNC_STOP } from './outcome-class';
 import { writeRegistrationSeed } from './registration';
 import { SYNC_ERROR_KIND } from './report-sync-error';
@@ -41,17 +42,14 @@ import {
   testServerClient,
 } from './testing/controlled-server';
 import { manualTimers, settle } from './testing/manual-timers';
+import { commandsOf, sentIds } from './testing/recorded-batches';
 
 // One sync pass (sync-pass.ts) through the real supabase-js client, over a phone database the
 // production dispatch fills. The server is a controlled fetch answering in the server's wire
 // forms (the shared outcome fixtures; malformed ones spelled here); the SQL itself answers in supabase/tests/phone-*.test.ts.
 
-const APPLY = 'apply_commands';
-const REGISTER = 'register_device';
-
-type Body = { readonly commands: readonly SentCommand[] };
-const commandsOf = (request: RecordedRequest): readonly SentCommand[] =>
-  (request.body as Body).commands;
+const APPLY = CLIENT_RPC.ApplyCommands.name;
+const REGISTER = CLIENT_RPC.RegisterDevice.name;
 
 /** Answers every command applied: the server's answer to a batch it applies whole. */
 const allApplied = (request: RecordedRequest): Response =>
@@ -122,9 +120,6 @@ const setup = (options: Setup = {}) => {
 
 const pendingIds = (db: LocalDb) => queuedCommands(db).map(([id]) => id);
 
-const sentIds = (requests: readonly RecordedRequest[]) =>
-  requests.filter((r) => r.rpc === APPLY).flatMap((r) => commandsOf(r).map((c) => c.commandId));
-
 describe('registration in a pass', () => {
   it('seeds a first registration with the stored first row, records it, then sends', async () => {
     const { h, server, sync } = setup({ commands: 2, registered: false, seed: true });
@@ -132,7 +127,7 @@ describe('registration in a pass', () => {
     const [registration, send] = server.rpcRequests();
     expect(registration).toMatchObject({
       rpc: REGISTER,
-      body: { device_id: TEST_ID.Device, settings: SEED },
+      args: { device_id: TEST_ID.Device, settings: SEED },
     });
     expect(send?.rpc).toBe(APPLY);
     expect(readSyncMeta(h.db, SYNC_META_KEY.RegisteredUserId)).toBe(TEST_ID.User);
@@ -238,7 +233,7 @@ describe('sending in a pass', () => {
     }
     await sync().syncOnce();
     const sends = server.rpcRequests();
-    const sizes = sends.map((r) => new TextEncoder().encode(JSON.stringify(r.body)).length);
+    const sizes = sends.map((r) => new TextEncoder().encode(JSON.stringify(r.args)).length);
     for (const size of sizes) expect(size).toBeLessThanOrEqual(OUTBOX_BATCH_BODY_BYTES);
     // Four envelopes of 60 KB and a little fit in 256 KiB, a fifth does not.
     expect(sends.map((r) => commandsOf(r).length)).toEqual([4, 4, 1]);
@@ -361,7 +356,7 @@ describe('each class leaves the phone as it was', () => {
     expect(await sync().syncOnce()).toEqual({ done: true });
     const requests = server.rpcRequests();
     expect(requests.map((r) => r.rpc)).toEqual([APPLY, REGISTER, APPLY]);
-    expect(requests[1]?.body).toEqual({ device_id: TEST_ID.Device, settings: null });
+    expect(requests[1]?.args).toEqual({ device_id: TEST_ID.Device, settings: null });
     expect(sentIds(requests.slice(2))).toEqual(queued);
     expect(readSyncMeta(h.db, SYNC_META_KEY.RegisteredUserId)).toBe(TEST_ID.User);
     expect(readSyncMeta(h.db, SYNC_META_KEY.ReregisterNeeded)).toBeNull();
@@ -397,7 +392,7 @@ describe('each class leaves the phone as it was', () => {
     expect(await sync().syncOnce()).toEqual({ done: true });
     const requests = server.rpcRequests();
     expect(requests.map((r) => r.rpc)).toEqual([APPLY, REGISTER, REGISTER, APPLY]);
-    expect(requests[2]?.body).toEqual({ device_id: TEST_ID.Device, settings: null });
+    expect(requests[2]?.args).toEqual({ device_id: TEST_ID.Device, settings: null });
     expect(sentIds(requests.slice(3))).toEqual(queued);
   });
 

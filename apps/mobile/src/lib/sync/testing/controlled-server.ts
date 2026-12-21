@@ -108,7 +108,8 @@ export type RecordedRequest = {
   /** The RPC's name, null for any other request (an auth refresh). */
   readonly rpc: string | null;
   readonly authorization: string | null;
-  readonly body: unknown;
+  /** The JSON body: of an RPC, its named arguments. */
+  readonly args: unknown;
 };
 
 export type Answer = (request: RecordedRequest) => Response | Promise<Response>;
@@ -121,7 +122,7 @@ export const controlledFetch = (answer: Answer) => {
     const request: RecordedRequest = {
       rpc: rpcNameOf(input),
       authorization: new Headers(init?.headers).get('Authorization'),
-      body: text === null ? null : (JSON.parse(text) as unknown),
+      args: text === null ? null : (JSON.parse(text) as unknown),
     };
     requests.push(request);
     return answer(request);
