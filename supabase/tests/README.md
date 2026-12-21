@@ -40,6 +40,7 @@ the requirements text are candidates for the statistics step to confirm. Nothing
   registration, the sync pass and the real supabase-js client) over node:sqlite against the
   replayed migrations (`phone.ts`). Only I/O is replaced: the network by a test-only stand-in of
   the Data API (`postgrest-stand-in.ts`), which runs the named function as the caller its bearer
-  token names, refuses a function or arguments the generated client module does not name, and
-  does not reproduce PostgREST's mapping of an error to an HTTP status (no phone test relies on
-  it); the session by an in-memory storage.
+  token names, refuses anything but a POST to the exact path of a function the generated client
+  module names with its arguments (`postgrest-stand-in.test.ts`), and does not reproduce
+  PostgREST's mapping of an error to an HTTP status (no phone test relies on it); the session by
+  an in-memory storage.

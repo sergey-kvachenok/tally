@@ -1,22 +1,25 @@
 import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import {
-  DATA_API_RPC_PATH,
   errorResponse,
   jsonResponse,
+  rpcNameOf,
   TEST_ANON_KEY,
 } from '../../apps/mobile/src/lib/sync/testing/controlled-server';
+import { SERVER_SCHEMA } from '../schema/server-schema';
 import { type Caller, CLIENT_ROLE, type SchemaDb, sqlStateOf } from './harness';
 
 // A test-only stand-in of the Data API for the phone's real client: a fetch that takes an RPC
 // request as PostgREST receives it and runs the named function on the replayed database as the
 // caller its bearer token names (the token is the user id; the anon key calls as `anon`). It
-// forwards the named arguments as they came and refuses, never repairs, a request for a function
-// or with arguments the generated client module does not name. It does not reproduce PostgREST's
+// forwards the named arguments as they came and refuses, never repairs, a request that is not a POST
+// to the exact path of a function the generated client module names, with its arguments. It does not reproduce PostgREST's
 // mapping of an error to an HTTP status: an error answers 400 with its SQLSTATE, and no test of
 // the phone relies on that status.
 
 const BEARER = 'Bearer ';
+const POST = 'POST';
 const NOT_FOUND = 404;
+const METHOD_NOT_ALLOWED = 405;
 const BAD_REQUEST = 400;
 
 type Rpc = (typeof CLIENT_RPC)[keyof typeof CLIENT_RPC];
@@ -38,7 +41,7 @@ export type PostgrestStandIn = {
   readonly afterEach: (hook: ((call: StandInCall) => Promise<void>) | null) => void;
 };
 
-const rpcNamed = (name: string): Rpc | undefined =>
+const rpcNamed = (name: string | null): Rpc | undefined =>
   Object.values(CLIENT_RPC).find((rpc) => rpc.name === name);
 
 const callerOf = (authorization: string | null): Caller => {
@@ -59,25 +62,21 @@ export const postgrestStandIn = (db: SchemaDb): PostgrestStandIn => {
   let edit: ((call: StandInCall) => StandInCall) | null = null;
   let after: ((call: StandInCall) => Promise<void>) | null = null;
   const fetchImpl: typeof fetch = async (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : String(input));
-    const rpc = rpcNamed(
-      url.pathname.slice(url.pathname.indexOf(DATA_API_RPC_PATH) + DATA_API_RPC_PATH.length),
-    );
-    if (!url.pathname.includes(DATA_API_RPC_PATH) || rpc === undefined) {
-      return errorResponse(NOT_FOUND, 'PGRST202');
-    }
+    const rpc = rpcNamed(rpcNameOf(input));
+    if (rpc === undefined) return errorResponse(NOT_FOUND, 'PGRST202');
+    if (init?.method !== POST) return errorResponse(METHOD_NOT_ALLOWED, 'PGRST117');
     const names: readonly string[] = Object.values(rpc.args);
-    const sent = JSON.parse(typeof init?.body === 'string' ? init.body : 'null') as unknown;
+    const sent = JSON.parse(typeof init.body === 'string' ? init.body : 'null') as unknown;
     const sentKeys = sent !== null && typeof sent === 'object' ? Object.keys(sent).sort() : [];
     if (sentKeys.join() !== [...names].sort().join()) return errorResponse(BAD_REQUEST, 'PGRST202');
     const original = { rpc: rpc.name, args: sent as Record<string, unknown> };
     const call = edit === null ? original : edit(original);
     const placeholders = names.map((name, index) => `${name} => $${String(index + 1)}`);
-    const sql = `select public.${rpc.name}(${placeholders.join(', ')}) as answer`;
+    const sql = `select ${SERVER_SCHEMA}.${rpc.name}(${placeholders.join(', ')}) as answer`;
     let rows: Record<string, unknown>[];
     try {
       rows = await db.commitAs(
-        callerOf(new Headers(init?.headers).get('Authorization')),
+        callerOf(new Headers(init.headers).get('Authorization')),
         sql,
         names.map((name) => paramOf(call.args[name])),
       );
