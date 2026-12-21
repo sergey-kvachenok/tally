@@ -1,4 +1,8 @@
-import { type RefusedOutcome, SERVER_REFUSAL } from '@tally/shared/commands';
+import {
+  type RefusedOutcome,
+  REGISTRATION_REFUSED_SQLSTATE,
+  SERVER_REFUSAL,
+} from '@tally/shared/commands';
 
 import { STUCK_HEAD_REPORT_AFTER } from './constants';
 import { HTTP_STATUS } from './http-status';
@@ -94,13 +98,6 @@ export const reportingOf = (cls: StopClass, head: string | null): Reporting => {
 export const SYNC_PHASE = { Register: 'register', Send: 'send' } as const;
 export type SyncPhase = (typeof SYNC_PHASE)[keyof typeof SYNC_PHASE];
 
-/**
- * The SQLSTATEs that say register_device refused its arguments, which the same call would be
- * refused again for: PostgreSQL's invalid_parameter_value and null_value_not_allowed. Any other
- * code is tried again.
- */
-const REFUSED_ARGUMENTS: ReadonlySet<string> = new Set(['22023', '22004']);
-
 type FailedCall = Extract<CallResult, { ok: false }>;
 
 /** Whether a call failed on the phone's session: that is never a failure of the command it carried. */
@@ -120,7 +117,8 @@ export const classifyCall = (phase: SyncPhase, call: FailedCall, attempted: numb
     case CALL_FAILURE.Malformed:
       return SYNC_CLASS.Malformed;
     case CALL_FAILURE.Http:
-      if (phase === SYNC_PHASE.Register && REFUSED_ARGUMENTS.has(call.code)) {
+      // Refused arguments would be refused again; a registration that failed otherwise is tried again.
+      if (phase === SYNC_PHASE.Register && call.code === REGISTRATION_REFUSED_SQLSTATE) {
         return SYNC_CLASS.RegistrationRefused;
       }
       return call.status === HTTP_STATUS.PayloadTooLarge && attempted === 1

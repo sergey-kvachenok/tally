@@ -85,3 +85,10 @@ export type ApplyCommandsAnswer = z.infer<typeof applyCommandsAnswerSchema>;
  */
 export const registerDeviceAnswerSchema = z.strictObject({ open: z.boolean() });
 export type RegisterDeviceAnswer = z.infer<typeof registerDeviceAnswerSchema>;
+
+/**
+ * The SQLSTATE register_device refuses its arguments with (no device, no first row or an invalid
+ * one), which the same call would be refused with again. The server raises it through a function
+ * rendered from here (supabase/schema/command-answer.ts); the phone holds the registration on it.
+ */
+export const REGISTRATION_REFUSED_SQLSTATE = '22023';

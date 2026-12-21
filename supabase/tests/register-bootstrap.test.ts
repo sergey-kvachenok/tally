@@ -133,7 +133,7 @@ describe('the settings row a registration creates', () => {
       () => 'registered',
       (error: unknown) => sqlStateOf(error),
     );
-    expect(sqlNull).toBe(SQLSTATE.NullValueNotAllowed);
+    expect(sqlNull).toBe(SQLSTATE.InvalidParameterValue);
     expect(await footprint(TEST_ID.User)).toEqual({ devices: [], phones: [], settings: [] });
   });
 

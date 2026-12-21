@@ -53,10 +53,10 @@ describe('register_device', () => {
       SQLSTATE.InsufficientPrivilege,
     );
     expect(await failureOf(db.commitAs(owner, REGISTER_SQL, [null, row]))).toBe(
-      SQLSTATE.NullValueNotAllowed,
+      SQLSTATE.InvalidParameterValue,
     );
     expect(await failureOf(db.commitAs(owner, REGISTER_SQL, [PHONE, null]))).toBe(
-      SQLSTATE.NullValueNotAllowed,
+      SQLSTATE.InvalidParameterValue,
     );
     expect(await rows()).toEqual({ devices: [], phones: [] });
   });

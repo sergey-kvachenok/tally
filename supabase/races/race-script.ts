@@ -65,7 +65,7 @@ const inputs = (): Readonly<Record<string, unknown>> => {
     jwt_sub_setting: JWT_SUB_SETTING,
     conninfo: `dbname=${RACE_DATABASE.name} user=${RACE_DATABASE.user}`,
     query_canceled: SQLSTATE.QueryCanceled,
-    refused_arguments: [SQLSTATE.InvalidParameterValue, SQLSTATE.NullValueNotAllowed],
+    refused_arguments: [SQLSTATE.InvalidParameterValue],
     r1_batch: r1,
     r1_applied: appliedAnswer(r1, false),
     r1_duplicates: appliedAnswer(r1, true),

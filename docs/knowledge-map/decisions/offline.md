@@ -211,7 +211,9 @@ none of it):
   raises carry their SQLSTATE and a fixed message, never SQL detail. The codes are
   `SERVER_REFUSAL` (`packages/shared/src/commands/refusal.ts`); the phone retries `apply_failed`,
   registers again on `device_not_registered` ("Devices") and treats every other code as a rule
-  refusal.
+  refusal. `register_device` raises instead of answering a code: arguments it refuses carry the
+  one SQLSTATE `REGISTRATION_REFUSED_SQLSTATE` (`packages/shared/src/commands/wire.ts`), on which
+  the phone holds the registration; any other failure of it is tried again.
 - **Devices.** Every command's `deviceId` must be a registered phone of the caller
   (`devices`), else `device_not_registered`, unlogged. The phone registers through
   `register_device` (`account.md`) before its first send (remembered per user, durably:

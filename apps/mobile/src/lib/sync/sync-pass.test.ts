@@ -1,4 +1,4 @@
-import { COMMAND_KIND, toSentCommand } from '@tally/shared/commands';
+import { COMMAND_KIND, REGISTRATION_REFUSED_SQLSTATE, toSentCommand } from '@tally/shared/commands';
 import {
   appliedAnswer,
   appliedOutcome,
@@ -159,8 +159,11 @@ describe('registration in a pass', () => {
 
   it.each([
     ['not the open phone', () => jsonResponse(200, { open: false }), SYNC_CLASS.NotOpen],
-    ['an invalid first row', () => errorResponse(400, '22023'), SYNC_CLASS.RegistrationRefused],
-    ['a missing first row', () => errorResponse(400, '22004'), SYNC_CLASS.RegistrationRefused],
+    [
+      'refused arguments',
+      () => errorResponse(400, REGISTRATION_REFUSED_SQLSTATE),
+      SYNC_CLASS.RegistrationRefused,
+    ],
   ])('holds on %s: nothing sent, nothing on the phone changed', async (_, register, cls) => {
     const { h, server, reported, sync } = setup({
       commands: 1,

@@ -5,6 +5,7 @@ import {
   commandOutcomeFieldsSchema,
   REASON_OF_RESULT,
   registerDeviceAnswerSchema,
+  REGISTRATION_REFUSED_SQLSTATE,
   SERVER_REFUSAL,
 } from '@tally/shared/wire';
 
@@ -14,8 +15,9 @@ import { sqlLiteral } from './sql-text';
 
 // The answer of apply_commands, rendered from the shared wire contract that the phone parses it
 // with: the refusal codes by the key the SQL names them with (cmd_refusal('InvalidPayload')), one
-// outcome (cmd_outcome), the whole answer (cmd_answer) and register_device's answer
-// (cmd_register_answer). SQL never spells an answer key, a result or a refusal code.
+// outcome (cmd_outcome), the whole answer (cmd_answer), register_device's answer
+// (cmd_register_answer) and the SQLSTATE it refuses its arguments with (cmd_registration_refused).
+// SQL never spells an answer key, a result or a refusal code.
 
 export const COMMAND_ANSWER_BLOCK = 'command_answer';
 
@@ -113,6 +115,18 @@ const registerAnswerSql = (): string => {
   });
 };
 
-/** The refusal codes, the outcome, the answer and the registration's answer, as the block holds them. */
+const registrationRefusedSql = (): string =>
+  privateFunctionSql({
+    name: `${SERVER_SCHEMA}.cmd_registration_refused`,
+    parameters: [],
+    returns: 'text',
+    language: 'sql',
+    volatility: 'immutable',
+    body: `return ${sqlLiteral(REGISTRATION_REFUSED_SQLSTATE)};`,
+  });
+
+/** The refusal codes, the outcome, the answer and the registration's answer and refusal: the block. */
 export const commandAnswerSql = (): string =>
-  [refusalSql(), outcomeSql(), answerSql(), registerAnswerSql()].join('\n');
+  [refusalSql(), outcomeSql(), answerSql(), registerAnswerSql(), registrationRefusedSql()].join(
+    '\n',
+  );
