@@ -95,10 +95,11 @@ export const SYNC_PHASE = { Register: 'register', Send: 'send' } as const;
 export type SyncPhase = (typeof SYNC_PHASE)[keyof typeof SYNC_PHASE];
 
 /**
- * PostgreSQL's class of data exceptions (SQLSTATE 22xxx): the server refused the data a call sent,
- * which the same call would be refused again for (register_device's arguments).
+ * The SQLSTATEs that say register_device refused its arguments, which the same call would be
+ * refused again for: PostgreSQL's invalid_parameter_value and null_value_not_allowed. Any other
+ * code is tried again.
  */
-const DATA_EXCEPTION_CLASS = '22';
+const REFUSED_ARGUMENTS: ReadonlySet<string> = new Set(['22023', '22004']);
 
 type FailedCall = Extract<CallResult, { ok: false }>;
 
@@ -119,7 +120,7 @@ export const classifyCall = (phase: SyncPhase, call: FailedCall, attempted: numb
     case CALL_FAILURE.Malformed:
       return SYNC_CLASS.Malformed;
     case CALL_FAILURE.Http:
-      if (phase === SYNC_PHASE.Register && call.code.startsWith(DATA_EXCEPTION_CLASS)) {
+      if (phase === SYNC_PHASE.Register && REFUSED_ARGUMENTS.has(call.code)) {
         return SYNC_CLASS.RegistrationRefused;
       }
       return call.status === HTTP_STATUS.PayloadTooLarge && attempted === 1

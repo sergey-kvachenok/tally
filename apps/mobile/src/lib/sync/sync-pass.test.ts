@@ -181,6 +181,24 @@ describe('registration in a pass', () => {
     expect(snapshotLocalDb(h.db)).toEqual(before);
     expect(reported).toHaveLength(1);
   });
+
+  it('tries a registration again after another data error of the server', async () => {
+    const { h, server, reported, sync } = setup({
+      commands: 1,
+      registered: false,
+      seed: true,
+      register: () => errorResponse(400, '22003'),
+    });
+    const before = snapshotLocalDb(h.db);
+    expect(await sync().syncOnce()).toEqual({
+      done: false,
+      cls: SYNC_CLASS.Retry,
+      stop: SYNC_STOP.Backoff,
+    });
+    expect(server.rpcRequests().map((r) => r.rpc)).toEqual([REGISTER]);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
+    expect(reported).toEqual([SYNC_ERROR_KIND.Send]);
+  });
 });
 
 describe('sending in a pass', () => {
