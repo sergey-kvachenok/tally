@@ -218,8 +218,8 @@ describe('sending in a pass', () => {
     });
   });
 
-  it('cuts a batch by its UTF-8 body bytes', async () => {
-    const { h, server, sync } = setup();
+  /** Nine envelopes of 60 KB and a little: four fit in 256 KiB, a fifth does not. */
+  const enqueueBig = (db: LocalDb) => {
     // No command of the vocabulary is this big yet: the stored envelope carries padding, of
     // characters of every UTF-8 width (10 bytes in 5 UTF-16 units).
     const padding = 'aж€💪'.repeat(6_000);
@@ -229,15 +229,30 @@ describe('sending in a pass', () => {
         { restTimerEnabled: false, padding } as never,
         { commandId: testUuid(8000 + n), clientTs: testIsoAt(n) },
       );
-      enqueueCommand(h.db, toSentCommand(command, []));
+      enqueueCommand(db, toSentCommand(command, []));
     }
+  };
+
+  it('cuts a batch by its UTF-8 body bytes', async () => {
+    const { h, server, sync } = setup();
+    enqueueBig(h.db);
     await sync().syncOnce();
     const sends = server.rpcRequests();
     const sizes = sends.map((r) => new TextEncoder().encode(JSON.stringify(r.args)).length);
     for (const size of sizes) expect(size).toBeLessThanOrEqual(OUTBOX_BATCH_BODY_BYTES);
-    // Four envelopes of 60 KB and a little fit in 256 KiB, a fifth does not.
     expect(sends.map((r) => commandsOf(r).length)).toEqual([4, 4, 1]);
     expect(countOutbox(h.db).pending).toBe(0);
+  });
+
+  it('halves what was sent, not what could have been, when bytes cut the batch', async () => {
+    const { h, server, sync } = setup({
+      apply: (request, call) => (call === 1 ? errorResponse(413, '') : allApplied(request)),
+    });
+    enqueueBig(h.db);
+    const pass = sync();
+    expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Retry });
+    expect(await pass.syncOnce()).toEqual({ done: true });
+    expect(server.rpcRequests().map((r) => commandsOf(r).length)).toEqual([4, 2, 4, 3]);
   });
 
   const FULL = OUTBOX_BATCH_SIZE;

@@ -172,8 +172,9 @@ describe('the phone’s queue on the server', () => {
     expect(countOutbox(phone.local).pending).toBe(3);
     expect(await phone.runtime.syncOnce()).toEqual({ done: true });
     // The same commands under the same ids, in smaller batches after a send with no answer.
-    const [first, ...again] = batchesOf(phone.server.calls);
-    expect(again.flatMap(commandsOf)).toEqual(first === undefined ? [] : commandsOf(first));
+    const [first = [], ...again] = batchesOf(phone.server.calls).map(commandsOf);
+    expect([first, ...again].map((batch) => batch.length)).toEqual([3, 1, 2]);
+    expect(again.flat()).toEqual(first);
     // The server knew every command of the resend, and none of the first batch.
     const [answered, ...repeated] = outcomesOf(phone);
     expect(answered?.map((outcome) => outcome.duplicate)).toEqual([false, false, false]);
