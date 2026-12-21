@@ -1,6 +1,7 @@
 import {
   type Clock,
   COMMAND_KIND,
+  type CommandOutcome,
   COMMAND_SOURCE,
   SERVER_REFUSAL,
   type SentCommand,
@@ -21,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { countOutbox, enqueueCommand } from '../../apps/mobile/src/lib/db/outbox';
 import { OUTBOX_BATCH_SIZE } from '../../apps/mobile/src/lib/sync/constants';
 import { SYNC_CLASS, SYNC_STOP } from '../../apps/mobile/src/lib/sync/outcome-class';
+import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { FAILING_THEME, failWith, injectFailure } from './fail-on-marker';
 import { type Row, SchemaDb } from './harness';
 import { createPhone, differences, type Phone } from './phone';
@@ -50,6 +52,24 @@ const sentIds = (phone: Phone) =>
   phone.server.calls
     .filter((call) => call.rpc === APPLY)
     .flatMap((call) => (call.args.commands as SentCommand[]).map((command) => command.commandId));
+
+/** The outcomes the server gave in each answer to a batch, in order. */
+const outcomesOf = (phone: Phone) =>
+  phone.server.calls
+    .filter((call) => call.rpc === APPLY)
+    .map((call) => (call.answer as { results: CommandOutcome[] }).results);
+
+/** Loses the answer of the first batch, once the server committed it. */
+const loseFirstBatchAnswer = (phone: Phone) => {
+  let lost = false;
+  phone.server.afterEach((call) => {
+    if (call.rpc === APPLY && !lost) {
+      lost = true;
+      phone.server.loseNextAnswer();
+    }
+    return Promise.resolve();
+  });
+};
 
 /** A clock that answers the given instants in turn (the runtime's start reads the first). */
 const clockOf = (...instants: string[]): Clock => {
@@ -121,7 +141,7 @@ describe('the phone’s queue on the server', () => {
     const phone = createPhone(db, clockOf(TEST_NOW, testIsoAt(1), testIsoAt(2), testIsoAt(3)));
     const night = edit(phone, { theme: 'night' });
     const refused = edit(phone, { theme: FAILING_THEME });
-    edit(phone, { restTimerEnabled: false });
+    const waiting = edit(phone, { restTimerEnabled: false });
     expect(await phone.runtime.syncOnce()).toEqual({
       done: false,
       cls: SYNC_CLASS.RuleRefusal,
@@ -132,7 +152,10 @@ describe('the phone’s queue on the server', () => {
       rest_timer_enabled: DEFAULT_SETTINGS.restTimerEnabled,
     });
     expect(phone.settings()).toMatchObject({ theme: FAILING_THEME, restTimerEnabled: false });
-    expect(countOutbox(phone.local)).toEqual({ pending: 1, refused: 1 });
+    expect(queuedCommands(phone.local)).toEqual([
+      [refused, SERVER_REFUSAL.InvalidPayload],
+      [waiting, null],
+    ]);
     expect(await logOf(db, TEST_ID.User)).toEqual(
       [
         { command_id: night, refusal_reason: null },
@@ -142,18 +165,12 @@ describe('the phone’s queue on the server', () => {
   });
 
   it('sent again after a commit whose answer was lost, changes nothing', async () => {
-    const phone = createPhone(db, clockOf(TEST_NOW, testIsoAt(1), testIsoAt(2), testIsoAt(3)));
+    // One clientTs for every edit: the resend keeps the dispatch order of a tie too.
+    const phone = createPhone(db, fixedClock());
     edit(phone, { theme: 'night' });
     edit(phone, { weightUnit: 'lb' });
     edit(phone, { restTimerEnabled: false });
-    let lost = false;
-    phone.server.afterEach((call) => {
-      if (call.rpc === APPLY && !lost) {
-        lost = true;
-        phone.server.loseNextAnswer();
-      }
-      return Promise.resolve();
-    });
+    loseFirstBatchAnswer(phone);
     expect(await phone.runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Network });
     const committed = await settingsRow(db, TEST_ID.User);
     const logged = await logOf(db, TEST_ID.User);
@@ -164,15 +181,44 @@ describe('the phone’s queue on the server', () => {
     expect(again.flatMap((call) => call.args.commands as SentCommand[])).toEqual(
       first?.args.commands,
     );
+    // The server knew every command of the resend, and none of the first batch.
+    const [answered, ...repeated] = outcomesOf(phone);
+    expect(answered?.map((outcome) => outcome.duplicate)).toEqual([false, false, false]);
+    expect(repeated.flat().map((outcome) => outcome.duplicate)).toEqual([true, true, true]);
     expect(await settingsRow(db, TEST_ID.User)).toEqual(committed);
     expect(await logOf(db, TEST_ID.User)).toEqual(logged);
     expect(await differences(db, phone)).toEqual([]);
     expect(countOutbox(phone.local)).toEqual({ pending: 0, refused: 0 });
   });
 
+  it('marks a refusal whose answer was lost, when the server repeats it from its log', async () => {
+    await injectFailure(db);
+    await failWith(db, '22023');
+    const phone = createPhone(db, clockOf(TEST_NOW, testIsoAt(1), testIsoAt(2), testIsoAt(3)));
+    edit(phone, { theme: 'night' });
+    const refused = edit(phone, { theme: FAILING_THEME });
+    const waiting = edit(phone, { restTimerEnabled: false });
+    loseFirstBatchAnswer(phone);
+    expect(await phone.runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Network });
+    const committed = await settingsRow(db, TEST_ID.User);
+    const logged = await logOf(db, TEST_ID.User);
+    expect(countOutbox(phone.local)).toEqual({ pending: 3, refused: 0 });
+    // The refusal stands even if the write would go through now: it is read from the log.
+    await failWith(db, '');
+    expect(await phone.runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.RuleRefusal });
+    const [, ...repeated] = outcomesOf(phone);
+    expect(repeated.flat().map((outcome) => outcome.duplicate)).toEqual([true, true]);
+    expect(queuedCommands(phone.local)).toEqual([
+      [refused, SERVER_REFUSAL.InvalidPayload],
+      [waiting, null],
+    ]);
+    expect(await settingsRow(db, TEST_ID.User)).toEqual(committed);
+    expect(await logOf(db, TEST_ID.User)).toEqual(logged);
+  });
+
   it('settles the single early refusal of a command too large to read', async () => {
     const phone = createPhone(db, fixedClock());
-    edit(phone, { theme: 'night' });
+    const valid = edit(phone, { theme: 'night' });
     // No command of the vocabulary is this big: the stored envelope carries padding.
     const oversize = makeCommand(
       COMMAND_KIND.UpdateSettings,
@@ -186,7 +232,10 @@ describe('the phone’s queue on the server', () => {
       stop: SYNC_STOP.Held,
     });
     // The oversize one is marked refused; the valid one waits behind it, unapplied.
-    expect(countOutbox(phone.local)).toEqual({ pending: 1, refused: 1 });
+    expect(queuedCommands(phone.local)).toEqual([
+      [valid, null],
+      [oversize.commandId, SERVER_REFUSAL.InvalidPayload],
+    ]);
     expect(await settingsRow(db, TEST_ID.User)).toMatchObject({ theme: DEFAULT_SETTINGS.theme });
     await phone.runtime.syncOnce();
     expect(phone.server.calls.filter((call) => call.rpc === APPLY)).toHaveLength(1);

@@ -15,8 +15,9 @@ import { describe, expect, it } from 'vitest';
 import type { LocalDb } from '../db/local-db';
 import { countOutbox, enqueueCommand } from '../db/outbox';
 import { OUTBOX_COLUMN, OUTBOX_TABLE } from '../db/schema/local';
-import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
+import { readSyncMeta, SYNC_META_KEY, SYNC_META_TABLE, writeSyncMeta } from '../db/sync-meta';
 import { failingDb } from '../db/testing/failing-db';
+import { queuedCommands } from '../db/testing/queued-commands';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { refreshPending } from '../store/store-writes';
 import { createHarness, openSettingsDb, settingsInput } from '../store/testing/harness';
@@ -57,6 +58,19 @@ const allApplied = (request: RecordedRequest): Response =>
   jsonResponse(200, appliedAnswer(commandsOf(request)));
 
 type ApplyAnswer = (request: RecordedRequest, call: number) => Response | Promise<Response>;
+
+/** The first `applied` commands applied, and the next refused for want of a registration. */
+const notRegisteredAt =
+  (applied: number): ApplyAnswer =>
+  (request) => {
+    const sent = commandsOf(request);
+    return jsonResponse(200, {
+      results: [
+        ...appliedAnswer(sent.slice(0, applied)).results,
+        refusedOutcome(applied, sent[applied]?.commandId ?? '', 'device_not_registered'),
+      ],
+    });
+  };
 
 type Setup = {
   readonly commands?: number;
@@ -106,10 +120,7 @@ const setup = (options: Setup = {}) => {
   return { h, db, storage, timers, server, reported, sync };
 };
 
-const pendingIds = (db: LocalDb) =>
-  db
-    .all(`SELECT ${OUTBOX_COLUMN.commandId} FROM ${OUTBOX_TABLE} ORDER BY ${OUTBOX_COLUMN.seq}`)
-    .map((row) => row[OUTBOX_COLUMN.commandId]);
+const pendingIds = (db: LocalDb) => queuedCommands(db).map(([id]) => id);
 
 const sentIds = (requests: readonly RecordedRequest[]) =>
   requests.filter((r) => r.rpc === APPLY).flatMap((r) => commandsOf(r).map((c) => c.commandId));
@@ -290,11 +301,25 @@ describe('each class leaves the phone as it was', () => {
         });
       },
     });
-    const [, second, third] = pendingIds(h.db);
+    const before = snapshotLocalDb(h.db);
+    const [first, second, third] = pendingIds(h.db);
     expect(await sync().syncOnce()).toMatchObject({ cls: SYNC_CLASS.RuleRefusal });
-    expect(pendingIds(h.db)).toEqual([second, third]);
-    expect(countOutbox(h.db)).toEqual({ pending: 1, refused: 1 });
+    expect(queuedCommands(h.db)).toEqual([
+      [second, 'invalid_payload'],
+      [third, null],
+    ]);
     const after = snapshotLocalDb(h.db);
+    // Nothing else changed: the first row left, and the second got its reason.
+    expect(after).toEqual({
+      ...before,
+      [OUTBOX_TABLE]: before[OUTBOX_TABLE]?.filter(
+        (row) => row[OUTBOX_COLUMN.commandId] !== first,
+      ).map((row) =>
+        row[OUTBOX_COLUMN.commandId] === second
+          ? { ...row, [OUTBOX_COLUMN.refusalReason]: 'invalid_payload' }
+          : row,
+      ),
+    });
     // Another trigger, and a fresh pass as after a restart: nothing more is sent.
     expect(await sync().syncOnce()).toEqual({
       done: false,
@@ -309,14 +334,8 @@ describe('each class leaves the phone as it was', () => {
   it('device_not_registered once: registers again without a seed, then resends from it', async () => {
     const { h, server, sync } = setup({
       commands: 2,
-      apply: (request, call) => {
-        const [first] = commandsOf(request);
-        return call === 1
-          ? jsonResponse(200, {
-              results: [refusedOutcome(0, first?.commandId ?? '', 'device_not_registered')],
-            })
-          : allApplied(request);
-      },
+      apply: (request, call) =>
+        call === 1 ? notRegisteredAt(0)(request, call) : allApplied(request),
     });
     const queued = pendingIds(h.db);
     expect(await sync().syncOnce()).toEqual({ done: true });
@@ -331,15 +350,35 @@ describe('each class leaves the phone as it was', () => {
   it('device_not_registered twice for one head: a rule refusal', async () => {
     const { h, sync } = setup({
       commands: 1,
-      apply: (request) =>
-        jsonResponse(200, {
-          results: [
-            refusedOutcome(0, commandsOf(request)[0]?.commandId ?? '', 'device_not_registered'),
-          ],
-        }),
+      apply: notRegisteredAt(0),
     });
+    const [only] = pendingIds(h.db);
     expect(await sync().syncOnce()).toMatchObject({ cls: SYNC_CLASS.RuleRefusal });
-    expect(countOutbox(h.db)).toEqual({ pending: 0, refused: 1 });
+    expect(queuedCommands(h.db)).toEqual([[only, 'device_not_registered']]);
+  });
+
+  it('a re-registration that failed is asked for again by the next pass, then the queue goes', async () => {
+    let registrations = 0;
+    const { h, server, sync } = setup({
+      commands: 2,
+      register: () => {
+        registrations += 1;
+        return registrations === 1
+          ? errorResponse(500, 'XX000')
+          : jsonResponse(200, { open: true });
+      },
+      apply: (request, call) =>
+        call === 1 ? notRegisteredAt(0)(request, call) : allApplied(request),
+    });
+    const queued = pendingIds(h.db);
+    expect(await sync().syncOnce()).toMatchObject({ cls: SYNC_CLASS.Retry });
+    expect(pendingIds(h.db)).toEqual(queued);
+    // A new process: only what the phone stored says that the registration is still to be made.
+    expect(await sync().syncOnce()).toEqual({ done: true });
+    const requests = server.rpcRequests();
+    expect(requests.map((r) => r.rpc)).toEqual([APPLY, REGISTER, REGISTER, APPLY]);
+    expect(requests[2]?.body).toEqual({ device_id: TEST_ID.Device, settings: null });
+    expect(sentIds(requests.slice(3))).toEqual(queued);
   });
 
   it.each([
@@ -435,6 +474,50 @@ describe('each class leaves the phone as it was', () => {
     expect(server.rpcRequests()).toEqual([]);
     expect(snapshotLocalDb(h.db)).toEqual(before);
     expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
+  });
+});
+
+describe('a write that fails inside a transaction of the sync', () => {
+  /** Applies the first command and refuses the second as a rule. */
+  const refusedAt1 = (request: RecordedRequest) =>
+    jsonResponse(200, {
+      results: [
+        appliedOutcome(0, commandsOf(request)[0]?.commandId ?? ''),
+        refusedOutcome(1, commandsOf(request)[1]?.commandId ?? '', 'invalid_payload'),
+      ],
+    });
+
+  it.each([
+    [
+      'the settlement of a refusal',
+      { commands: 3, apply: refusedAt1 },
+      `UPDATE ${OUTBOX_TABLE}`,
+      [APPLY],
+    ],
+    [
+      'the settlement that asks for a new registration',
+      { commands: 3, apply: notRegisteredAt(1) },
+      `INSERT INTO ${SYNC_META_TABLE}`,
+      [APPLY],
+    ],
+    [
+      'the record of a first registration',
+      { commands: 1, registered: false, seed: true },
+      `DELETE FROM ${SYNC_META_TABLE}`,
+      [REGISTER],
+    ],
+  ])('%s: the phone is as before, and the next pass asks again', async (...scenario) => {
+    const [, options, statement, asked] = scenario;
+    const { db, server, sync } = setup(options);
+    const before = snapshotLocalDb(db);
+    db.failOnce(statement);
+    expect(await sync().syncOnce()).toMatchObject({ cls: SYNC_CLASS.LocalFailure });
+    expect(server.rpcRequests().map((r) => r.rpc)).toEqual(asked);
+    expect(snapshotLocalDb(db)).toEqual(before);
+    await sync().syncOnce();
+    const again = server.rpcRequests().slice(asked.length, 2 * asked.length);
+    expect(again).toEqual(server.rpcRequests().slice(0, asked.length));
+    expect(snapshotLocalDb(db)).not.toEqual(before);
   });
 });
 

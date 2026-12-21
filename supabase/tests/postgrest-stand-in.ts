@@ -29,10 +29,13 @@ export type StandInCall = {
   readonly args: Readonly<Record<string, unknown>>;
 };
 
+/** A call with what the database answered, whether or not the answer reached the phone. */
+type AnsweredCall = StandInCall & { readonly answer: unknown };
+
 export type PostgrestStandIn = {
   readonly fetch: typeof fetch;
   /** Every call that reached the database, in order. */
-  readonly calls: StandInCall[];
+  readonly calls: AnsweredCall[];
   /** The next call commits, then its answer is lost (the fetch fails). */
   readonly loseNextAnswer: () => void;
   /** Rewrites the arguments of the calls to come before they reach the database. */
@@ -57,7 +60,7 @@ const paramOf = (value: unknown): unknown =>
   value !== null && typeof value === 'object' ? JSON.stringify(value) : value;
 
 export const postgrestStandIn = (db: SchemaDb): PostgrestStandIn => {
-  const calls: StandInCall[] = [];
+  const calls: AnsweredCall[] = [];
   let lose = false;
   let edit: ((call: StandInCall) => StandInCall) | null = null;
   let after: ((call: StandInCall) => Promise<void>) | null = null;
@@ -83,13 +86,14 @@ export const postgrestStandIn = (db: SchemaDb): PostgrestStandIn => {
     } catch (error) {
       return errorResponse(BAD_REQUEST, sqlStateOf(error));
     }
-    calls.push(call);
+    const answer = rows[0]?.answer;
+    calls.push({ ...call, answer });
     if (after !== null) await after(call);
     if (lose) {
       lose = false;
       throw new TypeError('the answer was lost on the way back');
     }
-    return jsonResponse(200, rows[0]?.answer);
+    return jsonResponse(200, answer);
   };
   return {
     fetch: fetchImpl,
