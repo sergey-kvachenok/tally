@@ -43,7 +43,11 @@ export type SyncDeps = {
   readonly call: ServerCallDeps;
   readonly deviceId: string;
   readonly report: ReportSyncError;
-  /** After a settled answer changed the outbox (pending and refused counts). */
+  /**
+   * The outbox may not be what the store shows (pending and refused counts): after each settled
+   * answer, and at the end of a pass that found nothing to send, which makes up for a refresh
+   * that failed after an answer was settled.
+   */
   readonly onOutboxChanged: () => void;
 };
 
@@ -94,10 +98,14 @@ export const createSync = (
   };
 
   /** Nothing to send: done, or held behind a refused command (reported when it was refused). */
-  const nothingToSend = (): Step =>
-    countOutbox(deps.db).refused > 0
-      ? { done: false, cls: SYNC_CLASS.RuleRefusal, stop: SYNC_STOP.Held }
-      : EMPTY;
+  const nothingToSend = (): Step => {
+    deps.onOutboxChanged();
+    if (countOutbox(deps.db).refused > 0) {
+      return { done: false, cls: SYNC_CLASS.RuleRefusal, stop: SYNC_STOP.Held };
+    }
+    incidents.ended(SYNC_PHASE.Send);
+    return EMPTY;
+  };
 
   const register = async (): Promise<Stopped | null> => {
     const result = await ensureRegistered({
@@ -142,15 +150,19 @@ export const createSync = (
         ? null
         : classifyRefusal(outcome, reregistered.has(refusedId));
     settle(deps, ids, verdict.applied, outcome === null || cls === null ? null : { outcome, cls });
-    deps.onOutboxChanged();
+    // Settled: what must be said of it comes first, since the refresh may throw.
     if (outcome === null || cls === null || refusedId === null) {
       incidents.ended(SYNC_PHASE.Send);
+      deps.onOutboxChanged();
       return SENT;
     }
     if (cls !== SYNC_CLASS.Reregister) {
-      return stopped(SYNC_PHASE.Send, refusedId, cls, outcome.refusalReason);
+      const stop = stopped(SYNC_PHASE.Send, refusedId, cls, outcome.refusalReason);
+      deps.onOutboxChanged();
+      return stop;
     }
     reregistered.add(refusedId);
+    deps.onOutboxChanged();
     return (await register()) ?? SENT;
   };
 

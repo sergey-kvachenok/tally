@@ -16,8 +16,10 @@ import type { LocalDb } from '../db/local-db';
 import { countOutbox, enqueueCommand } from '../db/outbox';
 import { OUTBOX_COLUMN, OUTBOX_TABLE } from '../db/schema/local';
 import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
+import { failingDb } from '../db/testing/failing-db';
 import { snapshotLocalDb } from '../db/testing/snapshot';
-import { createHarness, settingsInput } from '../store/testing/harness';
+import { refreshPending } from '../store/store-writes';
+import { createHarness, openSettingsDb, settingsInput } from '../store/testing/harness';
 import {
   OUTBOX_BATCH_BODY_BYTES,
   OUTBOX_BATCH_SIZE,
@@ -68,7 +70,8 @@ type Setup = {
 const SEED = { ...makeSettings(), clientTs: TEST_NOW, updatedAt: TEST_NOW };
 
 const setup = (options: Setup = {}) => {
-  const h = createHarness();
+  const db = failingDb(openSettingsDb());
+  const h = createHarness(db);
   for (let n = 0; n < (options.commands ?? 0); n += 1) {
     h.dispatch(settingsInput({ restTimerEnabled: n % 2 === 0 }));
   }
@@ -96,9 +99,11 @@ const setup = (options: Setup = {}) => {
       call: { client, userId: TEST_ID.User, timers },
       deviceId: TEST_ID.Device,
       report: (kind) => reported.push(kind),
-      onOutboxChanged: () => undefined,
+      onOutboxChanged: () => {
+        refreshPending(h.store, db);
+      },
     });
-  return { h, storage, timers, server, reported, sync };
+  return { h, db, storage, timers, server, reported, sync };
 };
 
 const pendingIds = (db: LocalDb) =>
@@ -430,6 +435,45 @@ describe('each class leaves the phone as it was', () => {
     expect(server.rpcRequests()).toEqual([]);
     expect(snapshotLocalDb(h.db)).toEqual(before);
     expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
+  });
+});
+
+describe('a failure right after an answer was settled', () => {
+  /** The statement the store's counts are read by. */
+  const COUNT = 'COUNT(*)';
+
+  it('the queue emptied: the next pass, which sends nothing, shows it empty', async () => {
+    const { h, db, server, reported, sync } = setup({ commands: 2 });
+    const pass = sync();
+    db.failOnce(COUNT);
+    expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.LocalFailure });
+    expect(countOutbox(db)).toEqual({ pending: 0, refused: 0 });
+    expect(h.store.getState().sync).toMatchObject({ pending: 2, refused: 0 });
+    expect(await pass.syncOnce()).toEqual({ done: true });
+    expect(h.store.getState().sync).toMatchObject({ pending: 0, refused: 0 });
+    expect(server.rpcRequests()).toHaveLength(1);
+    expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
+    // That incident is over: the next one is reported anew.
+    db.failOnce(COUNT);
+    await pass.syncOnce();
+    expect(reported).toEqual([SYNC_ERROR_KIND.Local, SYNC_ERROR_KIND.Local]);
+  });
+
+  it('a command refused: reported all the same, and the next pass shows it', async () => {
+    const { h, db, server, reported, sync } = setup({
+      commands: 2,
+      apply: (request) =>
+        jsonResponse(200, {
+          results: [refusedOutcome(0, commandsOf(request)[0]?.commandId ?? '', 'invalid_payload')],
+        }),
+    });
+    const pass = sync();
+    db.failOnce(COUNT);
+    expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.LocalFailure });
+    expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.RuleRefusal });
+    expect(h.store.getState().sync).toMatchObject({ pending: 1, refused: 1 });
+    expect(server.rpcRequests()).toHaveLength(1);
+    expect(reported).toEqual([SYNC_ERROR_KIND.Refused, SYNC_ERROR_KIND.Local]);
   });
 });
 

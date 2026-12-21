@@ -59,7 +59,9 @@ none of it):
 - **One place classes a server answer** (`SYNC_CLASS`, `apps/mobile/src/lib/sync/outcome-class.ts`;
   each class backs off or holds). An answer is settled only once the shared answer rules accept
   it (`validateAnswer`); its applied prefix (a duplicate too) leaves the outbox and its terminal
-  outcome is recorded in the same transaction. A server error (`apply_failed`, any failed
+  outcome is recorded in the same transaction; a refusal is reported before the store's counts are
+  read again, and a pass that finds nothing to send reads them too, so a failed reading is made
+  up for. A server error (`apply_failed`, any failed
   request: network, timeout, an error status, an answer the rules refuse) keeps the command
   where it is: the pass stops there and is retried with a backoff. Reports are once per incident
   (a phase, the queue head, the kind it is reported as: `incident-reporter.ts`), and an incident
