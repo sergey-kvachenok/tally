@@ -11,7 +11,8 @@ import { createGestureRunner, type GestureRunner } from '../store/gesture';
 import { projectInto, refreshPending } from '../store/store-writes';
 import type { ToastStore } from '../store/toast-store';
 import type { ServerClient } from '../sync/create-supabase-client';
-import { type ReportSyncError, SYNC_ERROR_KIND } from '../sync/report-sync-error';
+import { reportingOf, SYNC_CLASS } from '../sync/outcome-class';
+import type { ReportSyncError } from '../sync/report-sync-error';
 import { createSync, type SyncPassResult } from '../sync/sync-pass';
 import type { Timers } from './system-timers';
 import { ensureFirstSettings } from './first-settings';
@@ -50,7 +51,8 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
   refreshPending(store, db);
   const { refused } = countOutbox(db);
   if (refused > 0) {
-    deps.report(SYNC_ERROR_KIND.Refused, `${String(refused)} refused commands wait for the user`);
+    const { kind } = reportingOf(SYNC_CLASS.RuleRefusal, null);
+    deps.report(kind, `${String(refused)} refused commands wait for the user`);
   }
   const dispatch = createDispatcher({
     db,

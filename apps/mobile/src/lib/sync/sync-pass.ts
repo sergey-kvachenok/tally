@@ -19,7 +19,6 @@ import {
   type StopClass,
   SYNC_CLASS,
   SYNC_PHASE,
-  SYNC_STOP,
   type SyncClass,
   type SyncPhase,
   type SyncStop,
@@ -78,6 +77,9 @@ const settle = (
   });
 };
 
+/** The pass stops at `cls`, as the policy of the class says. */
+const stopAt = (cls: StopClass): Stopped => ({ done: false, cls, stop: CLASS_POLICY[cls].stop });
+
 /** The pass's sync state: its batch limit, its incidents, the heads re-registered for. */
 export const createSync = (
   deps: SyncDeps,
@@ -94,15 +96,13 @@ export const createSync = (
     detail: string,
   ): Stopped => {
     incidents.failed(phase, head, cls, detail);
-    return { done: false, cls, stop: CLASS_POLICY[cls].stop };
+    return stopAt(cls);
   };
 
   /** Nothing to send: done, or held behind a refused command (reported when it was refused). */
   const nothingToSend = (): Step => {
     deps.onOutboxChanged();
-    if (countOutbox(deps.db).refused > 0) {
-      return { done: false, cls: SYNC_CLASS.RuleRefusal, stop: SYNC_STOP.Held };
-    }
+    if (countOutbox(deps.db).refused > 0) return stopAt(SYNC_CLASS.RuleRefusal);
     incidents.ended(SYNC_PHASE.Send);
     return EMPTY;
   };

@@ -51,10 +51,16 @@ export type ServerCallDeps = {
   readonly timers: Timers;
 };
 
-type SessionRead =
-  | { readonly kind: 'token'; readonly token: string }
-  | { readonly kind: 'none'; readonly detail: string }
-  | { readonly kind: 'unreadable'; readonly detail: string };
+type SessionToken = { readonly kind: 'token'; readonly token: string };
+type UnusableSession = { readonly kind: 'none' | 'unreadable'; readonly detail: string };
+type SessionRead = SessionToken | UnusableSession;
+
+/** What a call answers when the stored user has no usable session: before the RPC, or after it. */
+const failedRead = (read: UnusableSession): CallResult => ({
+  ok: false,
+  failure: read.kind === 'none' ? CALL_FAILURE.NoSession : CALL_FAILURE.SessionUnreadable,
+  detail: read.detail,
+});
 
 /** One read of the persisted session. */
 const readOnce = async (
@@ -127,11 +133,7 @@ const reconcile = async (
   refused: CallResult,
 ): Promise<CallResult> => {
   const now = await readStoredSession(deps);
-  if (now.kind === 'none')
-    return { ok: false, failure: CALL_FAILURE.NoSession, detail: now.detail };
-  if (now.kind === 'unreadable') {
-    return { ok: false, failure: CALL_FAILURE.SessionUnreadable, detail: now.detail };
-  }
+  if (now.kind !== 'token') return failedRead(now);
   // A refreshed token is tried by the next call; the same one is never sent again in a loop.
   return now.token === rejectedToken
     ? {
@@ -152,12 +154,7 @@ export const callServer = async (
   args: Readonly<Record<string, unknown>>,
 ): Promise<CallResult> => {
   const session = await readStoredSession(deps);
-  if (session.kind === 'none') {
-    return { ok: false, failure: CALL_FAILURE.NoSession, detail: session.detail };
-  }
-  if (session.kind === 'unreadable') {
-    return { ok: false, failure: CALL_FAILURE.SessionUnreadable, detail: session.detail };
-  }
+  if (session.kind !== 'token') return failedRead(session);
   let result: CallResult;
   try {
     // The builder starts a request each time it is awaited: it is awaited exactly once here.
