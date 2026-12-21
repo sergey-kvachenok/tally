@@ -40,6 +40,15 @@ const outcomeFields = {
   duplicate: z.boolean(),
 };
 
+/**
+ * Which result carries a refusal reason, as the reason each allows: the variants below read an
+ * outcome with it, and the SQL that tells the result by its reason is rendered from it.
+ */
+export const REASON_OF_RESULT = {
+  [COMMAND_RESULT.Applied]: z.null(),
+  [COMMAND_RESULT.Refused]: z.string().min(1),
+} as const satisfies Record<z.infer<typeof outcomeFields.result>, z.ZodType>;
+
 /** One outcome as the SQL builds it: every key, before the variants narrow them. */
 export const commandOutcomeFieldsSchema = z.strictObject(outcomeFields);
 
@@ -48,14 +57,14 @@ const appliedOutcomeSchema = z.strictObject({
   ...outcomeFields,
   commandId: z.string(),
   result: z.literal(COMMAND_RESULT.Applied),
-  refusalReason: z.null(),
+  refusalReason: REASON_OF_RESULT[COMMAND_RESULT.Applied],
 });
 
 /** A command not applied: always with its reason. */
 const refusedOutcomeSchema = z.strictObject({
   ...outcomeFields,
   result: z.literal(COMMAND_RESULT.Refused),
-  refusalReason: z.string().min(1),
+  refusalReason: REASON_OF_RESULT[COMMAND_RESULT.Refused],
 });
 
 /** The outcome variants a reader accepts; which sequence of them is possible: answer-rules.ts. */

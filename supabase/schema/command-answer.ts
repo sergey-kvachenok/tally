@@ -3,6 +3,7 @@ import {
   COMMAND_RESULT,
   type CommandOutcome,
   commandOutcomeFieldsSchema,
+  REASON_OF_RESULT,
   registerDeviceAnswerSchema,
   SERVER_REFUSAL,
 } from '@tally/shared/wire';
@@ -18,12 +19,24 @@ import { sqlLiteral } from './sql-text';
 
 export const COMMAND_ANSWER_BLOCK = 'command_answer';
 
+/** The one result whose outcome has, or has not, a refusal reason (REASON_OF_RESULT). */
+const resultWithReason = (has: boolean): string => {
+  const results = Object.values(COMMAND_RESULT).filter(
+    (result) => REASON_OF_RESULT[result].safeParse(null).success !== has,
+  );
+  const [result] = results;
+  if (results.length !== 1 || result === undefined) {
+    throw new Error('a refusal reason does not tell the result of an outcome');
+  }
+  return result;
+};
+
 /** The SQL that gives each key of an outcome, from the parameters of cmd_outcome. */
 const OUTCOME_VALUE: { readonly [K in keyof CommandOutcome]-?: string } = {
   index: 'answer_index',
   commandId: 'command_id',
-  result: `case when refusal_reason is null then ${sqlLiteral(COMMAND_RESULT.Applied)} else ${sqlLiteral(
-    COMMAND_RESULT.Refused,
+  result: `case when refusal_reason is null then ${sqlLiteral(resultWithReason(false))} else ${sqlLiteral(
+    resultWithReason(true),
   )} end`,
   refusalReason: 'refusal_reason',
   duplicate: 'duplicate',
