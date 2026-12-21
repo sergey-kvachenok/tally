@@ -1,5 +1,5 @@
 import { TEST_ID } from '@tally/shared/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { REQUEST_TIMEOUT_MS } from './constants';
 import { CALL_FAILURE, type CallResult, callServer } from './server-call';
@@ -113,6 +113,28 @@ describe('callServer', () => {
     storage.setSession(expiredSession(TEST_ID.User));
     expect(await call()).toMatchObject({ ok: false, failure: CALL_FAILURE.NoSession });
     expect(server.rpcRequests()).toEqual([]);
+  });
+
+  it('sends nothing and keeps an expired session that cannot be refreshed for lack of network', async () => {
+    vi.useFakeTimers();
+    try {
+      const { storage, server, call } = await setup(
+        () => Promise.reject(new TypeError('fetch failed')),
+        persistedSession(TEST_ID.User),
+      );
+      storage.setSession(expiredSession(TEST_ID.User));
+      let result: CallResult | null = null;
+      void call().then((answer) => {
+        result = answer;
+      });
+      // supabase-js tries the refresh again for a while of its own, on the system's timers.
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+      expect(result).toMatchObject({ ok: false, failure: CALL_FAILURE.SessionUnreadable });
+      expect(server.rpcRequests()).toEqual([]);
+      expect(storage.session()).toEqual(expiredSession(TEST_ID.User));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([

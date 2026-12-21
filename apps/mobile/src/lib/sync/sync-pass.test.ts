@@ -378,13 +378,20 @@ describe('each class leaves the phone as it was', () => {
   });
 
   it('device_not_registered twice for one head: a rule refusal', async () => {
-    const { h, sync } = setup({
-      commands: 1,
-      apply: notRegisteredAt(0),
-    });
-    const [only] = pendingIds(h.db);
+    const { h, server, sync } = setup({ commands: 2, apply: notRegisteredAt(0) });
+    const [head] = pendingIds(h.db);
+    const before = snapshotLocalDb(h.db);
     expect(await sync().syncOnce()).toMatchObject({ cls: SYNC_CLASS.RuleRefusal });
-    expect(queuedCommands(h.db)).toEqual([[only, 'device_not_registered']]);
+    expect(server.rpcRequests().map((r) => r.rpc)).toEqual([APPLY, REGISTER, APPLY]);
+    // Nothing else changed, the registration made again included: the head got its reason.
+    expect(snapshotLocalDb(h.db)).toEqual({
+      ...before,
+      [OUTBOX_TABLE]: before[OUTBOX_TABLE]?.map((row) =>
+        row[OUTBOX_COLUMN.commandId] === head
+          ? { ...row, [OUTBOX_COLUMN.refusalReason]: 'device_not_registered' }
+          : row,
+      ),
+    });
   });
 
   it('a re-registration that failed is asked for again by the next pass, then the queue goes', async () => {
@@ -460,11 +467,13 @@ describe('each class leaves the phone as it was', () => {
     ['PostgREST’s form', () => errorResponse(413, '')],
     ['a gateway’s form', () => jsonResponse(413, { code: 413, message: 'too large' })],
   ])('413 on one command, in %s: held, not repeated', async (_, apply) => {
-    const { sync } = setup({ commands: 1, apply });
+    const { h, sync } = setup({ commands: 1, apply });
+    const before = snapshotLocalDb(h.db);
     expect(await sync().syncOnce()).toMatchObject({
       cls: SYNC_CLASS.TooLarge,
       stop: SYNC_STOP.Held,
     });
+    expect(snapshotLocalDb(h.db)).toEqual(before);
   });
 
   it('no session of the stored user: held, nothing sent, nothing changed', async () => {

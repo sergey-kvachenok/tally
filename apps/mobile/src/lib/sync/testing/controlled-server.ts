@@ -56,6 +56,8 @@ export const expiredSession = (userId: string) => ({
 export type MemoryStorage = SupportedStorage & {
   /** Sets (or with null clears) the session the SDK reads. */
   readonly setSession: (session: object | null) => void;
+  /** The session as the SDK left it, null when it removed it. */
+  readonly session: () => unknown;
   /** Holds the n-th read of the session from now until the returned release is called. */
   readonly holdRead: (n: number) => () => void;
   /** Reads of the session held so far. */
@@ -94,6 +96,7 @@ export const memoryStorage = (): MemoryStorage => {
     setSession: (value) => {
       session = value === null ? null : JSON.stringify(value);
     },
+    session: () => (session === null ? null : (JSON.parse(session) as unknown)),
     holdRead: (n) => {
       holdAt = n;
       return () => {

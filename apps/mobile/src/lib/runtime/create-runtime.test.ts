@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 import type { LocalDb } from '../db/local-db';
 import { markOutboxRefused, readOutboxBatch } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
-import { readSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
+import { readSyncMeta, SYNC_META_KEY, SYNC_META_TABLE } from '../db/sync-meta';
+import { failingDb, INJECTED_FAILURE } from '../db/testing/failing-db';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
+import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createAppStore } from '../store/app-store';
 import { createToastStore } from '../store/toast-store';
 import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
@@ -60,6 +62,20 @@ describe('createRuntime', () => {
     );
     expect(seedOf(db)).toEqual(expected);
     expect(store.getState().settings).toMatchObject({ locale: LOCALE.Pl });
+  });
+
+  it('writes neither the row nor the seed when one of them fails; the next start writes both', () => {
+    const db = failingDb(openMigratedNodeDb());
+    const before = snapshotLocalDb(db);
+    // The row is written by then: the seed is the one write to sync_meta of a first start.
+    db.failOnce(`INSERT INTO ${SYNC_META_TABLE}`);
+    expect(() => start(db)).toThrow(INJECTED_FAILURE);
+    expect(snapshotLocalDb(db)).toEqual(before);
+    start(db);
+    expect(seedOf(db)).toMatchObject({ userId: TEST_ID.User, locale: LOCALE.Pl });
+    expect(createSqliteReadModel(db, TEST_ID.User).getSettings(TEST_ID.User)).toMatchObject({
+      locale: LOCALE.Pl,
+    });
   });
 
   it('keeps the row and the seed as they are on the next start', () => {
