@@ -1,5 +1,6 @@
 import type { LocalDb } from '../db/local-db';
 import { readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
+import { errorDetail } from '../errors/error-detail';
 import type { Timers } from '../runtime/system-timers';
 import { withinDeadline } from './request-timeout';
 
@@ -30,11 +31,8 @@ export type AuthApi = {
 type SessionResult =
   { readonly ok: true; readonly userId: string } | { readonly ok: false; readonly detail: string };
 
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
 const errorOf = (error: unknown): Error =>
-  error instanceof Error ? error : new Error(messageOf(error));
+  error instanceof Error ? error : new Error(errorDetail(error));
 
 /** The persisted session's user, null only when the answer says none is persisted. */
 const persistedUserId = async (auth: AuthApi, timers: Timers): Promise<string | null | Error> => {

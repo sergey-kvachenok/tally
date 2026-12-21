@@ -1,5 +1,6 @@
 import { openLocalDb } from '../db/open-local-db';
 import { ensureSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
+import { errorDetail } from '../errors/error-detail';
 import { detectLocale, refreshLocale } from '../i18n/use-messages';
 import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
@@ -62,7 +63,7 @@ export const startRuntimeOnce = (): Promise<RuntimeResult> => {
   started ??= start()
     .catch((error: unknown) => ({
       ok: false as const,
-      detail: error instanceof Error ? error.message : String(error),
+      detail: errorDetail(error),
     }))
     .then((result) => {
       failed = !result.ok;

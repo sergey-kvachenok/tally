@@ -16,6 +16,7 @@ import { applyLocally } from '../db/apply-locally';
 import { enqueueCommand } from '../db/outbox';
 import { readThrough } from '../db/read-through';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
+import { errorDetail } from '../errors/error-detail';
 import {
   appSyncErrorReporter,
   type ReportSyncError,
@@ -50,9 +51,6 @@ const buildCommand = <K extends ImplementedKind>(
   // kind + payload are re-validated by parseCommand.
   return parseCommand(withEnvelope({ kind: input.kind, payload }, envelope));
 };
-
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /** Store projection, pending counts and the toast after a committed apply. */
 const showApplied = (
@@ -107,7 +105,7 @@ const run = (
     };
     showApplied(deps, command, shown);
   } catch (error) {
-    report(SYNC_ERROR_KIND.LocalApply, `${command.kind} applied, not shown: ${messageOf(error)}`);
+    report(SYNC_ERROR_KIND.LocalApply, `${command.kind} applied, not shown: ${errorDetail(error)}`);
   }
   return { ok: true, command, inverse: result.inverse ?? null };
 };
@@ -122,7 +120,7 @@ export const createDispatcher = (deps: DispatchDeps): Dispatch => {
       return run(deps, parsed.command, options.undoable ?? true, report);
     } catch (error) {
       // Thrown before or inside applyLocally, which rolled back: nothing was written.
-      const detail = `${input.kind}: ${messageOf(error)}`;
+      const detail = `${input.kind}: ${errorDetail(error)}`;
       report(SYNC_ERROR_KIND.LocalApply, detail);
       return { ok: false, reason: DISPATCH_FAILURE.LocalApplyFailed, detail };
     }

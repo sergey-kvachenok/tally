@@ -6,6 +6,7 @@ import {
 
 import type { LocalDb } from '../db/local-db';
 import { countOutbox, decodeEntries, markOutboxRefused, removeFromOutbox } from '../db/outbox';
+import { errorDetail } from '../errors/error-detail';
 import { CLIENT_RPC } from './client-rpc.generated';
 import { OUTBOX_BATCH_SIZE } from './constants';
 import { createIncidentReporter } from './incident-reporter';
@@ -160,8 +161,7 @@ export const createSync = (
         if (step !== SENT) return step;
       }
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      return stopped(SYNC_PHASE.Send, null, SYNC_CLASS.LocalFailure, detail);
+      return stopped(SYNC_PHASE.Send, null, SYNC_CLASS.LocalFailure, errorDetail(error));
     }
   };
 

@@ -1,5 +1,6 @@
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
+import { errorDetail } from '../errors/error-detail';
 import type { Timers } from '../runtime/system-timers';
 import type { ServerClient } from './create-supabase-client';
 import { HTTP_STATUS } from './http-status';
@@ -55,9 +56,6 @@ type SessionRead =
   | { readonly kind: 'none'; readonly detail: string }
   | { readonly kind: 'unreadable'; readonly detail: string };
 
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
 /** One read of the persisted session, within the deadline. */
 const readOnce = async (
   deps: ServerCallDeps,
@@ -77,7 +75,7 @@ const readOnce = async (
       ? { kind: 'unreadable', detail: error.message }
       : { kind: 'refused', detail: error.message };
   } catch (error) {
-    return { kind: 'unreadable', detail: messageOf(error) };
+    return { kind: 'unreadable', detail: errorDetail(error) };
   }
 };
 
@@ -170,7 +168,7 @@ export const callServer = async (
     );
     result = resultOf(answer);
   } catch (error) {
-    result = { ok: false, failure: CALL_FAILURE.Network, detail: messageOf(error) };
+    result = { ok: false, failure: CALL_FAILURE.Network, detail: errorDetail(error) };
   }
   if (result.ok || result.failure !== CALL_FAILURE.Http) return result;
   return isCredentialRefusal(result.status, result.code)
