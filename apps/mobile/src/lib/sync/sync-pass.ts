@@ -44,8 +44,7 @@ export type SyncDeps = {
   readonly report: ReportSyncError;
   /**
    * The outbox may not be what the store shows (pending and refused counts): after each settled
-   * answer, and at the end of a pass that found nothing to send, which makes up for a refresh
-   * that failed after an answer was settled.
+   * answer, and at the start of every pass, which makes up for a refresh that failed after one.
    */
   readonly onOutboxChanged: () => void;
 };
@@ -101,7 +100,6 @@ export const createSync = (
 
   /** Nothing to send: done, or held behind a refused command (reported when it was refused). */
   const nothingToSend = (): Step => {
-    deps.onOutboxChanged();
     if (countOutbox(deps.db).refused > 0) return stopAt(SYNC_CLASS.RuleRefusal);
     incidents.ended(SYNC_PHASE.Send);
     return EMPTY;
@@ -168,6 +166,7 @@ export const createSync = (
 
   const syncOnce = async (): Promise<SyncPassResult> => {
     try {
+      deps.onOutboxChanged();
       const notRegistered = await register();
       if (notRegistered !== null) return notRegistered;
       for (;;) {

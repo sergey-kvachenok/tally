@@ -521,14 +521,19 @@ describe('a write that fails inside a transaction of the sync', () => {
   });
 });
 
-describe('a failure right after an answer was settled', () => {
-  /** The statement the store's counts are read by. */
-  const COUNT = 'COUNT(*)';
+describe('a reading of the counts that fails right after an answer was settled', () => {
+  /** Answers as `answer` says, the store's next reading of the counts failing. */
+  const thenFailCount = (db: { failOnce: (text: string) => void }, answer: Response) => {
+    db.failOnce('COUNT(*)');
+    return answer;
+  };
 
-  it('the queue emptied: the next pass, which sends nothing, shows it empty', async () => {
-    const { h, db, server, reported, sync } = setup({ commands: 2 });
+  it('the queue emptied: the next pass shows it empty', async () => {
+    const { h, db, server, reported, sync } = setup({
+      commands: 2,
+      apply: (request) => thenFailCount(db, allApplied(request)),
+    });
     const pass = sync();
-    db.failOnce(COUNT);
     expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.LocalFailure });
     expect(countOutbox(db)).toEqual({ pending: 0, refused: 0 });
     expect(h.store.getState().sync).toMatchObject({ pending: 2, refused: 0 });
@@ -537,7 +542,7 @@ describe('a failure right after an answer was settled', () => {
     expect(server.rpcRequests()).toHaveLength(1);
     expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
     // That incident is over: the next one is reported anew.
-    db.failOnce(COUNT);
+    db.failOnce('COUNT(*)');
     await pass.syncOnce();
     expect(reported).toEqual([SYNC_ERROR_KIND.Local, SYNC_ERROR_KIND.Local]);
   });
@@ -546,17 +551,46 @@ describe('a failure right after an answer was settled', () => {
     const { h, db, server, reported, sync } = setup({
       commands: 2,
       apply: (request) =>
-        jsonResponse(200, {
-          results: [refusedOutcome(0, commandsOf(request)[0]?.commandId ?? '', 'invalid_payload')],
-        }),
+        thenFailCount(
+          db,
+          jsonResponse(200, {
+            results: [
+              refusedOutcome(0, commandsOf(request)[0]?.commandId ?? '', 'invalid_payload'),
+            ],
+          }),
+        ),
     });
     const pass = sync();
-    db.failOnce(COUNT);
     expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.LocalFailure });
     expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.RuleRefusal });
     expect(h.store.getState().sync).toMatchObject({ pending: 1, refused: 1 });
     expect(server.rpcRequests()).toHaveLength(1);
     expect(reported).toEqual([SYNC_ERROR_KIND.Refused, SYNC_ERROR_KIND.Local]);
+  });
+
+  it('a part of the queue sent: the next pass shows it, though the lost session holds it', async () => {
+    const { h, db, storage, server, sync } = setup({
+      commands: 3,
+      apply: (request) => {
+        const [first, second] = commandsOf(request);
+        return thenFailCount(
+          db,
+          jsonResponse(200, {
+            results: [
+              appliedOutcome(0, first?.commandId ?? ''),
+              refusedOutcome(1, second?.commandId ?? '', 'apply_failed'),
+            ],
+          }),
+        );
+      },
+    });
+    const pass = sync();
+    expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.LocalFailure });
+    expect(h.store.getState().sync).toMatchObject({ pending: 3 });
+    storage.setSession(null);
+    expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.AuthLost });
+    expect(h.store.getState().sync).toMatchObject({ pending: 2, refused: 0 });
+    expect(server.rpcRequests()).toHaveLength(1);
   });
 });
 
