@@ -213,7 +213,8 @@ none of it):
   registers again on `device_not_registered` ("Devices") and treats every other code as a rule
   refusal. `register_device` raises instead of answering a code: arguments it refuses carry the
   one SQLSTATE `REGISTRATION_REFUSED_SQLSTATE` (`packages/shared/src/commands/wire.ts`), on which
-  the phone holds the registration; any other failure of it is tried again.
+  the phone holds the registration; any other error it raises is tried again, once the stored
+  user's session is ruled out as the cause ("Every server call carries the stored user's session").
 - **Devices.** Every command's `deviceId` must be a registered phone of the caller
   (`devices`), else `device_not_registered`, unlogged. The phone registers through
   `register_device` (`account.md`) before its first send (remembered per user, durably:
