@@ -4,9 +4,10 @@ import type { z } from 'zod';
 import type { LocalDb, SqlRow, SqlValue } from './local-db';
 import {
   OUTBOX_COLUMN as C,
+  OUTBOX_REPEATED_FIELDS,
   OUTBOX_SEND_ORDER,
   OUTBOX_TABLE,
-  outboxRowSchema,
+  outboxSentSchema,
 } from './schema/local';
 import { chunked, sqlList } from './sql-list';
 import { nextSyncMetaCount, SYNC_META_KEY } from './sync-meta';
@@ -22,29 +23,20 @@ export const REFUSED_SQL = `${C.refusalReason} IS NOT NULL`;
 /** Sendable: no refused row anywhere in the outbox. */
 const SENDABLE_SQL = `NOT EXISTS (SELECT 1 FROM ${OUTBOX_TABLE} WHERE ${REFUSED_SQL})`;
 
-/** What a send reads of an outbox row: the query, the entry type and its decoding share it. */
-const sentEntrySchema = outboxRowSchema.pick({
-  commandId: true,
-  kind: true,
-  clientTs: true,
-  envelope: true,
-});
-const SENT_FIELDS = Object.keys(sentEntrySchema.shape) as readonly (keyof OutboxEntry)[];
+export type OutboxEntry = z.infer<typeof outboxSentSchema>;
 
-export type OutboxEntry = z.infer<typeof sentEntrySchema>;
+const SENT_FIELDS = Object.keys(outboxSentSchema.shape) as readonly (keyof OutboxEntry)[];
 
 /** Decoded through the row schema: a value of the wrong type is refused, never stringified. */
 const entryOf = (row: SqlRow): OutboxEntry =>
-  sentEntrySchema.parse(Object.fromEntries(SENT_FIELDS.map((field) => [field, row[C[field]]])));
+  outboxSentSchema.parse(Object.fromEntries(SENT_FIELDS.map((field) => [field, row[C[field]]])));
 
 /** Sendable commands and the refused ones, from one statement. */
 type OutboxCounts = { readonly pending: number; readonly refused: number };
 
 /** What one queued command writes, per column: the insert takes its columns and values from it. */
 const queuedRowOf = (command: SentCommand, seq: number): Readonly<Record<string, SqlValue>> => ({
-  [C.commandId]: command.commandId,
-  [C.kind]: command.kind,
-  [C.clientTs]: command.clientTs,
+  ...Object.fromEntries(OUTBOX_REPEATED_FIELDS.map((field) => [C[field], command[field]])),
   [C.seq]: seq,
   [C.envelope]: JSON.stringify(command),
 });
@@ -101,20 +93,13 @@ export const countOutbox = (db: LocalDb): OutboxCounts => {
 /** Sendable entries; refused ones never count. */
 export const countPending = (db: LocalDb): number => countOutbox(db).pending;
 
-/** The columns a row keeps of its command: its envelope must say the same. */
-const ENTRY_KEY_FIELDS = [
-  'commandId',
-  'kind',
-  'clientTs',
-] as const satisfies readonly (keyof OutboxEntry & keyof SentCommand)[];
-
 type DecodedEntries =
   | { readonly ok: true; readonly commands: readonly SentCommand[] }
   | { readonly ok: false; readonly detail: string };
 
 /**
  * The commands the entries hold, each checked against the row it is stored in: an envelope that
- * is not a sent command, or whose id, kind or clientTs is not its row's, is local corruption.
+ * is not a sent command, or whose fields are not the ones its row repeats, is local corruption.
  */
 export const decodeEntries = (entries: readonly OutboxEntry[]): DecodedEntries => {
   const commands: SentCommand[] = [];
@@ -130,7 +115,7 @@ export const decodeEntries = (entries: readonly OutboxEntry[]): DecodedEntries =
       return { ok: false, detail: `${entry.commandId}: the stored envelope is not a sent command` };
     }
     const command = decoded.data;
-    if (ENTRY_KEY_FIELDS.some((field) => command[field] !== entry[field])) {
+    if (OUTBOX_REPEATED_FIELDS.some((field) => command[field] !== entry[field])) {
       return { ok: false, detail: `${entry.commandId}: the stored envelope is another command` };
     }
     commands.push(decoded.data);
