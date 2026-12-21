@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
+import { REFUSAL_REASON } from '@tally/shared/commands';
 import { DEFAULT_SETTINGS, LOCALE, TABLE_NAME } from '@tally/shared/model';
 import { fixedClock, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
@@ -11,6 +11,7 @@ import { failingDb, INJECTED_FAILURE } from '../db/testing/failing-db';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createAppStore } from '../store/app-store';
+import { settingsInput } from '../store/testing/harness';
 import { createToastStore } from '../store/toast-store';
 import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
 import { memoryStorage, testServerClient } from '../sync/testing/controlled-server';
@@ -82,11 +83,7 @@ describe('createRuntime', () => {
     const db = openMigratedNodeDb();
     const { runtime } = start(db);
     const seed = seedOf(db);
-    runtime.dispatch({
-      kind: COMMAND_KIND.UpdateSettings,
-      source: COMMAND_SOURCE.Ui,
-      payload: { theme: 'night' },
-    });
+    runtime.dispatch(settingsInput({ theme: 'night' }));
     start(db);
     expect(seedOf(db)).toEqual(seed);
     expect(db.all(`SELECT theme FROM ${TABLE_NAME.UserSettings}`)).toEqual([{ theme: 'night' }]);
@@ -95,11 +92,7 @@ describe('createRuntime', () => {
   it('reports once, at start, a refused command still waiting from an earlier run', () => {
     const db = openMigratedNodeDb();
     const { runtime } = start(db);
-    const dispatched = runtime.dispatch({
-      kind: COMMAND_KIND.UpdateSettings,
-      source: COMMAND_SOURCE.Ui,
-      payload: { theme: 'night' },
-    });
+    const dispatched = runtime.dispatch(settingsInput({ theme: 'night' }));
     const [queued] = readOutboxBatch(db, 1);
     markOutboxRefused(db, String(queued?.commandId), REFUSAL_REASON.InvalidPayload);
     const reported: string[] = [];
