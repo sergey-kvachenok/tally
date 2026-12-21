@@ -101,16 +101,18 @@ none of it):
   discard); the app keeps working, changes wait, and the loss is reported once. A session that
   could not be refreshed for lack of network is not a loss: it is checked again before the next
   send. Recovery is the user's sign-in (`account.md`), never a silent new sign-in.
-- **Every server call carries the stored user's session.** Without it supabase-js would send
-  the anon key and RLS would answer "no rows", which a discard or a later fetch would read as
-  "the server has none". So the app's one way to the server takes, before every call, the
-  access token of the persisted session when it is the stored user's and sends it itself as
-  `Authorization` (a session dropped after the check gives 401, never the anon key). Without
-  that token nothing is sent and the call fails, never an empty success: with no session of the
-  stored user it is the session's loss ("Losing the session": held); with a session that could
-  not be read now it is an unreachable server (tried again). A token the server refuses is
-  checked against the session once more (`callServer`, `apps/mobile/src/lib/sync/server-call.ts`);
-  what each result does to the queue: "One place classes a server answer".
+- **Every server call carries the stored user's session.** Without it supabase-js would send the
+  anon key and RLS would answer "no rows", which a discard or a later fetch would read as "the
+  server has none". So the app's one way to the server takes, before every call, the access
+  token of the persisted session when it is the stored user's and sends it itself as
+  `Authorization`. A session that changes after the check changes nothing in that request: it
+  carries the token that was checked, which the server may accept or refuse, and neither the
+  anon key nor another session's token replaces it. Without that token nothing is sent and the
+  call fails, never an empty success: with no session of the stored user it is the session's
+  loss ("Losing the session": held); with a session that could not be read now it is an
+  unreachable server (tried again). A token the server refuses is checked against the session
+  once more (`callServer`, `apps/mobile/src/lib/sync/server-call.ts`); what each result does to
+  the queue: "One place classes a server answer".
 - **Every call to the server settles.** The Supabase client's fetch (`withRequestTimeout`) gives
   each request `REQUEST_TIMEOUT_MS` for its headers and its whole body (PostgREST and the auth
   refresh alike), and every awaited supabase-js call (the session's auth calls, an RPC), which

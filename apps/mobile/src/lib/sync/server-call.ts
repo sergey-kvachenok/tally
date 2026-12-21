@@ -99,7 +99,11 @@ const readStoredSession = async (deps: ServerCallDeps): Promise<SessionRead> => 
   }
 };
 
-/** Codes that say the server did not accept the request's credential (with a 401). */
+/**
+ * Codes that say the server did not accept the request's credential, whatever its status:
+ * PostgreSQL's own insufficient_privilege, which it raises itself for a role that may not execute
+ * a function, and PostgREST's codes for a token it cannot use.
+ */
 const MISSING_CALLER_CODE = '42501';
 const JWT_CODE_PREFIX = 'PGRST30';
 
