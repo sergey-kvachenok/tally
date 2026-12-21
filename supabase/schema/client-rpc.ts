@@ -22,9 +22,13 @@ type ClientFunction = {
   readonly modes: readonly string[] | null;
 };
 
-/** Every function of the API schema the signed-in role may execute, by name. */
+/**
+ * Every function of the API schema the signed-in role may execute, by name. PostgreSQL keeps no
+ * names at all (null) when no argument has one: each is read as an empty name then.
+ */
 const CLIENT_FUNCTIONS_SQL = `
-  select p.proname as name, coalesce(p.proargnames, '{}') as args, p.proargmodes as modes
+  select p.proname as name, p.proargmodes as modes,
+    coalesce(p.proargnames, pg_catalog.array_fill(''::text, array[p.pronargs::integer])) as args
   from pg_catalog.pg_proc p
   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
   where n.nspname = $1 and pg_catalog.has_function_privilege($2, p.oid, 'execute')

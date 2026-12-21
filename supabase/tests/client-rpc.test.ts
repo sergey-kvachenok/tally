@@ -37,10 +37,34 @@ describe('reading the client functions', () => {
     ]);
   });
 
-  it('refuses an overloaded client function', async () => {
-    await pg.exec(`create function public.apply_commands(commands jsonb, extra integer)
-      returns jsonb language sql as $$ select null::jsonb $$;
-      grant execute on function public.apply_commands(jsonb, integer) to authenticated`);
-    await expect(readClientFunctions(pg)).rejects.toThrow(/apply_commands is overloaded/);
+  /** Reads the client functions with one more, `name(parameters)`, that is there only for it. */
+  const readWith = async (name: string, parameters: string, types: string) => {
+    await pg.exec(`begin;
+      create function public.${name}(${parameters}) returns jsonb language sql
+        as $$ select null::jsonb $$;
+      grant execute on function public.${name}(${types}) to authenticated`);
+    try {
+      return await readClientFunctions(pg);
+    } finally {
+      await pg.exec('rollback');
+    }
+  };
+
+  it.each([
+    ['an overloaded name', 'apply_commands', 'commands jsonb, extra integer', 'jsonb, integer'],
+    ['one unnamed argument', 'unnamed', 'jsonb', 'jsonb'],
+    ['an unnamed argument beside a named one', 'partly', 'a jsonb, integer', 'jsonb, integer'],
+  ])('refuses a client function with %s', async (_, name, parameters, types) => {
+    await expect(readWith(name, parameters, types)).rejects.toThrow(
+      new RegExp(`^${name} (is overloaded|has an argument that is not a named input)`),
+    );
+  });
+
+  it('reads a client function without arguments', async () => {
+    expect(await readWith('a_bare', '', '')).toContainEqual({
+      name: 'a_bare',
+      args: [],
+      modes: null,
+    });
   });
 });
