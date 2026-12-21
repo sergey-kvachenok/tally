@@ -36,7 +36,7 @@ export const nextBatch = (db: LocalDb, limit: number): readonly OutboxEntry[] =>
   const batch: OutboxEntry[] = [];
   for (const entry of entries) {
     // Each envelope and the comma after it.
-    bytes += utf8Length(entry.envelope) + 1;
+    bytes += utf8Length(String(entry.envelope)) + 1;
     if (bytes > OUTBOX_BATCH_BODY_BYTES && batch.length > 0) break;
     batch.push(entry);
   }

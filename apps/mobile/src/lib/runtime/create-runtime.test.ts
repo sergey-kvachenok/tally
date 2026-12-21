@@ -85,7 +85,7 @@ describe('createRuntime', () => {
       payload: { theme: 'night' },
     });
     const [queued] = readOutboxBatch(db, 1);
-    markOutboxRefused(db, queued?.commandId ?? '', REFUSAL_REASON.InvalidPayload);
+    markOutboxRefused(db, String(queued?.commandId), REFUSAL_REASON.InvalidPayload);
     const reported: string[] = [];
     start(db, reported);
     expect(dispatched.ok).toBe(true);

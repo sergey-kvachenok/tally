@@ -111,8 +111,9 @@ export const createSync = (
 
   const sendNext = async (): Promise<Step> => {
     const entries = nextBatch(deps.db, limit.value);
-    const head = entries[0]?.commandId ?? null;
-    if (head === null) return nothingToSend();
+    const [first] = entries;
+    if (first === undefined) return nothingToSend();
+    const head = String(first.commandId);
     const decoded = decodeEntries(entries);
     if (!decoded.ok) return stopped(SYNC_PHASE.Send, head, SYNC_CLASS.LocalCorrupt, decoded.detail);
     const batch = checkBatchPreconditions(decoded.commands);

@@ -23,13 +23,13 @@ export const REFUSED_SQL = `${C.refusalReason} IS NOT NULL`;
 /** Sendable: no refused row anywhere in the outbox. */
 const SENDABLE_SQL = `NOT EXISTS (SELECT 1 FROM ${OUTBOX_TABLE} WHERE ${REFUSED_SQL})`;
 
-export type OutboxEntry = z.infer<typeof outboxSentSchema>;
+/** What a send reads of a row, as SQLite gives it: nothing is trusted before decodeEntries. */
+export type OutboxEntry = Readonly<Record<keyof z.infer<typeof outboxSentSchema>, SqlValue>>;
 
 const SENT_FIELDS = Object.keys(outboxSentSchema.shape) as readonly (keyof OutboxEntry)[];
 
-/** Decoded through the row schema: a value of the wrong type is refused, never stringified. */
 const entryOf = (row: SqlRow): OutboxEntry =>
-  outboxSentSchema.parse(Object.fromEntries(SENT_FIELDS.map((field) => [field, row[C[field]]])));
+  Object.fromEntries(SENT_FIELDS.map((field) => [field, row[C[field]] ?? null])) as OutboxEntry;
 
 /** Sendable commands and the refused ones, from one statement. */
 type OutboxCounts = { readonly pending: number; readonly refused: number };
@@ -98,12 +98,18 @@ type DecodedEntries =
   | { readonly ok: false; readonly detail: string };
 
 /**
- * The commands the entries hold, each checked against the row it is stored in: an envelope that
- * is not a sent command, or whose fields are not the ones its row repeats, is local corruption.
+ * The commands the entries hold, each checked against the row it is stored in: a column that is
+ * not what its row schema says, an envelope that is not a sent command, or one whose fields are
+ * not the ones its row repeats, is local corruption, which reading again never cures.
  */
 export const decodeEntries = (entries: readonly OutboxEntry[]): DecodedEntries => {
   const commands: SentCommand[] = [];
-  for (const entry of entries) {
+  for (const stored of entries) {
+    const row = outboxSentSchema.safeParse(stored);
+    if (!row.success) {
+      return { ok: false, detail: `${String(stored.commandId)}: a stored column is not readable` };
+    }
+    const entry = row.data;
     let parsed: unknown;
     try {
       parsed = JSON.parse(entry.envelope);

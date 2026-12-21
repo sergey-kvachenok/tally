@@ -71,8 +71,9 @@ none of it):
   in a loop. `moved` and `deleted` erase the phone (CLAUDE.md, "Invariants"; `account.md`). Any
   other refusal is a rule refusal: the command stays in the outbox with its refusal reason
   (`outboxRowSchema`, `apps/mobile/src/lib/db/schema/local.ts`) and its rows (nothing overwrites
-  them), and nothing is sent while it waits. An outbox row whose envelope is not the command it
-  is keyed by is local corruption: held and reported, nothing sent.
+  them), and nothing is sent while it waits. An outbox row whose columns do not parse, or whose
+  envelope is not the command they name, is local corruption: held and reported, nothing sent. A
+  statement SQLite failed is not: the pass stops and is tried again.
 - **The user decides about a refusal** with «Повторить» and «Убрать» (requirements 8; a count,
   no list; both need the network and the session). "Retry" clears the refusal mark and sends
   the refused commands again in order, each under a new command id given in one outbox

@@ -58,7 +58,7 @@ describe('outbox', () => {
 
   it('limits a batch and keeps the command as it is sent, row changes included', () => {
     const [first] = readOutboxBatch(filled(), 1);
-    expect(JSON.parse(first?.envelope ?? '')).toEqual(queued(104, testIsoAt(0)));
+    expect(JSON.parse(String(first?.envelope))).toEqual(queued(104, testIsoAt(0)));
   });
 
   it('enqueues a command id once', () => {

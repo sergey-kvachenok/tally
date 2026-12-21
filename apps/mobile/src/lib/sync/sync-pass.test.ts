@@ -366,21 +366,34 @@ describe('each class leaves the phone as it was', () => {
     expect(snapshotLocalDb(h.db)).toEqual(before);
   });
 
-  it('a row that holds another command: held as local corruption, nothing sent', async () => {
-    const { h, server, sync } = setup({ commands: 2 });
+  it.each([
+    ['an unreadable id', OUTBOX_COLUMN.commandId, 'not-a-uuid'],
+    ['another id', OUTBOX_COLUMN.commandId, testUuid(4242)],
+    ['an unknown kind', OUTBOX_COLUMN.kind, 'NotAKind'],
+    ['an unreadable clientTs', OUTBOX_COLUMN.clientTs, 'yesterday'],
+    ['another clientTs', OUTBOX_COLUMN.clientTs, TEST_NOW],
+    ['an envelope that is not JSON', OUTBOX_COLUMN.envelope, '{'],
+    ['an envelope that is not a command', OUTBOX_COLUMN.envelope, '{}'],
+  ])('a row with %s: held as local corruption, reported once, nothing sent', async (...row) => {
+    const [, column, value] = row;
+    const { h, server, reported, sync } = setup({ commands: 2 });
     const [first] = pendingIds(h.db);
-    h.db.run(
-      `UPDATE ${OUTBOX_TABLE} SET ${OUTBOX_COLUMN.commandId} = ? WHERE ${OUTBOX_COLUMN.commandId} = ?`,
-      [testUuid(4242), String(first)],
-    );
+    h.db.run(`UPDATE ${OUTBOX_TABLE} SET ${column} = ? WHERE ${OUTBOX_COLUMN.commandId} = ?`, [
+      value,
+      String(first),
+    ]);
     const before = snapshotLocalDb(h.db);
-    expect(await sync().syncOnce()).toEqual({
-      done: false,
-      cls: SYNC_CLASS.LocalCorrupt,
-      stop: SYNC_STOP.Held,
-    });
+    const pass = sync();
+    for (let i = 0; i < 2; i += 1) {
+      expect(await pass.syncOnce()).toEqual({
+        done: false,
+        cls: SYNC_CLASS.LocalCorrupt,
+        stop: SYNC_STOP.Held,
+      });
+    }
     expect(server.rpcRequests()).toEqual([]);
     expect(snapshotLocalDb(h.db)).toEqual(before);
+    expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
   });
 });
 
