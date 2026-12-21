@@ -1,7 +1,10 @@
 import { COMMAND_KIND, type SentCommand, toSentCommand } from '@tally/shared/commands';
 import {
+  appliedAnswer,
+  appliedOutcome,
   makeCommand,
   makeSettings,
+  refusedOutcome,
   TEST_ID,
   TEST_NOW,
   testIsoAt,
@@ -34,25 +37,10 @@ import { manualTimers } from './testing/manual-timers';
 
 // One sync pass (sync-pass.ts) through the real supabase-js client, over a phone database the
 // production dispatch fills. The server is a controlled fetch answering in the server's wire
-// forms (spelled out here as examples); the SQL itself answers in supabase/tests/phone-*.test.ts.
+// forms (the shared outcome fixtures; malformed ones spelled here); the SQL itself answers in supabase/tests/phone-*.test.ts.
 
 const APPLY = 'apply_commands';
 const REGISTER = 'register_device';
-
-const appliedOutcome = (index: number, commandId: string) => ({
-  index,
-  commandId,
-  result: 'applied',
-  refusalReason: null,
-  duplicate: false,
-});
-const refusedOutcome = (index: number, commandId: string, refusalReason: string) => ({
-  index,
-  commandId,
-  result: 'refused',
-  refusalReason,
-  duplicate: false,
-});
 
 type Body = { readonly commands: readonly SentCommand[] };
 const commandsOf = (request: RecordedRequest): readonly SentCommand[] =>
@@ -60,7 +48,7 @@ const commandsOf = (request: RecordedRequest): readonly SentCommand[] =>
 
 /** Answers every command applied: the server's answer to a batch it applies whole. */
 const allApplied = (request: RecordedRequest): Response =>
-  jsonResponse(200, { results: commandsOf(request).map((c, i) => appliedOutcome(i, c.commandId)) });
+  jsonResponse(200, appliedAnswer(commandsOf(request)));
 
 type ApplyAnswer = (request: RecordedRequest, call: number) => Response | Promise<Response>;
 

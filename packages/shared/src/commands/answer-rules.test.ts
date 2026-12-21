@@ -1,57 +1,56 @@
 import { describe, expect, it } from 'vitest';
 
 import { COMMAND_KIND } from './vocabulary';
-import { makeCommand, TEST_NOW, testIsoAt, testUuid } from '../testing';
+import {
+  appliedOutcome,
+  makeCommand,
+  refusedOutcome,
+  TEST_NOW,
+  testIsoAt,
+  testUuid,
+} from '../testing';
 import { ANSWER_ISSUE, checkBatchPreconditions, validateAnswer } from './answer-rules';
 import { toSentCommand } from './wire';
 
-// The answers the phone accepts to a batch (answer-rules.ts). Outcomes are spelled as the server
-// sends them (wire-format examples), every key present.
+// The answers the phone accepts to a batch (answer-rules.ts). Outcomes the schema refuses are
+// spelled literally; the rest are sequences of the shared outcome fixtures.
 
 const A = testUuid(201);
 const B = testUuid(202);
 const C = testUuid(203);
 const SENT = [A, B, C];
 
-const applied = (index: number, commandId: string, duplicate = false) => ({
-  index,
-  commandId,
-  result: 'applied',
-  refusalReason: null,
-  duplicate,
-});
-const refused = (
-  index: number,
-  commandId: string | null,
-  refusalReason: string,
-  duplicate = false,
-) => ({ index, commandId, result: 'refused', refusalReason, duplicate });
 const answer = (...results: unknown[]) => ({ results });
 
 describe('validateAnswer accepts what the server can answer', () => {
   it.each([
-    ['every command applied', answer(applied(0, A), applied(1, B), applied(2, C)), 3, null],
+    [
+      'every command applied',
+      answer(appliedOutcome(0, A), appliedOutcome(1, B), appliedOutcome(2, C)),
+      3,
+      null,
+    ],
     [
       'applied as duplicates',
-      answer(applied(0, A, true), applied(1, B), applied(2, C, true)),
+      answer(appliedOutcome(0, A, true), appliedOutcome(1, B), appliedOutcome(2, C, true)),
       3,
       null,
     ],
     [
       'a prefix, then a rule refusal',
-      answer(applied(0, A), refused(1, B, 'invalid_payload')),
+      answer(appliedOutcome(0, A), refusedOutcome(1, B, 'invalid_payload')),
       1,
       1,
     ],
-    ['a refusal of the first', answer(refused(0, A, 'command_id_reused')), 0, 0],
+    ['a refusal of the first', answer(refusedOutcome(0, A, 'command_id_reused')), 0, 0],
     [
       'a logged refusal again',
-      answer(applied(0, A, true), refused(1, B, 'invalid_payload', true)),
+      answer(appliedOutcome(0, A, true), refusedOutcome(1, B, 'invalid_payload', true)),
       1,
       1,
     ],
-    ['an unknown code', answer(refused(0, A, 'a_code_from_a_newer_server')), 0, 0],
-    ['the early unreadable command', answer(refused(2, null, 'invalid_payload')), 0, 2],
+    ['an unknown code', answer(refusedOutcome(0, A, 'a_code_from_a_newer_server')), 0, 0],
+    ['the early unreadable command', answer(refusedOutcome(2, null, 'invalid_payload')), 0, 2],
   ])('%s', (_, given, appliedCount, terminalIndex) => {
     const verdict = validateAnswer(SENT, given);
     expect(verdict.ok).toBe(true);
@@ -71,62 +70,70 @@ describe('validateAnswer refuses what the server cannot answer', () => {
     ],
     [
       'applied with a reason',
-      answer({ ...applied(0, A), refusalReason: 'x' }),
+      answer({ ...appliedOutcome(0, A), refusalReason: 'x' }),
       ANSWER_ISSUE.Unreadable,
     ],
     [
       'applied without an id',
-      answer(applied(0, A), { ...applied(1, B), commandId: null }),
+      answer(appliedOutcome(0, A), { ...appliedOutcome(1, B), commandId: null }),
       ANSWER_ISSUE.Unreadable,
     ],
-    ['refused without a reason', answer(refused(0, A, '')), ANSWER_ISSUE.Unreadable],
-    ['an extra key', answer({ ...applied(0, A), extra: 1 }), ANSWER_ISSUE.Unreadable],
+    [
+      'refused without a reason',
+      answer({ ...refusedOutcome(0, A, 'x'), refusalReason: '' }),
+      ANSWER_ISSUE.Unreadable,
+    ],
+    ['an extra key', answer({ ...appliedOutcome(0, A), extra: 1 }), ANSWER_ISSUE.Unreadable],
     ['no outcome', answer(), ANSWER_ISSUE.Empty],
     [
       'an applied outcome at another position',
-      answer(applied(1, B)),
+      answer(appliedOutcome(1, B)),
       ANSWER_ISSUE.AppliedOutOfPlace,
     ],
-    ['an applied outcome with another id', answer(applied(0, B)), ANSWER_ISSUE.AppliedOutOfPlace],
+    [
+      'an applied outcome with another id',
+      answer(appliedOutcome(0, B)),
+      ANSWER_ISSUE.AppliedOutOfPlace,
+    ],
     [
       'an outcome after a refusal',
-      answer(refused(0, A, 'invalid_payload'), applied(1, B)),
+      answer(refusedOutcome(0, A, 'invalid_payload'), appliedOutcome(1, B)),
       ANSWER_ISSUE.AfterRefusal,
     ],
-    ['commands left unanswered', answer(applied(0, A)), ANSWER_ISSUE.Unanswered],
+    ['commands left unanswered', answer(appliedOutcome(0, A)), ANSWER_ISSUE.Unanswered],
     [
       'a refusal with another id',
-      answer(applied(0, A), refused(1, C, 'invalid_payload')),
+      answer(appliedOutcome(0, A), refusedOutcome(1, C, 'invalid_payload')),
       ANSWER_ISSUE.RefusalOutOfPlace,
     ],
     [
       'a refusal out of place',
-      answer(applied(0, A), refused(2, C, 'invalid_payload')),
+      answer(appliedOutcome(0, A), refusedOutcome(2, C, 'invalid_payload')),
       ANSWER_ISSUE.RefusalOutOfPlace,
     ],
     [
       'an unread refusal after an applied one',
-      answer(applied(0, A), refused(1, null, 'invalid_payload')),
+      answer(appliedOutcome(0, A), refusedOutcome(1, null, 'invalid_payload')),
       ANSWER_ISSUE.UnreadEarly,
     ],
     [
       'an unread refusal of another code',
-      answer(refused(1, null, 'device_not_registered')),
+      answer(refusedOutcome(1, null, 'device_not_registered')),
       ANSWER_ISSUE.UnreadEarly,
     ],
     [
       'an unread refusal as a duplicate',
-      answer(refused(1, null, 'invalid_payload', true)),
+      answer(refusedOutcome(1, null, 'invalid_payload', true)),
       ANSWER_ISSUE.UnreadEarly,
     ],
     [
       'an unread refusal out of range',
-      answer(refused(3, null, 'invalid_payload')),
+      answer(refusedOutcome(3, null, 'invalid_payload')),
       ANSWER_ISSUE.UnreadEarly,
     ],
     [
       'a duplicate of apply_failed',
-      answer(refused(0, A, 'apply_failed', true)),
+      answer(refusedOutcome(0, A, 'apply_failed', true)),
       ANSWER_ISSUE.DuplicateNotLogged,
     ],
   ])('%s', (_, given, issue) => {

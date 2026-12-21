@@ -1,5 +1,11 @@
-import { COMMAND_RESULT, SERVER_REFUSAL } from '@tally/shared/commands';
-import { TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
+import { SERVER_REFUSAL } from '@tally/shared/commands';
+import {
+  appliedOutcome,
+  refusedOutcome,
+  TEST_ID,
+  testIsoAt,
+  testUuid,
+} from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { SchemaDb } from './harness';
@@ -10,21 +16,6 @@ import { callerOf, logOf, seedAccount, send, settingsCommand, settingsRow } from
 // stops the batch, and the commands before it stay applied.
 
 const owner = callerOf(TEST_ID.User);
-const refused = (index: number, commandId: string | null, reason: string, duplicate = false) => ({
-  index,
-  commandId,
-  result: COMMAND_RESULT.Refused,
-  refusalReason: reason,
-  duplicate,
-});
-const applied = (index: number, commandId: string, duplicate = false) => ({
-  index,
-  commandId,
-  result: COMMAND_RESULT.Applied,
-  refusalReason: null,
-  duplicate,
-});
-
 describe('a batch', () => {
   let db: SchemaDb;
   beforeEach(async () => {
@@ -42,8 +33,8 @@ describe('a batch', () => {
       changes: middle.changes.map((change) => ({ ...change, patch: { locale: 'de' } })),
     };
     expect(await send(db, owner, [late, early, badMiddle])).toEqual([
-      applied(1, testUuid(101)),
-      refused(2, testUuid(102), SERVER_REFUSAL.InvalidPayload),
+      appliedOutcome(1, testUuid(101)),
+      refusedOutcome(2, testUuid(102), SERVER_REFUSAL.InvalidPayload),
     ]);
     expect(await settingsRow(db, TEST_ID.User)).toMatchObject({
       theme: 'night',
@@ -55,15 +46,15 @@ describe('a batch', () => {
     ]);
     // Sent again: the logged refusal keeps its reason and still stops the batch.
     expect(await send(db, owner, [late, early, badMiddle])).toEqual([
-      applied(1, testUuid(101), true),
-      refused(2, testUuid(102), SERVER_REFUSAL.InvalidPayload, true),
+      appliedOutcome(1, testUuid(101), true),
+      refusedOutcome(2, testUuid(102), SERVER_REFUSAL.InvalidPayload, true),
     ]);
     // «Повторить» sends the refused command under a new id: it is evaluated anew.
     const retried = settingsCommand(104, { weightUnit: 'lb' }, { clientTs: testIsoAt(2) });
     expect(await send(db, owner, [late, early, retried])).toEqual([
-      applied(1, testUuid(101), true),
-      applied(2, testUuid(104)),
-      applied(0, testUuid(103)),
+      appliedOutcome(1, testUuid(101), true),
+      appliedOutcome(2, testUuid(104)),
+      appliedOutcome(0, testUuid(103)),
     ]);
     expect(await settingsRow(db, TEST_ID.User)).toMatchObject({
       theme: 'steel',
@@ -82,8 +73,8 @@ describe('a batch', () => {
       changes: {},
     };
     expect(await send(db, owner, [late, early, middle])).toEqual([
-      applied(1, testUuid(101)),
-      refused(2, testUuid(102), SERVER_REFUSAL.InvalidPayload),
+      appliedOutcome(1, testUuid(101)),
+      refusedOutcome(2, testUuid(102), SERVER_REFUSAL.InvalidPayload),
     ]);
     expect(await settingsRow(db, TEST_ID.User)).toMatchObject({ theme: 'night' });
     expect(await logOf(db, TEST_ID.User)).toEqual([
@@ -96,8 +87,8 @@ describe('a batch', () => {
     const first = settingsCommand(900, { theme: 'clay' }, { clientTs: testIsoAt(1) });
     const second = settingsCommand(100, { theme: 'night' }, { clientTs: testIsoAt(1) });
     expect(await send(db, owner, [first, second])).toEqual([
-      applied(0, testUuid(900)),
-      applied(1, testUuid(100)),
+      appliedOutcome(0, testUuid(900)),
+      appliedOutcome(1, testUuid(100)),
     ]);
     expect(await settingsRow(db, TEST_ID.User)).toMatchObject({ theme: 'night' });
   });
@@ -114,7 +105,7 @@ describe('a batch', () => {
       [null, null],
     ] as const) {
       expect(await send(db, owner, [valid, unordered])).toEqual([
-        refused(1, answeredId, SERVER_REFUSAL.InvalidPayload),
+        refusedOutcome(1, answeredId, SERVER_REFUSAL.InvalidPayload),
       ]);
     }
     expect(await settingsRow(db, TEST_ID.User)).toMatchObject({ theme: 'chalk' });
