@@ -567,9 +567,14 @@ describe('a write that fails inside a transaction of the sync', () => {
 });
 
 describe('a reading of the counts that fails right after an answer was settled', () => {
-  /** Answers as `answer` says, the store's next reading of the counts failing. */
-  const thenFailCount = (db: { failOnce: (text: string) => void }, answer: Response) => {
+  type FailingDb = { failOnce: (text: string) => void };
+  /** The next statement that reads the outbox's counts (countOutbox) fails. */
+  const failNextCount = (db: FailingDb): void => {
     db.failOnce('COUNT(*)');
+  };
+  /** Answers as `answer` says, the store's next reading of the counts failing. */
+  const thenFailCount = (db: FailingDb, answer: Response) => {
+    failNextCount(db);
     return answer;
   };
 
@@ -587,7 +592,7 @@ describe('a reading of the counts that fails right after an answer was settled',
     expect(server.rpcRequests()).toHaveLength(1);
     expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
     // That incident is over: the next one is reported anew.
-    db.failOnce('COUNT(*)');
+    failNextCount(db);
     await pass.syncOnce();
     expect(reported).toEqual([SYNC_ERROR_KIND.Local, SYNC_ERROR_KIND.Local]);
   });
