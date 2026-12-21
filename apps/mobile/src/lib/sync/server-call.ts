@@ -56,38 +56,40 @@ type SessionRead =
   | { readonly kind: 'none'; readonly detail: string }
   | { readonly kind: 'unreadable'; readonly detail: string };
 
-/** One read of the persisted session, within the deadline. */
+/** One read of the persisted session. */
 const readOnce = async (
   deps: ServerCallDeps,
 ): Promise<SessionRead | { readonly kind: 'refused'; readonly detail: string }> => {
-  try {
-    const { data, error } = await withinDeadline(() => deps.client.auth.getSession(), deps.timers);
-    const session = data.session;
-    if (session !== null) {
-      if (session.user.id !== deps.userId) return { kind: 'none', detail: 'another user' };
-      return session.access_token === ''
-        ? { kind: 'none', detail: 'no access token' }
-        : { kind: 'token', token: session.access_token };
-    }
-    if (error === null) return { kind: 'none', detail: 'no persisted session' };
-    // A refresh the server refused removes the session; one that could not reach it keeps it.
-    return isAuthRetryableFetchError(error)
-      ? { kind: 'unreadable', detail: error.message }
-      : { kind: 'refused', detail: error.message };
-  } catch (error) {
-    return { kind: 'unreadable', detail: errorDetail(error) };
+  const { data, error } = await deps.client.auth.getSession();
+  const session = data.session;
+  if (session !== null) {
+    if (session.user.id !== deps.userId) return { kind: 'none', detail: 'another user' };
+    return session.access_token === ''
+      ? { kind: 'none', detail: 'no access token' }
+      : { kind: 'token', token: session.access_token };
   }
+  if (error === null) return { kind: 'none', detail: 'no persisted session' };
+  // A refresh the server refused removes the session; one that could not reach it keeps it.
+  return isAuthRetryableFetchError(error)
+    ? { kind: 'unreadable', detail: error.message }
+    : { kind: 'refused', detail: error.message };
 };
 
 /**
- * The stored user's token now. A refresh the auth server refused is read once more: it has
- * removed the session (none) unless the token is still valid.
+ * The stored user's token now, within one deadline. A refresh the auth server refused is read
+ * once more: it has removed the session (none) unless the token is still valid.
  */
-export const readStoredSession = async (deps: ServerCallDeps): Promise<SessionRead> => {
-  const first = await readOnce(deps);
-  if (first.kind !== 'refused') return first;
-  const second = await readOnce(deps);
-  return second.kind === 'refused' ? { kind: 'unreadable', detail: second.detail } : second;
+const readStoredSession = async (deps: ServerCallDeps): Promise<SessionRead> => {
+  try {
+    return await withinDeadline(async () => {
+      const first = await readOnce(deps);
+      if (first.kind !== 'refused') return first;
+      const second = await readOnce(deps);
+      return second.kind === 'refused' ? { kind: 'unreadable', detail: second.detail } : second;
+    }, deps.timers);
+  } catch (error) {
+    return { kind: 'unreadable', detail: errorDetail(error) };
+  }
 };
 
 /** Codes that say the server did not accept the request's credential (with a 401). */
@@ -140,7 +142,10 @@ const reconcile = async (
     : refused;
 };
 
-/** Calls `name` with named `args` as the stored user; settles within the deadlines. */
+/**
+ * Calls `name` with named `args` as the stored user. It settles: reading the session, the request
+ * and the reconciliation of a refused credential each get one deadline.
+ */
 export const callServer = async (
   deps: ServerCallDeps,
   name: string,

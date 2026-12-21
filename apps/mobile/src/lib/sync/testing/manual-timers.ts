@@ -6,16 +6,19 @@ import type { Timers } from '../../runtime/system-timers';
 export type ManualTimers = Timers & {
   readonly pending: () => readonly number[];
   readonly runNext: () => void;
+  /** Lets `ms` pass: runs what is due by then, in the order it is due. */
+  readonly advance: (ms: number) => void;
 };
 
 /** Timers that fire only when the test says so. */
 export const manualTimers = (): ManualTimers => {
   let next = 0;
-  const queue = new Map<number, { run: () => void; ms: number }>();
+  let now = 0;
+  const queue = new Map<number, { run: () => void; ms: number; due: number }>();
   return {
     set: (run, ms) => {
       next += 1;
-      queue.set(next, { run, ms });
+      queue.set(next, { run, ms, due: now + ms });
       return next;
     },
     clear: (handle) => {
@@ -27,6 +30,13 @@ export const manualTimers = (): ManualTimers => {
       if (!first) return;
       queue.delete(first[0]);
       first[1].run();
+    },
+    advance: (ms) => {
+      now += ms;
+      const due = [...queue].filter(([, timer]) => timer.due <= now);
+      for (const [handle, timer] of due.sort(([, a], [, b]) => a.due - b.due)) {
+        if (queue.delete(handle)) timer.run();
+      }
     },
   };
 };

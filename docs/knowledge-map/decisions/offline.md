@@ -108,7 +108,9 @@ none of it):
   each request `REQUEST_TIMEOUT_MS` for its headers and its whole body (PostgREST and the auth
   refresh alike), and every awaited supabase-js call (the session's auth calls, an RPC), which
   can stall outside fetch too, gets the same deadline (`withinDeadline`; both in
-  `apps/mobile/src/lib/sync/request-timeout.ts`). An RPC gets its deadline's signal, and a request
+  `apps/mobile/src/lib/sync/request-timeout.ts`). A check of the stored session is one such call,
+  its second read after a refused refresh included, before an RPC and after a refused credential
+  alike. An RPC gets its deadline's signal, and a request
   whose signal is already aborted never reaches fetch: supabase-js reads its own session before
   it builds a request. A request that still leaves late carries the same command ids, which the
   server's log answers as duplicates (`commands.md`, "Idempotency"); nothing more guards it. On expiry

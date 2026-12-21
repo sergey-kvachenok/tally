@@ -26,6 +26,9 @@ const SESSION_KEY_SUFFIX = '-auth-token';
 const FAR_FUTURE_EXPIRY_S = 4_102_444_800;
 const SESSION_LIFETIME_S = 3_600;
 
+/** 2000-01-01 in seconds: a session the SDK refreshes before it answers with it. */
+const PAST_EXPIRY_S = 946_684_800;
+
 /** A persisted anonymous session of `userId`; its token defaults to the user id. */
 export const persistedSession = (userId: string, token: string = userId) => ({
   access_token: token,
@@ -42,6 +45,12 @@ export const persistedSession = (userId: string, token: string = userId) => ({
     user_metadata: {},
     created_at: TEST_NOW,
   },
+});
+
+/** The same session, its access token expired. */
+export const expiredSession = (userId: string) => ({
+  ...persistedSession(userId),
+  expires_at: PAST_EXPIRY_S,
 });
 
 export type MemoryStorage = SupportedStorage & {
@@ -102,7 +111,7 @@ export type RecordedRequest = {
   readonly body: unknown;
 };
 
-type Answer = (request: RecordedRequest) => Response | Promise<Response>;
+export type Answer = (request: RecordedRequest) => Response | Promise<Response>;
 
 /** A fetch that answers as `answer` says and records every request it was given. */
 export const controlledFetch = (answer: Answer) => {

@@ -1,10 +1,13 @@
 import { TEST_ID } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CALL_FAILURE, callServer } from './server-call';
+import { REQUEST_TIMEOUT_MS } from './constants';
+import { CALL_FAILURE, type CallResult, callServer } from './server-call';
 import {
+  type Answer,
   controlledFetch,
   errorResponse,
+  expiredSession,
   jsonResponse,
   memoryStorage,
   persistedSession,
@@ -20,7 +23,7 @@ const RPC = 'register_device';
 const ARGS = { device_id: TEST_ID.Device, settings: null };
 
 /** The client after its start-up read of the session, so the test can count the reads after it. */
-const setup = async (answer: () => Response | Promise<Response>, session: object | null) => {
+const setup = async (answer: Answer, session: object | null) => {
   const storage = memoryStorage();
   storage.setSession(session);
   const server = controlledFetch(answer);
@@ -84,6 +87,35 @@ describe('callServer', () => {
   });
 
   it.each([
+    ['is gone', null],
+    ['holds another token', persistedSession(TEST_ID.User, 'a-refreshed-token')],
+    ['is another user’s', persistedSession(TEST_ID.OtherUser)],
+  ])('sends the token it checked when the session the SDK reads %s', async (_, meanwhile) => {
+    const { storage, server, call } = await setup(
+      () => jsonResponse(200, { open: true }),
+      persistedSession(TEST_ID.User),
+    );
+    // Read 2 is the SDK's own: left to itself, it would send what it finds, or the anon key.
+    const release = storage.holdRead(2);
+    const pending = call();
+    await settle();
+    storage.setSession(meanwhile);
+    release();
+    expect(await pending).toMatchObject({ ok: true });
+    expect(server.rpcRequests().map((r) => r.authorization)).toEqual([`Bearer ${TEST_ID.User}`]);
+  });
+
+  it('sends nothing with an expired session the auth server no longer refreshes', async () => {
+    const { storage, server, call } = await setup(
+      () => errorResponse(400, 'refresh_token_not_found'),
+      persistedSession(TEST_ID.User),
+    );
+    storage.setSession(expiredSession(TEST_ID.User));
+    expect(await call()).toMatchObject({ ok: false, failure: CALL_FAILURE.NoSession });
+    expect(server.rpcRequests()).toEqual([]);
+  });
+
+  it.each([
     ['a failed fetch', () => Promise.reject(new TypeError('fetch failed')), CALL_FAILURE.Network],
     ['an unreadable success body', () => jsonResponse(200, '{not json'), CALL_FAILURE.Malformed],
   ])('answers %s as %s', async (_, answer, failure) => {
@@ -127,6 +159,8 @@ describe('callServer', () => {
 
   describe('a refused credential, reconciled once', () => {
     const refused = () => errorResponse(401, 'PGRST303');
+    /** Reads after a refused refresh: three are the SDK's own, the next is our second read. */
+    const CONFIRMING_READ = 4;
 
     it('the same token in the session: rejected, sent once', async () => {
       const { server, call } = await setup(refused, persistedSession(TEST_ID.User));
@@ -148,6 +182,35 @@ describe('callServer', () => {
         return refused();
       }, persistedSession(TEST_ID.User));
       expect(await call()).toMatchObject({ ok: false, failure: CALL_FAILURE.Http, status: 401 });
+    });
+
+    it('settles within one deadline, its second read of the session included', async () => {
+      let refuseRefresh: () => void = () => undefined;
+      const { storage, timers, call } = await setup((request) => {
+        if (request.rpc === null) {
+          return new Promise<Response>((resolve) => {
+            refuseRefresh = () => {
+              resolve(errorResponse(400, 'refresh_token_not_found'));
+            };
+          });
+        }
+        storage.setSession(expiredSession(TEST_ID.User));
+        return refused();
+      }, persistedSession(TEST_ID.User));
+      let result: CallResult | null = null;
+      void call().then((answer) => {
+        result = answer;
+      });
+      await settle();
+      // The refresh is refused at the last moment; then the read that confirms it stalls.
+      timers.advance(REQUEST_TIMEOUT_MS - 1);
+      storage.holdRead(CONFIRMING_READ);
+      refuseRefresh();
+      await settle();
+      expect([storage.heldReads(), result]).toEqual([1, null]);
+      timers.advance(1);
+      await settle();
+      expect(result).toMatchObject({ ok: false, failure: CALL_FAILURE.SessionUnreadable });
     });
 
     it('a missing caller (42501) is a credential refusal too', async () => {
