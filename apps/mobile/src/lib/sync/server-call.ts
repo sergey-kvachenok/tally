@@ -1,4 +1,5 @@
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { z } from 'zod';
 
 import { errorDetail } from '../errors/error-detail';
 import type { Timers } from '../runtime/system-timers';
@@ -18,7 +19,7 @@ export const CALL_FAILURE = {
   Network: 'network',
   /** A success status whose body the client could not read. */
   Malformed: 'malformed',
-  /** An error status, with its PostgREST or SQLSTATE code. */
+  /** An error status, with its PostgREST or SQLSTATE code ('' when its body names none). */
   Http: 'http',
   /** No persisted session of the stored user (none, another user's, no token): nothing sent. */
   NoSession: 'no_session',
@@ -107,23 +108,26 @@ const isCredentialRefusal = (status: number, code: string): boolean =>
   code === MISSING_CALLER_CODE ||
   code.startsWith(JWT_CODE_PREFIX);
 
-type RpcAnswer = {
-  readonly data: unknown;
-  readonly error: { readonly message: string; readonly code?: string } | null;
-  readonly status: number;
-};
+/** supabase-js types `error`, but gives the parsed body of an error status as it came. */
+type RpcAnswer = { readonly data: unknown; readonly error: unknown; readonly status: number };
 
+/** What is read of an error: a field of another type, or an error of another form, says nothing. */
+const errorSchema = z
+  .object({ message: z.string().catch(''), code: z.string().catch('') })
+  .catch({ message: '', code: '' });
+
+/** The status decides what a call came to; the error only adds its code and its text. */
 const resultOf = (answer: RpcAnswer): CallResult => {
-  const { error, status } = answer;
-  if (error === null) return { ok: true, data: answer.data };
-  if (status === HTTP_STATUS.NoAnswer) {
-    return { ok: false, failure: CALL_FAILURE.Network, detail: error.message };
+  const { data, error, status } = answer;
+  const { message, code } = errorSchema.parse(error);
+  const detail = message === '' ? `status ${String(status)}` : message;
+  if (status === HTTP_STATUS.NoAnswer) return { ok: false, failure: CALL_FAILURE.Network, detail };
+  if (status < HTTP_STATUS.SuccessMin || status > HTTP_STATUS.SuccessMax) {
+    return { ok: false, failure: CALL_FAILURE.Http, status, code, detail };
   }
-  if (status >= HTTP_STATUS.SuccessMin && status <= HTTP_STATUS.SuccessMax) {
-    return { ok: false, failure: CALL_FAILURE.Malformed, detail: error.message };
-  }
-  const code = error.code ?? '';
-  return { ok: false, failure: CALL_FAILURE.Http, status, code, detail: error.message };
+  return error === null
+    ? { ok: true, data }
+    : { ok: false, failure: CALL_FAILURE.Malformed, detail };
 };
 
 /** A refused credential, reconciled once against the session: lost, unreadable, the same, or new. */

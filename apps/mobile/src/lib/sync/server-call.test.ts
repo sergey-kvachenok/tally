@@ -157,6 +157,17 @@ describe('callServer', () => {
     expect(await call()).toMatchObject({ ok: false, failure: CALL_FAILURE.Http, status, code });
   });
 
+  it.each([
+    ['a numeric code', 413, { code: 413, message: 'too large' }],
+    ['a null code', 413, { code: null, message: 'too large' }],
+    ['no code', 503, { message: 'unavailable' }],
+    ['a null body', 503, 'null'],
+    ['a text body', 502, '"bad gateway"'],
+  ])('keeps the status of an error with %s', async (_, status, body) => {
+    const { call } = await setup(() => jsonResponse(status, body), persistedSession(TEST_ID.User));
+    expect(await call()).toMatchObject({ failure: CALL_FAILURE.Http, status, code: '' });
+  });
+
   describe('a refused credential, reconciled once', () => {
     const refused = () => errorResponse(401, 'PGRST303');
     /** Reads after a refused refresh: three are the SDK's own, the next is our second read. */

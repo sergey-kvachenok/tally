@@ -236,6 +236,8 @@ describe('sending in a pass', () => {
   it.each([
     ['a server error', () => errorResponse(500, 'XX000')],
     ['a request too large', () => errorResponse(413, '')],
+    ['a gateway’s own 413', () => jsonResponse(413, { code: 413, message: 'too large' })],
+    ['a server error with a null body', () => jsonResponse(503, 'null')],
   ])('%s in the middle halves the batch; delivered ones double it back', async (_, failed) => {
     const { h, server, sync } = setup({
       commands: 3 * FULL,
@@ -426,8 +428,11 @@ describe('each class leaves the phone as it was', () => {
     expect(snapshotLocalDb(h.db)).toEqual(before);
   });
 
-  it('413 on one command: held, not repeated', async () => {
-    const { sync } = setup({ commands: 1, apply: () => errorResponse(413, '') });
+  it.each([
+    ['PostgREST’s form', () => errorResponse(413, '')],
+    ['a gateway’s form', () => jsonResponse(413, { code: 413, message: 'too large' })],
+  ])('413 on one command, in %s: held, not repeated', async (_, apply) => {
+    const { sync } = setup({ commands: 1, apply });
     expect(await sync().syncOnce()).toMatchObject({
       cls: SYNC_CLASS.TooLarge,
       stop: SYNC_STOP.Held,
