@@ -33,6 +33,7 @@ export const Stepper = ({ label, lessLabel, moreLabel, keyboardType, testID, ...
         alignItems: 'center',
         gap: row.gap,
         minHeight: row.minHeight,
+        paddingVertical: row.gap,
         borderBottomWidth: hairline,
         borderBottomColor: theme.colors.line,
       }}
@@ -40,7 +41,9 @@ export const Stepper = ({ label, lessLabel, moreLabel, keyboardType, testID, ...
       <UiText weight="semiBold" style={{ flexGrow: 1, flexShrink: 1 }}>
         {label}
       </UiText>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: stepper.gap }}>
+      <View
+        style={{ flexDirection: 'row', alignItems: 'center', gap: stepper.gap, maxWidth: '100%' }}
+      >
         <StepperButton
           testID={`${testID}-less`}
           icon={ICON.Minus}

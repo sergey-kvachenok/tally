@@ -34,7 +34,6 @@ export const NumberField = ({
       hidden.remove();
     };
   }, [isFocused]);
-  const maxScale = theme.maxFontScale.stepperField;
   return (
     <TextInput
       ref={input}
@@ -51,9 +50,11 @@ export const NumberField = ({
       }}
       keyboardType={keyboardType}
       returnKeyType="done"
-      maxFontSizeMultiplier={maxScale}
       style={{
-        width: theme.layout.stepper.field * Math.min(Math.max(fontScale, 1), maxScale),
+        width: theme.layout.stepper.field * Math.max(fontScale, 1),
+        // Beside the buttons of a narrow phone it takes what is left.
+        flexShrink: 1,
+        minWidth: 0,
         padding: 0,
         borderBottomWidth: theme.layout.border,
         borderBottomColor: isFocused ? theme.colors.text : 'transparent',

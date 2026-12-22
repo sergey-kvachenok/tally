@@ -113,8 +113,11 @@ export const LAYOUT = {
     actionPadding: 8,
   },
 } as const;
-/** How far the system font size may grow a label whose place cannot grow with it. */
-export const MAX_FONT_SCALE = { tab: 1.2, stepperField: 1.3 } as const;
+/**
+ * How far the system font size may grow a label whose place cannot grow with it: the longest tab
+ * name still fits a fifth of a 360 dp wide phone.
+ */
+export const MAX_FONT_SCALE = { tab: 1.08 } as const;
 /** Opacity of pressed controls. */
 export const OPACITY = { pressed: 0.85 } as const;
 /** WCAG AA for text; every palette is tested against it (contrast.test.ts). */

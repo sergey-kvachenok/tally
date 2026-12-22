@@ -71,10 +71,19 @@ export const FoldRow = ({
       testID={testID}
       style={[
         line,
-        { flexDirection: 'row', alignItems: 'center', gap: row.gap, minHeight: row.minHeight },
+        {
+          flexDirection: 'row',
+          // With a large system font a long value goes under its title.
+          flexWrap: 'wrap',
+          alignContent: 'center',
+          alignItems: 'center',
+          gap: row.gap,
+          minHeight: row.minHeight,
+          paddingVertical: row.gap,
+        },
       ]}
     >
-      <UiText weight="semiBold" style={{ flex: 1 }}>
+      <UiText weight="semiBold" style={{ flexGrow: 1, flexShrink: 1 }}>
         {title}
       </UiText>
       <TapArea
