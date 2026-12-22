@@ -1,19 +1,26 @@
 import type { Locale } from '../model/constants';
 import { MESSAGE_KEY, type MessageKey } from './keys';
 
-// The word beside a whole number: «1 изменение», «3 изменения», «5 изменений». The rules are
+// A word that agrees with a whole number: «1 изменение», «3 изменения», «5 изменений». The rules are
 // written here because Hermes, which runs the app on the phone, has no Intl.PluralRules.
 
 type PluralForm = 'one' | 'few' | 'many';
 
-/** The word of a counted thing in each form; a language with fewer forms repeats one. */
-export type CountedNoun = Readonly<Record<PluralForm, MessageKey>>;
+/** A word in each form; a language with fewer forms repeats one. */
+export type CountedWord = Readonly<Record<PluralForm, MessageKey>>;
 
 /** A change of the user's that has not reached the server. */
-export const CHANGES: CountedNoun = {
+export const CHANGES: CountedWord = {
   one: MESSAGE_KEY.ChangesOne,
   few: MESSAGE_KEY.ChangesFew,
   many: MESSAGE_KEY.ChangesMany,
+};
+
+/** What becomes of them: «1 изменение — отправится», «3 изменения — отправятся». */
+export const WILL_BE_SENT: CountedWord = {
+  one: MESSAGE_KEY.WillBeSentOne,
+  few: MESSAGE_KEY.WillBeSentFew,
+  many: MESSAGE_KEY.WillBeSentMany,
 };
 
 /** 2–4, 22–24, …, but not 12–14: the same in Russian and Polish. */
@@ -35,6 +42,6 @@ const FORM_OF: Readonly<Record<Locale, (count: number) => PluralForm>> = {
   },
 };
 
-/** The word for `count` things, a whole number. */
-export const countedWordKey = (locale: Locale, count: number, noun: CountedNoun): MessageKey =>
-  noun[FORM_OF[locale](count)];
+/** The form of `word` for `count`, a whole number. */
+export const countedWordKey = (locale: Locale, count: number, word: CountedWord): MessageKey =>
+  word[FORM_OF[locale](count)];

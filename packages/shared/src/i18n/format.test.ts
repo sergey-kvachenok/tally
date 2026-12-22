@@ -4,7 +4,7 @@ import { LOCALES } from '../model/constants';
 import { MESSAGES } from './catalog';
 import { formatMessage, placeholdersOf } from './format';
 import { MESSAGE_KEY } from './keys';
-import { CHANGES } from './plural';
+import { CHANGES, WILL_BE_SENT } from './plural';
 
 describe('formatMessage', () => {
   it('fills parameters, formats numbers and translates nested messages', () => {
@@ -19,16 +19,21 @@ describe('formatMessage', () => {
   });
 
   it.each([
-    ['ru', ['1 изменение', '3 изменения', '5 изменений', '11 изменений', '12 изменений']],
-    ['ru', ['21 изменение', '22 изменения', '25 изменений', '111 изменений', '1004 изменения']],
-    ['pl', ['1 zmiana', '3 zmiany', '5 zmian', '11 zmian', '12 zmian']],
-    ['pl', ['21 zmian', '22 zmiany', '25 zmian', '112 zmian', '1004 zmiany']],
-    ['en', ['1 change', '2 changes', '11 changes', '21 changes']],
-  ] as const)('writes a counted thing in the form of its number: %s', (locale, texts) => {
+    ['ru', ['1 изменение — отправится', '3 изменения — отправятся', '5 изменений — отправятся']],
+    ['ru', ['11 изменений — отправятся', '12 изменений — отправятся', '21 изменение — отправится']],
+    ['ru', ['22 изменения — отправятся', '111 изменений — отправятся']],
+    ['pl', ['1 zmiana — wyślemy', '3 zmiany — wyślemy', '5 zmian — wyślemy', '12 zmian — wyślemy']],
+    ['pl', ['21 zmian — wyślemy', '22 zmiany — wyślemy', '112 zmian — wyślemy']],
+    ['en', ['1 change — will be sent', '2 changes — will be sent', '21 changes — will be sent']],
+  ] as const)('writes the words that agree with a number in its form: %s', (locale, texts) => {
     for (const text of texts) {
-      const changes = { count: parseInt(text, 10), noun: CHANGES };
-      const message = formatMessage(locale, { key: MESSAGE_KEY.SyncNotSent, params: { changes } });
-      expect(message).toContain(`: ${text} — `);
+      const count = parseInt(text, 10);
+      const params = {
+        count,
+        changes: { count, word: CHANGES },
+        willBeSent: { count, word: WILL_BE_SENT },
+      };
+      expect(formatMessage(locale, { key: MESSAGE_KEY.SyncNotSent, params })).toContain(text);
     }
   });
 

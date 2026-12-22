@@ -50,12 +50,15 @@ export const MESSAGE_KEY = {
   Retry: 'action.retry',
   Discard: 'action.discard',
   SignInAgain: 'action.signInAgain',
-  // The changes that wait for the network (requirements 8 «Аккаунт»), then the counted word of
+  // The changes that wait for the network (requirements 8 «Аккаунт»), then the counted words of
   // plural.ts.
   SyncNotSent: 'sync.notSent',
   ChangesOne: 'plural.changes.one',
   ChangesFew: 'plural.changes.few',
   ChangesMany: 'plural.changes.many',
+  WillBeSentOne: 'plural.willBeSent.one',
+  WillBeSentFew: 'plural.willBeSent.few',
+  WillBeSentMany: 'plural.willBeSent.many',
   // The sync plaque (requirements 8): a queue that keeps failing, a lost session.
   SyncRetrying: 'sync.retrying',
   SyncSignedOut: 'sync.signedOut',

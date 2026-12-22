@@ -1,4 +1,4 @@
-import { CHANGES, MESSAGE_KEY } from '@tally/shared/i18n';
+import { CHANGES, MESSAGE_KEY, WILL_BE_SENT } from '@tally/shared/i18n';
 import { View } from 'react-native';
 
 import { Icon, ICON, UiText } from '@/components/ui';
@@ -15,6 +15,11 @@ export const UnsentLine = () => {
   const { theme } = useTheme();
   const count = useAppStore(selectUnsent);
   if (count === 0) return null;
+  const params = {
+    count,
+    changes: { count, word: CHANGES },
+    willBeSent: { count, word: WILL_BE_SENT },
+  };
   return (
     <View
       testID="unsent"
@@ -22,7 +27,7 @@ export const UnsentLine = () => {
     >
       <Icon name={ICON.Clock} color={theme.colors.textSecondary} size="line" />
       <UiText size="caption" tone="textSecondary" style={{ flex: 1 }}>
-        {format({ key: MESSAGE_KEY.SyncNotSent, params: { changes: { count, noun: CHANGES } } })}
+        {format({ key: MESSAGE_KEY.SyncNotSent, params })}
       </UiText>
     </View>
   );
