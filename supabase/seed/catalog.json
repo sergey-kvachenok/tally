@@ -1,12 +1,11 @@
 {
-  "catalogVersion": 1,
+  "catalogVersion": 2,
   "exercises": [
     {
       "slug": "barbell-bench-press",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "chest",
-      "secondary": ["triceps", "shoulders"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Жим штанги лёжа",
         "en": "Barbell bench press",
@@ -22,8 +21,7 @@
       "slug": "incline-barbell-bench-press",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "chest",
-      "secondary": ["shoulders", "triceps"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Жим штанги на наклонной скамье",
         "en": "Incline barbell bench press",
@@ -39,8 +37,7 @@
       "slug": "decline-barbell-bench-press",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "chest",
-      "secondary": ["triceps"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Жим штанги головой вниз",
         "en": "Decline barbell bench press",
@@ -56,8 +53,7 @@
       "slug": "close-grip-bench-press",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "triceps",
-      "secondary": ["chest", "shoulders"],
+      "muscleGroup": "triceps",
       "names": {
         "ru": "Жим узким хватом",
         "en": "Close-grip bench press",
@@ -73,8 +69,7 @@
       "slug": "dumbbell-bench-press",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "chest",
-      "secondary": ["triceps", "shoulders"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Жим гантелей лёжа",
         "en": "Dumbbell bench press",
@@ -90,8 +85,7 @@
       "slug": "incline-dumbbell-bench-press",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "chest",
-      "secondary": ["shoulders", "triceps"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Жим гантелей на наклонной скамье",
         "en": "Incline dumbbell bench press",
@@ -107,8 +101,7 @@
       "slug": "dumbbell-fly",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "chest",
-      "secondary": ["shoulders"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Разводка гантелей лёжа",
         "en": "Dumbbell fly",
@@ -124,8 +117,7 @@
       "slug": "incline-dumbbell-fly",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "chest",
-      "secondary": ["shoulders"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Разводка гантелей на наклонной",
         "en": "Incline dumbbell fly",
@@ -141,8 +133,7 @@
       "slug": "cable-crossover",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "chest",
-      "secondary": ["shoulders"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Сведение рук в кроссовере",
         "en": "Cable crossover",
@@ -158,8 +149,7 @@
       "slug": "pec-deck",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "chest",
-      "secondary": ["shoulders"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Бабочка",
         "en": "Pec deck",
@@ -175,8 +165,7 @@
       "slug": "machine-chest-press",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "chest",
-      "secondary": ["triceps", "shoulders"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Жим в тренажёре сидя",
         "en": "Machine chest press",
@@ -191,9 +180,7 @@
     {
       "slug": "push-up",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "chest",
-      "secondary": ["triceps", "shoulders", "core"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Отжимания",
         "en": "Push-up",
@@ -208,9 +195,7 @@
     {
       "slug": "dip",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "chest",
-      "secondary": ["triceps", "shoulders"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Отжимания на брусьях",
         "en": "Dip",
@@ -226,8 +211,7 @@
       "slug": "assisted-dip",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "chest",
-      "secondary": ["triceps"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Брусья в гравитроне",
         "en": "Assisted dip",
@@ -243,8 +227,7 @@
       "slug": "deadlift",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "hamstrings",
-      "secondary": ["glutes", "upper_back", "core", "forearms"],
+      "muscleGroup": "hamstrings",
       "names": {
         "ru": "Становая тяга",
         "en": "Deadlift",
@@ -260,8 +243,7 @@
       "slug": "sumo-deadlift",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "glutes",
-      "secondary": ["hamstrings", "quads", "upper_back"],
+      "muscleGroup": "glutes",
       "names": {
         "ru": "Становая тяга сумо",
         "en": "Sumo deadlift",
@@ -277,8 +259,7 @@
       "slug": "romanian-deadlift",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "hamstrings",
-      "secondary": ["glutes", "upper_back"],
+      "muscleGroup": "hamstrings",
       "names": {
         "ru": "Румынская тяга",
         "en": "Romanian deadlift",
@@ -294,8 +275,7 @@
       "slug": "dumbbell-romanian-deadlift",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "hamstrings",
-      "secondary": ["glutes"],
+      "muscleGroup": "hamstrings",
       "names": {
         "ru": "Румынская тяга с гантелями",
         "en": "Dumbbell Romanian deadlift",
@@ -311,8 +291,7 @@
       "slug": "barbell-row",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "upper_back",
-      "secondary": ["lats", "biceps", "forearms"],
+      "muscleGroup": "upper_back",
       "names": {
         "ru": "Тяга штанги в наклоне",
         "en": "Barbell row",
@@ -328,8 +307,7 @@
       "slug": "dumbbell-row",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "lats",
-      "secondary": ["upper_back", "biceps"],
+      "muscleGroup": "lats",
       "names": {
         "ru": "Тяга гантели в наклоне",
         "en": "One-arm dumbbell row",
@@ -345,8 +323,7 @@
       "slug": "t-bar-row",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "upper_back",
-      "secondary": ["lats", "biceps"],
+      "muscleGroup": "upper_back",
       "names": {
         "ru": "Тяга Т-грифа",
         "en": "T-bar row",
@@ -362,8 +339,7 @@
       "slug": "seated-cable-row",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "upper_back",
-      "secondary": ["lats", "biceps"],
+      "muscleGroup": "upper_back",
       "names": {
         "ru": "Горизонтальная тяга",
         "en": "Seated cable row",
@@ -379,8 +355,7 @@
       "slug": "lat-pulldown",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "lats",
-      "secondary": ["biceps", "upper_back"],
+      "muscleGroup": "lats",
       "names": {
         "ru": "Тяга верхнего блока",
         "en": "Lat pulldown",
@@ -396,8 +371,7 @@
       "slug": "close-grip-lat-pulldown",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "lats",
-      "secondary": ["biceps"],
+      "muscleGroup": "lats",
       "names": {
         "ru": "Тяга верхнего блока узким хватом",
         "en": "Close-grip lat pulldown",
@@ -413,8 +387,7 @@
       "slug": "straight-arm-pulldown",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "lats",
-      "secondary": ["triceps", "core"],
+      "muscleGroup": "lats",
       "names": {
         "ru": "Пуловер на блоке",
         "en": "Straight-arm pulldown",
@@ -429,9 +402,7 @@
     {
       "slug": "pull-up",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "lats",
-      "secondary": ["biceps", "upper_back", "forearms"],
+      "muscleGroup": "lats",
       "names": {
         "ru": "Подтягивания",
         "en": "Pull-up",
@@ -446,9 +417,7 @@
     {
       "slug": "chin-up",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "lats",
-      "secondary": ["biceps", "upper_back"],
+      "muscleGroup": "lats",
       "names": {
         "ru": "Подтягивания обратным хватом",
         "en": "Chin-up",
@@ -464,8 +433,7 @@
       "slug": "assisted-pull-up",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "lats",
-      "secondary": ["biceps", "upper_back"],
+      "muscleGroup": "lats",
       "names": {
         "ru": "Подтягивания в гравитроне",
         "en": "Assisted pull-up",
@@ -481,8 +449,7 @@
       "slug": "machine-row",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "upper_back",
-      "secondary": ["lats", "biceps"],
+      "muscleGroup": "upper_back",
       "names": {
         "ru": "Тяга в тренажёре",
         "en": "Machine row",
@@ -498,8 +465,7 @@
       "slug": "face-pull",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "shoulders",
-      "secondary": ["upper_back"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Тяга к лицу",
         "en": "Face pull",
@@ -515,8 +481,7 @@
       "slug": "dumbbell-pullover",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "chest",
-      "secondary": ["lats", "triceps"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Пуловер с гантелью",
         "en": "Dumbbell pullover",
@@ -531,9 +496,7 @@
     {
       "slug": "back-extension",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "hamstrings",
-      "secondary": ["glutes", "core"],
+      "muscleGroup": "hamstrings",
       "names": {
         "ru": "Гиперэкстензия",
         "en": "Back extension",
@@ -549,8 +512,7 @@
       "slug": "good-morning",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "hamstrings",
-      "secondary": ["glutes", "core"],
+      "muscleGroup": "hamstrings",
       "names": {
         "ru": "Наклоны со штангой",
         "en": "Good morning",
@@ -566,8 +528,7 @@
       "slug": "rack-pull",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "upper_back",
-      "secondary": ["hamstrings", "glutes", "forearms"],
+      "muscleGroup": "upper_back",
       "names": {
         "ru": "Тяга с плинтов",
         "en": "Rack pull",
@@ -583,8 +544,7 @@
       "slug": "shrug",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "upper_back",
-      "secondary": ["forearms"],
+      "muscleGroup": "upper_back",
       "names": {
         "ru": "Шраги со штангой",
         "en": "Barbell shrug",
@@ -600,8 +560,7 @@
       "slug": "dumbbell-shrug",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "upper_back",
-      "secondary": ["forearms"],
+      "muscleGroup": "upper_back",
       "names": {
         "ru": "Шраги с гантелями",
         "en": "Dumbbell shrug",
@@ -617,8 +576,7 @@
       "slug": "overhead-press",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "shoulders",
-      "secondary": ["triceps", "core"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Жим штанги стоя",
         "en": "Overhead press",
@@ -634,8 +592,7 @@
       "slug": "seated-dumbbell-press",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "shoulders",
-      "secondary": ["triceps"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Жим гантелей сидя",
         "en": "Seated dumbbell shoulder press",
@@ -651,8 +608,7 @@
       "slug": "machine-shoulder-press",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "shoulders",
-      "secondary": ["triceps"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Жим в тренажёре на плечи",
         "en": "Machine shoulder press",
@@ -668,8 +624,7 @@
       "slug": "arnold-press",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "shoulders",
-      "secondary": ["triceps"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Жим Арнольда",
         "en": "Arnold press",
@@ -685,8 +640,7 @@
       "slug": "lateral-raise",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "shoulders",
-      "secondary": [],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Махи гантелями в стороны",
         "en": "Dumbbell lateral raise",
@@ -702,8 +656,7 @@
       "slug": "cable-lateral-raise",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "shoulders",
-      "secondary": [],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Махи в стороны на блоке",
         "en": "Cable lateral raise",
@@ -719,8 +672,7 @@
       "slug": "front-raise",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "shoulders",
-      "secondary": [],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Подъём гантелей перед собой",
         "en": "Front raise",
@@ -736,8 +688,7 @@
       "slug": "rear-delt-fly",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "shoulders",
-      "secondary": ["upper_back"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Разведение гантелей в наклоне",
         "en": "Rear delt fly",
@@ -753,8 +704,7 @@
       "slug": "reverse-pec-deck",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "shoulders",
-      "secondary": ["upper_back"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Обратная бабочка",
         "en": "Reverse pec deck",
@@ -770,8 +720,7 @@
       "slug": "upright-row",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "shoulders",
-      "secondary": ["upper_back", "biceps"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Тяга штанги к подбородку",
         "en": "Upright row",
@@ -786,9 +735,7 @@
     {
       "slug": "pike-push-up",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "shoulders",
-      "secondary": ["triceps", "core"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Отжимания уголком",
         "en": "Pike push-up",
@@ -804,8 +751,7 @@
       "slug": "landmine-press",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "shoulders",
-      "secondary": ["chest", "triceps", "core"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Жим с одного конца штанги",
         "en": "Landmine press",
@@ -821,8 +767,7 @@
       "slug": "push-press",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "shoulders",
-      "secondary": ["triceps", "quads", "core"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Швунг жимовой",
         "en": "Push press",
@@ -838,8 +783,7 @@
       "slug": "barbell-curl",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "biceps",
-      "secondary": ["forearms"],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Подъём штанги на бицепс",
         "en": "Barbell curl",
@@ -855,8 +799,7 @@
       "slug": "ez-bar-curl",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "biceps",
-      "secondary": ["forearms"],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Подъём EZ-штанги на бицепс",
         "en": "EZ-bar curl",
@@ -872,8 +815,7 @@
       "slug": "dumbbell-curl",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "biceps",
-      "secondary": ["forearms"],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Подъём гантелей на бицепс",
         "en": "Dumbbell curl",
@@ -889,8 +831,7 @@
       "slug": "hammer-curl",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "biceps",
-      "secondary": ["forearms"],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Молотки",
         "en": "Hammer curl",
@@ -906,8 +847,7 @@
       "slug": "incline-dumbbell-curl",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "biceps",
-      "secondary": [],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Сгибания на наклонной скамье",
         "en": "Incline dumbbell curl",
@@ -923,8 +863,7 @@
       "slug": "preacher-curl",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "biceps",
-      "secondary": ["forearms"],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Сгибания на скамье Скотта",
         "en": "Preacher curl",
@@ -940,8 +879,7 @@
       "slug": "cable-curl",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "biceps",
-      "secondary": ["forearms"],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Сгибания на блоке",
         "en": "Cable curl",
@@ -957,8 +895,7 @@
       "slug": "concentration-curl",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "biceps",
-      "secondary": [],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Концентрированные сгибания",
         "en": "Concentration curl",
@@ -974,8 +911,7 @@
       "slug": "machine-curl",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "biceps",
-      "secondary": [],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Сгибания в тренажёре",
         "en": "Machine bicep curl",
@@ -991,8 +927,7 @@
       "slug": "spider-curl",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "biceps",
-      "secondary": [],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Паучьи сгибания",
         "en": "Spider curl",
@@ -1008,8 +943,7 @@
       "slug": "zottman-curl",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "biceps",
-      "secondary": ["forearms"],
+      "muscleGroup": "biceps",
       "names": {
         "ru": "Сгибания Зоттмана",
         "en": "Zottman curl",
@@ -1025,8 +959,7 @@
       "slug": "triceps-pushdown",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "triceps",
-      "secondary": [],
+      "muscleGroup": "triceps",
       "names": {
         "ru": "Разгибания на блоке",
         "en": "Triceps pushdown",
@@ -1042,8 +975,7 @@
       "slug": "overhead-triceps-extension",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "triceps",
-      "secondary": [],
+      "muscleGroup": "triceps",
       "names": {
         "ru": "Французский жим с гантелью",
         "en": "Overhead dumbbell triceps extension",
@@ -1059,8 +991,7 @@
       "slug": "skull-crusher",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "triceps",
-      "secondary": [],
+      "muscleGroup": "triceps",
       "names": {
         "ru": "Французский жим лёжа",
         "en": "Skull crusher",
@@ -1076,8 +1007,7 @@
       "slug": "cable-overhead-extension",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "triceps",
-      "secondary": [],
+      "muscleGroup": "triceps",
       "names": {
         "ru": "Разгибания из-за головы на блоке",
         "en": "Cable overhead triceps extension",
@@ -1093,8 +1023,7 @@
       "slug": "triceps-kickback",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "triceps",
-      "secondary": [],
+      "muscleGroup": "triceps",
       "names": {
         "ru": "Разгибание руки в наклоне",
         "en": "Triceps kickback",
@@ -1109,9 +1038,7 @@
     {
       "slug": "bench-dip",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "triceps",
-      "secondary": ["chest", "shoulders"],
+      "muscleGroup": "triceps",
       "names": {
         "ru": "Обратные отжимания от скамьи",
         "en": "Bench dip",
@@ -1126,9 +1053,7 @@
     {
       "slug": "diamond-push-up",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "triceps",
-      "secondary": ["chest", "shoulders"],
+      "muscleGroup": "triceps",
       "names": {
         "ru": "Отжимания узким хватом",
         "en": "Diamond push-up",
@@ -1144,8 +1069,7 @@
       "slug": "triceps-machine",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "triceps",
-      "secondary": [],
+      "muscleGroup": "triceps",
       "names": {
         "ru": "Разгибания в тренажёре",
         "en": "Triceps extension machine",
@@ -1161,8 +1085,7 @@
       "slug": "wrist-curl",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "forearms",
-      "secondary": [],
+      "muscleGroup": "forearms",
       "names": {
         "ru": "Сгибания запястий",
         "en": "Wrist curl",
@@ -1178,8 +1101,7 @@
       "slug": "reverse-curl",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "forearms",
-      "secondary": ["biceps"],
+      "muscleGroup": "forearms",
       "names": {
         "ru": "Обратные сгибания",
         "en": "Reverse curl",
@@ -1194,9 +1116,7 @@
     {
       "slug": "farmers-walk",
       "type": "time",
-      "equipment": "dumbbell",
-      "primary": "forearms",
-      "secondary": ["core", "upper_back"],
+      "muscleGroup": "forearms",
       "names": {
         "ru": "Прогулка фермера",
         "en": "Farmer's walk",
@@ -1211,9 +1131,7 @@
     {
       "slug": "dead-hang",
       "type": "time",
-      "equipment": "bodyweight",
-      "primary": "forearms",
-      "secondary": ["lats", "shoulders"],
+      "muscleGroup": "forearms",
       "names": {
         "ru": "Вис на перекладине",
         "en": "Dead hang",
@@ -1229,8 +1147,7 @@
       "slug": "back-squat",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "quads",
-      "secondary": ["glutes", "hamstrings", "core"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Приседания со штангой",
         "en": "Barbell back squat",
@@ -1246,8 +1163,7 @@
       "slug": "front-squat",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "quads",
-      "secondary": ["glutes", "core"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Фронтальные приседания",
         "en": "Front squat",
@@ -1263,8 +1179,7 @@
       "slug": "goblet-squat",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "quads",
-      "secondary": ["glutes", "core"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Гоблет-присед",
         "en": "Goblet squat",
@@ -1280,8 +1195,7 @@
       "slug": "kettlebell-goblet-squat",
       "type": "weight_reps",
       "equipment": "kettlebell",
-      "primary": "quads",
-      "secondary": ["glutes", "core"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Присед с гирей",
         "en": "Kettlebell goblet squat",
@@ -1297,8 +1211,7 @@
       "slug": "leg-press",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "quads",
-      "secondary": ["glutes", "hamstrings"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Жим ногами",
         "en": "Leg press",
@@ -1314,8 +1227,7 @@
       "slug": "hack-squat",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "quads",
-      "secondary": ["glutes"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Гакк-присед",
         "en": "Hack squat",
@@ -1331,8 +1243,7 @@
       "slug": "smith-machine-squat",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "quads",
-      "secondary": ["glutes"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Присед в Смите",
         "en": "Smith machine squat",
@@ -1348,8 +1259,7 @@
       "slug": "box-squat",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "quads",
-      "secondary": ["glutes", "hamstrings"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Присед на ящик",
         "en": "Box squat",
@@ -1365,8 +1275,7 @@
       "slug": "pause-squat",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "quads",
-      "secondary": ["glutes", "core"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Присед с паузой",
         "en": "Pause squat",
@@ -1382,8 +1291,7 @@
       "slug": "bulgarian-split-squat",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "quads",
-      "secondary": ["glutes", "hamstrings"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Болгарские выпады",
         "en": "Bulgarian split squat",
@@ -1399,8 +1307,7 @@
       "slug": "lunge",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "quads",
-      "secondary": ["glutes", "hamstrings"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Выпады",
         "en": "Lunge",
@@ -1416,8 +1323,7 @@
       "slug": "reverse-lunge",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "quads",
-      "secondary": ["glutes", "hamstrings"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Обратные выпады",
         "en": "Reverse lunge",
@@ -1433,8 +1339,7 @@
       "slug": "barbell-lunge",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "quads",
-      "secondary": ["glutes", "hamstrings"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Выпады со штангой",
         "en": "Barbell lunge",
@@ -1450,8 +1355,7 @@
       "slug": "step-up",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "quads",
-      "secondary": ["glutes"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Зашагивания на платформу",
         "en": "Step-up",
@@ -1467,8 +1371,7 @@
       "slug": "leg-extension",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "quads",
-      "secondary": [],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Разгибание ног",
         "en": "Leg extension",
@@ -1483,9 +1386,7 @@
     {
       "slug": "pistol-squat",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "quads",
-      "secondary": ["glutes", "core"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Пистолетик",
         "en": "Pistol squat",
@@ -1500,9 +1401,7 @@
     {
       "slug": "bodyweight-squat",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "quads",
-      "secondary": ["glutes"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Приседания без веса",
         "en": "Bodyweight squat",
@@ -1517,9 +1416,7 @@
     {
       "slug": "wall-sit",
       "type": "time",
-      "equipment": "bodyweight",
-      "primary": "quads",
-      "secondary": ["glutes"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Стульчик у стены",
         "en": "Wall sit",
@@ -1534,9 +1431,7 @@
     {
       "slug": "box-jump",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "quads",
-      "secondary": ["glutes", "calves"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Запрыгивания на тумбу",
         "en": "Box jump",
@@ -1552,8 +1447,7 @@
       "slug": "trap-bar-deadlift",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "quads",
-      "secondary": ["glutes", "hamstrings", "upper_back", "forearms"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Становая с трэп-грифом",
         "en": "Trap bar deadlift",
@@ -1569,8 +1463,7 @@
       "slug": "thruster",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "quads",
-      "secondary": ["shoulders", "glutes", "triceps"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Трастер",
         "en": "Thruster",
@@ -1586,8 +1479,7 @@
       "slug": "lying-leg-curl",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "hamstrings",
-      "secondary": [],
+      "muscleGroup": "hamstrings",
       "names": {
         "ru": "Сгибание ног лёжа",
         "en": "Lying leg curl",
@@ -1603,8 +1495,7 @@
       "slug": "seated-leg-curl",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "hamstrings",
-      "secondary": [],
+      "muscleGroup": "hamstrings",
       "names": {
         "ru": "Сгибание ног сидя",
         "en": "Seated leg curl",
@@ -1619,9 +1510,7 @@
     {
       "slug": "nordic-curl",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "hamstrings",
-      "secondary": ["glutes"],
+      "muscleGroup": "hamstrings",
       "names": {
         "ru": "Нордические сгибания",
         "en": "Nordic hamstring curl",
@@ -1637,8 +1526,7 @@
       "slug": "single-leg-rdl",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "hamstrings",
-      "secondary": ["glutes", "core"],
+      "muscleGroup": "hamstrings",
       "names": {
         "ru": "Румынская тяга на одной ноге",
         "en": "Single-leg Romanian deadlift",
@@ -1653,9 +1541,7 @@
     {
       "slug": "glute-ham-raise",
       "type": "bodyweight",
-      "equipment": "machine",
-      "primary": "hamstrings",
-      "secondary": ["glutes", "core"],
+      "muscleGroup": "hamstrings",
       "names": {
         "ru": "Подъёмы в тренажёре ГГР",
         "en": "Glute-ham raise",
@@ -1671,8 +1557,7 @@
       "slug": "hip-thrust",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "glutes",
-      "secondary": ["hamstrings"],
+      "muscleGroup": "glutes",
       "names": {
         "ru": "Ягодичный мост со штангой",
         "en": "Hip thrust",
@@ -1687,9 +1572,7 @@
     {
       "slug": "glute-bridge",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "glutes",
-      "secondary": ["hamstrings", "core"],
+      "muscleGroup": "glutes",
       "names": {
         "ru": "Ягодичный мост",
         "en": "Glute bridge",
@@ -1705,8 +1588,7 @@
       "slug": "cable-kickback",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "glutes",
-      "secondary": ["hamstrings"],
+      "muscleGroup": "glutes",
       "names": {
         "ru": "Отведение ноги назад на блоке",
         "en": "Cable glute kickback",
@@ -1722,8 +1604,7 @@
       "slug": "cable-pull-through",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "glutes",
-      "secondary": ["hamstrings"],
+      "muscleGroup": "glutes",
       "names": {
         "ru": "Протяжка блока между ног",
         "en": "Cable pull-through",
@@ -1739,8 +1620,7 @@
       "slug": "hip-abduction-machine",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "glutes",
-      "secondary": [],
+      "muscleGroup": "glutes",
       "names": {
         "ru": "Разведение ног в тренажёре",
         "en": "Hip abduction machine",
@@ -1756,8 +1636,7 @@
       "slug": "hip-adduction-machine",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "quads",
-      "secondary": ["glutes"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Сведение ног в тренажёре",
         "en": "Hip adduction machine",
@@ -1773,8 +1652,7 @@
       "slug": "reverse-hyperextension",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "glutes",
-      "secondary": ["hamstrings", "core"],
+      "muscleGroup": "glutes",
       "names": {
         "ru": "Обратная гиперэкстензия",
         "en": "Reverse hyperextension",
@@ -1790,8 +1668,7 @@
       "slug": "kettlebell-swing",
       "type": "weight_reps",
       "equipment": "kettlebell",
-      "primary": "glutes",
-      "secondary": ["hamstrings", "core", "shoulders"],
+      "muscleGroup": "glutes",
       "names": {
         "ru": "Махи гирей",
         "en": "Kettlebell swing",
@@ -1807,8 +1684,7 @@
       "slug": "power-clean",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "glutes",
-      "secondary": ["hamstrings", "quads", "upper_back", "shoulders"],
+      "muscleGroup": "glutes",
       "names": {
         "ru": "Взятие штанги на грудь",
         "en": "Power clean",
@@ -1824,8 +1700,7 @@
       "slug": "snatch",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "glutes",
-      "secondary": ["hamstrings", "shoulders", "upper_back", "core"],
+      "muscleGroup": "glutes",
       "names": {
         "ru": "Рывок штанги",
         "en": "Snatch",
@@ -1841,8 +1716,7 @@
       "slug": "standing-calf-raise",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "calves",
-      "secondary": [],
+      "muscleGroup": "calves",
       "names": {
         "ru": "Подъём на носки стоя",
         "en": "Standing calf raise",
@@ -1858,8 +1732,7 @@
       "slug": "seated-calf-raise",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "calves",
-      "secondary": [],
+      "muscleGroup": "calves",
       "names": {
         "ru": "Подъём на носки сидя",
         "en": "Seated calf raise",
@@ -1875,8 +1748,7 @@
       "slug": "leg-press-calf-raise",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "calves",
-      "secondary": [],
+      "muscleGroup": "calves",
       "names": {
         "ru": "Икры в жиме ногами",
         "en": "Leg press calf raise",
@@ -1892,8 +1764,7 @@
       "slug": "donkey-calf-raise",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "calves",
-      "secondary": [],
+      "muscleGroup": "calves",
       "names": {
         "ru": "Ослик",
         "en": "Donkey calf raise",
@@ -1907,10 +1778,8 @@
     },
     {
       "slug": "jump-rope",
-      "type": "time",
-      "equipment": "other",
-      "primary": "calves",
-      "secondary": ["shoulders", "core"],
+      "type": "cardio",
+      "cardioFields": ["time", "reps"],
       "names": {
         "ru": "Скакалка",
         "en": "Jump rope",
@@ -1919,15 +1788,13 @@
       "synonyms": {
         "ru": ["прыжки на скакалке"],
         "en": ["skipping rope"],
-        "pl": ["skakanka"]
+        "pl": ["skakanie na skakance"]
       }
     },
     {
       "slug": "plank",
       "type": "time",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": ["shoulders"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Планка",
         "en": "Plank",
@@ -1942,9 +1809,7 @@
     {
       "slug": "side-plank",
       "type": "time",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": ["shoulders"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Боковая планка",
         "en": "Side plank",
@@ -1959,9 +1824,7 @@
     {
       "slug": "crunch",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": [],
+      "muscleGroup": "core",
       "names": {
         "ru": "Скручивания",
         "en": "Crunch",
@@ -1977,8 +1840,7 @@
       "slug": "cable-crunch",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "core",
-      "secondary": [],
+      "muscleGroup": "core",
       "names": {
         "ru": "Скручивания на блоке",
         "en": "Cable crunch",
@@ -1993,9 +1855,7 @@
     {
       "slug": "hanging-leg-raise",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": ["forearms"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Подъём ног в висе",
         "en": "Hanging leg raise",
@@ -2010,9 +1870,7 @@
     {
       "slug": "captains-chair-leg-raise",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": [],
+      "muscleGroup": "core",
       "names": {
         "ru": "Подъём ног в упоре",
         "en": "Captain's chair leg raise",
@@ -2027,9 +1885,7 @@
     {
       "slug": "lying-leg-raise",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": [],
+      "muscleGroup": "core",
       "names": {
         "ru": "Подъём ног лёжа",
         "en": "Lying leg raise",
@@ -2044,9 +1900,8 @@
     {
       "slug": "russian-twist",
       "type": "weight_reps",
-      "equipment": "other",
-      "primary": "core",
-      "secondary": [],
+      "equipment": null,
+      "muscleGroup": "core",
       "names": {
         "ru": "Русские скручивания",
         "en": "Russian twist",
@@ -2061,9 +1916,7 @@
     {
       "slug": "ab-wheel-rollout",
       "type": "bodyweight",
-      "equipment": "other",
-      "primary": "core",
-      "secondary": ["lats", "shoulders"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Ролик для пресса",
         "en": "Ab wheel rollout",
@@ -2078,9 +1931,7 @@
     {
       "slug": "dead-bug",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": [],
+      "muscleGroup": "core",
       "names": {
         "ru": "Мёртвый жук",
         "en": "Dead bug",
@@ -2095,9 +1946,7 @@
     {
       "slug": "bird-dog",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": ["glutes"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Птица-собака",
         "en": "Bird dog",
@@ -2112,9 +1961,7 @@
     {
       "slug": "mountain-climber",
       "type": "time",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": ["shoulders", "quads"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Скалолаз",
         "en": "Mountain climber",
@@ -2130,8 +1977,7 @@
       "slug": "pallof-press",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "core",
-      "secondary": ["shoulders"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Жим Паллофа",
         "en": "Pallof press",
@@ -2147,8 +1993,7 @@
       "slug": "cable-woodchop",
       "type": "weight_reps",
       "equipment": "cable",
-      "primary": "core",
-      "secondary": ["shoulders"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Дровосек на блоке",
         "en": "Cable woodchop",
@@ -2164,8 +2009,7 @@
       "slug": "ab-machine-crunch",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "core",
-      "secondary": [],
+      "muscleGroup": "core",
       "names": {
         "ru": "Скручивания в тренажёре",
         "en": "Ab crunch machine",
@@ -2180,9 +2024,7 @@
     {
       "slug": "hollow-hold",
       "type": "time",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": [],
+      "muscleGroup": "core",
       "names": {
         "ru": "Лодочка",
         "en": "Hollow hold",
@@ -2197,9 +2039,7 @@
     {
       "slug": "l-sit",
       "type": "time",
-      "equipment": "bodyweight",
-      "primary": "core",
-      "secondary": ["triceps", "shoulders"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Уголок",
         "en": "L-sit",
@@ -2215,8 +2055,7 @@
       "slug": "hyperextension-machine",
       "type": "weight_reps",
       "equipment": "machine",
-      "primary": "core",
-      "secondary": ["hamstrings", "glutes"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Разгибание спины в тренажёре",
         "en": "Back extension machine",
@@ -2232,8 +2071,7 @@
       "slug": "turkish-get-up",
       "type": "weight_reps",
       "equipment": "kettlebell",
-      "primary": "core",
-      "secondary": ["shoulders", "glutes", "quads"],
+      "muscleGroup": "core",
       "names": {
         "ru": "Турецкий подъём",
         "en": "Turkish get-up",
@@ -2246,45 +2084,69 @@
       }
     },
     {
-      "slug": "treadmill",
-      "type": "time",
-      "equipment": "machine",
-      "primary": "calves",
-      "secondary": ["quads", "hamstrings", "glutes"],
+      "slug": "running",
+      "type": "cardio",
+      "cardioFields": ["distance", "time"],
       "names": {
-        "ru": "Беговая дорожка",
-        "en": "Treadmill",
-        "pl": "Bieżnia"
+        "ru": "Бег",
+        "en": "Running",
+        "pl": "Bieganie"
       },
       "synonyms": {
-        "ru": ["дорожка", "бег"],
-        "en": ["running", "run"],
+        "ru": ["беговая дорожка"],
+        "en": ["treadmill", "jogging"],
         "pl": ["bieżnia", "bieg"]
       }
     },
     {
+      "slug": "treadmill-walking",
+      "type": "cardio",
+      "cardioFields": ["distance", "time"],
+      "names": {
+        "ru": "Ходьба на дорожке",
+        "en": "Treadmill walking",
+        "pl": "Marsz na bieżni"
+      },
+      "synonyms": {
+        "ru": ["ходьба"],
+        "en": ["incline walk"],
+        "pl": ["chodzenie", "spacer"]
+      }
+    },
+    {
+      "slug": "cycling",
+      "type": "cardio",
+      "cardioFields": ["distance", "time"],
+      "names": {
+        "ru": "Велосипед",
+        "en": "Cycling",
+        "pl": "Rower"
+      },
+      "synonyms": {
+        "ru": ["велик"],
+        "en": ["bike", "bicycle"],
+        "pl": ["jazda na rowerze", "kolarstwo"]
+      }
+    },
+    {
       "slug": "stationary-bike",
-      "type": "time",
-      "equipment": "machine",
-      "primary": "quads",
-      "secondary": ["hamstrings", "calves"],
+      "type": "cardio",
+      "cardioFields": ["time"],
       "names": {
         "ru": "Велотренажёр",
         "en": "Stationary bike",
         "pl": "Rower stacjonarny"
       },
       "synonyms": {
-        "ru": ["велик", "велосипед"],
-        "en": ["bike", "cycling"],
-        "pl": ["rower", "rowerek"]
+        "ru": ["велосипед"],
+        "en": ["exercise bike", "cycling"],
+        "pl": ["rowerek", "rower treningowy"]
       }
     },
     {
       "slug": "rowing-machine",
-      "type": "time",
-      "equipment": "machine",
-      "primary": "upper_back",
-      "secondary": ["lats", "quads", "core"],
+      "type": "cardio",
+      "cardioFields": ["distance", "time"],
       "names": {
         "ru": "Гребной тренажёр",
         "en": "Rowing machine",
@@ -2293,15 +2155,13 @@
       "synonyms": {
         "ru": ["гребля"],
         "en": ["rower", "erg"],
-        "pl": ["wioślarz", "ergometr"]
+        "pl": ["ergometr", "wiosłowanie"]
       }
     },
     {
       "slug": "elliptical",
-      "type": "time",
-      "equipment": "machine",
-      "primary": "quads",
-      "secondary": ["glutes", "calves"],
+      "type": "cardio",
+      "cardioFields": ["time"],
       "names": {
         "ru": "Эллипс",
         "en": "Elliptical",
@@ -2309,23 +2169,21 @@
       },
       "synonyms": {
         "ru": ["эллиптический тренажёр"],
-        "en": ["elliptical trainer", "cross trainer"],
-        "pl": ["orbitrek"]
+        "en": ["cross trainer"],
+        "pl": ["trenażer eliptyczny"]
       }
     },
     {
       "slug": "stair-climber",
-      "type": "time",
-      "equipment": "machine",
-      "primary": "glutes",
-      "secondary": ["quads", "calves"],
+      "type": "cardio",
+      "cardioFields": ["time"],
       "names": {
         "ru": "Степпер",
         "en": "Stair climber",
         "pl": "Schodki"
       },
       "synonyms": {
-        "ru": ["лестница", "степпер"],
+        "ru": ["лестница"],
         "en": ["stairmaster", "stepper"],
         "pl": ["stepper", "schody"]
       }
@@ -2333,9 +2191,7 @@
     {
       "slug": "burpee",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "quads",
-      "secondary": ["chest", "core", "shoulders"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Бёрпи",
         "en": "Burpee",
@@ -2350,9 +2206,7 @@
     {
       "slug": "battle-rope",
       "type": "time",
-      "equipment": "other",
-      "primary": "shoulders",
-      "secondary": ["core", "forearms"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Канаты",
         "en": "Battle rope",
@@ -2367,9 +2221,7 @@
     {
       "slug": "sled-push",
       "type": "time",
-      "equipment": "other",
-      "primary": "quads",
-      "secondary": ["glutes", "calves", "core"],
+      "muscleGroup": "quads",
       "names": {
         "ru": "Толкание саней",
         "en": "Sled push",
@@ -2385,8 +2237,7 @@
       "slug": "kettlebell-clean-and-press",
       "type": "weight_reps",
       "equipment": "kettlebell",
-      "primary": "shoulders",
-      "secondary": ["glutes", "core", "triceps"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Взятие и жим гири",
         "en": "Kettlebell clean and press",
@@ -2401,9 +2252,7 @@
     {
       "slug": "inverted-row",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "upper_back",
-      "secondary": ["lats", "biceps"],
+      "muscleGroup": "upper_back",
       "names": {
         "ru": "Австралийские подтягивания",
         "en": "Inverted row",
@@ -2418,9 +2267,7 @@
     {
       "slug": "muscle-up",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "lats",
-      "secondary": ["chest", "triceps", "core"],
+      "muscleGroup": "lats",
       "names": {
         "ru": "Выход силой",
         "en": "Muscle-up",
@@ -2435,9 +2282,7 @@
     {
       "slug": "handstand-push-up",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "shoulders",
-      "secondary": ["triceps", "core"],
+      "muscleGroup": "shoulders",
       "names": {
         "ru": "Отжимания в стойке на руках",
         "en": "Handstand push-up",
@@ -2453,8 +2298,7 @@
       "slug": "landmine-row",
       "type": "weight_reps",
       "equipment": "barbell",
-      "primary": "upper_back",
-      "secondary": ["lats", "biceps"],
+      "muscleGroup": "upper_back",
       "names": {
         "ru": "Тяга с одного конца штанги",
         "en": "Landmine row",
@@ -2470,8 +2314,7 @@
       "slug": "chest-supported-row",
       "type": "weight_reps",
       "equipment": "dumbbell",
-      "primary": "upper_back",
-      "secondary": ["lats", "biceps"],
+      "muscleGroup": "upper_back",
       "names": {
         "ru": "Тяга гантелей лёжа на скамье",
         "en": "Chest-supported dumbbell row",
@@ -2486,9 +2329,7 @@
     {
       "slug": "weighted-pull-up",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "lats",
-      "secondary": ["biceps", "upper_back", "forearms"],
+      "muscleGroup": "lats",
       "names": {
         "ru": "Подтягивания с весом",
         "en": "Weighted pull-up",
@@ -2503,9 +2344,7 @@
     {
       "slug": "weighted-dip",
       "type": "bodyweight",
-      "equipment": "bodyweight",
-      "primary": "chest",
-      "secondary": ["triceps", "shoulders"],
+      "muscleGroup": "chest",
       "names": {
         "ru": "Брусья с весом",
         "en": "Weighted dip",
@@ -2515,6 +2354,21 @@
         "ru": ["брусья с довеском"],
         "en": ["weighted dips"],
         "pl": ["dipy z ciężarem"]
+      }
+    },
+    {
+      "slug": "swimming",
+      "type": "cardio",
+      "cardioFields": ["distance", "time"],
+      "names": {
+        "ru": "Плавание",
+        "en": "Swimming",
+        "pl": "Pływanie"
+      },
+      "synonyms": {
+        "ru": ["бассейн"],
+        "en": ["pool"],
+        "pl": ["basen"]
       }
     }
   ]
