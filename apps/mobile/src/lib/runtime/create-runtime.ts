@@ -66,9 +66,10 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
   });
   let isNamed = false;
   const onBound = (userId: string): void => {
+    // First: whatever throws after it, a dispatch works for the account the rows already belong to.
+    parts.workFor(userId);
     if (!isNamed) deps.nameUser(userId);
     isNamed = true;
-    parts.workFor(userId);
   };
   if (storedUserId === null) parts.workFor(ownerId);
   else onBound(storedUserId);

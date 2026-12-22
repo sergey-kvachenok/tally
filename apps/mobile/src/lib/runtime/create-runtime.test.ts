@@ -21,6 +21,7 @@ import {
   type Answer,
   controlledFetch,
   jsonResponse,
+  type MemoryStorage,
   memoryStorage,
   persistedSession,
   testServerClient,
@@ -43,25 +44,35 @@ const willing: Answer = (request) => {
   return jsonResponse(200, appliedAnswer(commandsOf(request)));
 };
 
-const start = (db: LocalDb, answer: Answer = willing, storage = memoryStorage()) => {
+type StartOptions = {
+  readonly answer?: Answer;
+  readonly storage?: MemoryStorage;
+  /** Runs before the user is named, and may throw. */
+  readonly beforeNaming?: () => void;
+};
+
+const start = (db: LocalDb, options: StartOptions = {}) => {
   let ids = 500;
   const reported: string[] = [];
   const named: string[] = [];
   const store = createAppStore();
   const timers = manualTimers();
-  const server = controlledFetch(answer);
+  const server = controlledFetch(options.answer ?? willing);
   const runtime = createRuntime({
     db,
     store,
     toasts: createToastStore(),
-    client: testServerClient(storage, server.fetch, manualTimers()),
+    client: testServerClient(options.storage ?? memoryStorage(), server.fetch, manualTimers()),
     deviceId: TEST_ID.Device,
     locale: LOCALE.Pl,
     clock: fixedClock(),
     newId: () => testUuid((ids += 1)),
     timers,
     report: (kind) => reported.push(kind),
-    nameUser: (userId) => named.push(userId),
+    nameUser: (userId) => {
+      options.beforeNaming?.();
+      named.push(userId);
+    },
     isActive: () => true,
   });
   return { runtime, store, timers, server, reported, named };
@@ -141,13 +152,14 @@ describe('a phone that gets its account while it runs', () => {
   it('takes along the edits made meanwhile, and works for the account from then on', async () => {
     const db = openMigratedNodeDb();
     let signUp: (response: Response) => void = () => undefined;
-    const { runtime, store, server, named } = start(db, (request) =>
-      request.isSignUp
-        ? new Promise((resolve) => {
-            signUp = resolve;
-          })
-        : willing(request),
-    );
+    const { runtime, store, server, named } = start(db, {
+      answer: (request) =>
+        request.isSignUp
+          ? new Promise((resolve) => {
+              signUp = resolve;
+            })
+          : willing(request),
+    });
     const { dispatch } = runtime;
     dispatch(settingsInput({ theme: 'night' }));
     const syncing = runtime.syncOnce();
@@ -172,10 +184,12 @@ describe('a phone that gets its account while it runs', () => {
 
   it('whose store could not be read right after: nothing is sent, the next pass shows it', async () => {
     const db = failingDb(openMigratedNodeDb());
-    const { runtime, store, server, named, reported } = start(db, (request) => {
-      // The first read of the settings after the sign-up is the store's of the account's row.
-      if (request.isSignUp) db.failOnce(`SELECT * FROM ${TABLE_NAME.UserSettings}`);
-      return willing(request);
+    const { runtime, store, server, named, reported } = start(db, {
+      answer: (request) => {
+        // The first read of the settings after the sign-up is the store's of the account's row.
+        if (request.isSignUp) db.failOnce(`SELECT * FROM ${TABLE_NAME.UserSettings}`);
+        return willing(request);
+      },
     });
     runtime.dispatch(settingsInput({ theme: 'night' }));
     expect(await runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.LocalFailure });
@@ -183,6 +197,29 @@ describe('a phone that gets its account while it runs', () => {
     expect(server.rpcRequests()).toEqual([]);
     expect(await runtime.syncOnce()).toEqual({ done: true });
     expect(store.getState().settings).toMatchObject({ userId: TEST_ID.User, theme: 'night' });
+    expect(named).toEqual([TEST_ID.User]);
+    expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
+  });
+
+  it('whose naming in the error reports failed: a dispatch before the retry is the account’s', async () => {
+    const db = openMigratedNodeDb();
+    let isFailing = true;
+    const { runtime, store, server, named, reported } = start(db, {
+      beforeNaming: () => {
+        if (isFailing) throw new Error('no error reports');
+      },
+    });
+    runtime.dispatch(settingsInput({ theme: 'night' }));
+    expect(await runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.LocalFailure });
+    expect(runtime.dispatch(settingsInput({ weightUnit: 'lb' })).ok).toBe(true);
+    const edited = { userId: TEST_ID.User, theme: 'night', weightUnit: 'lb' };
+    expect(settingsOf(db, TEST_ID.User)).toMatchObject(edited);
+    expect(store.getState().settings).toMatchObject(edited);
+    expect(server.rpcRequests()).toEqual([]);
+    isFailing = false;
+    expect(await runtime.syncOnce()).toEqual({ done: true });
+    expect(batchesOf(server.requests).flatMap(commandsOf)).toHaveLength(2);
+    expect(JSON.stringify(server.requests)).not.toContain(PROVISIONAL);
     expect(named).toEqual([TEST_ID.User]);
     expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
   });
@@ -228,7 +265,7 @@ describe('what starts a pass', () => {
     const session = persistedSession(TEST_ID.User);
     const storage = memoryStorage();
     storage.setSession({ ...session, user: { ...session.user, is_anonymous: false } });
-    const { runtime, timers, server, reported } = start(db, willing, storage);
+    const { runtime, timers, server, reported } = start(db, { storage });
     const before = snapshotLocalDb(db);
     const resume = async () => {
       runtime.sync.resume();
