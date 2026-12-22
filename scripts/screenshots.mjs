@@ -1,11 +1,11 @@
-// pnpm screenshots — web previews of every tab in every theme × mode at 390×844, and of the tabs
-// that show a refused change with one, with and without a network. Builds the
-// web target (expo export -p web), serves it with a one-page fallback and captures every
-// preview of apps/mobile/src/lib/preview with Playwright (decisions/platform.md). Each capture
-// is checked right before it is written: the screen's own testID is on the page with text in
-// it, and the page root says the store holds the theme, mode and state of the sync the URL asked for; a blank,
-// wrong or default page fails the run. First it checks that the start route ("/") opens the
-// first tab.
+// pnpm screenshots — web previews of every tab in every theme × mode at 390×844, of the tabs
+// that show a refused change with one, with and without a network, and of the library after the
+// taps and the typing that open its other states. Builds the web target (expo export -p web),
+// serves it with a one-page fallback and captures every preview of apps/mobile/src/lib/preview
+// with Playwright (decisions/platform.md). Each capture is checked right before it is written:
+// the screen's own testID is on the page with text in it, and the page root says the store holds
+// the theme, mode and state of the sync the URL asked for; a blank, wrong or default page fails
+// the run. First it checks that the start route ("/") opens the first tab.
 //
 //   node scripts/screenshots.mjs [--skip-export] [--dist <dir>] [--out <dir>] [--locale ru-RU]
 //                                [--tabs today,library] [--themes chalk] [--modes light]
@@ -25,11 +25,14 @@ import { fileURLToPath } from 'node:url';
 import {
   APP_ROUTES,
   FIRST_TAB,
+  LIBRARY_TEST_ID,
   SYNC_TEST_ID,
   TAB,
   TABS,
   tabScreenTestId,
 } from '../packages/shared/src/model/app-routes.ts';
+// eslint-disable-next-line no-restricted-imports -- see above
+import { EXERCISE_TYPE, MUSCLE_GROUP } from '../packages/shared/src/model/exercise-constants.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
 import { THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
 import {
@@ -45,11 +48,34 @@ const MOBILE = join(ROOT, 'apps', 'mobile');
 const THEMES = Object.values(THEME_NAME);
 // The system mode follows the browser; light and dark are captured explicitly.
 const MODES = [THEME_MODE.Light, THEME_MODE.Dark];
-/** The states of the sync, and in which tabs each is captured. */
-const SYNC_STATES = [
-  { sync: PREVIEW_SYNC.Sent, tabs: TABS },
-  { sync: PREVIEW_SYNC.Refused, tabs: [TAB.Today, TAB.Settings] },
-  { sync: PREVIEW_SYNC.RefusedOffline, tabs: [TAB.Today, TAB.Settings] },
+const byTestId = (testId) => `[data-testid="${testId}"]`;
+const tap = (testId) => (page) => page.click(byTestId(testId));
+const type = (text) => (page) => page.fill(byTestId(LIBRARY_TEST_ID.Search), text);
+
+/**
+ * What the library shows after the user did something: the name of the capture, what is done, and the
+ * element that must show text then. The searches are in Russian, the default locale of the run: one
+ * that finds exercises by their names and by a synonym, one that finds nothing.
+ */
+const LIBRARY_STATES = [
+  { state: 'bodyweight', act: tap(LIBRARY_TEST_ID.type(EXERCISE_TYPE.Bodyweight)) },
+  { state: 'cardio', act: tap(LIBRARY_TEST_ID.type(EXERCISE_TYPE.Cardio)) },
+  { state: 'search', act: type('становая') },
+  { state: 'nothing-found', act: type('йога'), shows: LIBRARY_TEST_ID.NothingFound },
+  {
+    state: 'group',
+    act: tap(LIBRARY_TEST_ID.group(MUSCLE_GROUP.Shoulders)),
+    shows: LIBRARY_TEST_ID.GroupScreen,
+  },
+];
+
+/** What is captured: every tab as it opens, the tabs that say something of the sync, the states of the library. */
+const SCENES = [
+  ...TABS.map((tab) => ({ tab, sync: PREVIEW_SYNC.Sent, state: null })),
+  ...[PREVIEW_SYNC.Refused, PREVIEW_SYNC.RefusedOffline].flatMap((sync) =>
+    [TAB.Today, TAB.Settings].map((tab) => ({ tab, sync, state: sync })),
+  ),
+  ...LIBRARY_STATES.map((scene) => ({ tab: TAB.Library, sync: PREVIEW_SYNC.Sent, ...scene })),
 ];
 const VIEWPORT = { width: 390, height: 844 };
 const SETTLE_MS = 600;
@@ -91,8 +117,6 @@ const serve = () =>
     server.listen(0, '127.0.0.1', () => done(server));
   });
 
-const byTestId = (testId) => `[data-testid="${testId}"]`;
-
 /** Throws unless the element is visible and shows text: a blank capture never passes. */
 const expectText = async (page, testId, what) => {
   const element = page.locator(byTestId(testId)).first();
@@ -117,20 +141,20 @@ const capture = async (page, base, shot) => {
   const selection = previewSelection(shot.theme, shot.mode, shot.sync);
   const search = previewSearch(selection);
   await page.goto(`${base}${APP_ROUTES.tab(shot.tab)}${search}`);
-  const what = `${shot.tab} ${search}`;
+  const what = `${shot.tab} ${shot.state ?? ''} ${search}`;
   await page.evaluate('document.fonts.ready');
+  await shot.act?.(page);
   await page.waitForTimeout(SETTLE_MS);
   // Checked last, right before the capture: what the screenshot shows is what is checked.
-  await expectText(page, tabScreenTestId(shot.tab), what);
+  await expectText(page, shot.shows ?? tabScreenTestId(shot.tab), what);
   await expectSelection(page, selection, what);
-  const isPlain = shot.sync === PREVIEW_SYNC.Sent;
-  if (!isPlain) {
+  if (shot.sync !== PREVIEW_SYNC.Sent) {
     await expectText(page, SYNC_TEST_ID.Refused, what);
     // The last line of «Аккаунт», when the tab has it, brings the plaque into view too.
     const line = page.locator(byTestId(SYNC_TEST_ID.Unsent));
     if ((await line.count()) > 0) await line.scrollIntoViewIfNeeded();
   }
-  const state = isPlain ? '' : `-${shot.sync}`;
+  const state = shot.state === null ? '' : `-${shot.state}`;
   const file = join(out, `${shot.tab}-${shot.theme}-${shot.mode}${state}.png`);
   await page.screenshot({ path: file });
   return file;
@@ -158,12 +182,9 @@ const main = async () => {
       for (const mode of list('modes', MODES)) {
         const context = await browser.newContext({ viewport: VIEWPORT, locale, colorScheme: mode });
         const shown = list('tabs', TABS);
-        const shots = SYNC_STATES.flatMap(({ sync, tabs }) =>
-          tabs.filter((tab) => shown.includes(tab)).map((tab) => ({ tab, theme, mode, sync })),
-        );
-        for (const shot of shots) {
+        for (const scene of SCENES.filter(({ tab }) => shown.includes(tab))) {
           const page = await context.newPage();
-          process.stdout.write(`${await capture(page, base, shot)}\n`);
+          process.stdout.write(`${await capture(page, base, { ...scene, theme, mode })}\n`);
           await page.close();
         }
         await context.close();
