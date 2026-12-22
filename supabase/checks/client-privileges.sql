@@ -4,8 +4,7 @@
 -- sequence and a function created in the same transaction, which is rolled back, show what
 -- objects a later migration creates get by default. It does not audit schema USAGE or CREATE,
 -- other schemas, the USAGE of types and domains, or large objects. The one copy of this check:
--- the schema tests run it (tests/client-privileges.test.ts) and docs/setup.md runs it on
--- Supabase.
+-- its expected rows and who runs it are in schema/security-checks.ts.
 begin;
 
 create table public.zz_later_probe (id int);

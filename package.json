@@ -12,6 +12,7 @@
     "test": "pnpm -r test",
     "db:generate": "node scripts/generate-server-schema.mjs && node scripts/generate-row-change-metadata.mjs && node scripts/generate-client-rpc.mjs && node scripts/generate-local-schema.mjs",
     "db:races": "node scripts/check-races.mjs",
+    "db:security": "node scripts/check-deployed-security.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "dup": "jscpd apps packages --config .jscpd.json",
