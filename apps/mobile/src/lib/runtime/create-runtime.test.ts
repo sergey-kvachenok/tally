@@ -43,7 +43,7 @@ const willing: Answer = (request) => {
   return jsonResponse(200, appliedAnswer(commandsOf(request)));
 };
 
-const start = (db: LocalDb, answer: Answer = willing) => {
+const start = (db: LocalDb, answer: Answer = willing, storage = memoryStorage()) => {
   let ids = 500;
   const reported: string[] = [];
   const named: string[] = [];
@@ -54,7 +54,7 @@ const start = (db: LocalDb, answer: Answer = willing) => {
     db,
     store,
     toasts: createToastStore(),
-    client: testServerClient(memoryStorage(), server.fetch, manualTimers()),
+    client: testServerClient(storage, server.fetch, manualTimers()),
     deviceId: TEST_ID.Device,
     locale: LOCALE.Pl,
     clock: fixedClock(),
@@ -221,5 +221,25 @@ describe('what starts a pass', () => {
     await settle();
     expect(queuedCommands(db)).toEqual([]);
     expect(batchesOf(server.requests)).toEqual([]);
+  });
+
+  it('a start and a return find a session that is not anonymous: held, reported once', async () => {
+    const db = openMigratedNodeDb();
+    const session = persistedSession(TEST_ID.User);
+    const storage = memoryStorage();
+    storage.setSession({ ...session, user: { ...session.user, is_anonymous: false } });
+    const { runtime, timers, server, reported } = start(db, willing, storage);
+    const before = snapshotLocalDb(db);
+    const resume = async () => {
+      runtime.sync.resume();
+      timers.advance(0);
+      await settle();
+      expect(timers.pending()).toEqual([]);
+    };
+    await resume();
+    await resume();
+    expect(snapshotLocalDb(db)).toEqual(before);
+    expect(server.requests).toEqual([]);
+    expect(reported).toEqual([SYNC_ERROR_KIND.Binding]);
   });
 });

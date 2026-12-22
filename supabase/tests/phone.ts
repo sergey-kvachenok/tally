@@ -8,7 +8,9 @@ import { SYNC_META_KEY, writeSyncMeta } from '../../apps/mobile/src/lib/db/sync-
 import { openMigratedNodeDb } from '../../apps/mobile/src/lib/db/testing/node-local-db';
 import { createRuntime, type Runtime } from '../../apps/mobile/src/lib/runtime/create-runtime';
 import { type AppStore, createAppStore } from '../../apps/mobile/src/lib/store/app-store';
+import { settingsInput } from '../../apps/mobile/src/lib/store/testing/harness';
 import { createToastStore } from '../../apps/mobile/src/lib/store/toast-store';
+import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import {
   type MemoryStorage,
   memoryStorage,
@@ -95,6 +97,25 @@ export const createPhone = (db: SchemaDb, clock: Clock): Phone => {
   writeSyncMeta(parts.local, SYNC_META_KEY.UserId, TEST_ID.User);
   parts.storage.setSession(persistedSession(TEST_ID.User));
   return startApp(parts);
+};
+
+/** Dispatches a settings edit as a screen does; the id of its command. */
+export const edit = (phone: Phone, patch: Parameters<typeof settingsInput>[0]): string => {
+  const result = phone.runtime.dispatch(settingsInput(patch));
+  if (!result.ok) throw new Error(`the edit was not applied: ${result.reason}`);
+  return result.command.commandId;
+};
+
+/** Loses the answer of the first batch, once the server committed it. */
+export const loseFirstBatchAnswer = (server: ServerStandIn): void => {
+  let lost = false;
+  server.afterEach((call) => {
+    if (call.rpc === CLIENT_RPC.ApplyCommands.name && !lost) {
+      lost = true;
+      server.loseNextAnswer();
+    }
+    return Promise.resolve();
+  });
 };
 
 /** The fields a settings row has on both sides, and the client clock last-write-wins keeps. */

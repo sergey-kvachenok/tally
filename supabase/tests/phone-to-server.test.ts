@@ -17,7 +17,6 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { countOutbox, enqueueCommand } from '../../apps/mobile/src/lib/db/outbox';
-import { settingsInput } from '../../apps/mobile/src/lib/store/testing/harness';
 import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import { OUTBOX_BATCH_SIZE } from '../../apps/mobile/src/lib/sync/constants';
 import { SYNC_CLASS, SYNC_STOP } from '../../apps/mobile/src/lib/sync/outcome-class';
@@ -29,7 +28,7 @@ import {
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { FAILING_THEME, failWith, injectFailure } from './fail-on-marker';
 import { type Row, SchemaDb } from './harness';
-import { createPhone, differences, type Phone } from './phone';
+import { createPhone, differences, edit, loseFirstBatchAnswer, type Phone } from './phone';
 import { logOf, settingsRow } from './write-path';
 
 // Acceptance 2v: the phone's queue, sent by the phone's own code, ends on the server in the
@@ -41,27 +40,9 @@ import { logOf, settingsRow } from './write-path';
 const APPLY = CLIENT_RPC.ApplyCommands.name;
 const REGISTER = CLIENT_RPC.RegisterDevice.name;
 
-const edit = (phone: Phone, patch: Parameters<typeof settingsInput>[0]) => {
-  const result = phone.runtime.dispatch(settingsInput(patch));
-  if (!result.ok) throw new Error(`the edit was not applied: ${result.reason}`);
-  return result.command.commandId;
-};
-
 /** The outcomes the server gave in each answer to a batch, in order. */
 const outcomesOf = (phone: Phone) =>
   batchesOf(phone.server.calls).map((call) => (call.answer as ApplyCommandsAnswer).results);
-
-/** Loses the answer of the first batch, once the server committed it. */
-const loseFirstBatchAnswer = (phone: Phone) => {
-  let lost = false;
-  phone.server.afterEach((call) => {
-    if (call.rpc === APPLY && !lost) {
-      lost = true;
-      phone.server.loseNextAnswer();
-    }
-    return Promise.resolve();
-  });
-};
 
 /** A clock that answers the given instants in turn (the runtime's start reads the first). */
 const clockOf = (...instants: string[]): Clock => {
@@ -165,7 +146,7 @@ describe('the phone’s queue on the server', () => {
     edit(phone, { theme: 'night' });
     edit(phone, { weightUnit: 'lb' });
     edit(phone, { restTimerEnabled: false });
-    loseFirstBatchAnswer(phone);
+    loseFirstBatchAnswer(phone.server);
     expect(await phone.runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Network });
     const committed = await settingsRow(db, TEST_ID.User);
     const logged = await logOf(db, TEST_ID.User);
@@ -192,7 +173,7 @@ describe('the phone’s queue on the server', () => {
     edit(phone, { theme: 'night' });
     const refused = edit(phone, { theme: FAILING_THEME });
     const waiting = edit(phone, { restTimerEnabled: false });
-    loseFirstBatchAnswer(phone);
+    loseFirstBatchAnswer(phone.server);
     expect(await phone.runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Network });
     const committed = await settingsRow(db, TEST_ID.User);
     const logged = await logOf(db, TEST_ID.User);
