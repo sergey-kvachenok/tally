@@ -54,8 +54,8 @@ export const RestTimerSetting = ({ settings, fold }: Props) => {
           label={t(MESSAGE_KEY.Rest)}
           lessLabel={t(MESSAGE_KEY.Less)}
           moreLabel={t(MESSAGE_KEY.More)}
-          // A keyboard with «:» (the decimal one has none).
-          keyboardType="numbers-and-punctuation"
+          // Digits with a dot or a comma, which stand for «:» (minutes-seconds.ts).
+          keyboardType="decimal-pad"
           value={settings.defaultRestSec}
           format={formatMinutesSeconds}
           parse={parseRest}

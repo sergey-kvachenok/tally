@@ -20,18 +20,25 @@ describe('the default rest', () => {
   it('is typed as min:sec or as seconds; 0:00 is no rest', () => {
     expect(readRest('2:05')).toEqual({ ok: true, sec: 125 });
     expect(readRest('45')).toEqual({ ok: true, sec: 45 });
+    expect(readRest('90')).toEqual({ ok: true, sec: 90 });
     expect(readRest('0:00')).toEqual({ ok: true, sec: 0 });
   });
 
+  it('is typed with a dot or a comma for the colon', () => {
+    expect(readRest('1.30')).toEqual({ ok: true, sec: 90 });
+    expect(readRest('1,30')).toEqual({ ok: true, sec: 90 });
+  });
+
   it('refuses what is not a time, a rest under 5 s, and a number no rest can be', () => {
-    for (const text of ['', '1:75', 'abc', '-15', '1,5', '99999999999'])
+    for (const text of ['', '1:75', '1.75', '1.7', 'abc', '-15', '1,5', '99999999999'])
       expect(readRest(text), text).toMatchObject({
         ok: false,
         message: { key: 'toast.wrongTime' },
       });
-    expect(readRest('0:03')).toEqual({
-      ok: false,
-      message: { key: 'toast.tooSmall', params: { min: '0:05' } },
-    });
+    for (const text of ['0:03', '0.03'])
+      expect(readRest(text), text).toEqual({
+        ok: false,
+        message: { key: 'toast.tooSmall', params: { min: '0:05' } },
+      });
   });
 });

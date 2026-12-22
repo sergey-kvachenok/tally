@@ -190,9 +190,11 @@ describe('SettingsScreen', () => {
     expect(commands()).toBe(1);
   });
 
-  it('takes a typed rest with one command', () => {
+  it('takes a rest typed on the number keyboard with one command, shown with a colon', () => {
     tap(`${REST}-toggle`);
-    type(`${REST}-rest-field`, '2:00');
+    expect(byTestId(`${REST}-rest-field`).getAttribute('inputmode')).toBe('decimal');
+    type(`${REST}-rest-field`, '2.00');
+    expect(shownRest()).toBe('2:00');
     expect(settings()?.defaultRestSec).toBe(120);
     expect(commands()).toBe(1);
   });
