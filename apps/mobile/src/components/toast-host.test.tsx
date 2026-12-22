@@ -19,7 +19,7 @@ let h: Harness;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  h = createHarness();
+  h = createHarness(undefined, undefined, toastStore);
   registerDispatcher(h.dispatch, h.gesture);
   m = mount(<ToastHost />);
 });
@@ -42,11 +42,9 @@ const pass = (ms: number) => {
 const settings = () =>
   userSettingsSchema.parse(createSqliteReadModel(h.db, TEST_ID.User).getSettings(TEST_ID.User));
 
-/** The harness has a toast channel of its own; its toast goes to the one on screen. */
 const change = () => {
   act(() => {
     h.dispatch(settingsInput({ weightUnit: 'lb', defaultRestSec: 45 }));
-    toastStore.setState({ current: h.toasts.getState().current });
   });
 };
 

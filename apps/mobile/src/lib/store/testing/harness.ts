@@ -42,8 +42,8 @@ export const openSettingsDb = (): LocalDb => {
 export const createHarness = (
   db: LocalDb = openSettingsDb(),
   store: AppStore = createAppStore(),
+  toasts: ToastStore = createToastStore(),
 ): Harness => {
-  const toasts = createToastStore();
   let ids = FIRST_ID;
   let ticks = 0;
   const reported: string[] = [];
