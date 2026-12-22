@@ -9,6 +9,7 @@ export { TapArea, type TapAreaProps } from './tap-area';
 export { ChoiceChips, type Choice } from './choice-chips';
 export { FoldRow } from './fold-row';
 export { FormScroll } from './form-scroll';
+export { InactiveAction } from './inactive-action';
 export { RowGroup } from './row-group';
 export { Stepper } from './stepper';
 export { type StepDirection } from './use-stepper-value';

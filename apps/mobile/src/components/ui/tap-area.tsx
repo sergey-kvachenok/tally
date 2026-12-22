@@ -25,9 +25,10 @@ export type TapAreaProps = {
   readonly accessibilityState?: {
     readonly selected?: boolean;
     readonly checked?: boolean;
-    readonly disabled?: boolean;
     readonly expanded?: boolean;
   };
+  /** It takes no tap, and TalkBack says so. */
+  readonly disabled?: boolean;
   readonly accessibilityActions?: readonly { readonly name: string; readonly label: string }[];
   readonly onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
   /**
