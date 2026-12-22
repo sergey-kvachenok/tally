@@ -97,7 +97,7 @@ export const recordAccount = (sql: ProjectSql, userId: string): Promise<void> =>
 /** Makes the record of the run with its first account; fails when another run's is there. */
 export const beginRecord = (sql: ProjectSql, run: LiveRun, firstUser: string): Promise<void> =>
   sql.run(
-    'start the record of the run',
+    'start the record of the run, unless another run just did',
     `do $live$ begin
        create schema ${PROBE_SCHEMA};
        create table ${RUN_TABLE} (
