@@ -5,7 +5,7 @@ import { CLIENT_ROLE, SchemaDb, SETTINGS_TABLE, SQLSTATE, sqlStateOf } from './h
 
 // Standing proof 1 for the settings table (docs/acceptance.md): the owner reads its row, a
 // stranger and a signed-out caller read nothing, and no client writes. The effective privileges
-// of every object: client-privileges.test.ts.
+// of every object: security-checks.test.ts.
 
 const owner = { role: CLIENT_ROLE.Authenticated, userId: TEST_ID.User };
 const stranger = { role: CLIENT_ROLE.Authenticated, userId: TEST_ID.OtherUser };

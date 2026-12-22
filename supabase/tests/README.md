@@ -16,11 +16,16 @@
   the `request.jwt.claim.sub` setting; Supabase also reads the JSON claims setting). These are
   checked on Supabase itself, locally after `supabase db reset` and on the hosted projects, by
   the runbook of `docs/setup.md`, "After the first deployment".
-- **`../checks/client-privileges.sql`** lists every privilege the client roles hold on the
-  objects of schema `public`, the schema the Data API exposes, later objects and grant options
+- **The security checks** (`../checks/*.sql`, their expected rows: `../schema/security-checks.ts`)
+  run here in `security-checks.test.ts` and on the deployed project (`docs/setup.md`), so a query and
+  its expected rows have one copy. `client-privileges.sql` lists every privilege the client roles hold
+  on the objects of schema `public`, the schema the Data API exposes, later objects and grant options
   included; it does not audit schema `USAGE` or `CREATE`, other schemas, the `USAGE` of types and
-  domains, or large objects. `client-privileges.test.ts` runs it here and `docs/setup.md` on
-  Supabase, so the check has one copy.
+  domains, or large objects.
+- **The live check** (`../live/`, `pnpm db:live`) drives a real project with the commands and the
+  answer rules of `write-path.ts` and the app's own client. Tested here: the choice of its target
+  (`live-target.test.ts`), its record and what cleaning up removes (`live-run.test.ts`), what measures
+  the request size (`size-probe.test.ts`) and what it prints of a failure (`check-error.test.ts`).
 - **Races** are not proven here: a PGlite database has one session. They run on a real
   PostgreSQL through `pnpm db:races` (`../races/README.md`; the scenarios: `../races/races.sql`).
   PGlite does not enforce a statement timeout either.

@@ -6,7 +6,13 @@ import {
   type SentCommand,
   validateAnswer,
 } from '@tally/shared/commands';
-import { TABLE_NAME, type UserSettings } from '@tally/shared/model';
+import {
+  type RowClockField,
+  snakeOf,
+  TABLE_NAME,
+  type UserSettings,
+  userSettingsSchema,
+} from '@tally/shared/model';
 import {
   createMemoryModel,
   makeCommand,
@@ -75,10 +81,39 @@ export const settingsCommand = (
   return sentCommandOf(model, command);
 };
 
+/** The command with its changes aimed at `target`'s settings row. */
+export const aimedAtRowOf = (command: SentCommand, target: string): SentCommand => ({
+  ...command,
+  changes: command.changes.map((change) => ({ ...change, id: target })),
+});
+
+/** What a failed apply_commands says besides its SQLSTATE: this text, never SQL's own. */
+export const FAILED_BATCH_MESSAGE = 'apply_commands failed';
+
 /**
- * Sends a batch as `caller` and commits, as a request through the Data API does. When the batch
- * meets the phone's preconditions, the answer must pass the shared answer rules the phone settles
- * by (validateAnswer): the SQL's real answers are checked against the one owner of those rules.
+ * The outcomes of an answer to `commands`. When the batch meets the phone's preconditions, the
+ * answer must pass the shared answer rules the phone settles by (validateAnswer): the SQL's real
+ * answers are checked against the one owner of those rules.
+ */
+export const outcomesOf = (
+  commands: readonly unknown[],
+  answer: unknown,
+): readonly CommandOutcome[] => {
+  const { results } = applyCommandsAnswerSchema.parse(answer);
+  const batch = checkBatchPreconditions(commands);
+  if (batch.ok) {
+    const verdict = validateAnswer(
+      batch.commands.map((command) => command.commandId),
+      answer,
+    );
+    if (!verdict.ok) throw new Error(`an answer the shared rules refuse: ${verdict.issue}`);
+  }
+  return results;
+};
+
+/**
+ * Sends a batch as `caller` and commits, as a request through the Data API does; its outcomes
+ * (outcomesOf).
  */
 export const send = async (
   db: SchemaDb,
@@ -86,17 +121,26 @@ export const send = async (
   commands: readonly unknown[],
 ): Promise<readonly CommandOutcome[]> => {
   const [row] = await db.commitAs(caller, SEND_SQL, [JSON.stringify(commands)]);
-  const { results } = applyCommandsAnswerSchema.parse(row?.answer);
-  const batch = checkBatchPreconditions(commands);
-  if (batch.ok) {
-    const verdict = validateAnswer(
-      batch.commands.map((command) => command.commandId),
-      row?.answer,
-    );
-    if (!verdict.ok) throw new Error(`an answer the shared rules refuse: ${verdict.issue}`);
-  }
-  return results;
+  return outcomesOf(commands, row?.answer);
 };
+
+const CLOCK: RowClockField = 'clientTs';
+/** The fields a settings row has on both sides, and the client clock last-write-wins keeps. */
+const COMPARED = [...(Object.keys(userSettingsSchema.shape) as (keyof UserSettings)[]), CLOCK];
+
+/** An instant however the server gives it (a Date, or text with an offset) in the phone's form. */
+const instantOf = (value: unknown): unknown =>
+  value instanceof Date || typeof value === 'string' ? new Date(value).toISOString() : value;
+
+/** The fields in which a server's settings row differs from the phone's (none: the same row). */
+export const settingsDifferences = (
+  server: Row,
+  phone: Readonly<Record<string, unknown>>,
+): readonly string[] =>
+  COMPARED.filter((field) => {
+    const value = server[snakeOf(field)];
+    return (field === CLOCK ? instantOf(value) : value) !== phone[field];
+  });
 
 /** The account's settings row with its row version (xmin): a write gives it a new one. */
 export const settingsRow = async (db: SchemaDb, userId: string): Promise<Row | undefined> =>

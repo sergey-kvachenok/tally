@@ -1,5 +1,5 @@
 import type { Clock } from '@tally/shared/commands';
-import { LOCALE, snakeOf, type UserSettings, userSettingsSchema } from '@tally/shared/model';
+import { LOCALE } from '@tally/shared/model';
 import { TEST_ID, testUuid } from '@tally/shared/testing';
 
 import type { LocalDb } from '../../apps/mobile/src/lib/db/local-db';
@@ -23,7 +23,7 @@ import {
 } from '../../apps/mobile/src/lib/sync/testing/manual-timers';
 import type { SchemaDb } from './harness';
 import { serverStandIn, type ServerStandIn } from './server-stand-in';
-import { settingsRow } from './write-path';
+import { settingsDifferences, settingsRow } from './write-path';
 
 // A phone made of the app's own code: the production runtime (create-runtime.ts: dispatch, the
 // SQLite outbox, the binding, the registration, the sync, the real supabase-js client) over
@@ -118,15 +118,8 @@ export const loseFirstBatchAnswer = (server: ServerStandIn): void => {
   });
 };
 
-/** The fields a settings row has on both sides, and the client clock last-write-wins keeps. */
-const COMPARED = [...(Object.keys(userSettingsSchema.shape) as (keyof UserSettings)[]), 'clientTs'];
-
-const serverValue = (value: unknown): unknown =>
-  value instanceof Date ? value.toISOString() : value;
-
 /** The fields in which the server's settings row differs from the phone's (none: converged). */
 export const differences = async (db: SchemaDb, phone: Phone): Promise<readonly string[]> => {
   const mine = phone.settings();
-  const server = (await settingsRow(db, String(mine.userId))) ?? {};
-  return COMPARED.filter((field) => serverValue(server[snakeOf(field)]) !== mine[field]);
+  return settingsDifferences((await settingsRow(db, String(mine.userId))) ?? {}, mine);
 };

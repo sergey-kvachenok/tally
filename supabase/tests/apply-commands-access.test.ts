@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sqlLiteral } from '../schema/sql-text';
 import { CLIENT_ROLE, SchemaDb, SQLSTATE, sqlStateOf } from './harness';
 import {
+  aimedAtRowOf,
   callerOf,
   logOf,
   seedAccount,
@@ -27,14 +28,11 @@ const owner = callerOf(OWNER);
 const stranger = callerOf(STRANGER);
 
 /** The stranger's command aimed at `target`'s settings row. */
-const aimedAt = (n: number, target: string) => {
-  const command = settingsCommand(
-    n,
-    { theme: 'night' },
-    { deviceId: STRANGER_DEVICE, userId: STRANGER },
+const aimedAt = (n: number, target: string) =>
+  aimedAtRowOf(
+    settingsCommand(n, { theme: 'night' }, { deviceId: STRANGER_DEVICE, userId: STRANGER }),
+    target,
   );
-  return { ...command, changes: command.changes.map((change) => ({ ...change, id: target })) };
-};
 
 describe('access to the write path', () => {
   let db: SchemaDb;
