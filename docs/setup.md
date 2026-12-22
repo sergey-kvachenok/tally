@@ -168,6 +168,18 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
    `sentry api projects/$SENTRY_ORG/tally-edge/ | jq '{scrubIPAddresses, dataScrubber}'` → both
    `true`, and the same for `tally-mobile`.
 
+   Sentry still derives the user's city from the IP address it does not store, so `tally-mobile`
+   also has an **Advanced Data Scrubbing** rule that removes it (`tally-edge` gets the same rule
+   with its first function):
+
+   ```bash
+   echo '{"relayPiiConfig":"{\"rules\":{\"0\":{\"type\":\"anything\",\"redaction\":{\"method\":\"remove\"}}},\"applications\":{\"$user.geo.**\":[\"0\"]}}"}' |
+     sentry api projects/$SENTRY_ORG/tally-mobile/ -X PUT --input -
+   ```
+
+   The page then lists `[Remove] [Anything] from [$user.geo.**]`. The command replaces every advanced
+   rule of the project: when others exist, add this one to them.
+
 2. DSNs: `sentry dsn list $SENTRY_ORG/tally-mobile` and
    `sentry dsn list $SENTRY_ORG/tally-edge`. A DSN is public (it ships in the app) but stays out
    of the repository.
@@ -238,8 +250,8 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
    `throw new Error('sentry verify')` in a screen, not committed) — the app shows "Something
    went wrong" with "Try again". Then
    `sentry issue list $SENTRY_ORG/tally-mobile --query "kind:render environment:dev" --period 1h`
-   lists the issue; `sentry issue view <short id>` shows a user with only `id` and no IP
-   address.
+   lists the issue; `sentry issue view <short id>` shows a user with only `id`: no IP
+   address and no city.
 2. Source maps: after the first `deploy-dev` run with the token, an error thrown by the OTA
    update shows `apps/mobile` file names and lines in its stack trace, not
    `index.android.bundle`.
