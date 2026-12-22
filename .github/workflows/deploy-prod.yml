@@ -33,7 +33,7 @@ jobs:
           fi
       - uses: actions/checkout@v7
       # Exact CLI version, bumped by hand: docs/dependencies.md, "GitHub Actions".
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 3.6.0
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
