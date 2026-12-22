@@ -7,11 +7,11 @@ import { ensureSyncMeta, readSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
 import type { AppStore } from '../store/app-store';
 import type { Dispatch } from '../store/dispatch-types';
 import type { GestureRunner } from '../store/gesture';
-import { refreshPending } from '../store/store-writes';
+import { patchSync, refreshPending } from '../store/store-writes';
 import type { ToastStore } from '../store/toast-store';
 import { createBinding } from '../sync/account-binding';
 import type { ServerClient } from '../sync/create-supabase-client';
-import { reportingOf, SYNC_CLASS } from '../sync/outcome-class';
+import { reportingOf, SYNC_CLASS, SYNC_STOP } from '../sync/outcome-class';
 import type { ReportSyncError } from '../sync/report-sync-error';
 import { createSyncEngine, type SyncEngine } from '../sync/sync-engine';
 import { createSync, type SyncOnce } from '../sync/sync-pass';
@@ -80,7 +80,7 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
   }
   // Made once, before the phone has an account: neither the batch limit nor an incident of the
   // binding is lost when it gets one.
-  const { syncOnce } = createSync({
+  const sync = createSync({
     db,
     ensureBound: createBinding({ db, client, timers, isActive, onBound }),
     call: { client, timers, isActive },
@@ -90,6 +90,14 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
       refreshPending(store, db);
     },
   });
+  const syncOnce: SyncOnce = async (onProgress) => {
+    const result = await sync.syncOnce(onProgress);
+    // A pass that only paused with the app says nothing new about the sending.
+    if (result.done || result.stop !== SYNC_STOP.Paused) {
+      patchSync(store, { isStalled: !result.done });
+    }
+    return result;
+  };
   const engine = createSyncEngine({ runPass: syncOnce, timers, isActive });
   return { dispatch: parts.dispatch, gesture: parts.gesture, sync: engine, syncOnce };
 };

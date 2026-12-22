@@ -12,6 +12,7 @@ import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { queuedCommands } from '../db/testing/queued-commands';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createAppStore } from '../store/app-store';
+import { selectUnsent } from '../store/selectors';
 import { settingsInput } from '../store/testing/harness';
 import { createToastStore } from '../store/toast-store';
 import { CLIENT_RPC } from '../sync/client-rpc.generated';
@@ -49,6 +50,7 @@ type StartOptions = {
   readonly storage?: MemoryStorage;
   /** Runs before the user is named, and may throw. */
   readonly beforeNaming?: () => void;
+  readonly isActive?: () => boolean;
 };
 
 const start = (db: LocalDb, options: StartOptions = {}) => {
@@ -73,7 +75,7 @@ const start = (db: LocalDb, options: StartOptions = {}) => {
       options.beforeNaming?.();
       named.push(userId);
     },
-    isActive: () => true,
+    isActive: options.isActive ?? (() => true),
   });
   return { runtime, store, timers, server, reported, named };
 };
@@ -222,6 +224,78 @@ describe('a phone that gets its account while it runs', () => {
     expect(JSON.stringify(server.requests)).not.toContain(PROVISIONAL);
     expect(named).toEqual([TEST_ID.User]);
     expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
+  });
+});
+
+describe('what the screens show as not sent', () => {
+  /** Every number shown since the start, a repeat left out. */
+  const shownBy = ({ store }: Pick<ReturnType<typeof start>, 'store'>): number[] => {
+    const shown = [selectUnsent(store.getState())];
+    store.subscribe((state) => {
+      const next = selectUnsent(state);
+      if (next !== shown.at(-1)) shown.push(next);
+    });
+    return shown;
+  };
+  const failing: Answer = (request) =>
+    request.isSignUp || request.rpc === CLIENT_RPC.RegisterDevice.name
+      ? willing(request)
+      : jsonResponse(500, {});
+
+  it('nothing from a dispatch to the answer that applied it', async () => {
+    const phone = start(openMigratedNodeDb());
+    const shown = shownBy(phone);
+    phone.runtime.dispatch(settingsInput({ theme: 'night' }));
+    expect(phone.store.getState().sync.pending).toBe(1);
+    phone.timers.advance(0);
+    await vi.waitFor(() => {
+      expect(phone.store.getState().sync.pending).toBe(0);
+    });
+    await settle();
+    expect(shown).toEqual([0]);
+  });
+
+  it('the waiting changes once a sending failed, until one sends them all', async () => {
+    let answer = failing;
+    const phone = start(openMigratedNodeDb(), { answer: (request) => answer(request) });
+    const { runtime } = phone;
+    const shown = shownBy(phone);
+    runtime.dispatch(settingsInput({ theme: 'night' }));
+    runtime.dispatch(settingsInput({ weightUnit: 'lb' }));
+    await runtime.syncOnce();
+    expect(shown).toEqual([0, 2]);
+    // While the next try waits, a new change is counted at once.
+    runtime.dispatch(settingsInput({ theme: 'clay' }));
+    expect(shown).toEqual([0, 2, 3]);
+    answer = willing;
+    expect(await runtime.syncOnce()).toEqual({ done: true });
+    runtime.dispatch(settingsInput({ theme: 'steel' }));
+    // In two batches, the first one smaller after the failure: shown until the last one is through.
+    expect(shown).toEqual([0, 2, 3, 2, 0]);
+  });
+
+  it('nothing new when a pass stopped only because the app left the foreground', async () => {
+    let isActive = true;
+    let answer: Answer = (request) => {
+      isActive = false;
+      return willing(request);
+    };
+    const phone = start(openMigratedNodeDb(), {
+      answer: (request) => answer(request),
+      isActive: () => isActive,
+    });
+    const { runtime } = phone;
+    const shown = shownBy(phone);
+    runtime.dispatch(settingsInput({ theme: 'night' }));
+    expect(await runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Inactive });
+    expect(shown).toEqual([0]);
+    // After a failure such a stop does not hide the line either.
+    isActive = true;
+    answer = failing;
+    await runtime.syncOnce();
+    isActive = false;
+    expect(await runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Inactive });
+    expect(shown).toEqual([0, 1]);
   });
 });
 

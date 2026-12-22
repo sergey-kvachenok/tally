@@ -8,7 +8,7 @@ import { selectUnsent } from '@/lib/store/selectors';
 import { useAppStore } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
-/** «Не отправлено: …»: how many changes wait for the network; nothing when none does. */
+/** «Не отправлено: …»: how many changes wait after a sending failed; nothing before that. */
 export const UnsentLine = () => {
   useRenderProbe('UnsentLine');
   const format = useFormatMessage();

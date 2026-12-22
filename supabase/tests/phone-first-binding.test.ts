@@ -146,7 +146,7 @@ describe('a clean install that worked without a network', () => {
       { user_id: account, device_id: TEST_ID.Device },
     ]);
     expect(await differences(db, phone)).toEqual([]);
-    expect(phone.store.getState().sync).toEqual({ pending: 0, refused: 0 });
+    expect(phone.store.getState().sync).toMatchObject({ pending: 0, refused: 0 });
     expect(readSyncMeta(phone.local, SYNC_META_KEY.UserId)).toBe(account);
     // The provisional id is nowhere: not on the phone, not on the server, in no request.
     expect(JSON.stringify(snapshotLocalDb(phone.local))).not.toContain(provisional);
@@ -257,7 +257,7 @@ describe('a phone without a network', () => {
         edit(phone, { defaultRestSec });
         expect(phone.store.getState().settings).toMatchObject({ defaultRestSec });
         expect(phone.settings()).toMatchObject({ defaultRestSec });
-        expect(phone.store.getState().sync).toEqual({ pending: index + 1, refused: 0 });
+        expect(phone.store.getState().sync).toMatchObject({ pending: index + 1, refused: 0 });
         // The sync tries meanwhile, and fails: a pass that ended waits for its next try.
         const tries = parts.server.requests.length;
         phone.timers.advance(SYNC_RETRY_MAX_MS);
@@ -265,13 +265,13 @@ describe('a phone without a network', () => {
           expect(parts.server.requests.length).toBe(tries + 1);
           expect(phone.timers.pending()).toEqual([SYNC_RETRY_BASE_MS * 2 ** index]);
         });
-        expect(phone.store.getState().sync).toEqual({ pending: index + 1, refused: 0 });
+        expect(phone.store.getState().sync).toMatchObject({ pending: index + 1, refused: 0 });
       }
       expect(phone.reported).toEqual([SYNC_ERROR_KIND.Send]);
       parts.server.setOnline(true);
       phone.timers.advance(SYNC_RETRY_MAX_MS);
       await waitUntil(isEmptied(phone));
-      expect(phone.store.getState().sync).toEqual({ pending: 0, refused: 0 });
+      expect(phone.store.getState().sync).toMatchObject({ pending: 0, refused: 0 });
       expect(await settingsRow(db, parts.server.signedUp[0] ?? '')).toMatchObject({
         default_rest_sec: 120,
       });

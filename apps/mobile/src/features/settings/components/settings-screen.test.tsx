@@ -229,16 +229,26 @@ describe('SettingsScreen', () => {
 });
 
 // Requirements 8 «Аккаунт»: the line under the text of the section.
-describe('the changes that wait for the network', () => {
+describe('the changes that could not be sent', () => {
   const change = (defaultRestSec: number) => {
     act(() => {
       h.dispatch(settingsInput({ defaultRestSec }));
     });
   };
 
-  it('shows how many wait, and opening the screen again adds none', () => {
-    expect(isShown('unsent')).toBe(false);
+  const failToSend = () => {
+    act(() => {
+      patchSync(appStore, { isStalled: true });
+    });
+  };
+
+  it('shows how many wait once a sending failed, and opening the screen again adds none', () => {
     change(60);
+    expect(isShown('unsent')).toBe(false);
+    failToSend();
+    expect(byTestId('unsent').textContent).toBe(
+      'Не отправлено: 1 изменение — отправится, когда будет сеть',
+    );
     change(75);
     change(105);
     const shown = 'Не отправлено: 3 изменения — отправятся, когда будет сеть';
@@ -251,6 +261,8 @@ describe('the changes that wait for the network', () => {
 
   it('is gone once they are sent, and does not count a refused one', () => {
     change(60);
+    failToSend();
+    expect(isShown('unsent')).toBe(true);
     act(() => {
       patchSync(appStore, { pending: 0, refused: 1 });
     });
@@ -261,7 +273,7 @@ describe('the changes that wait for the network', () => {
     expect(m.renders.get('ChoiceSetting')).toBeGreaterThan(0);
     m.reset();
     act(() => {
-      patchSync(appStore, { pending: 2 });
+      patchSync(appStore, { pending: 2, isStalled: true });
     });
     expect(Object.fromEntries(m.renders)).toEqual({ UnsentLine: 1 });
   });
