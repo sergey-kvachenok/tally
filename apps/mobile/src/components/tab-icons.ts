@@ -8,4 +8,5 @@ export const TAB_ICON: Readonly<Record<Tab, IconName>> = {
   [TAB.Program]: ICON.Lines,
   [TAB.Library]: ICON.Book,
   [TAB.Progress]: ICON.Trend,
+  [TAB.Settings]: ICON.Gear,
 };

@@ -31,7 +31,10 @@ export type DispatchInput<K extends ImplementedKind = ImplementedKind> = {
 export type AnyDispatchInput = { [K in ImplementedKind]: DispatchInput<K> }[ImplementedKind];
 
 type DispatchOptions = {
-  /** false for the toast's own inverse: undoing an undo shows no second toast. */
+  /**
+   * false shows no "Undo" toast: for the toast's own inverse, and for a change the user undoes by
+   * choosing again (a setting).
+   */
   readonly undoable?: boolean;
 };
 

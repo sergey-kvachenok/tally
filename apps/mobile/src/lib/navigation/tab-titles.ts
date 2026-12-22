@@ -7,4 +7,5 @@ export const TAB_TITLE: Readonly<Record<Tab, MessageKey>> = {
   [TAB.Program]: MESSAGE_KEY.TabProgram,
   [TAB.Library]: MESSAGE_KEY.TabLibrary,
   [TAB.Progress]: MESSAGE_KEY.TabProgress,
+  [TAB.Settings]: MESSAGE_KEY.TabSettings,
 };

@@ -1,3 +1,4 @@
 export * from './keys';
 export * from './catalog';
 export * from './format';
+export * from './locale-names';
