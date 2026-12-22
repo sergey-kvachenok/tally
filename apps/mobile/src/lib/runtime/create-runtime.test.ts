@@ -298,6 +298,18 @@ describe('what the screens show as not sent', () => {
     expect(shown).toEqual([0, 1]);
   });
 
+  it('a lost session, until a pass gets through again', async () => {
+    const db = openBoundDb();
+    const storage = memoryStorage();
+    const { runtime, store } = start(db, { storage });
+    runtime.dispatch(settingsInput({ theme: 'night' }));
+    expect(await runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.AuthLost });
+    expect(store.getState().sync).toMatchObject({ isSessionLost: true, isStalled: true });
+    storage.setSession(persistedSession(TEST_ID.User));
+    expect(await runtime.syncOnce()).toEqual({ done: true });
+    expect(store.getState().sync).toMatchObject({ isSessionLost: false, isStalled: false });
+  });
+
   it('nothing new when a pass stopped only because the app left the foreground', async () => {
     let isActive = true;
     let answer: Answer = (request) => {

@@ -9,7 +9,7 @@ import { openMigratedNodeDb } from '../../apps/mobile/src/lib/db/testing/node-lo
 import { createRuntime, type Runtime } from '../../apps/mobile/src/lib/runtime/create-runtime';
 import { type AppStore, createAppStore } from '../../apps/mobile/src/lib/store/app-store';
 import { settingsInput } from '../../apps/mobile/src/lib/store/testing/harness';
-import { createToastStore } from '../../apps/mobile/src/lib/store/toast-store';
+import { createToastStore, type ToastStore } from '../../apps/mobile/src/lib/store/toast-store';
 import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import {
   type MemoryStorage,
@@ -45,6 +45,7 @@ export type PhoneParts = {
 export type Phone = PhoneParts & {
   readonly runtime: Runtime;
   readonly store: AppStore;
+  readonly toasts: ToastStore;
   readonly timers: ManualTimers;
   /** The kinds of the failures the phone reported in this run. */
   readonly reported: readonly string[];
@@ -67,12 +68,13 @@ export const cleanInstall = (
 export const startApp = (parts: PhoneParts): Phone => {
   const { local, storage, server, clock, newId } = parts;
   const store = createAppStore();
+  const toasts = createToastStore();
   const timers = manualTimers();
   const reported: string[] = [];
   const runtime = createRuntime({
     db: local,
     store,
-    toasts: createToastStore(),
+    toasts,
     client: testServerClient(storage, server.fetch, timers),
     deviceId: TEST_ID.Device,
     locale: LOCALE.Ru,
@@ -88,7 +90,7 @@ export const startApp = (parts: PhoneParts): Phone => {
     if (row === null) throw new Error('the phone has no settings row');
     return { ...createSqliteReadModel(local, row.userId).getSettings(row.userId) };
   };
-  return { ...parts, runtime, store, timers, reported, settings };
+  return { ...parts, runtime, store, toasts, timers, reported, settings };
 };
 
 /** A phone already bound to the account of TEST_ID.User, not registered yet. */

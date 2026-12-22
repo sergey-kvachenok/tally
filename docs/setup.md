@@ -144,6 +144,21 @@ it on a local stack (its URL and anon key: `supabase status`).
 - step 9: the first workout reaches the server;
 - step 20: a full pull reads every synced table.
 
+### Causing a refused change on dev
+
+The plaque of a refused change cannot be reached by using the app: the phone sends nothing the server
+refuses. On dev a refusal is caused by data alone; `supabase/tests/phone-refusal.test.ts` runs the
+same two scripts. Never on production.
+
+1. On the phone: airplane mode, then a change of a setting; one more for a change that waits behind it.
+2. From the app's SQLite (an emulator or a dev build): the account's `user_id` in `sync_meta` and
+   the `envelope` of the command to refuse in `outbox`. Note its `commandId`.
+3. Run `supabase/dev/refuse-waiting-command.sql` on the dev database as `postgres` (`$1`: the user
+   id, `$2`: the envelope). The phone must have sent something before: the script needs its device.
+4. The network back on: the plaque shows. «Повторить» sends the change under a new id, so it applies.
+5. Clean up: run `supabase/dev/remove-caused-refusals.sql` (`$1`: the noted ids). It returns the ids it
+   took out; run again, it returns no row, which confirms the cleanup. Whoever ran step 3 does this.
+
 ## 4. Sentry: projects, DSN, token, where they go
 
 Errors of the app go to Sentry, and so will those of Edge Functions once there is one. Without a

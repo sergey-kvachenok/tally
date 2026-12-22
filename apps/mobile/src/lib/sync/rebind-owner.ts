@@ -1,11 +1,12 @@
 import type { SentCommand } from '@tally/shared/commands';
-import { TABLE_NAME, TABLE_OWNER, type TableName } from '@tally/shared/model';
+import { TABLE_OWNER, type TableName } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import { decodeEntries, readOutboxEntries, rewriteEnvelopes } from '../db/outbox';
 import { PHONE_SYNCED_TABLES } from '../db/schema/local-tables';
 import { deleteSyncMeta, readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { isKeyedByOwner, ownerColumnOf } from '../db/table-schemas';
+import { isOfKnownTable, type KnownChange, type SentChange } from './known-change';
 import { rebindRegistrationSeed } from './registration';
 
 // The one replacement of the phone's provisional owner by its account (decisions/account.md, "The
@@ -16,13 +17,8 @@ import { rebindRegistrationSeed } from './registration';
 // rolls everything back.
 
 type RebindResult = { readonly ok: true } | { readonly ok: false; readonly detail: string };
-type SentChange = SentCommand['changes'][number];
-type KnownChange = SentChange & { readonly table: TableName };
 type Fields = Readonly<Record<string, unknown>>;
 type Owners = { readonly from: string; readonly to: string };
-
-const isOfKnownTable = (change: SentChange): change is KnownChange =>
-  Object.values(TABLE_NAME).some((name) => name === change.table);
 
 const reboundFields = (table: TableName, fields: Fields, { from, to }: Owners): Fields =>
   fields[TABLE_OWNER[table]] === from ? { ...fields, [TABLE_OWNER[table]]: to } : fields;

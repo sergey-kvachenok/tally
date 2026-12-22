@@ -11,7 +11,9 @@ sync pass ("When the phone syncs"); the pass (`createSync`,
 `apps/mobile/src/lib/sync/sync-pass.ts`): the binding, the registration, the send through the
 one way to the server (`apps/mobile/src/lib/sync/server-call.ts`), the shared answer rules, the
 one classifier and the reports, proven by tests (`phone-to-server.test.ts` and
-`phone-first-binding.test.ts` against the SQL); the runtime that assembles it
+`phone-first-binding.test.ts` against the SQL); «Повторить», «Убрать» and its «Отменить»
+(`apps/mobile/src/lib/runtime/refusal-actions.ts`; `phone-refusal.test.ts` against the SQL) with
+the plaque that offers them; the runtime that assembles it all
 (`apps/mobile/src/lib/runtime/create-runtime.ts`); on the server, the write path below ("Server
 dispatcher", "Row changes", "Refusal mapping", "Devices": `apply_commands`,
 `supabase/migrations/0005_write_path.sql`) and the registration. Not built yet, each landing
@@ -19,9 +21,10 @@ with its step (until then an agent keeps the present behaviour working and exten
 
 - on the server, `sync_pull_bound()`, and row changes other than an update of a table keyed by
   its owner column (no table allowlists another yet);
-- reading from the server (the account load, a later fetch, the server's copies for «Убрать»),
-  so no server row reaches the phone yet;
-- «Повторить» and «Убрать», and the plaque of a refused change (step 5);
+- the account load and the later fetch it needs (step 20): the only server rows that reach the
+  phone are the copies «Убрать» reads (`apps/mobile/src/lib/sync/server-rows.ts`);
+- «Убрать» for a table whose rows a command creates or deletes, with the first such table ("The
+  user decides about a refusal");
 - the `moved` and `deleted` answers (`outcome-class.ts` has no such class).
 
 ## Rules
@@ -54,8 +57,8 @@ with its step (until then an agent keeps the present behaviour working and exten
   is tried again after a backoff that starts at `SYNC_RETRY_BASE_MS`, doubles with each failure
   in a row up to `SYNC_RETRY_MAX_MS` and starts over once a pass got something done. A wake
   from a dispatch never runs ahead of a backoff or of a hold ("One place classes a server
-  answer"); a start or a return to the foreground does, and is the only thing that checks a
-  hold again. The network coming back starts no pass: the phone knows whether there is a network
+  answer"); a start, a return to the foreground and the user's decision about a refusal
+  do, and nothing else checks a hold again. The network coming back starts no pass: the phone knows whether there is a network
   (`apps/mobile/src/lib/network/watch-network.ts`) only for what a screen offers and says, so the
   longest backoff is about how late the sync notices, in the foreground, that it is back. In the background nothing
   starts, no retry waits, and a pass still running stops before its next sign-up, registration
@@ -99,16 +102,26 @@ with its step (until then an agent keeps the present behaviour working and exten
   reported, nothing sent. A statement SQLite failed is not: the pass stops and is tried again.
 - **The user decides about a refusal** with «Повторить» and «Убрать» (requirements 8; a count,
   no list; both need the network and the session). "Retry" clears the refusal mark and sends
-  the refused commands again in order, each under a new command id given in one outbox
-  transaction (the same after a sign-in that resends a refused change), so the server evaluates
-  it anew and its log keeps the refusal; a command sent without an answer keeps its id
-  (target, step 5). "Discard" replaces the
-  refused commands' rows by the server's copies (deleted when the server's complete answer has
-  none; rows a waiting command wrote are fetched again later) and removes the commands in one
-  transaction; its "Undo" (`UNDO_WINDOW_MS`) restores the rows and the outbox rows exactly, in
-  one transaction, or changes nothing and says so. A read of the server's copies that fails or
-  is incomplete changes nothing, and a toast says so. Phone-only rows are never asked of the
-  server.
+  the refused commands again, each at its own place in the send order and under a new command id
+  given in one outbox transaction (the same after a sign-in that resends a refused change), so the
+  server evaluates it anew and its log keeps the refusal; a command sent without an answer keeps
+  its id. "Discard" reads the server's copies of the rows the refused commands wrote; then, in one
+  transaction, it writes the copies, replays over them in send order the row changes of the
+  commands still in the outbox, and removes the refused commands. The replay is what the server
+  will do with those commands, so the phone's row is the server's once they are sent and nothing
+  has to be fetched later: with one settings row, a waiting change that wrote the row of the
+  refused one is the usual case. Its limit: it is proven for an update of a row both sides have.
+  The first table whose rows a command creates or deletes must first decide what a row missing
+  from the server's copies means, also under a waiting change; until then a missing row is an
+  incomplete read. A read that fails or is incomplete changes nothing, and a toast says so; the
+  same when the refused commands are no longer the ones it was made for, or a command that held
+  one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
+  The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back exactly,
+  in one transaction. It lives in the toast only: a killed app has none. What waited may have been
+  sent meanwhile; it is not sent again. The undo changes nothing and says so when it would lose
+  something: the row was edited after the discard, or a waiting command wrote a field a refused one
+  wrote too and a batch was handed to the server since (sent again, the refused change would win on
+  the server over the later one).
 - **System writers never dispatch.** Pull (the account load, below), the fetch of rows written
   later, the binding to the account (`account.md`) and the session checks write SQLite and the
   store through the sync layer's own write helpers, never through `dispatch`. The sync-queue
@@ -131,7 +144,7 @@ with its step (until then an agent keeps the present behaviour working and exten
   call fails, never an empty success: with no session of the stored user it is the session's
   loss ("Losing the session": held); with a session that could not be read now it is an
   unreachable server (tried again). A token the server refuses is checked against the session
-  once more (`callServer`, `apps/mobile/src/lib/sync/server-call.ts`); what each result does to
+  once more (`callServer` and `readRows`, `apps/mobile/src/lib/sync/server-call.ts`); what each result does to
   the queue: "One place classes a server answer". The Supabase client does not refresh a token
   by itself (`apps/mobile/src/lib/sync/create-supabase-client.ts`): an expired one, or one about
   to expire, is refreshed by the read of the session before a call, so an idle phone keeps no
@@ -139,7 +152,8 @@ with its step (until then an agent keeps the present behaviour working and exten
   app leaves the foreground may make it, though the call after it is not sent.
 - **Every call to the server settles.** The Supabase client's fetch (`withRequestTimeout`)
   gives each request `REQUEST_TIMEOUT_MS` for its headers and its whole body (PostgREST and the
-  auth refresh alike), and every awaited supabase-js call (the session's auth calls, an RPC),
+  auth refresh alike), and every awaited supabase-js call (the session's auth calls, an RPC, a read
+  of rows),
   which can stall outside fetch too, gets the same deadline (`withinDeadline`; both in
   `apps/mobile/src/lib/sync/request-timeout.ts`). A check of the stored session is one such
   call, its second read after a refused refresh included, before an RPC and after a refused
@@ -155,7 +169,9 @@ with its step (until then an agent keeps the present behaviour working and exten
 - **Conflicts.** Last write wins (`data-model.md`). A server row that reaches the phone (a
   pull, a discard, a later fetch) wins over the phone's row, a clash on a natural key
   included, except a row an outbox command (waiting or refused) wrote: that row is never
-  overwritten while the command is in the outbox.
+  overwritten while the command is in the outbox. The user's "Discard" is no exception to what the
+  rule protects: it takes the refused commands out with their rows, and the changes of the waiting
+  ones are replayed over the copies ("The user decides about a refusal").
 - **Other phones' commands never replay here.** What another phone changed reaches this phone
   only as server rows (the account load); its commands are never read, subscribed to or
   applied on this phone.
@@ -172,9 +188,11 @@ with its step (until then an agent keeps the present behaviour working and exten
   once) is remembered on the phone and fetched again by id on every pull and flush until
   written. A read that fails, or ends empty or partial for any reason but the server's complete
   answer, deletes no local row.
-- **A fetched copy never undoes a confirm.** Pull, a discard and a later fetch read the rows
-  outbox commands hold before they fetch; those rows stay held at write time even if a flush
-  confirmed the command meanwhile, and are fetched again later.
+- **A fetched copy never undoes a confirm.** Pull and a later fetch read the rows outbox commands
+  hold before they fetch; those rows stay held at write time even if a flush confirmed the command
+  meanwhile, and are fetched again later. A discard reads which waiting commands hold its rows
+  before it fetches too, and changes nothing when one of them left the outbox meanwhile: its copy
+  may be older than the confirm, and the user can tap again.
 - **Server dispatcher.** `apply_commands` (SQL, security definer, caller = `auth.uid()`, called
   as a PostgREST RPC) is one transaction per call, and each command it applies has rollback
   boundaries of its own inside it (owner, 17 Dec 2026; which ones: below): a rule refusal keeps
@@ -250,7 +268,9 @@ with its step (until then an agent keeps the present behaviour working and exten
 - **Loud degradation.** Every sync failure nothing else surfaces goes to one sink
   (`apps/mobile/src/lib/sync/report-sync-error.ts`, `SYNC_ERROR_KIND`): a local apply that
   threw, a runtime that did not start, a sync that could not be woken by a dispatch, and each
-  sync incident (above); retry or discard of a refusal and pull report there as each is built.
+  sync incident (above); a retry, a discard or its undo that failed on the phone's own
+  data, and a read of the server's copies that failed on anything but the network, report there
+  too; pull does once it is built.
   `dispatch` never throws (`local_apply_failed`).
 - **The first settings row is a system write.** The phone writes its first settings row at its
   first start (`apps/mobile/src/lib/runtime/first-settings.ts`), never through dispatch, and keeps

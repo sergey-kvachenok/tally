@@ -38,7 +38,10 @@ type OutboxCounts = { readonly pending: number; readonly refused: number };
 const envelopeOf = (command: SentCommand): string => JSON.stringify(command);
 
 /** What one queued command writes, per column: the insert takes its columns and values from it. */
-const queuedRowOf = (command: SentCommand, seq: number): Readonly<Record<string, SqlValue>> => ({
+export const queuedRowOf = (
+  command: SentCommand,
+  seq: number,
+): Readonly<Record<string, SqlValue>> => ({
   ...Object.fromEntries(OUTBOX_REPEATED_FIELDS.map((field) => [C[field], command[field]])),
   [C.seq]: seq,
   [C.envelope]: envelopeOf(command),
@@ -66,9 +69,29 @@ export const readOutboxBatch = (db: LocalDb, size: number): readonly OutboxEntry
     .all(`${SELECT_ENTRIES} WHERE ${SENDABLE_SQL} ORDER BY ${OUTBOX_SEND_ORDER} LIMIT ?`, [size])
     .map(entryOf);
 
-/** Every entry the outbox holds, a refused one included. */
+/** Every entry the outbox holds, a refused one included, in send order. */
 export const readOutboxEntries = (db: LocalDb): readonly OutboxEntry[] =>
-  db.all(SELECT_ENTRIES).map(entryOf);
+  db.all(`${SELECT_ENTRIES} ORDER BY ${OUTBOX_SEND_ORDER}`).map(entryOf);
+
+/** The whole rows of the refused commands, in send order. */
+export const readRefusedRows = (db: LocalDb): readonly SqlRow[] =>
+  db.all(`SELECT * FROM ${OUTBOX_TABLE} WHERE ${REFUSED_SQL} ORDER BY ${OUTBOX_SEND_ORDER}`);
+
+/** The commands whole rows hold (decodeEntries). */
+export const decodeRows = (rows: readonly SqlRow[]): DecodedEntries =>
+  decodeEntries(rows.map(entryOf));
+
+/** Puts whole rows into the outbox, each at the place its columns give it; an absent one is null. */
+export const insertOutboxRows = (db: LocalDb, rows: readonly SqlRow[]): void => {
+  const columns = Object.values(C);
+  for (const piece of chunked(rows)) {
+    db.run(
+      `INSERT INTO ${OUTBOX_TABLE} (${columns.join(', ')})
+       VALUES ${sqlTuples(piece.length, columns.length)}`,
+      piece.flatMap((row) => columns.map((column) => row[column] ?? null)),
+    );
+  }
+};
 
 /** Stores each queued command's envelope anew; its row's other columns stay as they are. */
 export const rewriteEnvelopes = (db: LocalDb, commands: readonly SentCommand[]): void => {

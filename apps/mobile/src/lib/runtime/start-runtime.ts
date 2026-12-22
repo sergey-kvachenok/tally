@@ -12,6 +12,7 @@ import { toastStore } from '../store/toast-store';
 import { appSyncErrorReporter } from '../sync/report-sync-error';
 import { getSupabase } from '../sync/supabase-client';
 import { createRuntime } from './create-runtime';
+import { registerRefusalActions } from './refusal-registry';
 import { systemClock } from './system-clock';
 import { SYSTEM_TIMERS } from './system-timers';
 import { isAppActive, watchActivity } from './watch-activity';
@@ -26,7 +27,7 @@ export type RuntimeResult =
 
 const start = (): RuntimeResult => {
   const db = openLocalDb();
-  const { dispatch, gesture, sync } = createRuntime({
+  const { dispatch, gesture, sync, refusal } = createRuntime({
     db,
     store: appStore,
     toasts: toastStore,
@@ -41,6 +42,7 @@ const start = (): RuntimeResult => {
     isActive: isAppActive,
   });
   registerDispatcher(dispatch, gesture);
+  registerRefusalActions(refusal);
   const network = watchNetwork((isOnline) => {
     patchSync(appStore, { isOnline });
   });
@@ -61,6 +63,7 @@ const start = (): RuntimeResult => {
       network.stop();
       sync.pause();
       registerDispatcher(null);
+      registerRefusalActions(null);
     },
   };
 };

@@ -11,20 +11,33 @@ import { createServerClient, type ServerClient } from '../create-supabase-client
 export const TEST_SERVER_URL = 'http://localhost:54321';
 export const TEST_ANON_KEY = 'test-anon-key';
 
+const urlOf = (input: string | URL | Request): string =>
+  input instanceof Request ? input.url : String(input);
+
 /** The path prefix of a Data API RPC, as PostgREST serves it. */
 const DATA_API_RPC_PATH = '/rest/v1/rpc/';
 
 /** The name a Data API RPC request calls: all of the path after the prefix; null for another path. */
 export const rpcNameOf = (input: string | URL | Request): string | null => {
-  const { pathname } = new URL(input instanceof Request ? input.url : String(input));
+  const { pathname } = new URL(urlOf(input));
   return pathname.startsWith(DATA_API_RPC_PATH) ? pathname.slice(DATA_API_RPC_PATH.length) : null;
+};
+
+/** The path prefix of the Data API's tables; its functions are under it too. */
+const DATA_API_PATH = '/rest/v1/';
+
+/** The table a Data API request reads rows of; null for a function or another path. */
+export const tableOf = (input: string | URL | Request): string | null => {
+  const { pathname } = new URL(urlOf(input));
+  const isTable = pathname.startsWith(DATA_API_PATH) && !pathname.startsWith(DATA_API_RPC_PATH);
+  return isTable ? pathname.slice(DATA_API_PATH.length) : null;
 };
 
 /** The path of the auth server an anonymous sign-up is a POST to. */
 const SIGN_UP_PATH = '/auth/v1/signup';
 
 export const isSignUp = (input: string | URL | Request): boolean =>
-  new URL(input instanceof Request ? input.url : String(input)).pathname === SIGN_UP_PATH;
+  new URL(urlOf(input)).pathname === SIGN_UP_PATH;
 
 /** The suffix of the key the SDK keeps its session under. */
 const SESSION_KEY_SUFFIX = '-auth-token';
@@ -140,6 +153,8 @@ export type RecordedRequest = {
   /** The RPC's name, null for any other request (an auth refresh or a sign-up). */
   readonly rpc: string | null;
   readonly isSignUp: boolean;
+  /** Of a read of rows only: its table and its query. */
+  readonly read?: { readonly table: string; readonly query: string };
   readonly authorization: string | null;
   /** The JSON body: of an RPC, its named arguments. */
   readonly args: unknown;
@@ -152,9 +167,13 @@ export const controlledFetch = (answer: Answer) => {
   const requests: RecordedRequest[] = [];
   const fetchImpl: typeof fetch = async (input, init) => {
     const text = typeof init?.body === 'string' ? init.body : null;
+    const table = tableOf(input);
     const request: RecordedRequest = {
       rpc: rpcNameOf(input),
       isSignUp: isSignUp(input),
+      ...(table === null
+        ? {}
+        : { read: { table, query: decodeURIComponent(new URL(urlOf(input)).search) } }),
       authorization: new Headers(init?.headers).get('Authorization'),
       args: text === null ? null : (JSON.parse(text) as unknown),
     };
@@ -165,6 +184,7 @@ export const controlledFetch = (answer: Answer) => {
     fetch: fetchImpl,
     requests,
     rpcRequests: () => requests.filter((request) => request.rpc !== null),
+    reads: () => requests.flatMap(({ read }) => (read === undefined ? [] : [read])),
     signUps: () => requests.filter((request) => request.isSignUp),
   };
 };
@@ -173,6 +193,16 @@ export const jsonResponse = (status: number, body: unknown): Response =>
   new Response(typeof body === 'string' ? body : JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json' },
+  });
+
+/** The rows of a read with how many there are in all, as PostgREST gives them for an exact count. */
+export const rowsResponse = (rows: readonly unknown[], count: number = rows.length): Response =>
+  new Response(JSON.stringify(rows), {
+    status: 200,
+    headers: {
+      'content-type': 'application/json',
+      'content-range': `${rows.length === 0 ? '*' : `0-${String(rows.length - 1)}`}/${String(count)}`,
+    },
   });
 
 /** A PostgREST error body with its code. */

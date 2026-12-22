@@ -1,0 +1,461 @@
+import { REFUSAL_REASON } from '@tally/shared/commands';
+import { formatMessage } from '@tally/shared/i18n';
+import { LOCALE, snakeOf, TABLE_NAME, type UserSettings } from '@tally/shared/model';
+import {
+  appliedAnswer,
+  makeSettings,
+  TEST_ID,
+  TEST_NOW,
+  testIsoAt,
+  testUuid,
+} from '@tally/shared/testing';
+import { describe, expect, it } from 'vitest';
+
+import { markOutboxRefused } from '../db/outbox';
+import { OUTBOX_COLUMN, OUTBOX_TABLE } from '../db/schema/local';
+import { SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
+import { failingDb } from '../db/testing/failing-db';
+import { openMigratedNodeDb } from '../db/testing/node-local-db';
+import { queuedCommands } from '../db/testing/queued-commands';
+import { snapshotLocalDb } from '../db/testing/snapshot';
+import { createAppStore } from '../store/app-store';
+import { settingsInput } from '../store/testing/harness';
+import { createToastStore, TOAST_KIND } from '../store/toast-store';
+import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
+import {
+  type Answer,
+  controlledFetch,
+  errorResponse,
+  jsonResponse,
+  memoryStorage,
+  persistedSession,
+  rowsResponse,
+  testServerClient,
+} from '../sync/testing/controlled-server';
+import { manualTimers, settle } from '../sync/testing/manual-timers';
+import { batchesOf, commandsOf, sentIds } from '../sync/testing/recorded-batches';
+import { createRuntime } from './create-runtime';
+
+// «Повторить», «Убрать» and its «Отменить» (requirements 8 «Сервер не принял изменение») through the
+// production runtime and the real supabase-js client; the server is a controlled fetch. Against the
+// server's own SQL: supabase/tests/phone-refusal.test.ts.
+
+type Edit = Parameters<typeof settingsInput>[0];
+
+/** The server's settings row as PostgREST gives it: snake_case, an offset, a column of its own. */
+const serverRow = (fields: Partial<UserSettings> = {}) => ({
+  ...Object.fromEntries(
+    Object.entries(makeSettings(fields)).map(([name, value]) => [snakeOf(name), value]),
+  ),
+  client_ts: TEST_NOW.replace(/(\.0+)?Z$/, '+00:00'),
+  updated_at: TEST_NOW.replace(/(\.0+)?Z$/, '+00:00'),
+  created_at: TEST_NOW,
+});
+
+type Setup = {
+  /** The edits made, in order; the server refused those `refused` names by place. */
+  readonly edits: readonly Edit[];
+  readonly refused: readonly number[];
+  /** What a read of the server's copy gives; its settings are otherwise the first ones. */
+  readonly read?: () => Response | Promise<Response>;
+  readonly apply?: Answer;
+};
+
+const setup = ({ edits, refused, read, apply }: Setup) => {
+  const db = failingDb(openMigratedNodeDb());
+  writeSyncMeta(db, SYNC_META_KEY.UserId, TEST_ID.User);
+  writeSyncMeta(db, SYNC_META_KEY.RegisteredUserId, TEST_ID.User);
+  const storage = memoryStorage();
+  storage.setSession(persistedSession(TEST_ID.User));
+  const server = controlledFetch((request) => {
+    if (request.read !== undefined) return (read ?? (() => rowsResponse([serverRow()])))();
+    return apply === undefined
+      ? jsonResponse(200, appliedAnswer(commandsOf(request)))
+      : apply(request);
+  });
+  const reported: string[] = [];
+  const store = createAppStore();
+  const toasts = createToastStore();
+  const timers = manualTimers();
+  let ids = 500;
+  let ticks = -1;
+  const startApp = () =>
+    createRuntime({
+      db,
+      store,
+      toasts,
+      client: testServerClient(storage, server.fetch, timers),
+      deviceId: TEST_ID.Device,
+      locale: LOCALE.Ru,
+      clock: () => new Date(testIsoAt((ticks += 1))),
+      newId: () => testUuid((ids += 1)),
+      timers,
+      report: (kind) => reported.push(kind),
+      nameUser: () => undefined,
+      isActive: () => true,
+    });
+  const edit = (patch: Edit): string => {
+    const result = runtime.dispatch(settingsInput(patch));
+    if (!result.ok) throw new Error(result.reason);
+    return result.command.commandId;
+  };
+  let runtime = startApp();
+  const made = edits.map(edit);
+  for (const place of refused) {
+    markOutboxRefused(db, made[place] ?? '', REFUSAL_REASON.InvalidPayload);
+  }
+  // The passes the edits woke are dropped with the app that made them; this one found the refusal.
+  runtime.sync.pause();
+  runtime = startApp();
+  reported.length = 0;
+  return {
+    db,
+    storage,
+    server,
+    timers,
+    store,
+    toasts,
+    reported,
+    made,
+    edit,
+    refusal: runtime.refusal,
+    /** Runs what is due now to its end. */
+    sync: async () => {
+      timers.advance(0);
+      await settle();
+    },
+    row: () => db.all(`SELECT * FROM ${TABLE_NAME.UserSettings}`)[0],
+    shown: () => store.getState().settings,
+    toast: () => {
+      const { current } = toasts.getState();
+      return current === null ? null : formatMessage(LOCALE.Ru, current.message);
+    },
+    undo: () => {
+      const { current } = toasts.getState();
+      if (current?.kind !== TOAST_KIND.Discarded) throw new Error('no «Отменить»');
+      current.undo();
+    },
+  };
+};
+
+const NOT_DISCARDED = 'Сейчас не получилось убрать, ничего не изменено';
+const NOT_UNDONE = formatMessage(LOCALE.Ru, { key: 'toast.undoFailed' });
+
+/** A refusal in the middle of what was made: the theme; the rest timer waits behind it. */
+const REFUSED_THEME: Setup = {
+  edits: [{ theme: 'night' }, { restTimerEnabled: false }],
+  refused: [0],
+};
+/** The waiting edit wrote the field of the refused one too. */
+const OVERWRITTEN: Setup = {
+  edits: [{ theme: 'night' }, { theme: 'clay' }],
+  refused: [0],
+};
+
+describe('«Повторить»', () => {
+  it('sends the refused commands again under new ids, each in its own place', async () => {
+    const phone = setup({
+      edits: [{ theme: 'night' }, { weightUnit: 'lb' }, { theme: 'clay' }, { distanceUnit: 'mi' }],
+      refused: [0, 2],
+    });
+    const places = () =>
+      phone.db.all(
+        `SELECT ${OUTBOX_COLUMN.seq}, ${OUTBOX_COLUMN.clientTs} FROM ${OUTBOX_TABLE} ORDER BY ${OUTBOX_COLUMN.seq}`,
+      );
+    const before = places();
+    const row = phone.row();
+    phone.refusal.retry();
+    const queue = queuedCommands(phone.db);
+    expect(queue.map(([, reason]) => reason)).toEqual([null, null, null, null]);
+    const ids = queue.map(([id]) => id);
+    expect([ids[1], ids[3]]).toEqual([phone.made[1], phone.made[3]]);
+    expect(phone.made).not.toContain(ids[0]);
+    expect(phone.made).not.toContain(ids[2]);
+    expect(places()).toEqual(before);
+    expect(phone.store.getState().sync).toMatchObject({ pending: 4, refused: 0 });
+    await phone.sync();
+    expect(sentIds(phone.server.requests)).toEqual(ids);
+    const themes = batchesOf(phone.server.requests)
+      .flatMap(commandsOf)
+      .map(({ payload }) => payload);
+    expect(themes).toEqual([
+      { theme: 'night' },
+      { weightUnit: 'lb' },
+      { theme: 'clay' },
+      { distanceUnit: 'mi' },
+    ]);
+    expect(queuedCommands(phone.db)).toEqual([]);
+    expect(phone.row()).toEqual(row);
+  });
+
+  it('tapped twice, sends each once', async () => {
+    const phone = setup(REFUSED_THEME);
+    phone.refusal.retry();
+    phone.refusal.retry();
+    await phone.sync();
+    phone.refusal.retry();
+    await phone.sync();
+    expect(sentIds(phone.server.requests)).toHaveLength(2);
+    expect(phone.reported).toEqual([]);
+  });
+
+  it.each([
+    [
+      'cannot be read',
+      (phone: ReturnType<typeof setup>) => {
+        phone.db.run(
+          `UPDATE ${OUTBOX_TABLE} SET ${OUTBOX_COLUMN.envelope} = '{' WHERE ${OUTBOX_COLUMN.commandId} = ?`,
+          [phone.made[0] ?? ''],
+        );
+      },
+    ],
+    [
+      'cannot be written',
+      (phone: ReturnType<typeof setup>) => {
+        phone.db.failOnce(`INSERT INTO ${OUTBOX_TABLE}`);
+      },
+    ],
+  ])('changes nothing and says so when the queue %s', async (_, damage) => {
+    const phone = setup(REFUSED_THEME);
+    damage(phone);
+    const before = snapshotLocalDb(phone.db);
+    phone.refusal.retry();
+    await phone.sync();
+    expect(snapshotLocalDb(phone.db)).toEqual(before);
+    expect(phone.toast()).toBe(formatMessage(LOCALE.Ru, { key: 'toast.gestureFailed' }));
+    expect(phone.reported).toEqual([SYNC_ERROR_KIND.Local]);
+    expect(phone.server.requests).toEqual([]);
+  });
+});
+
+describe('«Убрать»', () => {
+  it('takes the server’s copy with the waiting change over it, then the queue goes on', async () => {
+    const phone = setup({
+      ...REFUSED_THEME,
+      read: () => rowsResponse([serverRow({ weightUnit: 'lb' })]),
+    });
+    await phone.refusal.discard();
+    expect(phone.server.reads()).toEqual([
+      { table: TABLE_NAME.UserSettings, query: `?select=*&user_id=in.(${TEST_ID.User})` },
+    ]);
+    expect(phone.server.requests[0]?.authorization).toBe(`Bearer ${TEST_ID.User}`);
+    // The server's theme and unit; the rest timer is the waiting change's, and so is its time.
+    const after = { theme: 'chalk', weightUnit: 'lb', restTimerEnabled: false };
+    expect(phone.shown()).toMatchObject(after);
+    expect(phone.row()).toMatchObject({
+      theme: 'chalk',
+      weight_unit: 'lb',
+      client_ts: testIsoAt(2),
+    });
+    expect(queuedCommands(phone.db)).toEqual([[phone.made[1], null]]);
+    expect(phone.store.getState().sync).toMatchObject({ pending: 1, refused: 0 });
+    expect(phone.toast()).toBe('Убрано: 1 изменение');
+    await phone.sync();
+    expect(sentIds(phone.server.requests)).toEqual([phone.made[1]]);
+    expect(queuedCommands(phone.db)).toEqual([]);
+    expect(phone.shown()).toMatchObject(after);
+  });
+
+  const notRead = {
+    'the server failed': () => errorResponse(503, 'PGRST001'),
+    'there is no network': () => Promise.reject(new TypeError('no network')),
+    'the row is not in the answer': () => rowsResponse([]),
+    'the answer says there are more rows': () => rowsResponse([serverRow()], 2),
+    'the answer does not say how many rows there are': () => jsonResponse(200, [serverRow()]),
+    'a field is missing': () => rowsResponse([{ ...serverRow(), theme: undefined }]),
+    'a value is not one the phone knows': () => rowsResponse([{ ...serverRow(), theme: 'neon' }]),
+    'the row is another one': () => rowsResponse([serverRow({ userId: TEST_ID.OtherUser })]),
+    'the body is no list': () => jsonResponse(200, { ok: true }),
+  };
+  it.each(Object.entries(notRead))('changes nothing when %s', async (_, read) => {
+    const phone = setup({ ...REFUSED_THEME, read });
+    const before = snapshotLocalDb(phone.db);
+    const shown = phone.shown();
+    await phone.refusal.discard();
+    await phone.sync();
+    expect(snapshotLocalDb(phone.db)).toEqual(before);
+    expect(phone.shown()).toBe(shown);
+    expect(phone.toast()).toBe(NOT_DISCARDED);
+    // One request: the SDK's own retries are off, the user tries again.
+    expect(phone.server.reads()).toHaveLength(1);
+    expect(phone.store.getState().sync).toMatchObject({ refused: 1, pending: 1 });
+    expect(batchesOf(phone.server.requests)).toEqual([]);
+  });
+
+  it.each([`INSERT INTO ${TABLE_NAME.UserSettings}`, `DELETE FROM ${OUTBOX_TABLE}`])(
+    'changes nothing when the phone fails at «%s»',
+    async (statement) => {
+      const phone = setup(REFUSED_THEME);
+      const before = snapshotLocalDb(phone.db);
+      phone.db.failOnce(statement);
+      await phone.refusal.discard();
+      expect(snapshotLocalDb(phone.db)).toEqual(before);
+      expect(phone.toast()).toBe(NOT_DISCARDED);
+      expect(phone.reported).toEqual([SYNC_ERROR_KIND.Local]);
+    },
+  );
+
+  it('without a session asks the server nothing, and the phone knows it is lost', async () => {
+    const phone = setup(REFUSED_THEME);
+    phone.storage.setSession(null);
+    const before = snapshotLocalDb(phone.db);
+    await phone.refusal.discard();
+    expect(snapshotLocalDb(phone.db)).toEqual(before);
+    expect(phone.server.reads()).toEqual([]);
+    expect(phone.store.getState().sync.isSessionLost).toBe(true);
+    expect(phone.toast()).toBe(NOT_DISCARDED);
+  });
+
+  it('tapped twice, reads and discards once', async () => {
+    const phone = setup(REFUSED_THEME);
+    await Promise.all([phone.refusal.discard(), phone.refusal.discard()]);
+    await phone.refusal.discard();
+    expect(phone.server.reads()).toHaveLength(1);
+    expect(phone.toast()).toBe('Убрано: 1 изменение');
+  });
+
+  it('changes nothing when «Повторить» came first, during the read', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const phone = setup({
+      ...REFUSED_THEME,
+      read: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    const discarding = phone.refusal.discard();
+    await settle();
+    phone.refusal.retry();
+    const before = snapshotLocalDb(phone.db);
+    answer(rowsResponse([serverRow()]));
+    await discarding;
+    expect(snapshotLocalDb(phone.db)).toEqual(before);
+    expect(phone.toast()).toBe(NOT_DISCARDED);
+    expect(phone.reported).toEqual([]);
+  });
+
+  it('keeps an edit made during the read, over the server’s copy', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const phone = setup({
+      ...REFUSED_THEME,
+      read: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    const discarding = phone.refusal.discard();
+    await settle();
+    const late = phone.edit({ distanceUnit: 'mi' });
+    answer(rowsResponse([serverRow()]));
+    await discarding;
+    expect(phone.shown()).toMatchObject({
+      theme: 'chalk',
+      restTimerEnabled: false,
+      distanceUnit: 'mi',
+    });
+    expect(queuedCommands(phone.db).map(([id]) => id)).toEqual([phone.made[1], late]);
+  });
+
+  it('takes the place of the «Отменить» of an older edit', async () => {
+    const phone = setup(REFUSED_THEME);
+    // Its inverse still holds the refused theme.
+    phone.edit({ theme: 'clay' });
+    expect(phone.toasts.getState().current?.kind).toBe(TOAST_KIND.Undo);
+    await phone.refusal.discard();
+    expect(phone.toasts.getState().current?.kind).toBe(TOAST_KIND.Discarded);
+  });
+});
+
+describe('«Отменить» of a discard', () => {
+  it.each([
+    ['one refused change', REFUSED_THEME],
+    ['a field a waiting change wrote after it', OVERWRITTEN],
+    [
+      'two refused changes and what waits between them',
+      { edits: [{ theme: 'night' }, { weightUnit: 'lb' }, { theme: 'clay' }], refused: [0, 2] },
+    ],
+  ] as const)('puts the rows and the queue back exactly: %s', async (_, options) => {
+    const phone = setup(options);
+    const before = snapshotLocalDb(phone.db);
+    const shown = phone.shown();
+    await phone.refusal.discard();
+    expect(snapshotLocalDb(phone.db)).not.toEqual(before);
+    phone.undo();
+    expect(snapshotLocalDb(phone.db)).toEqual(before);
+    expect(phone.shown()).toEqual(shown);
+    expect(phone.store.getState().sync.refused).toBe(options.refused.length);
+    // The refusal holds the queue again.
+    await phone.sync();
+    expect(batchesOf(phone.server.requests)).toEqual([]);
+  });
+
+  it('once the waiting change was sent, brings the refused one back and not the sent one', async () => {
+    const phone = setup(REFUSED_THEME);
+    await phone.refusal.discard();
+    await phone.sync();
+    phone.undo();
+    expect(queuedCommands(phone.db)).toEqual([[phone.made[0], REFUSAL_REASON.InvalidPayload]]);
+    expect(phone.shown()).toMatchObject({ theme: 'night', restTimerEnabled: false });
+  });
+
+  it('while the waiting change is being sent, does the same', async () => {
+    let answer: () => void = () => undefined;
+    const phone = setup({
+      ...REFUSED_THEME,
+      apply: (request) =>
+        new Promise((resolve) => {
+          answer = () => {
+            resolve(jsonResponse(200, appliedAnswer(commandsOf(request))));
+          };
+        }),
+    });
+    await phone.refusal.discard();
+    await phone.sync();
+    phone.undo();
+    expect(queuedCommands(phone.db)).toHaveLength(2);
+    answer();
+    await settle();
+    expect(queuedCommands(phone.db)).toEqual([[phone.made[0], REFUSAL_REASON.InvalidPayload]]);
+    expect(phone.shown()).toMatchObject({ theme: 'night', restTimerEnabled: false });
+  });
+
+  it('changes nothing and says so after a new edit of the row', async () => {
+    const phone = setup(REFUSED_THEME);
+    await phone.refusal.discard();
+    const { undo } = phone;
+    const { current } = phone.toasts.getState();
+    phone.edit({ weightUnit: 'lb' });
+    const before = snapshotLocalDb(phone.db);
+    phone.toasts.setState({ current });
+    undo();
+    expect(snapshotLocalDb(phone.db)).toEqual(before);
+    expect(phone.toast()).toBe(NOT_UNDONE);
+    expect(phone.shown()).toMatchObject({ weightUnit: 'lb', theme: 'chalk' });
+  });
+
+  it('changes nothing and says so once a later value of the same field may have been sent', async () => {
+    // Put back and sent again, the refused theme would win over the later one on the server.
+    const phone = setup({ ...OVERWRITTEN, apply: () => new Promise(() => undefined) });
+    await phone.refusal.discard();
+    await phone.sync();
+    const before = snapshotLocalDb(phone.db);
+    phone.undo();
+    expect(snapshotLocalDb(phone.db)).toEqual(before);
+    expect(phone.toast()).toBe(NOT_UNDONE);
+  });
+
+  it('changes nothing when the phone fails, and a second tap does nothing', async () => {
+    const phone = setup(REFUSED_THEME);
+    await phone.refusal.discard();
+    const { current } = phone.toasts.getState();
+    const before = snapshotLocalDb(phone.db);
+    phone.db.failOnce(`INSERT INTO ${OUTBOX_TABLE}`);
+    phone.undo();
+    expect(snapshotLocalDb(phone.db)).toEqual(before);
+    expect(phone.toast()).toBe(NOT_UNDONE);
+    expect(phone.reported).toEqual([SYNC_ERROR_KIND.Local]);
+    phone.toasts.setState({ current });
+    phone.undo();
+    expect(snapshotLocalDb(phone.db)).toEqual(before);
+  });
+});

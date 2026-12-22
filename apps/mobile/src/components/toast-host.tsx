@@ -9,7 +9,7 @@ import { undoToast } from '@/lib/store/dispatcher-registry';
 import { dismissToast, TOAST_KIND, toastLifetimeMs, toastStore } from '@/lib/store/toast-store';
 import { useToast } from '@/lib/store/use-app-store';
 
-/** Shows the current toast for its lifetime; "Undo" dispatches the inverse. */
+/** Shows the current toast for its lifetime; "Undo" dispatches the inverse, or puts a discarded change back. */
 export const ToastHost = () => {
   useRenderProbe('ToastHost');
   const toast = useToast();
@@ -26,12 +26,13 @@ export const ToastHost = () => {
   }, [toast]);
   if (toast === null) return null;
   const onUndo =
-    toast.kind === TOAST_KIND.Undo
-      ? () => {
+    toast.kind === TOAST_KIND.Refusal
+      ? undefined
+      : () => {
           dismissToast(toastStore, toast.id);
-          undoToast(toast);
-        }
-      : undefined;
+          if (toast.kind === TOAST_KIND.Undo) undoToast(toast);
+          else toast.undo();
+        };
   return (
     <UndoToast
       testID="toast"

@@ -1,9 +1,11 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { discardedMessage } from '@tally/shared/i18n';
 import { userSettingsSchema } from '@tally/shared/model';
 import { TEST_ID } from '@tally/shared/testing';
 
+import { countOutbox } from '@/lib/db/outbox';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
 import { createHarness, type Harness, settingsInput } from '@/lib/store/testing/harness';
@@ -65,6 +67,29 @@ describe('ToastHost', () => {
       byTestId('toast-action')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     expect(settings()).toEqual(before);
+    expect(byTestId('toast')).toBeNull();
+  });
+
+  it('puts a discarded change back on the tap of the same 5 seconds, with no command', () => {
+    const undo = vi.fn();
+    const show = () => {
+      act(() => {
+        const message = discardedMessage(1);
+        showToast(toastStore, { id: 'a', kind: TOAST_KIND.Discarded, message, undo });
+      });
+    };
+    show();
+    expect(byTestId('toast')?.textContent).toBe('Убрано: 1 изменениеОтменить');
+    act(() => {
+      byTestId('toast-action')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(byTestId('toast')).toBeNull();
+    expect(countOutbox(h.db).pending).toBe(0);
+    show();
+    pass(4_999);
+    expect(byTestId('toast-action')).not.toBeNull();
+    pass(1);
     expect(byTestId('toast')).toBeNull();
   });
 

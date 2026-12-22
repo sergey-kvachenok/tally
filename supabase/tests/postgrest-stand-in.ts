@@ -1,7 +1,11 @@
+import { TABLE_NAME } from '@tally/shared/model';
+
 import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import {
   errorResponse,
   jsonResponse,
+  rowsResponse,
+  tableOf,
   rpcNameOf,
   TEST_ANON_KEY,
 } from '../../apps/mobile/src/lib/sync/testing/controlled-server';
@@ -13,11 +17,14 @@ import { callerOf } from './write-path';
 // request as PostgREST receives it and runs the named function on the replayed database as the
 // caller its bearer token names (the token is the user id; the anon key calls as `anon`). It
 // forwards the named arguments as they came and refuses, never repairs, a request that is not a POST
-// to the exact path of a function the generated client module names, with its arguments. It does not reproduce PostgREST's
+// to the exact path of a function the generated client module names, with its arguments. A read is answered in one form,
+// the phone's own: every column of the rows whose one named column is in a list, as the caller sees
+// them, with their exact count. It does not reproduce PostgREST's
 // mapping of an error to an HTTP status: an error answers 400 with its SQLSTATE, and no test of
 // the phone relies on that status.
 
 const BEARER = 'Bearer ';
+const GET = 'GET';
 const POST = 'POST';
 const NOT_FOUND = 404;
 const METHOD_NOT_ALLOWED = 405;
@@ -60,12 +67,54 @@ const callerOfBearer = (authorization: string | null): Caller => {
 const paramOf = (value: unknown): unknown =>
   value !== null && typeof value === 'object' ? JSON.stringify(value) : value;
 
+/** «column=in.(a,b)» of a read's query. */
+const IN_FILTER = /^in\.\((.+)\)$/;
+
+/** What a read asks for, or null for one that is not in the phone's form. */
+const readAsked = (table: string, url: URL, init: RequestInit | undefined) => {
+  const { select, ...filters } = Object.fromEntries(url.searchParams);
+  const [filter, ...more] = Object.entries(filters);
+  const ids = IN_FILTER.exec(filter?.[1] ?? '')?.[1]?.split(',');
+  const isCounted = new Headers(init?.headers).get('Prefer') === 'count=exact';
+  const isKnown = Object.values(TABLE_NAME).some((name) => name === table);
+  if (!isKnown || init?.method !== GET || !isCounted) return null;
+  if (select !== '*' || filter === undefined || ids === undefined || more.length > 0) return null;
+  return { column: filter[0], ids };
+};
+
+const answerRead = async (
+  db: SchemaDb,
+  table: string,
+  url: URL,
+  init: RequestInit | undefined,
+): Promise<Response> => {
+  const asked = readAsked(table, url, init);
+  if (asked === null) return errorResponse(NOT_FOUND, 'PGRST205');
+  try {
+    // to_jsonb writes an instant with its offset, as PostgREST does.
+    const rows = await db.asClient(
+      callerOfBearer(new Headers(init?.headers).get('Authorization')),
+      `select to_jsonb(t) as row from ${SERVER_SCHEMA}.${table} t
+       where ${asked.column}::text = any($1::text[])`,
+      [asked.ids],
+    );
+    return rowsResponse(rows.map(({ row }) => row));
+  } catch (error) {
+    return errorResponse(BAD_REQUEST, sqlStateOf(error));
+  }
+};
+
 export const postgrestStandIn = (db: SchemaDb): PostgrestStandIn => {
   const calls: AnsweredCall[] = [];
   let lose = false;
   let edit: ((call: StandInCall) => StandInCall) | null = null;
   let after: ((call: StandInCall) => Promise<void>) | null = null;
   const fetchImpl: typeof fetch = async (input, init) => {
+    const table = tableOf(input);
+    if (table !== null) {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      return answerRead(db, table, url, init);
+    }
     const rpc = rpcNamed(rpcNameOf(input));
     if (rpc === undefined) return errorResponse(NOT_FOUND, 'PGRST202');
     if (init?.method !== POST) return errorResponse(METHOD_NOT_ALLOWED, 'PGRST117');

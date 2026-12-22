@@ -7,8 +7,8 @@ import { HTTP_STATUS } from './http-status';
 import { readPersistedSession, type UnusableSession } from './persisted-session';
 import { withinDeadline } from './request-timeout';
 
-// The app's one way to call a client function of the server (decisions/offline.md, "Every server
-// call carries the stored user's session"). Before every call it reads the persisted session and
+// The app's one way to the server: a call of a client function, and a read of rows by their keys
+// (decisions/offline.md, "Every server call carries the stored user's session"). Before every call it reads the persisted session and
 // calls only with the access token of the stored user, set as Authorization by itself, so a
 // dropped session can never fall back to the anon key; without that token nothing is sent. The
 // call gets the deadline's signal (request-timeout.ts). It answers facts, never decisions: what
@@ -104,7 +104,14 @@ const isCredentialRefusal = (status: number, code: string): boolean =>
   code.startsWith(JWT_CODE_PREFIX);
 
 /** supabase-js types `error`, but gives the parsed body of an error status as it came. */
-type RpcAnswer = { readonly data: unknown; readonly error: unknown; readonly status: number };
+type Answer = { readonly data: unknown; readonly error: unknown; readonly status: number };
+/** A request supabase-js has not started: awaiting it starts it. */
+type Request<A extends Answer> = {
+  readonly setHeader: (
+    name: string,
+    value: string,
+  ) => { readonly abortSignal: (signal: AbortSignal) => PromiseLike<A> };
+};
 
 /** What is read of an error: a field of another type, or an error of another form, says nothing. */
 const errorSchema = z
@@ -112,8 +119,8 @@ const errorSchema = z
   .catch({ message: '', code: '' });
 
 /** The status decides what a call came to; the error only adds its code and its text. */
-const resultOf = (answer: RpcAnswer): CallResult => {
-  const { data, error, status } = answer;
+const resultOf = (answer: Answer, data: unknown): CallResult => {
+  const { error, status } = answer;
   const { message, code } = errorSchema.parse(error);
   const detail = message === '' ? `status ${String(status)}` : message;
   if (status === HTTP_STATUS.NoAnswer) return { ok: false, failure: CALL_FAILURE.Network, detail };
@@ -144,15 +151,15 @@ const reconcile = async (
 };
 
 /**
- * Calls `name` with named `args` as the stored user. The app must be in the foreground once the
- * session is read; supabase-js still reads its own session after that check, which is not made
- * again. It settles: reading the session, the request and the reconciliation of a refused
- * credential each get one deadline.
+ * Sends the request `build` makes as the stored user; `dataOf` is what an answer gives. The app must
+ * be in the foreground once the session is read; supabase-js still reads its own session after that
+ * check, which is not made again. It settles: reading the session, the request and the
+ * reconciliation of a refused credential each get one deadline.
  */
-export const callServer = async (
+const send = async <A extends Answer>(
   deps: ServerCallDeps,
-  name: string,
-  args: Readonly<Record<string, unknown>>,
+  build: (client: ServerClient) => Request<A>,
+  dataOf: (answer: A) => unknown,
 ): Promise<CallResult> => {
   const session = await readStoredSession(deps);
   if (session.kind !== 'token') return failedRead(session);
@@ -160,17 +167,16 @@ export const callServer = async (
   let result: CallResult;
   try {
     // The builder starts a request each time it is awaited: it is awaited exactly once here.
-    const answer: RpcAnswer = await withinDeadline(
+    const answer = await withinDeadline(
       (signal) =>
         Promise.resolve(
-          deps.client
-            .rpc(name, args)
+          build(deps.client)
             .setHeader('Authorization', `Bearer ${session.token}`)
             .abortSignal(signal),
         ),
       deps.timers,
     );
-    result = resultOf(answer);
+    result = resultOf(answer, dataOf(answer));
   } catch (error) {
     result = noAnswer(error);
   }
@@ -179,3 +185,34 @@ export const callServer = async (
     ? reconcile(deps, session.token, result)
     : result;
 };
+
+/** Calls the function `name` with named `args` as the stored user. */
+export const callServer = (
+  deps: ServerCallDeps,
+  name: string,
+  args: Readonly<Record<string, unknown>>,
+): Promise<CallResult> =>
+  send(
+    deps,
+    (client) => client.rpc(name, args),
+    ({ data }) => data,
+  );
+
+/** What a read gives: the rows as they came, and how many the server counted for it. */
+export type RowsAnswer = { readonly rows: unknown; readonly count: number | null };
+
+/**
+ * Reads the rows of `table` whose `key` is one of `ids` as the stored user. The SDK's own retries,
+ * which sleep between the tries, are off: a failed read is told to the user, who tries again.
+ */
+export const readRows = (
+  deps: ServerCallDeps,
+  table: string,
+  key: string,
+  ids: readonly string[],
+): Promise<CallResult> =>
+  send(
+    deps,
+    (client) => client.from(table).select('*', { count: 'exact' }).in(key, ids).retry(false),
+    ({ data, count }): RowsAnswer => ({ rows: data, count }),
+  );
