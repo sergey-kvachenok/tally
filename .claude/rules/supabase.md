@@ -39,10 +39,12 @@ the write helpers and the log named below are built (`migrations/0004_row_change
   SQL is frozen: the first shape change after it gets a forward migration, the block check stops
   applying to shipped files, and the catalog check keeps comparing the end state.
 - **The client's row-change metadata is generated from SQL.** Which tables a command may write,
-  each table's operations and its key are owned by the private allowlist
-  `cmd_row_change_tables()` and the tables' primary keys; `scripts/generate-row-change-metadata.mjs`
+  each table's operations, its key and its owner column are owned by the private allowlist
+  `cmd_row_change_tables()`, the tables' primary keys and their foreign keys to `auth.users`;
+  `scripts/generate-row-change-metadata.mjs`
   replays the migrations and writes `packages/shared/src/model/row-change-tables.generated.ts`
-  (it refuses a key of more than one column and an operation `RowChange` lacks).
+  (it refuses a key of more than one column, a table without one owner column and an operation
+  `RowChange` lacks).
   `tests/row-change-tables.test.ts` fails when the committed module is not what the replay gives,
   and the shared row schemas fail to compile when the allowlist names a table without one. The
   root package script runs the server blocks, then this, then the phone's schema. The server's

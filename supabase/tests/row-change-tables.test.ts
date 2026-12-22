@@ -10,9 +10,9 @@ import {
   renderedMetadataModule,
 } from '../schema/row-change-metadata';
 
-// The client's row-change metadata has one owner, the SQL allowlist and the tables' primary keys
+// The client's row-change metadata has one owner, the SQL allowlist and the tables' keys
 // (decisions/deliberate-twins.md, Removal, "Row-change allowlist"): the committed module must be
-// what the replayed migrations give, and a key or an operation the client cannot carry stops it.
+// what the replayed migrations give, and a key, an owner or an operation the client cannot carry stops it.
 
 const ALLOWLIST_AS = (values: string) => `
   create or replace function public.cmd_row_change_tables()
@@ -37,13 +37,19 @@ describe('reading the allowlist', () => {
 
   it('gives at this head the settings table, updated only, keyed by its user', async () => {
     expect(await readAllowlist(pg)).toEqual([
-      { table: 'user_settings', ops: ['update'], key: ['user_id'] },
+      { table: 'user_settings', ops: ['update'], key: ['user_id'], owner: ['user_id'] },
     ]);
   });
 
   it('refuses a table whose key has more than one column', async () => {
     await pg.exec(ALLOWLIST_AS(`('devices', array['update'])`));
     await expect(readAllowlist(pg)).rejects.toThrow(/key of 2 columns/);
+  });
+
+  it('refuses a table without a column that references auth.users', async () => {
+    await pg.exec('create table public.unowned (id uuid primary key)');
+    await pg.exec(ALLOWLIST_AS(`('unowned', array['update'])`));
+    await expect(readAllowlist(pg)).rejects.toThrow(/unowned has 0 columns/);
   });
 
   it('refuses an operation RowChange does not have', async () => {
