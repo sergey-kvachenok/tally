@@ -156,8 +156,9 @@ same two scripts. Never on production.
 3. Run `supabase/dev/refuse-waiting-command.sql` on the dev database as `postgres` (`$1`: the user
    id, `$2`: the envelope). The phone must have sent something before: the script needs its device.
 4. The network back on: the plaque shows. «Повторить» sends the change under a new id, so it applies.
-5. Clean up: run `supabase/dev/remove-caused-refusals.sql` (`$1`: the noted ids). It returns the ids it
-   took out; run again, it returns no row, which confirms the cleanup. Whoever ran step 3 does this.
+5. Clean up: run `supabase/dev/remove-caused-refusals.sql` (`$1`: the user id, `$2`: the noted ids).
+   It returns the ids it took out; run again, it returns no row, which confirms the cleanup. Whoever
+   ran step 3 does this.
 
 ## 4. Sentry: projects, DSN, token, where they go
 

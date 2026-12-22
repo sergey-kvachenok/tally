@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-import { REFUSAL_REASON } from '@tally/shared/commands';
-import { TEST_ID, testIsoAt } from '@tally/shared/testing';
+import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
+import { TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { readOutboxEntries } from '../../apps/mobile/src/lib/db/outbox';
@@ -10,7 +10,7 @@ import { SYNC_CLASS } from '../../apps/mobile/src/lib/sync/outcome-class';
 import { sentIds } from '../../apps/mobile/src/lib/sync/testing/recorded-batches';
 import { SchemaDb } from './harness';
 import { createPhone, differences, edit, type Phone, startApp } from './phone';
-import { logOf, settingsRow } from './write-path';
+import { logOf, seedAccount, settingsRow } from './write-path';
 
 // Requirements 8 «Сервер не принял изменение» against the server's own SQL: the phone is the
 // production runtime (phone.ts), the server the replayed migrations. The refusal is caused by data
@@ -78,12 +78,41 @@ describe('a refused change', () => {
       theme: 'night',
       rest_timer_enabled: false,
     });
-    expect(await db.admin(REMOVE_SQL, [[theme]])).toEqual([{ command_id: theme }]);
-    expect(await db.admin(REMOVE_SQL, [[theme]])).toEqual([]);
+    expect(await db.admin(REMOVE_SQL, [TEST_ID.User, [theme]])).toEqual([{ command_id: theme }]);
+    expect(await db.admin(REMOVE_SQL, [TEST_ID.User, [theme]])).toEqual([]);
     expect((await logOf(db, TEST_ID.User)).map((row) => row.refusal_reason)).toEqual([
       null,
       null,
       null,
+    ]);
+  });
+
+  it('is taken out of its own account only, the other fields of the log its command’s', async () => {
+    const theme = edit(phone, { theme: 'night' });
+    const [entry] = readOutboxEntries(phone.local);
+    const command = JSON.parse(String(entry?.envelope)) as Record<string, unknown>;
+    await refuseOnServer(theme);
+    const other = { ...command, deviceId: testUuid(77) };
+    await seedAccount(db, TEST_ID.OtherUser, { device: other.deviceId });
+    await db.admin(REFUSE_SQL, [TEST_ID.OtherUser, JSON.stringify(other)]);
+    await db.admin(REMOVE_SQL, [TEST_ID.User, [theme]]);
+    expect(
+      await db.admin(
+        `select user_id, command_id, device_id, kind, source, client_ts, envelope, refusal_reason
+         from public.command_log where command_id = $1`,
+        [theme],
+      ),
+    ).toEqual([
+      {
+        user_id: TEST_ID.OtherUser,
+        command_id: theme,
+        device_id: other.deviceId,
+        kind: COMMAND_KIND.UpdateSettings,
+        source: COMMAND_SOURCE.Ui,
+        client_ts: new Date(String(command.clientTs)),
+        envelope: other,
+        refusal_reason: REFUSAL_REASON.InvalidPayload,
+      },
     ]);
   });
 
