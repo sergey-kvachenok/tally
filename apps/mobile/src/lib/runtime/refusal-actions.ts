@@ -92,12 +92,17 @@ export const createRefusalActions = (deps: RefusalDeps): RefusalActions => {
       return null;
     }
   };
-  /** What was decided is shown, no sending has failed since, and `next` says when one starts. */
+  /**
+   * What was decided is shown, and `next` says when the sending starts. The line of the changes that
+   * waited before it stays until a pass sends them all; where none waited, the decision itself shows
+   * none (requirements 8).
+   */
   const goOn = (next: () => void = resumeSync): void => {
+    const { pending } = store.getState().sync;
     try {
       store.batch(() => {
         deps.showRows();
-        patchSync(store, { isStalled: false });
+        if (pending === 0) patchSync(store, { isStalled: false });
       });
     } catch (error) {
       // What was decided is written; the next pass reads the counts again.

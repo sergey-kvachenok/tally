@@ -40,17 +40,24 @@ with its step (until then an agent keeps the present behaviour working and exten
   works offline; pictures or videos, if they ever come, are network only.
 - **Queue.** Every change applies locally first, then enters the outbox. It is sent only while
   the network and the session are there and no refusal is open (requirements 8: one "not
-  sending" state with three reasons). The unsent count («Не отправлено») is the waiting
-  changes: a refused change is counted on the refusal plaque instead (requirements 8). It is
-  shown only while the last sync pass that ended had failed, a hold included
-  (`SyncStatus.isStalled`, `apps/mobile/src/lib/store/app-state.ts`): a change that is sent at
-  once never shows it, and a pass that stopped because the app left the foreground changes
-  nothing. That fact is not stored: after a restart the first failed pass brings the line back. Batches go to `apply_commands`, applied as "Server dispatcher" says. A batch holds at most `OUTBOX_BATCH_SIZE` commands and `OUTBOX_BATCH_BODY_BYTES` of
-  envelopes (`apps/mobile/src/lib/sync/constants.ts`; a larger envelope goes alone); a send
-  answered 413 or 5xx, or not answered, halves the next batch (down to one command) and each
-  delivered batch (one whose answer the shared answer rules accept) doubles it back; halving follows the attempted batch and its status, whatever
-  the answer is classed as. A single command answered 413 (a gateway can refuse before SQL) is
-  held and reported, not sent again in a loop.
+  sending" state with three reasons). The unsent count («Не отправлено») is the waiting changes:
+  a refused change is counted on the refusal plaque instead (requirements 8). It is shown only
+  while the last sync pass that ended had failed, a hold included (`SyncStatus.isStalled`,
+  `apps/mobile/src/lib/store/app-state.ts`): a change that is sent at once never shows it, and a
+  pass that stopped because the app left the foreground changes nothing. That fact is not
+  stored: after a restart the first failed pass brings the line back. The user's decision about
+  a refusal does not hide the line either: the changes that waited before it stay counted, the
+  retried ones with them, until a pass sends them all. When none waited, the retried change
+  shows no line unless its sending fails. While an undo holds the sending ("The user decides
+  about a refusal") the line gives the network as the reason, though it is the undo that is
+  waited for: for those seconds no other wording exists. Batches go to `apply_commands`, applied
+  as "Server dispatcher" says. A batch holds at most `OUTBOX_BATCH_SIZE` commands and
+  `OUTBOX_BATCH_BODY_BYTES` of envelopes (`apps/mobile/src/lib/sync/constants.ts`; a larger
+  envelope goes alone); a send answered 413 or 5xx, or not answered, halves the next batch (down
+  to one command) and each delivered batch (one whose answer the shared answer rules accept)
+  doubles it back; halving follows the attempted batch and its status, whatever the answer is
+  classed as. A single command answered 413 (a gateway can refuse before SQL) is held and
+  reported, not sent again in a loop.
 - **When the phone syncs** (`apps/mobile/src/lib/sync/sync-engine.ts`). A dispatch, the start
   of the app and its return to the foreground wake the sync. One pass runs at a time; a wake
   during a pass gives one more after it. A pass that failed on something another try may cure

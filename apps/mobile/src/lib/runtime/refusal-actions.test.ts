@@ -26,6 +26,7 @@ import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { queuedCommands } from '../db/testing/queued-commands';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createAppStore } from '../store/app-store';
+import { selectUnsent } from '../store/selectors';
 import { settingsInput } from '../store/testing/harness';
 import { createToastStore, TOAST_KIND } from '../store/toast-store';
 import { SYNC_RETRY_BASE_MS } from '../sync/constants';
@@ -638,5 +639,102 @@ describe('«Отменить» of a discard', () => {
     phone.toasts.setState({ current });
     phone.undo();
     expect(snapshotLocalDb(phone.db)).toEqual(before);
+  });
+});
+
+// Requirements 8: the line, once shown, is there until everything has left; it never flashes.
+describe('the line «Не отправлено» around a decision', () => {
+  const applied: Answer = (request) => jsonResponse(200, appliedAnswer(commandsOf(request)));
+  const ALONE: Setup = { edits: [{ theme: 'night' }], refused: [0] };
+
+  /** The phone after the pass that found the refusal, and every number shown since, no repeat. */
+  const shownFrom = async (options: Setup) => {
+    const phone = setup(options);
+    await phone.open();
+    const shown = [selectUnsent(phone.store.getState())];
+    phone.store.subscribe((state) => {
+      const next = selectUnsent(state);
+      if (next !== shown.at(-1)) shown.push(next);
+    });
+    return { phone, shown };
+  };
+
+  /** A server whose answer to a batch the test gives. */
+  const slow = () => {
+    let end: (answer: Answer) => void = () => undefined;
+    const apply: Answer = (request) =>
+      new Promise((resolve) => {
+        end = (answer) => {
+          resolve(answer(request));
+        };
+      });
+    return {
+      apply,
+      answer: async (answer: Answer) => {
+        end(answer);
+        await settle();
+      },
+    };
+  };
+
+  it('stays while «Отменить» holds the sending, and goes with it', async () => {
+    const { phone, shown } = await shownFrom(OVERWRITTEN);
+    await phone.refusal.discard();
+    await phone.pass(UNDO_WINDOW_MS - 1);
+    expect(shown).toEqual([1]);
+    await phone.pass(1);
+    expect(shown).toEqual([1, 0]);
+  });
+
+  it('stays through the «Отменить» of a discard', async () => {
+    const { phone, shown } = await shownFrom(OVERWRITTEN);
+    await phone.refusal.discard();
+    phone.undo();
+    await phone.sync();
+    expect(shown).toEqual([1]);
+  });
+
+  it('does not come back with an «Отменить» after everything left', async () => {
+    const { phone, shown } = await shownFrom(REFUSED_THEME);
+    await phone.refusal.discard();
+    await phone.sync();
+    phone.undo();
+    await phone.sync();
+    expect(phone.store.getState().sync).toMatchObject({ pending: 0, refused: 1 });
+    expect(shown).toEqual([1, 0]);
+  });
+
+  it('«Повторить» with a change that waited: both are counted until the answer', async () => {
+    const { apply, answer } = slow();
+    const { phone, shown } = await shownFrom({ ...REFUSED_THEME, apply });
+    phone.refusal.retry();
+    await phone.sync();
+    expect(shown).toEqual([1, 2]);
+    await answer(applied);
+    expect(shown).toEqual([1, 2, 0]);
+  });
+
+  it('«Повторить» with nothing that waited: no line, however slow the answer', async () => {
+    const { apply, answer } = slow();
+    const { phone, shown } = await shownFrom({ ...ALONE, apply });
+    phone.refusal.retry();
+    await phone.sync();
+    expect(batchesOf(phone.server.requests)).toHaveLength(1);
+    await answer(applied);
+    expect(queuedCommands(phone.db)).toEqual([]);
+    expect(shown).toEqual([0]);
+  });
+
+  it.each([
+    ['with a change that waited, it stays', REFUSED_THEME, [1, 2]],
+    ['with nothing that waited, it appears', ALONE, [0, 1]],
+  ])('«Повторить» whose sending failed: %s', async (_, options, expected) => {
+    const { phone, shown } = await shownFrom({
+      ...options,
+      apply: () => errorResponse(500, 'XX000'),
+    });
+    phone.refusal.retry();
+    await phone.sync();
+    expect(shown).toEqual(expected);
   });
 });
