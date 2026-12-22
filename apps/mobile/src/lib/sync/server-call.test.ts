@@ -20,6 +20,8 @@ import { manualTimers, settle } from './testing/manual-timers';
 // gives (status 0 for a failed or aborted fetch, 200 with an error for an unreadable body).
 
 const RPC = 'register_device';
+/** The access token of a session the auth server refreshed. */
+const REFRESHED_TOKEN = 'a-refreshed-token';
 const ARGS = { device_id: TEST_ID.Device, settings: null };
 
 /** The client after its start-up read of the session, so the test can count the reads after it. */
@@ -103,7 +105,7 @@ describe('callServer', () => {
 
   it.each([
     ['is gone', null],
-    ['holds another token', persistedSession(TEST_ID.User, 'a-refreshed-token')],
+    ['holds another token', persistedSession(TEST_ID.User, REFRESHED_TOKEN)],
     ['is another user’s', persistedSession(TEST_ID.OtherUser)],
   ])('sends the token it checked when the session the SDK reads %s', async (_, meanwhile) => {
     const { storage, server, call } = await setup(
@@ -118,6 +120,28 @@ describe('callServer', () => {
     release();
     expect(await pending).toMatchObject({ ok: true });
     expect(server.rpcRequests().map((r) => r.authorization)).toEqual([`Bearer ${TEST_ID.User}`]);
+  });
+
+  it('refreshes an expired session first and carries the new token; no interval is left', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const { storage, server, call } = await setup(
+        ({ rpc }) =>
+          jsonResponse(
+            200,
+            rpc === null ? persistedSession(TEST_ID.User, REFRESHED_TOKEN) : { open: true },
+          ),
+        persistedSession(TEST_ID.User),
+      );
+      storage.setSession(expiredSession(TEST_ID.User));
+      expect(await call()).toEqual({ ok: true, data: { open: true } });
+      expect(server.requests.map(({ rpc }) => rpc)).toEqual([null, RPC]);
+      expect(server.requests[1]?.authorization).toBe(`Bearer ${REFRESHED_TOKEN}`);
+      expect(storage.session()).toMatchObject({ access_token: REFRESHED_TOKEN });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('sends nothing with an expired session the auth server no longer refreshes', async () => {
@@ -226,7 +250,7 @@ describe('callServer', () => {
 
     it('a new token meanwhile: the refusal stands, for the next call to retry', async () => {
       const { storage, call } = await setup(() => {
-        storage.setSession(persistedSession(TEST_ID.User, 'a-refreshed-token'));
+        storage.setSession(persistedSession(TEST_ID.User, REFRESHED_TOKEN));
         return refused();
       }, persistedSession(TEST_ID.User));
       expect(await call()).toMatchObject({ ok: false, failure: CALL_FAILURE.Http, status: 401 });

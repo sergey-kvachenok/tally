@@ -127,7 +127,11 @@ with its step (until then an agent keeps the present behaviour working and exten
   loss ("Losing the session": held); with a session that could not be read now it is an
   unreachable server (tried again). A token the server refuses is checked against the session
   once more (`callServer`, `apps/mobile/src/lib/sync/server-call.ts`); what each result does to
-  the queue: "One place classes a server answer".
+  the queue: "One place classes a server answer". The Supabase client does not refresh a token
+  by itself (`apps/mobile/src/lib/sync/create-supabase-client.ts`): an expired one, or one about
+  to expire, is refreshed by the read of the session before a call, so an idle phone keeps no
+  timer of the client's either. That refresh belongs to the read: a pass still running when the
+  app leaves the foreground may make it, though the call after it is not sent.
 - **Every call to the server settles.** The Supabase client's fetch (`withRequestTimeout`)
   gives each request `REQUEST_TIMEOUT_MS` for its headers and its whole body (PostgREST and the
   auth refresh alike), and every awaited supabase-js call (the session's auth calls, an RPC),

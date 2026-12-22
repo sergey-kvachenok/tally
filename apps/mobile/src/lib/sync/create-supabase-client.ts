@@ -4,8 +4,10 @@ import type { Timers } from '../runtime/system-timers';
 import { withRequestTimeout } from './request-timeout';
 
 // The one way a Supabase client is made: its session persisted in the given storage (so the
-// phone's user survives restarts) and every request of it timed out (request-timeout.ts). The app
-// passes its key-value store and the device's fetch (supabase-client.ts); tests pass their own.
+// phone's user survives restarts) and every request of it timed out (request-timeout.ts). It
+// refreshes no token by itself: the SDK's own refresh runs an interval for as long as the process
+// lives. A read of the session refreshes an expired one. The app passes its key-value store and the
+// device's fetch (supabase-client.ts); tests pass their own.
 
 export type ServerClient = SupabaseClient;
 
@@ -25,7 +27,7 @@ export const createServerClient = (deps: ClientDeps): ServerClient => {
     auth: {
       storage: deps.storage,
       persistSession: true,
-      autoRefreshToken: true,
+      autoRefreshToken: false,
       detectSessionInUrl: false,
     },
     // Every request settles: PostgREST and the auth refresh time out alike.
