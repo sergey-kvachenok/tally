@@ -1,4 +1,5 @@
 import {
+  CATALOG_TABLES,
   type ColumnSpec,
   columnSpecsOf,
   ROW_SCHEMAS,
@@ -6,13 +7,15 @@ import {
   TABLE_NAME,
   type TableName,
 } from '@tally/shared/model';
+import type { z } from 'zod';
 
 import { SYNC_META_TABLE, syncMetaRowSchema } from '../sync-meta';
 import { createIndexSql, createTableSql } from './ddl';
 import { LOCAL_INDEXES, OUTBOX_TABLE, outboxRowSchema } from './local';
 
 // Every table the phone keeps, with the columns its row schema gives it: the device-side keys,
-// the command-written tables (ROW_SCHEMAS) and the command outbox. Which tables the phone
+// the command-written tables (ROW_SCHEMAS), the exercise catalog (CATALOG_TABLES) and the command
+// outbox. Which tables the phone
 // keeps is this registry's policy; their shapes are their row schemas'.
 
 export type LocalTableShape = { readonly name: string; readonly columns: readonly ColumnSpec[] };
@@ -30,6 +33,10 @@ export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [
   ...PHONE_SYNCED_TABLES.map((table) => ({
     name: table,
     columns: columnSpecsOf(ROW_SCHEMAS[table], TABLE_KEY[table]),
+  })),
+  ...Object.entries(CATALOG_TABLES).map(([name, { schema, key }]) => ({
+    name,
+    columns: columnSpecsOf<z.ZodRawShape>(schema, ...key),
   })),
   { name: OUTBOX_TABLE, columns: columnSpecsOf(outboxRowSchema, 'commandId') },
 ];

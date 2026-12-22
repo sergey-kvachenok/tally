@@ -13,7 +13,7 @@ export const SYNC_ERROR_KIND = {
   Refused: 'sync_refused',
   /** The command at the head of the queue failed to go several times in a row. */
   StuckHead: 'sync_stuck_head',
-  /** A call before any queue head (the sign-up, the registration, the session) failed. */
+  /** A call of no queue head (the sign-up, the registration, the session, the catalog) failed. */
   Send: 'sync_send',
   /** An answer the shared answer rules refuse: a contract break. */
   MalformedAnswer: 'sync_malformed_answer',

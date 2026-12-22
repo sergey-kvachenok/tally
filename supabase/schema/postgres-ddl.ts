@@ -10,8 +10,9 @@ import { sqlLiteral } from './sql-text';
 import { storedInstantOf } from './stored-instant';
 
 // Postgres DDL rendered from column specs, never written by hand: the columns of a server table,
-// their types, nullability and row-local checks. The key, references, defaults, triggers and
-// access are the migration's own SQL (.claude/rules/supabase.md, "Migrations").
+// their types, nullability and row-local checks, and for the catalog's tables the key the columns
+// mark and the reference to the table the rows belong to. The other keys, references, defaults,
+// triggers and access are the migration's own SQL (.claude/rules/supabase.md, "Migrations").
 
 export const POSTGRES_TYPE: Readonly<Record<StorageKind, string>> = {
   [STORAGE_KIND.Text]: 'text',
@@ -54,9 +55,6 @@ const checkNameOf = (table: string, column: string): string =>
   identifier(`${table}_${column}_check`);
 
 const columnSql = (table: string, column: ColumnSpec): string => {
-  if (column.primaryKey) {
-    throw new TypeError(`The key of ${table} is its migration's, never the rendered shape's`);
-  }
   const name = identifier(column.name);
   const check =
     column.check === null
@@ -65,12 +63,34 @@ const columnSql = (table: string, column: ColumnSpec): string => {
   return `  ${name} ${POSTGRES_TYPE[column.kind]}${column.nullable ? '' : ' not null'}${check}`;
 };
 
+/** The key the columns mark, if any, under the name Postgres gives it by itself. */
+const keySql = (table: string, columns: readonly ColumnSpec[]): string[] => {
+  const key = columns.filter((column) => column.primaryKey).map(({ name }) => identifier(name));
+  return key.length === 0
+    ? []
+    : [`  constraint ${identifier(`${table}_pkey`)} primary key (${key.join(', ')})`];
+};
+
+/** A reference by one column to the key of another table of the same schema. */
+export type TableReference = {
+  readonly column: string;
+  readonly table: string;
+  readonly key: string;
+};
+
+/** The reference under the name Postgres gives it by itself. */
+const referenceSql = (schema: string, table: string, { column, ...to }: TableReference): string =>
+  `  constraint ${identifier(`${table}_${column}_fkey`)} foreign key (${identifier(column)}) references ${identifier(schema)}.${identifier(to.table)} (${identifier(to.key)})`;
+
 /** `create table schema.table (...)` with the columns of the spec, in field order. */
 export const createTableSql = (
   schema: string,
   table: string,
   columns: readonly ColumnSpec[],
+  parent?: TableReference,
 ): string =>
-  `create table ${identifier(schema)}.${identifier(table)} (\n${columns
-    .map((column) => columnSql(table, column))
-    .join(',\n')}\n);`;
+  `create table ${identifier(schema)}.${identifier(table)} (\n${[
+    ...columns.map((column) => columnSql(table, column)),
+    ...keySql(table, columns),
+    ...(parent === undefined ? [] : [referenceSql(schema, table, parent)]),
+  ].join(',\n')}\n);`;

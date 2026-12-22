@@ -1,3 +1,4 @@
+export * from './catalog';
 export * from './ids';
 export * from './clock';
 export * from './rows';

@@ -1,36 +1,64 @@
 import { z } from 'zod';
 
 import { catalogSlugSchema, exerciseNameSchema } from './catalog';
-import { EQUIPMENT, EXERCISE_TYPE, MUSCLE_GROUP } from './exercise-constants';
+import { type Locale, LOCALES } from './constants';
+import { CARDIO_FIELD, EQUIPMENT, EXERCISE_TYPE, MUSCLE_GROUP } from './exercise-constants';
 
-// Shape of one entry of supabase/seed/catalog.json, the human-edited source of the exercise
-// catalog.
+// Shape of supabase/seed/catalog.json, the human-edited source of the exercise catalog. What an
+// entry of each type may hold (requirements 2.1–2.3) is decided here and nowhere else: the rows of
+// the database and of the phone are made from a parsed source.
 
-const localizedSchema = z.object({
-  ru: exerciseNameSchema,
-  en: exerciseNameSchema,
-  pl: exerciseNameSchema,
-});
-const synonymsSchema = z.object({
-  ru: z.array(exerciseNameSchema),
-  en: z.array(exerciseNameSchema),
-  pl: z.array(exerciseNameSchema),
-});
+const DUPLICATE_MESSAGE = 'duplicate';
 
-const catalogSeedEntrySchema = z.object({
+export const hasNoDuplicates = (values: readonly string[]): boolean =>
+  new Set(values).size === values.length;
+
+/** One value in every language of the app: a missing or unknown language is refused. */
+const inEveryLocale = <S extends z.ZodType>(value: S) =>
+  z.strictObject(Object.fromEntries(LOCALES.map((locale) => [locale, value])) as Record<Locale, S>);
+
+const commonShape = {
   slug: catalogSlugSchema,
-  type: z.enum(EXERCISE_TYPE),
-  equipment: z.enum(EQUIPMENT),
-  primary: z.enum(MUSCLE_GROUP),
-  secondary: z.array(z.enum(MUSCLE_GROUP)),
-  names: localizedSchema,
-  synonyms: synonymsSchema,
-});
+  names: inEveryLocale(exerciseNameSchema),
+  /** What the search finds the exercise by besides its name; their order says nothing. */
+  synonyms: inEveryLocale(
+    z.array(exerciseNameSchema).refine(hasNoDuplicates, { error: DUPLICATE_MESSAGE }),
+  ),
+};
+const muscleGroupShape = { muscleGroup: z.enum(MUSCLE_GROUP) };
 
-export const catalogSeedSchema = z.object({
-  catalogVersion: z.int().positive(),
-  exercises: z.array(catalogSeedEntrySchema),
-});
+const catalogEntrySchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    ...commonShape,
+    ...muscleGroupShape,
+    type: z.literal(EXERCISE_TYPE.WeightReps),
+    /** Null: not specified. */
+    equipment: z.enum(EQUIPMENT).nullable(),
+  }),
+  z.strictObject({
+    ...commonShape,
+    ...muscleGroupShape,
+    type: z.literal([EXERCISE_TYPE.Bodyweight, EXERCISE_TYPE.Time]),
+  }),
+  z.strictObject({
+    ...commonShape,
+    type: z.literal(EXERCISE_TYPE.Cardio),
+    /** What an entry records until the user chooses otherwise. */
+    cardioFields: z
+      .array(z.enum(CARDIO_FIELD))
+      .min(1)
+      .refine(hasNoDuplicates, { error: DUPLICATE_MESSAGE }),
+  }),
+]);
 
-export const CATALOG_SIZE_MIN = 100;
-export const CATALOG_SIZE_MAX = 150;
+export const catalogSeedSchema = z.strictObject({
+  catalogVersion: z.int32().positive(),
+  /** Never empty: a catalog without entries would retire every exercise. */
+  exercises: z
+    .array(catalogEntrySchema)
+    .min(1)
+    .refine((entries) => hasNoDuplicates(entries.map((entry) => entry.slug)), {
+      error: DUPLICATE_MESSAGE,
+    }),
+});
+export type CatalogSeed = z.infer<typeof catalogSeedSchema>;

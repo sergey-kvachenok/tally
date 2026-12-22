@@ -13,16 +13,17 @@ one way to the server (`apps/mobile/src/lib/sync/server-call.ts`), the shared an
 one classifier and the reports, proven by tests (`phone-to-server.test.ts` and
 `phone-first-binding.test.ts` against the SQL); «Повторить», «Убрать» and its «Отменить»
 (`apps/mobile/src/lib/runtime/refusal-actions.ts`; `phone-refusal.test.ts` against the SQL) with
-the plaque that offers them; the runtime that assembles it all
-(`apps/mobile/src/lib/runtime/create-runtime.ts`); on the server, the write path below ("Server
+the plaque that offers them; the catalog with its fetch ("The catalog on the phone"); the runtime
+that assembles it all (`apps/mobile/src/lib/runtime/create-runtime.ts`); on the server, the write path below ("Server
 dispatcher", "Row changes", "Refusal mapping", "Devices": `apply_commands`,
 `supabase/migrations/0005_write_path.sql`) and the registration. Not built yet, each landing
 with its step (until then an agent keeps the present behaviour working and extends none of it):
 
 - on the server, `sync_pull_bound()`, and row changes other than an update of a table keyed by
   its owner column (no table allowlists another yet);
-- the account load and the later fetch it needs (step 20): the only server rows that reach the
-  phone are the copies «Убрать» reads (`apps/mobile/src/lib/sync/server-rows.ts`);
+- the account load and the later fetch it needs (step 20): the only rows of the account that reach
+  the phone are the copies «Убрать» reads (`apps/mobile/src/lib/sync/server-rows.ts`);
+- the ready programs, their shipped copy included;
 - «Убрать» for a table whose rows a command creates or deletes, with the first such table ("The
   user decides about a refusal");
 - the `moved` and `deleted` answers (`outcome-class.ts` has no such class).
@@ -38,6 +39,23 @@ with its step (until then an agent keeps the present behaviour working and exten
   «Лучший раз»: those are read from the server when it answers (`data-model.md`, "Statistics"). The
   exercise catalog and the ready programs ship inside the app as text, so the first launch
   works offline; pictures or videos, if they ever come, are network only.
+- **The catalog on the phone.** The app ships `supabase/seed/catalog.json` itself, and a start stores
+  it when it is newer than the stored catalog (`storeShippedCatalog`,
+  `apps/mobile/src/lib/db/catalog-store.ts`); otherwise the start only reads the stored version. The
+  stored version is the newest stamp of the stored exercises, so it moves only in the transaction that
+  writes them. What the server changed since is fetched without an app update (`fetchCatalog`,
+  `apps/mobile/src/lib/sync/catalog-fetch.ts`): the exercises stamped above the stored version, each
+  with its names and synonyms, in one request. The answer is taken whole or not at all. One with fewer
+  rows than the server counted (a row limit), with an exercise that is not whole (a name missing in a
+  language, a row that names another exercise), or with a row this version of the app cannot read (a
+  type or a language added later), changes nothing and is reported: the phone keeps the last catalog it
+  knows whole and loses no row, since its version stays, and the update of the app that knows the new
+  row brings it. It is fetched once for a start and once for each return to the foreground, after a
+  pass that got through or that a refused change holds (`apps/mobile/src/lib/runtime/catalog-refresh.ts`):
+  by then what waited is sent and a new phone has its account, a phone with nothing new pays one empty
+  answer, and no timer of its own is needed. The fetch belongs to no pass: nothing waits for it, its
+  failure is no failed sending, and the next start or return tries again. Without a network that is all;
+  any other failure is reported once per incident.
 - **Queue.** Every change applies locally first, then enters the outbox. It is sent only while
   the network and the session are there and no refusal is open (requirements 8: one "not
   sending" state with three reasons). The unsent count («Не отправлено») is the waiting changes:
@@ -137,7 +155,7 @@ with its step (until then an agent keeps the present behaviour working and exten
   the window nor an undo that failed runs ahead of it. After every other discard the sending
   starts at once.
 - **System writers never dispatch.** Pull (the account load, below), the fetch of rows written
-  later, the binding to the account (`account.md`) and the session checks write SQLite and the
+  later, the catalog ("The catalog on the phone"), the binding to the account (`account.md`) and the session checks write SQLite and the
   store through the sync layer's own write helpers, never through `dispatch`. The sync-queue
   gestures ("Retry", "Discard" and its "Undo") are the one exception among user gestures to
   "user-initiated changes go through dispatch" (CLAUDE.md, "Invariants"): they change the
@@ -158,7 +176,8 @@ with its step (until then an agent keeps the present behaviour working and exten
   call fails, never an empty success: with no session of the stored user it is the session's
   loss ("Losing the session": held); with a session that could not be read now it is an
   unreachable server (tried again). A token the server refuses is checked against the session
-  once more (`callServer` and `readRows`, `apps/mobile/src/lib/sync/server-call.ts`);
+  once more (`callServer`, `readRows` and `readRowsAbove`,
+  `apps/mobile/src/lib/sync/server-call.ts`);
   what each result does to the queue: "One place classes a server answer". The Supabase client does not refresh a token
   by itself (`apps/mobile/src/lib/sync/create-supabase-client.ts`): an expired one, or one about
   to expire, is refreshed by the read of the session before a call, so an idle phone keeps no

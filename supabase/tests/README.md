@@ -33,14 +33,16 @@
   through `write-path.ts`: commands built by the production applier, answers read with the
   phone's own answer schema. A failure in the middle of a batch is injected by a test-only
   trigger.
-- `catalog-seed.test.ts` validates the catalog source (`seed/catalog.json`) without a database.
+- `catalog-seed.test.ts` checks the catalog source (`seed/catalog.json`) without a database;
+  `catalog-load.test.ts` runs its loader (`seed/catalog-load.ts`) on the replayed migrations.
 
 `stats-examples.json` holds historical examples of the deleted old schema's statistics: one
 finished workout and the numbers the old views returned, worked out by hand. Each example names
 the old rules it rests on and whether it still holds under the requirements; numbers derived from
 the requirements text are candidates for the statistics step to confirm. Nothing reads it yet.
 
-- **The phone against the SQL** (`phone-to-server.test.ts`, `phone-first-binding.test.ts`) runs the
+- **The phone against the SQL** (`phone-to-server.test.ts`, `phone-first-binding.test.ts`,
+  `phone-refusal.test.ts`, `phone-catalog.test.ts`) runs the
   phone's own runtime (`apps/mobile/src/lib/runtime/create-runtime.ts`: dispatch, the SQLite outbox,
   the binding, the registration, the sync and the real supabase-js client) over node:sqlite against
   the replayed migrations (`phone.ts`). Only I/O is replaced: the session by an in-memory storage,
@@ -48,5 +50,6 @@ the requirements text are candidates for the statistics step to confirm. Nothing
   the anonymous sign-up only: it adds a row to the replayed `auth.users` and answers with a session.
   The one of the Data API (`postgrest-stand-in.ts`) runs the named function as the caller its bearer
   token names, refuses anything but a POST to the exact path of a function the generated client
-  module names with its arguments (`postgrest-stand-in.test.ts`), and does not reproduce
-  PostgREST's mapping of an error to an HTTP status (no phone test relies on it).
+  module names with its arguments (`postgrest-stand-in.test.ts`), answers a read only in the forms
+  the phone sends, and does not reproduce PostgREST's mapping of an error to an HTTP status (no
+  phone test relies on it).

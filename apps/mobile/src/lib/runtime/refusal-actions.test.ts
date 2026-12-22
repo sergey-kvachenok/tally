@@ -1,6 +1,7 @@
 import { REFUSAL_REASON } from '@tally/shared/commands';
 import { formatMessage } from '@tally/shared/i18n';
 import {
+  CATALOG_TABLE,
   LOCALE,
   snakeOf,
   TABLE_NAME,
@@ -15,6 +16,8 @@ import {
   TEST_NOW,
   testIsoAt,
   testUuid,
+  makeCatalog,
+  SQUAT,
 } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -77,6 +80,8 @@ const setup = ({ edits, refused, read, apply }: Setup) => {
   const storage = memoryStorage();
   storage.setSession(persistedSession(TEST_ID.User));
   const server = controlledFetch((request) => {
+    // The catalog the runtime fetches after a pass: nothing newer.
+    if (request.read?.table === CATALOG_TABLE.Exercises) return rowsResponse([]);
     if (request.read !== undefined) return (read ?? (() => rowsResponse([serverRow()])))();
     return apply === undefined
       ? jsonResponse(200, appliedAnswer(commandsOf(request)))
@@ -97,6 +102,7 @@ const setup = ({ edits, refused, read, apply }: Setup) => {
       client: testServerClient(storage, server.fetch, timers),
       deviceId: TEST_ID.Device,
       locale: LOCALE.Ru,
+      shippedCatalog: makeCatalog(1, SQUAT),
       clock: () => new Date(testIsoAt((ticks += 1))),
       newId: () => testUuid((ids += 1)),
       timers,

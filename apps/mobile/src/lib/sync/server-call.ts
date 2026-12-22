@@ -7,9 +7,9 @@ import { HTTP_STATUS } from './http-status';
 import { readPersistedSession, type UnusableSession } from './persisted-session';
 import { withinDeadline } from './request-timeout';
 
-// The app's one way to the server: a call of a client function, and a read of rows by their keys
-// (decisions/offline.md, "Every server call carries the stored user's session"). Before every call it reads the persisted session and
-// calls only with the access token of the stored user, set as Authorization by itself, so a
+// The app's one way to the server: a call of a client function, and a read of rows by their keys or
+// above a value (decisions/offline.md, "Every server call carries the stored user's session"). Before
+// every call it reads the persisted session and calls only with the access token of the stored user, set as Authorization by itself, so a
 // dropped session can never fall back to the anon key; without that token nothing is sent. The
 // call gets the deadline's signal (request-timeout.ts). It answers facts, never decisions: what
 // the queue does with them is outcome-class.ts's.
@@ -200,6 +200,10 @@ export const callServer = (
 
 /** What a read gives: the rows as they came, and how many the server counted for it. */
 export type RowsAnswer = { readonly rows: unknown; readonly count: number | null };
+const rowsAnswerOf = ({ data, count }: Answer & { readonly count: number | null }): RowsAnswer => ({
+  rows: data,
+  count,
+});
 
 /**
  * Reads the rows of `table` whose `key` is one of `ids` as the stored user. The SDK's own retries,
@@ -214,5 +218,24 @@ export const readRows = (
   send(
     deps,
     (client) => client.from(table).select('*', { count: 'exact' }).in(key, ids).retry(false),
-    ({ data, count }): RowsAnswer => ({ rows: data, count }),
+    rowsAnswerOf,
+  );
+
+/**
+ * Reads the rows of `table` whose `column` is above `value` as the stored user: `columns` in
+ * PostgREST's form, which can take along the rows that refer to each. No retry of the SDK's own:
+ * the caller reads again later.
+ */
+export const readRowsAbove = (
+  deps: ServerCallDeps,
+  table: string,
+  columns: string,
+  column: string,
+  value: number,
+): Promise<CallResult> =>
+  send(
+    deps,
+    (client) =>
+      client.from(table).select(columns, { count: 'exact' }).gt(column, value).retry(false),
+    rowsAnswerOf,
   );

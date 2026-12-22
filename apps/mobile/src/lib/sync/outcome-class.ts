@@ -118,14 +118,15 @@ export const reportingOf = (cls: FailureClass, head: string | null): Reporting =
 };
 
 /**
- * What a class came from: a part of a pass (the binding, the registration, the send of a batch), or
- * the read of the server's copies for a discard.
+ * What a class came from: a part of a pass (the binding, the registration, the send of a batch), the
+ * read of the server's copies for a discard, or the fetch of the catalog.
  */
 export const SYNC_PHASE = {
   Bind: 'bind',
   Register: 'register',
   Send: 'send',
   Discard: 'discard',
+  Catalog: 'catalog',
 } as const;
 export type SyncPhase = (typeof SYNC_PHASE)[keyof typeof SYNC_PHASE];
 

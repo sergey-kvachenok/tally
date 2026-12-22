@@ -1,22 +1,25 @@
-// Exercise domain constants the catalog source uses: types, equipment, the fixed muscle list.
+// Exercise domain constants (requirements 2): types, equipment, the fixed muscle list, limits.
 
 export const EXERCISE_TYPE = {
   WeightReps: 'weight_reps',
   Bodyweight: 'bodyweight',
   Time: 'time',
+  Cardio: 'cardio',
 } as const;
 
+/** What a set of a cardio exercise may record (requirements 2.1): each records at least one. */
+export const CARDIO_FIELD = { Distance: 'distance', Time: 'time', Reps: 'reps' } as const;
+
+/** The equipment of a weight × reps exercise (requirements 2.3); no other type has any. */
 export const EQUIPMENT = {
   Barbell: 'barbell',
   Dumbbell: 'dumbbell',
   Machine: 'machine',
   Cable: 'cable',
   Kettlebell: 'kettlebell',
-  Bodyweight: 'bodyweight',
-  Other: 'other',
 } as const;
 
-/** The fixed list of ~12 muscle groups: one model for the library filter and the muscle map. */
+/** The muscle groups (requirements 2.2): one model for the library filter and the muscle map. */
 export const MUSCLE_GROUP = {
   Chest: 'chest',
   UpperBack: 'upper_back',
@@ -32,4 +35,4 @@ export const MUSCLE_GROUP = {
   Calves: 'calves',
 } as const;
 
-export const EXERCISE_NAME_MAX_LENGTH = 80;
+export const EXERCISE_NAME_MAX_LENGTH = 60;

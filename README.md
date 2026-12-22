@@ -9,7 +9,7 @@ React Native / Expo + Supabase, Android first.
 packages/shared/   contract: model, Zod schemas, command vocabulary and appliers, i18n keys (ru/en/pl)
 apps/mobile/       Expo app: expo-router (tabs Today · Program · Library · Progress),
                    themes Chalk / Clay / Steel / Night via tokens, env via Zod
-supabase/          the catalog source and its check; no migration or function yet (tests/README.md, functions/README.md)
+supabase/          migrations, the catalog source, the schema tests; no Edge Function yet (tests/README.md, functions/README.md)
 docs/              setup.md (the author's manual steps), dependencies.md, acceptance.md, knowledge-map/, ai-native/
 .claude/rules/     invariants by area; CLAUDE.md — code rules
 .github/           CI on PR, deploy workflows for dev (develop) and prod (main), Dependabot

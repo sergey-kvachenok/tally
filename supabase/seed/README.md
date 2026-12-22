@@ -1,10 +1,16 @@
 # Seed
 
-`catalog.json` is the human-edited source of the exercise catalog: 148 exercises with type,
-equipment, one primary and several secondary muscles, and ru/en/pl names and synonyms
-(`catalogSeedSchema` in `packages/shared` validates it; `tests/catalog-seed.test.ts` runs the
-check). Bump `catalogVersion` in the JSON when the content changes.
+`catalog.json` is the human-edited source of the exercise catalog. What an entry may hold is
+`catalogSeedSchema` (`packages/shared/src/model/catalog-seed.ts`); `tests/catalog-seed.test.ts` checks
+the file against it and against requirements 2.
 
-There is no executable seed: the catalog tables and the SQL laid out from this file come with
-the step that builds the catalog, and `config.toml` (`[db.seed]`) keeps `supabase db reset`
-from loading a seed until then.
+- **Raise `catalogVersion` with every change of the content.** Phones ask only for what is newer than
+  their own version, so a change without it is refused by the load.
+- **A slug is permanent:** what a user records names a catalog exercise by it. A renamed exercise
+  keeps its slug.
+- To take an exercise out of the catalog, delete its entry: the database and the phones keep it, marked retired.
+
+`pnpm db:catalog` loads it into a database (`catalog-load.ts`: what it writes, stamps and refuses;
+the connection: `docs/setup.md`, "After the first deployment"). `deploy-dev` runs it on every
+deployment, after the migrations and before the app update. `deploy-prod` does not yet. On a local stack
+it is run by hand after `supabase db reset`, which loads no seed (`config.toml`, `[db.seed]`).

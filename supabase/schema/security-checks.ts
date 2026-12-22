@@ -26,7 +26,12 @@ export type SecurityCheck = {
 const ENTRY_POINTS = ['apply_commands(jsonb)', 'register_device(uuid,jsonb)'] as const;
 
 /** The tables clients read (decisions/data-model.md, "One write path"). */
-const READ_TABLES = ['user_settings'] as const;
+const READ_TABLES = [
+  'user_settings',
+  'catalog_exercises',
+  'catalog_exercise_names',
+  'catalog_exercise_synonyms',
+] as const;
 
 export const SECURITY_CHECKS: readonly SecurityCheck[] = [
   {

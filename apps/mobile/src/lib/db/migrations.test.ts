@@ -20,11 +20,15 @@ type IndexInfo = { seqno: number; name: string };
 /** CREATE INDEX statements, not the indexes SQLite adds for a primary key. */
 const CREATED_INDEX = 'c';
 
-const expectedColumn = (column: ColumnSpec) => ({
+/** SQLite counts the columns of a key from 1; 0 is a column outside it. */
+const keyPosition = (column: ColumnSpec, columns: readonly ColumnSpec[]): number =>
+  columns.filter((candidate) => candidate.primaryKey).indexOf(column) + 1;
+
+const expectedColumn = (column: ColumnSpec, _: number, columns: readonly ColumnSpec[]) => ({
   name: column.name,
   type: SQLITE_TYPE[column.kind],
   notnull: column.nullable ? 0 : 1,
-  pk: column.primaryKey ? 1 : 0,
+  pk: keyPosition(column, columns),
   dflt_value: null,
 });
 

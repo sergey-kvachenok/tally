@@ -1,6 +1,7 @@
-import { TEST_ID, TEST_NOW } from '@tally/shared/testing';
+import { JUMP_ROPE, makeCatalog, SQUAT, TEST_ID, TEST_NOW } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { catalogLoadSql } from '../seed/catalog-load';
 import { SchemaDb } from './harness';
 import { postgrestStandIn } from './postgrest-stand-in';
 import { phoneSettingsRow, SETTINGS_TABLE } from './write-path';
@@ -16,6 +17,8 @@ describe('the Data API stand-in', () => {
     db = await SchemaDb.create();
     await db.admin('insert into auth.users (id) values ($1)', [TEST_ID.User]);
     await db.insert(SETTINGS_TABLE, { ...phoneSettingsRow(TEST_ID.User), updatedAt: TEST_NOW });
+    await db.adminScript(catalogLoadSql(makeCatalog(1, SQUAT)));
+    await db.adminScript(catalogLoadSql(makeCatalog(2, SQUAT, JUMP_ROPE)));
   });
   afterAll(async () => db.close());
 
@@ -49,5 +52,27 @@ describe('the Data API stand-in', () => {
       headers: { Authorization: `Bearer ${caller}`, Prefer: prefer },
     });
     expect([answer.status, answer.headers.get('content-range')]).toEqual([status, range]);
+  });
+
+  it('a GET of the catalog above a version: its rows, each with the rows that refer to it', async () => {
+    const answer = await postgrestStandIn(db).fetch(
+      `${PATH.replace('/rpc/apply_commands', '/catalog_exercises')}?select=*,catalog_exercise_names(*),catalog_exercise_synonyms(*)&catalog_version=gt.1`,
+      {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${TEST_ID.User}`, Prefer: 'count=exact' },
+      },
+    );
+    expect([answer.status, answer.headers.get('content-range')]).toEqual([200, '0-0/1']);
+    expect(await answer.json()).toEqual([
+      expect.objectContaining({
+        slug: 'jump-rope',
+        records_time: true,
+        catalog_version: 2,
+        catalog_exercise_names: expect.arrayContaining([
+          { exercise_slug: 'jump-rope', locale: 'en', name: 'Jump rope' },
+        ]) as unknown,
+        catalog_exercise_synonyms: [],
+      }),
+    ]);
   });
 });

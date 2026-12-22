@@ -8,7 +8,8 @@ server-clock trigger, the registration tables and `register_device` with the fir
 (what is built of the open phone: `account.md`), the row-change allowlist with the client
 metadata generated from it (`.claude/rules/supabase.md`, "The client's row-change metadata is
 generated from SQL") and the write path: `command_log`, `apply_commands` and `apply_row_changes`
-for the settings table (`offline.md`, "Server dispatcher"). Every other table, column, function
+for the settings table (`offline.md`, "Server dispatcher"), and the exercise catalog with
+`add_reference_policies` (`0006_catalog.sql`). Every other table, column, function
 and policy helper named below is the target of the step that builds it.
 
 ## Access and integrity
@@ -37,7 +38,8 @@ and policy helper named below is the target of the step that builds it.
   reach the server through their commands), checked as a row change is and by the table's own checks,
   and read only then (otherwise neither SQL NULL nor a JSON null in its place matters); a refused
   or missing row fails the registration (`register_device`, `supabase/migrations/0005_write_path.sql`). Server-side
-  writers: the sign-up trigger and the account functions (`account.md`). The schema test harness must
+  writers: the sign-up trigger, the account functions (`account.md`) and the loader of the exercise
+  catalog (`supabase/seed/catalog-load.ts`). The schema test harness must
   grant like Supabase's defaults, so that a missing revoke fails a test; the hosted project is
   checked after deployment (`docs/setup.md`).
 - **References stay inside one account.** Every key between two user-owned tables is
@@ -56,7 +58,7 @@ and policy helper named below is the target of the step that builds it.
   and functions a later `create extension` adds are outside that test: grant them explicitly in
   the same migration.
 - **Table shapes have one owner**, the Zod row schema of the table (the command-written tables:
-  `ROW_SCHEMAS`, `packages/shared/src/model/table-shape`; the phone-only tables:
+  `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the phone-only tables:
   `apps/mobile/src/lib/db`). Two outputs are generated from it. The phone's SQLite tables get
   the column names, storage types, nullability and the key (`TABLE_KEY`), and no checks: the
   phone writes only what the shared appliers built. The Postgres column set of a synced table
@@ -65,7 +67,12 @@ and policy helper named below is the target of the step that builds it.
   `.claude/rules/supabase.md`, "Time"), plus the creation time (`rowCreatedShape`); its key,
   references, defaults, triggers and access are the migration's own SQL, and the client's key
   of the table is generated from that key (`.claude/rules/supabase.md`, "The client's row-change
-  metadata is generated from SQL"). How the Postgres shape reaches the migrations and what
+  metadata is generated from SQL"). The catalog's tables, the same on both sides, have their row
+  schemas and their keys in `CATALOG_TABLES` and the tables that belong to an exercise in
+  `CATALOG_CHILDREN` (`packages/shared/src/model/table-shape`), from which the server's reference, the
+  loader, the phone's writes and its request are made; which fields
+  an exercise of each type has and what its texts may hold is checked on the source, before the one
+  writer loads it, and not again by SQL. How the Postgres shape reaches the migrations and what
   proves it: `.claude/rules/supabase.md`.
 - **Enum-like columns are text + check**, a safety net under the `as const` constants of
   `packages/shared` (the owner), generated from them with the table's shape; a deliberate twin
@@ -81,10 +88,11 @@ and policy helper named below is the target of the step that builds it.
 ## Entities
 
 - **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is
-  reference data, versioned: every seed run stamps changed rows with the JSON
-  `catalogVersion`; removed entries are retired, never deleted; a phone pulls rows with
-  `catalog_version > local`. A copy ships inside the app (`offline.md`). Own exercises are user
-  rows that no catalog update touches.
+  reference data, versioned: a load stamps an exercise whose own fields, names or synonyms changed
+  with the JSON `catalogVersion`; removed entries are retired, never deleted; a phone pulls the
+  exercises with `catalog_version > local`, each with its names and synonyms. A copy ships inside
+  the app (`offline.md`, "The catalog on the phone"). Own exercises are user rows that no catalog
+  update touches.
 - **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A set and a program
   workout name a catalog exercise by its catalog entry and an own exercise by its own row
   (requirements 3.2). The user's edits of a catalog exercise and its number of workouts are one

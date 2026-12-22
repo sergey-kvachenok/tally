@@ -78,7 +78,7 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
   security:
-    name: security checks (dev)
+    name: security checks and catalog (dev)
     runs-on: ubuntu-latest
     needs: database
     steps:
@@ -95,9 +95,13 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_DEV }}
-      # Port 5432 of the pooler is its session mode: a check is one transaction of several statements.
-      - name: Check what the deployed database lets clients do
-        run: pnpm db:security
+      # Port 5432 of the pooler is its session mode: a check, and the load, is one transaction of
+      # several statements. One step, so both use the same connection settings, one after the other;
+      # the first failure stops it, and with it the app update.
+      - name: Check what the deployed database lets clients do, then load the exercise catalog
+        run: |
+          pnpm db:security
+          pnpm db:catalog
         env:
           PGHOST: ${{ steps.pooler.outputs.host }}
           PGPORT: 5432
