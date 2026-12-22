@@ -5,6 +5,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import { Icon } from './icon';
 import { ICON } from './icon-shapes';
+import { LabelRow } from './label-row';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -69,25 +70,7 @@ export const FoldRow = ({
       </View>
     );
   return (
-    <View
-      testID={testID}
-      style={[
-        line,
-        {
-          flexDirection: 'row',
-          // With a large system font a long value goes under its title.
-          flexWrap: 'wrap',
-          alignContent: 'center',
-          alignItems: 'center',
-          gap: row.gap,
-          minHeight: row.minHeight,
-          paddingVertical: row.gap,
-        },
-      ]}
-    >
-      <UiText weight="semiBold" style={{ flexGrow: 1, flexShrink: 1 }}>
-        {title}
-      </UiText>
+    <LabelRow testID={testID} label={title} style={line}>
       <TapArea
         testID={`${testID}-toggle`}
         accessibilityLabel={`${title}: ${value}`}
@@ -110,6 +93,6 @@ export const FoldRow = ({
         </UiText>
         <Icon name={ICON.Unfold} color={c.textSecondary} small />
       </TapArea>
-    </View>
+    </LabelRow>
   );
 };
