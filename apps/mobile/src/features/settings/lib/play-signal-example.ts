@@ -1,5 +1,10 @@
 import { TIMER_SIGNAL, type UserSettings } from '@tally/shared/model';
-import { type AudioPlayer, type AudioStatus, createAudioPlayer } from 'expo-audio';
+import {
+  type AudioPlayer,
+  type AudioStatus,
+  createAudioPlayer,
+  setAudioModeAsync,
+} from 'expo-audio';
 import { Vibration } from 'react-native';
 
 import { APP_ERROR_KIND } from '@/lib/errors/constants';
@@ -12,6 +17,16 @@ const LONG_VIBRATION_MS = 300;
 
 // Made on the first use and kept: choosing the sound again plays the same player from its start.
 let player: AudioPlayer | null = null;
+
+/**
+ * The music the user listens to goes on. Android asks for no audio focus then; its own default,
+ * unlike the documented one, takes the focus and pauses the music.
+ */
+const OVER_OTHER_AUDIO = {
+  interruptionMode: 'mixWithOthers',
+  playsInSilentMode: true,
+  shouldPlayInBackground: false,
+} as const;
 
 const FAILURE = 'the example sound did not play';
 
@@ -34,23 +49,15 @@ const makePlayer = (): AudioPlayer => {
   return made;
 };
 
-const replay = async (made: AudioPlayer): Promise<void> => {
+const playSound = async (): Promise<void> => {
   try {
-    await made.seekTo(0);
-    if (made === player) made.play();
-  } catch (error) {
-    if (drop(made)) reportError(APP_ERROR_KIND.Signal, FAILURE, error);
-  }
-};
-
-const playSound = (): void => {
-  if (player !== null) {
-    void replay(player);
-    return;
-  }
-  try {
-    player = makePlayer();
-    player.play();
+    await setAudioModeAsync(OVER_OTHER_AUDIO);
+    const isKept = player !== null;
+    const used = player ?? makePlayer();
+    player = used;
+    if (isKept) await used.seekTo(0);
+    // A failure told meanwhile has dropped it, and is reported.
+    if (used === player) used.play();
   } catch (error) {
     if (player !== null) drop(player);
     reportError(APP_ERROR_KIND.Signal, FAILURE, error);
@@ -60,5 +67,5 @@ const playSound = (): void => {
 /** Plays the chosen signal once. A phone that cannot play it keeps the choice; it is reported. */
 export const playSignalExample = (signal: UserSettings['timerSignal']): void => {
   if (signal === TIMER_SIGNAL.Vibration) Vibration.vibrate(LONG_VIBRATION_MS);
-  else playSound();
+  else void playSound();
 };

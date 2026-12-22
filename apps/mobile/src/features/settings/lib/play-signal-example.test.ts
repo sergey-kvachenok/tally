@@ -21,10 +21,12 @@ const native = vi.hoisted(() => {
     };
   };
   const players: ReturnType<typeof make>[] = [];
-  return { make, players, reportError: vi.fn(), vibrate: vi.fn() };
+  const setMode = vi.fn(() => Promise.resolve());
+  return { make, players, setMode, reportError: vi.fn(), vibrate: vi.fn() };
 });
 vi.mock('react-native', () => ({ Vibration: { vibrate: native.vibrate } }));
 vi.mock('expo-audio', () => ({
+  setAudioModeAsync: native.setMode,
   createAudioPlayer: () => {
     const player = native.make();
     native.players.push(player);
@@ -41,14 +43,14 @@ createRequire(import.meta.url).extensions['.wav'] = (module) => {
 const chooseSound = async () => {
   const { playSignalExample } = await import('./play-signal-example');
   playSignalExample('sound');
-  await Promise.resolve();
-  await Promise.resolve();
+  for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
 };
 
 beforeEach(() => {
   vi.resetModules();
   native.players.length = 0;
   native.reportError.mockReset();
+  native.setMode.mockClear();
 });
 
 describe('the example of the sound signal', () => {
@@ -62,6 +64,30 @@ describe('the example of the sound signal', () => {
     expect(native.reportError).not.toHaveBeenCalled();
   });
 
+  it('does not stop the music of the user: the mode is set before the player plays', async () => {
+    let isSet: () => void = () => undefined;
+    native.setMode.mockReturnValueOnce(
+      new Promise((resolve) => {
+        isSet = resolve;
+      }),
+    );
+    await chooseSound();
+    expect(native.setMode.mock.calls).toEqual([
+      [
+        {
+          interruptionMode: 'mixWithOthers',
+          playsInSilentMode: true,
+          shouldPlayInBackground: false,
+        },
+      ],
+    ]);
+    expect(native.players).toHaveLength(0);
+    isSet();
+    await vi.waitFor(() => {
+      expect(native.players[0]?.play).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('reports a native failure once, lets the player go, and plays with a new one next time', async () => {
     await chooseSound();
     native.players[0]?.tell('no decoder');
@@ -73,6 +99,16 @@ describe('the example of the sound signal', () => {
     await chooseSound();
     expect(native.players).toHaveLength(2);
     expect(native.players[1]?.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a failure told while the player goes back to its start once', async () => {
+    await chooseSound();
+    native.players[0]?.seekTo.mockImplementationOnce(() => {
+      native.players[0]?.tell('no decoder');
+      return Promise.resolve();
+    });
+    await chooseSound();
+    expect(native.reportError).toHaveBeenCalledTimes(1);
   });
 
   it('does the same when going back to the start fails', async () => {
