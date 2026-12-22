@@ -30,7 +30,10 @@ export const SYNC_CLASS = {
   TooLarge: 'too_large',
   /** No persisted session of the stored user: held until the user signs in. */
   AuthLost: 'auth_lost',
-  /** A phone without an account found a session that is not anonymous: held, never bound to it. */
+  /**
+   * A phone without an account found a session it must not be bound to: not anonymous, or without a
+   * valid user id. Held.
+   */
   ForeignSession: 'foreign_session',
   /** The server keeps refusing the stored user's token: held, never resent in a loop. */
   CredentialRejected: 'credential_rejected',

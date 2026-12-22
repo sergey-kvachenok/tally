@@ -260,12 +260,16 @@ describe('what starts a pass', () => {
     expect(batchesOf(server.requests)).toEqual([]);
   });
 
-  it('a start and a return find a session that is not anonymous: held, reported once', async () => {
+  it.each([
+    ['that is not anonymous', { is_anonymous: false }],
+    ['whose user id is not a UUID', { id: 'not-a-uuid' }],
+  ])('a start and a return find a session %s: held, reported once', async (_, damage) => {
     const db = openMigratedNodeDb();
     const session = persistedSession(TEST_ID.User);
     const storage = memoryStorage();
-    storage.setSession({ ...session, user: { ...session.user, is_anonymous: false } });
+    storage.setSession({ ...session, user: { ...session.user, ...damage } });
     const { runtime, timers, server, reported } = start(db, { storage });
+    runtime.dispatch(settingsInput({ theme: 'night' }));
     const before = snapshotLocalDb(db);
     const resume = async () => {
       runtime.sync.resume();

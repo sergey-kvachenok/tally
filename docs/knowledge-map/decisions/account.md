@@ -26,12 +26,12 @@ the old behaviour working and extends none of it.
     not in a request, not in an error report.
   - **The binding** (`apps/mobile/src/lib/sync/account-binding.ts`) takes the account from the
     session the auth client persisted, read back, never from the answer of the sign-up: a phone
-    killed between the two finds the same account at its next start. Only an anonymous session is
-    taken; any other is held and reported, and nothing is sent, until sign-in into an existing
-    account is built (step 20). A pass makes at most one new sign-up, and only when the answer was
-    that no session is persisted: a session that could not be read is not "none". The auth client
-    goes on with a sign-up after the phone stopped waiting for it, so one that has not settled is
-    waited for by the next pass, never repeated.
+    killed between the two finds the same account at its next start. Only an anonymous session
+    with a valid user id is taken; any other is held and reported, and nothing is sent, until
+    sign-in into an existing account is built (step 20). A pass makes at most one new sign-up,
+    and only when the answer was that no session is persisted: a session that could not be read
+    is not "none". The auth client goes on with a sign-up after the phone stopped waiting for
+    it, so one that has not settled is waited for by the next pass, never repeated.
   - **The provisional owner is replaced once** (`apps/mobile/src/lib/sync/rebind-owner.ts`), in one
     transaction with the storing of the user id: in the rows, in the waiting commands' row changes
     and in the registration's seed, field by field (the owner column of a table is generated:

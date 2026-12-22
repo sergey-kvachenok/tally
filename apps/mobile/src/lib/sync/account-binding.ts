@@ -1,4 +1,5 @@
 import { type AuthError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { uuidSchema } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import { readSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
@@ -68,6 +69,12 @@ const failed = (call: FailedCall): BindingResult => ({
   detail: call.detail,
 });
 
+const unbindable = (detail: string): BindingResult => ({
+  ok: false,
+  cls: SYNC_CLASS.ForeignSession,
+  detail,
+});
+
 const bindTo = (deps: BindingDeps, userId: string): BindingResult => {
   const rebound = rebindOwner(deps.db, userId);
   if (!rebound.ok) return { ok: false, cls: SYNC_CLASS.LocalCorrupt, detail: rebound.detail };
@@ -113,8 +120,9 @@ export const createBinding = (deps: BindingDeps): EnsureBound => {
       return failed(failure ?? { ok: false, failure: CALL_FAILURE.Malformed, detail });
     }
     const { user } = read.session;
-    return user.is_anonymous === true
-      ? bindTo(deps, user.id)
-      : { ok: false, cls: SYNC_CLASS.ForeignSession, detail: 'the session is not anonymous' };
+    if (user.is_anonymous !== true) return unbindable('the session is not anonymous');
+    // The rewrite is made once: an id the phone's rows could not hold must not reach it.
+    const id = uuidSchema.safeParse(user.id);
+    return id.success ? bindTo(deps, id.data) : unbindable('the session names no valid user id');
   };
 };
