@@ -51,4 +51,5 @@ vi.mock('react-native-svg', () => ({
   default: () => null,
   Circle: () => null,
   Path: () => null,
+  Rect: () => null,
 }));

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { UiText } from './ui-text';
+import { SectionTitle } from './section-title';
 
 type Props = { readonly title: string; readonly children: ReactNode };
 
@@ -12,15 +12,7 @@ export const Section = ({ title, children }: Props) => {
   const { theme } = useTheme();
   return (
     <View style={{ gap: theme.layout.group.labelGap }}>
-      <UiText
-        size="overline"
-        weight="bold"
-        tone="textSecondary"
-        heading
-        style={{ textTransform: 'uppercase' }}
-      >
-        {title}
-      </UiText>
+      <SectionTitle>{title}</SectionTitle>
       {children}
     </View>
   );

@@ -4,24 +4,54 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { IconButton } from './icon-button';
+import { ICON } from './icon-shapes';
 import { UiText } from './ui-text';
 
-type Props = { readonly title: string; readonly children: ReactNode; readonly testID: string };
+type Props = {
+  readonly title: string;
+  /** The way back, on a screen that was opened from another one. */
+  readonly back?: { readonly label: string; readonly onPress: () => void };
+  readonly children: ReactNode;
+  readonly testID: string;
+};
 
 /** A themed full screen under its title, below the status bar. Zero domain knowledge. */
-export const Screen = ({ title, children, testID }: Props) => {
+export const Screen = ({ title, back, children, testID }: Props) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const { top, right, bottom, left } = theme.layout.header;
+  const { top, right, bottom, left, backLeft, gap } = theme.layout.header;
   return (
     <View
       testID={testID}
       style={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}
     >
       <View
-        style={{ paddingTop: top, paddingRight: right, paddingBottom: bottom, paddingLeft: left }}
+        style={[
+          styles.header,
+          {
+            gap,
+            paddingTop: top,
+            paddingRight: right,
+            paddingBottom: bottom,
+            paddingLeft: back === undefined ? left : backLeft,
+          },
+        ]}
       >
-        <UiText size="title" weight="heading" heading>
+        {back === undefined ? null : (
+          <IconButton
+            testID={`${testID}-back`}
+            icon={ICON.Back}
+            label={back.label}
+            onPress={back.onPress}
+          />
+        )}
+        <UiText
+          size={back === undefined ? 'title' : 'innerTitle'}
+          weight="heading"
+          heading
+          style={styles.title}
+        >
           {title}
         </UiText>
       </View>
@@ -30,4 +60,8 @@ export const Screen = ({ title, children, testID }: Props) => {
   );
 };
 
-const styles = StyleSheet.create({ root: { flex: 1 } });
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  title: { flex: 1 },
+});
