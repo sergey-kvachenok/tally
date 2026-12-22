@@ -47,6 +47,22 @@ export type CallResult =
       readonly detail: string;
     };
 
+export type FailedCall = Extract<CallResult, { ok: false }>;
+
+/** A call that ended without an answer. */
+export const noAnswer = (error: unknown): FailedCall => ({
+  ok: false,
+  failure: CALL_FAILURE.Network,
+  detail: errorDetail(error),
+});
+
+/** A call not made: the app is in the background. */
+export const NOT_IN_FOREGROUND: FailedCall = {
+  ok: false,
+  failure: CALL_FAILURE.Inactive,
+  detail: 'the app is in the background',
+};
+
 export type ServerCallDeps = {
   readonly client: ServerClient;
   /** The phone's stored user (sync_meta); the only user a call may carry. */
@@ -58,14 +74,14 @@ export type ServerCallDeps = {
 
 type SessionToken = { readonly kind: 'token'; readonly token: string };
 
-/** What a call answers when the stored user has no usable session: before the RPC, or after it. */
-const failedRead = (read: UnusableSession): CallResult => ({
+/** What a call comes to without a usable session: before the request, or after it. */
+export const failedRead = (read: UnusableSession): FailedCall => ({
   ok: false,
   failure: read.kind === 'none' ? CALL_FAILURE.NoSession : CALL_FAILURE.SessionUnreadable,
   detail: read.detail,
 });
 
-/** The stored user's token now; another user's session, or one without a token, is none of his. */
+/** The stored user's token now; another user's session, or one without a token, counts as none. */
 const readStoredSession = async (deps: ServerCallDeps): Promise<SessionToken | UnusableSession> => {
   const read = await readPersistedSession(deps.client, deps.timers);
   if (read.kind !== 'session') return read;
@@ -128,9 +144,10 @@ const reconcile = async (
 };
 
 /**
- * Calls `name` with named `args` as the stored user. The app must still be in the foreground once
- * the session is read; what supabase-js itself still reads before its request is not asked again. It settles: reading the session, the request
- * and the reconciliation of a refused credential each get one deadline.
+ * Calls `name` with named `args` as the stored user. The app must be in the foreground once the
+ * session is read; supabase-js still reads its own session after that check, which is not made
+ * again. It settles: reading the session, the request and the reconciliation of a refused
+ * credential each get one deadline.
  */
 export const callServer = async (
   deps: ServerCallDeps,
@@ -139,9 +156,7 @@ export const callServer = async (
 ): Promise<CallResult> => {
   const session = await readStoredSession(deps);
   if (session.kind !== 'token') return failedRead(session);
-  if (!deps.isActive()) {
-    return { ok: false, failure: CALL_FAILURE.Inactive, detail: 'the app is in the background' };
-  }
+  if (!deps.isActive()) return NOT_IN_FOREGROUND;
   let result: CallResult;
   try {
     // The builder starts a request each time it is awaited: it is awaited exactly once here.
@@ -157,7 +172,7 @@ export const callServer = async (
     );
     result = resultOf(answer);
   } catch (error) {
-    result = { ok: false, failure: CALL_FAILURE.Network, detail: errorDetail(error) };
+    result = noAnswer(error);
   }
   if (result.ok || result.failure !== CALL_FAILURE.Http) return result;
   return isCredentialRefusal(result.status, result.code)

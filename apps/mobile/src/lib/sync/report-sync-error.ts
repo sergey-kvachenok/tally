@@ -11,7 +11,7 @@ export const SYNC_ERROR_KIND = {
   Refused: 'sync_refused',
   /** The command at the head of the queue failed to go several times in a row. */
   StuckHead: 'sync_stuck_head',
-  /** A call before any queue head (the registration, the session) failed. */
+  /** A call before any queue head (the sign-up, the registration, the session) failed. */
   Send: 'sync_send',
   /** An answer the shared answer rules refuse: a contract break. */
   MalformedAnswer: 'sync_malformed_answer',
@@ -19,6 +19,8 @@ export const SYNC_ERROR_KIND = {
   TooLarge: 'sync_too_large',
   /** No persisted session of the stored user: nothing is sent until the user signs in. */
   SessionLost: 'sync_session_lost',
+  /** The phone has no account, and the session it found is not one it may take. */
+  Binding: 'sync_binding',
   /** The server keeps refusing the stored user's token. */
   CredentialRejected: 'sync_credential_rejected',
   /** register_device answered that this phone is not the account's open phone. */

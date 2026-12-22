@@ -7,7 +7,7 @@ import {
 import { STUCK_HEAD_REPORT_AFTER } from './constants';
 import { HTTP_STATUS } from './http-status';
 import { SYNC_ERROR_KIND, type SyncErrorKind } from './report-sync-error';
-import { CALL_FAILURE, type CallResult } from './server-call';
+import { CALL_FAILURE, type FailedCall } from './server-call';
 
 // The one place that decides what a server answer, or the lack of one, does to the queue
 // (decisions/offline.md, "One place classes a server answer"). An answer is first accepted by the
@@ -30,13 +30,18 @@ export const SYNC_CLASS = {
   TooLarge: 'too_large',
   /** No persisted session of the stored user: held until the user signs in. */
   AuthLost: 'auth_lost',
+  /** A phone without an account found a session that is not anonymous: held, never bound to it. */
+  ForeignSession: 'foreign_session',
   /** The server keeps refusing the stored user's token: held, never resent in a loop. */
   CredentialRejected: 'credential_rejected',
   /** register_device answered that this phone is not the open one: held, nothing erased. */
   NotOpen: 'not_open',
   /** The registration's seed is missing or invalid, or the server refused its arguments. */
   RegistrationRefused: 'registration_refused',
-  /** An outbox row that does not hold the command it is keyed by: held, nothing sent. */
+  /**
+   * An outbox row that does not hold the command it is keyed by, or rows that cannot become the
+   * account's: held, nothing sent.
+   */
   LocalCorrupt: 'local_corrupt',
   /** The phone's own SQLite failed during a pass: nothing settled, tried again later. */
   LocalFailure: 'local_failure',
@@ -88,6 +93,7 @@ const CLASS_POLICY: Readonly<Record<FailureClass, ClassPolicy>> = {
   },
   [SYNC_CLASS.TooLarge]: held(SYNC_ERROR_KIND.TooLarge),
   [SYNC_CLASS.AuthLost]: held(SYNC_ERROR_KIND.SessionLost),
+  [SYNC_CLASS.ForeignSession]: held(SYNC_ERROR_KIND.Binding),
   [SYNC_CLASS.CredentialRejected]: held(SYNC_ERROR_KIND.CredentialRejected),
   [SYNC_CLASS.NotOpen]: held(SYNC_ERROR_KIND.NotOpenPhone),
   [SYNC_CLASS.RegistrationRefused]: held(SYNC_ERROR_KIND.Registration),
@@ -108,11 +114,9 @@ export const reportingOf = (cls: FailureClass, head: string | null): Reporting =
   return head === null ? report : (atHead ?? report);
 };
 
-/** The call a class came from: the registration or the send of a batch. */
-export const SYNC_PHASE = { Register: 'register', Send: 'send' } as const;
+/** The part of a pass a class came from: the binding, the registration or the send of a batch. */
+export const SYNC_PHASE = { Bind: 'bind', Register: 'register', Send: 'send' } as const;
 export type SyncPhase = (typeof SYNC_PHASE)[keyof typeof SYNC_PHASE];
-
-type FailedCall = Extract<CallResult, { ok: false }>;
 
 /** Whether a call failed on the phone's session: that is never a failure of the command it carried. */
 export const failedOnSession = (call: FailedCall): boolean =>

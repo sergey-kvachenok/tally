@@ -20,6 +20,12 @@ export const rpcNameOf = (input: string | URL | Request): string | null => {
   return pathname.startsWith(DATA_API_RPC_PATH) ? pathname.slice(DATA_API_RPC_PATH.length) : null;
 };
 
+/** The path of the auth server an anonymous sign-up is a POST to. */
+const SIGN_UP_PATH = '/auth/v1/signup';
+
+export const isSignUp = (input: string | URL | Request): boolean =>
+  new URL(input instanceof Request ? input.url : String(input)).pathname === SIGN_UP_PATH;
+
 /** The suffix of the key the SDK keeps its session under. */
 const SESSION_KEY_SUFFIX = '-auth-token';
 /** 2100-01-01 in seconds: a session that never needs a refresh in a test. */
@@ -58,8 +64,13 @@ export type MemoryStorage = SupportedStorage & {
   readonly setSession: (session: object | null) => void;
   /** The session as the SDK left it, null when it removed it. */
   readonly session: () => unknown;
-  /** Holds the n-th read of the session from now until the returned release is called. */
-  readonly holdRead: (n: number) => () => void;
+  /**
+   * Holds the n-th read of the session from now until the returned release is called; a stale one
+   * then answers with the session as it was when the read began.
+   */
+  readonly holdRead: (n: number, options?: { readonly stale: boolean }) => () => void;
+  /** Holds the next write of the session: nothing is stored until the returned release is called. */
+  readonly holdWrite: () => () => void;
   /** Reads of the session held so far. */
   readonly heldReads: () => number;
 };
@@ -69,24 +80,31 @@ export const memoryStorage = (): MemoryStorage => {
   let session: string | null = null;
   let holdAt = 0;
   let held = 0;
+  let isStale = false;
   let release: () => void = () => undefined;
+  let writeHeld: Promise<void> | null = null;
   const isSessionKey = (key: string) => key.endsWith(SESSION_KEY_SUFFIX);
   return {
     getItem: async (key) => {
       if (!isSessionKey(key)) return items.get(key) ?? null;
+      const earlier = session;
       holdAt -= 1;
       if (holdAt === 0) {
         held += 1;
         await new Promise<void>((resolve) => {
           release = resolve;
         });
+        if (isStale) return earlier;
       }
       return session;
     },
     setItem: async (key, value) => {
-      if (isSessionKey(key)) session = value;
-      else items.set(key, value);
-      return Promise.resolve();
+      if (!isSessionKey(key)) {
+        items.set(key, value);
+        return;
+      }
+      if (writeHeld !== null) await writeHeld;
+      session = value;
     },
     removeItem: async (key) => {
       if (isSessionKey(key)) session = null;
@@ -97,10 +115,21 @@ export const memoryStorage = (): MemoryStorage => {
       session = value === null ? null : JSON.stringify(value);
     },
     session: () => (session === null ? null : (JSON.parse(session) as unknown)),
-    holdRead: (n) => {
+    holdRead: (n, options) => {
       holdAt = n;
+      isStale = options?.stale ?? false;
       return () => {
         release();
+      };
+    },
+    holdWrite: () => {
+      let done: () => void = () => undefined;
+      writeHeld = new Promise((resolve) => {
+        done = resolve;
+      });
+      return () => {
+        writeHeld = null;
+        done();
       };
     },
     heldReads: () => held,
@@ -108,8 +137,9 @@ export const memoryStorage = (): MemoryStorage => {
 };
 
 export type RecordedRequest = {
-  /** The RPC's name, null for any other request (an auth refresh). */
+  /** The RPC's name, null for any other request (an auth refresh or a sign-up). */
   readonly rpc: string | null;
+  readonly isSignUp: boolean;
   readonly authorization: string | null;
   /** The JSON body: of an RPC, its named arguments. */
   readonly args: unknown;
@@ -124,6 +154,7 @@ export const controlledFetch = (answer: Answer) => {
     const text = typeof init?.body === 'string' ? init.body : null;
     const request: RecordedRequest = {
       rpc: rpcNameOf(input),
+      isSignUp: isSignUp(input),
       authorization: new Headers(init?.headers).get('Authorization'),
       args: text === null ? null : (JSON.parse(text) as unknown),
     };
@@ -134,6 +165,7 @@ export const controlledFetch = (answer: Answer) => {
     fetch: fetchImpl,
     requests,
     rpcRequests: () => requests.filter((request) => request.rpc !== null),
+    signUps: () => requests.filter((request) => request.isSignUp),
   };
 };
 

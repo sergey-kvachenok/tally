@@ -2,7 +2,7 @@ import type { LocalDb } from '../db/local-db';
 import { type OutboxEntry, readOutboxBatch } from '../db/outbox';
 import { OUTBOX_BATCH_BODY_BYTES, OUTBOX_BATCH_SIZE } from './constants';
 import { HTTP_STATUS } from './http-status';
-import { CALL_FAILURE, type CallResult } from './server-call';
+import { CALL_FAILURE, type FailedCall } from './server-call';
 
 // How much of the outbox one request carries (decisions/offline.md, "Queue"): at most `limit`
 // commands and at most OUTBOX_BATCH_BODY_BYTES of body; an envelope larger than that goes alone. A
@@ -43,8 +43,6 @@ export const nextBatch = (db: LocalDb, limit: number): readonly OutboxEntry[] =>
   }
   return batch;
 };
-
-type FailedCall = Extract<CallResult, { ok: false }>;
 
 /** Whether a failed send is one a smaller batch may cure: no answer, too large, a server error. */
 const isTooBig = (call: FailedCall): boolean =>
