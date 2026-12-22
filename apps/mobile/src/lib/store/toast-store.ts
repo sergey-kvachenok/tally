@@ -1,10 +1,11 @@
 import type { InverseCommand } from '@tally/shared/commands';
 import type { MessageRef } from '@tally/shared/i18n';
+import { UNDO_WINDOW_MS } from '@tally/shared/model';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
-// The toast channel: dispatch posts an "Undo" toast, a refused gesture or undo posts a
-// refusal; the toast host shows the current one and dismisses it. UI state only, never
-// persisted.
+// The toast channel: dispatch posts an "Undo" toast; a gesture, an undo, a typed text or a
+// choice that was refused posts a refusal; the toast host shows the current one and dismisses
+// it. UI state only, never persisted.
 
 export const TOAST_KIND = {
   Undo: 'undo',
@@ -34,6 +35,13 @@ export const createToastStore = (): ToastStore =>
 export const toastStore: ToastStore = createToastStore();
 
 export const selectToast = (state: ToastState): ToastRequest | null => state.current;
+
+/** How long a message without "Undo" stays, as in the prototype. */
+const MESSAGE_MS = 2_400;
+
+/** How long a toast stays: one with "Undo" for UNDO_WINDOW_MS. */
+export const toastLifetimeMs = ({ kind }: ToastRequest): number =>
+  kind === TOAST_KIND.Undo ? UNDO_WINDOW_MS : MESSAGE_MS;
 
 /** Shows a toast; a newer toast replaces the one on screen. */
 export const showToast = (store: ToastStore, toast: ToastRequest): void => {

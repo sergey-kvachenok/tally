@@ -1,42 +1,33 @@
-import { Pressable, Text } from 'react-native';
-
 import { useTheme } from '@/lib/theme/use-theme';
+
+import { TapArea } from './tap-area';
+import { UiText } from './ui-text';
 
 type Props = {
   readonly label: string;
   readonly onPress: () => void;
   readonly testID: string;
-  readonly accessibilityLabel?: string;
 };
 
 /** The one main action per screen: ≥ 56 dp tall, bottom of the screen, under the thumb. */
-export const PrimaryButton = ({ label, onPress, testID, accessibilityLabel }: Props) => {
+export const PrimaryButton = ({ label, onPress, testID }: Props) => {
   const { theme } = useTheme();
   return (
-    <Pressable
+    <TapArea
       testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => ({
+      style={{
         minHeight: theme.touch.actionDp,
         borderRadius: theme.radii.button,
         backgroundColor: theme.colors.accent,
-        opacity: pressed ? 0.85 : 1,
         alignItems: 'center',
-        justifyContent: 'center',
         paddingHorizontal: theme.spacing.lg,
-      })}
+      }}
     >
-      <Text
-        style={{
-          color: theme.colors.onAccent,
-          fontFamily: theme.fonts.semiBold,
-          fontSize: theme.type.body,
-        }}
-      >
+      <UiText size="action" weight="bold" tone="onAccent">
         {label}
-      </Text>
-    </Pressable>
+      </UiText>
+    </TapArea>
   );
 };

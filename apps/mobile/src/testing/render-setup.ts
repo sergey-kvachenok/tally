@@ -35,3 +35,9 @@ vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
   SafeAreaProvider: ({ children }: { children: unknown }) => children,
 }));
+// The drawing itself is proved by the screenshots; here an icon is an empty element.
+vi.mock('react-native-svg', () => ({
+  default: () => null,
+  Circle: () => null,
+  Path: () => null,
+}));

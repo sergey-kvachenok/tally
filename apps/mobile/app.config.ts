@@ -45,7 +45,6 @@ const FONTS = [
   './assets/fonts/Onest_500Medium.ttf',
   './assets/fonts/Onest_600SemiBold.ttf',
   './assets/fonts/Onest_700Bold.ttf',
-  './assets/fonts/Onest_800ExtraBold.ttf',
   './assets/fonts/Manrope_500Medium.ttf',
   './assets/fonts/Manrope_600SemiBold.ttf',
   './assets/fonts/Manrope_700Bold.ttf',
