@@ -41,8 +41,8 @@ export const manualTimers = (): ManualTimers => {
   };
 };
 
-/** Microtask turns settle waits: enough for a request to reach its timer. */
-const SETTLE_TURNS = 100;
+/** Microtask turns settle waits: enough for a pass and the read of the catalog after it. */
+const SETTLE_TURNS = 200;
 
 /** Lets queued promise callbacks run. */
 export const settle = async (): Promise<void> => {

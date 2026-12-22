@@ -1,5 +1,5 @@
 import { REFUSAL_REASON } from '@tally/shared/commands';
-import { DEFAULT_SETTINGS, LOCALE, TABLE_NAME } from '@tally/shared/model';
+import { CATALOG_TABLE, DEFAULT_SETTINGS, LOCALE, LOCALES, TABLE_NAME } from '@tally/shared/model';
 import {
   appliedAnswer,
   fixedClock,
@@ -7,6 +7,8 @@ import {
   TEST_ID,
   TEST_NOW,
   testUuid,
+  makeCatalog,
+  SQUAT,
 } from '@tally/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -18,11 +20,13 @@ import { failingDb, INJECTED_FAILURE } from '../db/testing/failing-db';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { queuedCommands } from '../db/testing/queued-commands';
 import { snapshotLocalDb } from '../db/testing/snapshot';
+import { storedCatalog } from '../db/testing/stored-catalog';
 import { createAppStore } from '../store/app-store';
 import { selectUnsent } from '../store/selectors';
 import { settingsInput } from '../store/testing/harness';
 import { createToastStore } from '../store/toast-store';
 import { CLIENT_RPC } from '../sync/client-rpc.generated';
+import { SYNC_RETRY_BASE_MS } from '../sync/constants';
 import { SYNC_CLASS, SYNC_STOP } from '../sync/outcome-class';
 import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
 import {
@@ -32,6 +36,7 @@ import {
   type MemoryStorage,
   memoryStorage,
   persistedSession,
+  rowsResponse,
   testServerClient,
 } from '../sync/testing/controlled-server';
 import { manualTimers, settle } from '../sync/testing/manual-timers';
@@ -74,6 +79,7 @@ const start = (db: LocalDb, options: StartOptions = {}) => {
     client: testServerClient(options.storage ?? memoryStorage(), server.fetch, manualTimers()),
     deviceId: TEST_ID.Device,
     locale: LOCALE.Pl,
+    shippedCatalog: makeCatalog(1, SQUAT),
     clock: fixedClock(),
     newId: () => testUuid((ids += 1)),
     timers,
@@ -392,5 +398,104 @@ describe('what starts a pass', () => {
     expect(snapshotLocalDb(db)).toEqual(before);
     expect(server.requests).toEqual([]);
     expect(reported).toEqual([SYNC_ERROR_KIND.Binding]);
+  });
+});
+
+describe('the catalog', () => {
+  const CATALOG_READ = CATALOG_TABLE.Exercises;
+  const RENAMED_ROW = {
+    slug: 'squat',
+    type: 'weight_reps',
+    equipment: null,
+    muscle_group: 'quads',
+    records_distance: false,
+    records_time: false,
+    records_reps: false,
+    is_retired: false,
+    catalog_version: 2,
+    [CATALOG_TABLE.Names]: LOCALES.map((locale) => ({
+      exercise_slug: 'squat',
+      locale,
+      name: 'Back squat',
+    })),
+    [CATALOG_TABLE.Synonyms]: [],
+  };
+  const answering =
+    (catalog: Answer): Answer =>
+    (request) =>
+      request.read?.table === CATALOG_READ ? catalog(request) : willing(request);
+  type Phone = ReturnType<typeof start>;
+  const reads = ({ server }: Phone) => server.reads().length;
+  /** The app starts or returns: its pass, then the read of the catalog, answered or not. */
+  const open = async (phone: Phone) => {
+    const before = reads(phone);
+    phone.runtime.sync.resume();
+    phone.timers.advance(0);
+    await vi.waitFor(() => {
+      expect(reads(phone)).toBe(before + 1);
+    });
+    await settle();
+  };
+
+  it('is on the phone after a first start, before any request', () => {
+    const db = openMigratedNodeDb();
+    const { server } = start(db);
+    expect(storedCatalog(db)).toMatchObject({ squat: { version: 1, ru: 'Присед' } });
+    expect(server.requests).toEqual([]);
+  });
+
+  it('is fetched once for a start and once for each return, after the sending', async () => {
+    const db = openMigratedNodeDb();
+    const phone = start(db, { answer: answering(() => rowsResponse([RENAMED_ROW])) });
+    phone.runtime.dispatch(settingsInput({ theme: 'night' }));
+    await open(phone);
+    expect(storedCatalog(db)).toMatchObject({ squat: { version: 2, ru: 'Back squat' } });
+    const order = phone.server.requests.map(({ rpc, read }) => rpc ?? read?.table ?? 'sign-up');
+    const { RegisterDevice, ApplyCommands } = CLIENT_RPC;
+    expect(order).toEqual(['sign-up', RegisterDevice.name, ApplyCommands.name, CATALOG_READ]);
+    // The passes of later changes do not ask again.
+    phone.runtime.dispatch(settingsInput({ theme: 'clay' }));
+    phone.timers.advance(0);
+    await settle();
+    expect(batchesOf(phone.server.requests)).toHaveLength(2);
+    expect(reads(phone)).toBe(1);
+    await open(phone);
+    expect(reads(phone)).toBe(2);
+  });
+
+  it.each<[string, Answer, readonly string[]]>([
+    ['never answered', () => new Promise(() => undefined), []],
+    ['failed without a network', () => Promise.reject(new TypeError('no network')), []],
+    [
+      'refused by the server',
+      () => jsonResponse(500, { code: 'XX000', message: 'failed' }),
+      [SYNC_ERROR_KIND.Send],
+    ],
+    [
+      'answered with a row the app does not know',
+      () => rowsResponse([{ ...RENAMED_ROW, type: 'stretching' }]),
+      [SYNC_ERROR_KIND.MalformedAnswer],
+    ],
+  ])('whose fetch is %s: the changes go all the same, nothing shows as not sent', async (...c) => {
+    const [, catalog, kinds] = c;
+    const db = openMigratedNodeDb();
+    const phone = start(db, { answer: answering(catalog) });
+    const { runtime, store, server, reported, timers } = phone;
+    const shown: number[] = [];
+    store.subscribe((state) => shown.push(selectUnsent(state)));
+    await open(phone);
+    runtime.dispatch(settingsInput({ theme: 'night' }));
+    timers.advance(0);
+    await settle();
+    expect(batchesOf(server.requests)).toHaveLength(1);
+    expect(countOutbox(db)).toEqual({ pending: 0, refused: 0 });
+    expect(store.getState().sync).toMatchObject({ isStalled: false, isSessionLost: false });
+    expect(shown.every((count) => count === 0)).toBe(true);
+    // The sync has nothing to try again; the catalog waits for the next return, and is reported once.
+    expect(timers.pending()).not.toContain(SYNC_RETRY_BASE_MS);
+    expect(storedCatalog(db)).toMatchObject({ squat: { version: 1, ru: 'Присед' } });
+    await open(phone);
+    expect(reads(phone)).toBe(2);
+    expect(reported).toEqual(kinds);
   });
 });

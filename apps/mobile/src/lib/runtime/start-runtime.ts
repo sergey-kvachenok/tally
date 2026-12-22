@@ -1,3 +1,4 @@
+import catalogSource from '../../../../../supabase/seed/catalog.json';
 import { openLocalDb } from '../db/open-local-db';
 import { ensureSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
 import { errorDetail } from '../errors/error-detail';
@@ -34,6 +35,7 @@ const start = (): RuntimeResult => {
     client: getSupabase(),
     deviceId: ensureSyncMeta(db, SYNC_META_KEY.DeviceId, newUuid),
     locale: detectLocale(),
+    shippedCatalog: catalogSource,
     clock: systemClock,
     newId: newUuid,
     timers: SYSTEM_TIMERS,

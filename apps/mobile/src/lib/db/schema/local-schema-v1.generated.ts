@@ -18,6 +18,29 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   client_ts TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );`,
+  `CREATE TABLE IF NOT EXISTS catalog_exercises (
+  slug TEXT NOT NULL PRIMARY KEY,
+  type TEXT NOT NULL,
+  equipment TEXT,
+  muscle_group TEXT,
+  records_distance INTEGER NOT NULL,
+  records_time INTEGER NOT NULL,
+  records_reps INTEGER NOT NULL,
+  is_retired INTEGER NOT NULL,
+  catalog_version INTEGER NOT NULL
+);`,
+  `CREATE TABLE IF NOT EXISTS catalog_exercise_names (
+  exercise_slug TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  name TEXT NOT NULL,
+  PRIMARY KEY (exercise_slug, locale)
+);`,
+  `CREATE TABLE IF NOT EXISTS catalog_exercise_synonyms (
+  exercise_slug TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  synonym TEXT NOT NULL,
+  PRIMARY KEY (exercise_slug, locale, synonym)
+);`,
   `CREATE TABLE IF NOT EXISTS outbox (
   command_id TEXT NOT NULL PRIMARY KEY,
   kind TEXT NOT NULL,

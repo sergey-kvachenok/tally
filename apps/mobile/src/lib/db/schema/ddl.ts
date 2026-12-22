@@ -13,15 +13,21 @@ export const SQLITE_TYPE: Readonly<Record<StorageKind, string>> = {
   [STORAGE_KIND.Boolean]: 'INTEGER',
 };
 
-const columnSql = (column: ColumnSpec): string =>
+const columnSql = (column: ColumnSpec, isWholeKey: boolean): string =>
   [
     `  ${column.name} ${SQLITE_TYPE[column.kind]}`,
     column.nullable ? '' : ' NOT NULL',
-    column.primaryKey ? ' PRIMARY KEY' : '',
+    isWholeKey ? ' PRIMARY KEY' : '',
   ].join('');
 
-export const createTableSql = (name: string, columns: readonly ColumnSpec[]): string =>
-  `CREATE TABLE IF NOT EXISTS ${name} (\n${columns.map(columnSql).join(',\n')}\n);`;
+/** A key of one column is declared on it, a key of several after the columns, in their order. */
+export const createTableSql = (name: string, columns: readonly ColumnSpec[]): string => {
+  const key = columns.filter((column) => column.primaryKey);
+  const isOneColumn = key.length === 1;
+  const lines = columns.map((column) => columnSql(column, isOneColumn && column.primaryKey));
+  if (key.length > 1) lines.push(`  PRIMARY KEY (${key.map((column) => column.name).join(', ')})`);
+  return `CREATE TABLE IF NOT EXISTS ${name} (\n${lines.join(',\n')}\n);`;
+};
 
 /** An index the phone declares: its name, its table, its columns in order, whether unique. */
 export type IndexSpec = {

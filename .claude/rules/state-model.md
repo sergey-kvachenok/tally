@@ -25,7 +25,7 @@ paths:
 - **Last write wins** through `mergeRowChange` (`decisions/data-model.md`).
 - **Local table shapes are generated** from their Zod row schemas (`decisions/data-model.md`,
   "Table shapes have one owner"; the storage mapper and the stored row schemas of the
-  command-written tables: `packages/shared/src/model/table-shape`; the tables and indexes the
+  command-written tables and of the catalog: `packages/shared/src/model/table-shape`; the tables and indexes the
   phone keeps: `apps/mobile/src/lib/db/schema/local-tables.ts`, `local.ts`). A shape change
   edits the row schema and runs the generators through their package script (the root
   `package.json`): `scripts/generate-local-schema.mjs` writes migration 1, never written by hand,
@@ -48,7 +48,8 @@ paths:
   (`projectInto`) runs on start, after a rolled-back gesture and when the phone's rows change
   their owner (`decisions/account.md`, "The account appears with the network"); a write that
   comes from no command (a discard of a refused change and its undo, a pull once it is built:
-  `decisions/offline.md`) runs it too. No command re-reads more than it changed.
+  `decisions/offline.md`) runs it too; the store does not hold the catalog, so its writes project
+  nothing. No command re-reads more than it changed.
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
   appliers read each row once (`readThrough`).

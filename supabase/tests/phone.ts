@@ -3,6 +3,7 @@ import { LOCALE } from '@tally/shared/model';
 import { TEST_ID, testUuid } from '@tally/shared/testing';
 
 import type { LocalDb } from '../../apps/mobile/src/lib/db/local-db';
+import type { ShippedCatalog } from '../../apps/mobile/src/lib/db/catalog-store';
 import { createSqliteReadModel } from '../../apps/mobile/src/lib/db/sqlite-read-model';
 import { SYNC_META_KEY, writeSyncMeta } from '../../apps/mobile/src/lib/db/sync-meta';
 import { openMigratedNodeDb } from '../../apps/mobile/src/lib/db/testing/node-local-db';
@@ -21,6 +22,7 @@ import {
   type ManualTimers,
   manualTimers,
 } from '../../apps/mobile/src/lib/sync/testing/manual-timers';
+import catalogSource from '../seed/catalog.json';
 import type { SchemaDb } from './harness';
 import { serverStandIn, type ServerStandIn } from './server-stand-in';
 import { settingsDifferences, settingsRow } from './write-path';
@@ -64,8 +66,14 @@ export const cleanInstall = (
   return { local, storage: memoryStorage(), server: serverStandIn(db), clock, newId };
 };
 
-/** Starts the app on a phone; again on the same parts, it is the start after a kill. */
-export const startApp = (parts: PhoneParts): Phone => {
+/**
+ * Starts the app on a phone; again on the same parts, it is the start after a kill, with another
+ * `shippedCatalog` the start of an updated app.
+ */
+export const startApp = (
+  parts: PhoneParts,
+  shippedCatalog: ShippedCatalog = catalogSource,
+): Phone => {
   const { local, storage, server, clock, newId } = parts;
   const store = createAppStore();
   const toasts = createToastStore();
@@ -78,6 +86,7 @@ export const startApp = (parts: PhoneParts): Phone => {
     client: testServerClient(storage, server.fetch, timers),
     deviceId: TEST_ID.Device,
     locale: LOCALE.Ru,
+    shippedCatalog,
     clock,
     newId,
     timers,

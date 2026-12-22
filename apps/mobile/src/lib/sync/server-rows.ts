@@ -24,6 +24,20 @@ type ServerRows =
 
 const fieldsSchema = z.array(z.record(z.string(), z.unknown()));
 
+type CountedRows =
+  | { readonly ok: true; readonly rows: z.infer<typeof fieldsSchema> }
+  | { readonly ok: false; readonly why: string };
+
+/** The rows of a read's answer when they are all the server counted: a row limit gives fewer. */
+export const countedRowsOf = (data: unknown): CountedRows => {
+  const { rows, count } = data as RowsAnswer;
+  const parsed = fieldsSchema.safeParse(rows);
+  if (!parsed.success) return { ok: false, why: 'the answer is not a list of rows' };
+  return count === parsed.data.length
+    ? { ok: true, rows: parsed.data }
+    : { ok: false, why: 'not every row was given' };
+};
+
 /** An instant as PostgREST writes it (an offset, no trailing zeros) in the stored form. */
 const storedInstant = (value: unknown): unknown => {
   const at = typeof value === 'string' ? Date.parse(value) : Number.NaN;
@@ -58,12 +72,10 @@ export const readServerRows = async (
   if (!call.ok) {
     return { ok: false, cls: classifyCall(SYNC_PHASE.Discard, call, 0), detail: call.detail };
   }
-  const { rows: raw, count } = call.data as RowsAnswer;
-  const parsed = fieldsSchema.safeParse(raw);
-  if (!parsed.success) return incomplete(table, 'the answer is not a list of rows');
-  if (count !== parsed.data.length) return incomplete(table, 'not every row was given');
+  const answer = countedRowsOf(call.data);
+  if (!answer.ok) return incomplete(table, answer.why);
   const rows = new Map<string, StoredRow>();
-  for (const columns of parsed.data) {
+  for (const columns of answer.rows) {
     const row = storedRowOf(table, columns);
     if (!row.success) return incomplete(table, 'a row is not one the phone can store');
     rows.set(row.data[TABLE_KEY[table]], row.data);

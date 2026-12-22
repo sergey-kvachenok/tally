@@ -58,7 +58,7 @@ and policy helper named below is the target of the step that builds it.
   and functions a later `create extension` adds are outside that test: grant them explicitly in
   the same migration.
 - **Table shapes have one owner**, the Zod row schema of the table (the command-written tables:
-  `ROW_SCHEMAS`, `packages/shared/src/model/table-shape`; the phone-only tables:
+  `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the phone-only tables:
   `apps/mobile/src/lib/db`). Two outputs are generated from it. The phone's SQLite tables get
   the column names, storage types, nullability and the key (`TABLE_KEY`), and no checks: the
   phone writes only what the shared appliers built. The Postgres column set of a synced table

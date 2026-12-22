@@ -1,4 +1,4 @@
-import { isTableName } from '@tally/shared/model';
+import { CATALOG_TABLE, isTableName } from '@tally/shared/model';
 
 import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import {
@@ -19,7 +19,8 @@ import { callerOf } from './write-path';
 // forwards the named arguments as they came and refuses, never repairs, a request that is not a POST
 // to the exact path of a function the generated client module names, with its arguments. A read is answered in one form,
 // the phone's own: every column of the rows whose one named column is in a list, as the caller sees
-// them, with their exact count. It does not reproduce PostgREST's
+// them, with their exact count; of the catalog, the rows whose column is above a number, each with the
+// rows of the tables that refer to it by a foreign key, which is how PostgREST finds them. It does not reproduce PostgREST's
 // mapping of an error to an HTTP status: an error answers 400 with its SQLSTATE, and no test of
 // the phone relies on that status.
 
@@ -81,18 +82,65 @@ const readAsked = (table: string, url: URL, init: RequestInit | undefined) => {
   return { column: filter[0], ids };
 };
 
+/** «*,child(*),child(*)» of a read that takes along the rows that refer to each. */
+const WITH_CHILDREN = /^\*((?:,\w+\(\*\))+)$/;
+/** «column=gt.n» of a read's query. */
+const ABOVE_FILTER = /^gt\.(\d+)$/;
+
+/** The SQL of the one read of the catalog the phone makes, or null for any other. */
+const catalogRead = async (
+  db: SchemaDb,
+  table: string,
+  url: URL,
+  init: RequestInit | undefined,
+): Promise<{ readonly sql: string; readonly above: string } | null> => {
+  const { select, ...filters } = Object.fromEntries(url.searchParams);
+  const [filter, ...more] = Object.entries(filters);
+  const above = ABOVE_FILTER.exec(filter?.[1] ?? '')?.[1];
+  const children = WITH_CHILDREN.exec(select ?? '')?.[1]?.match(/\w+/g);
+  const isCounted = new Headers(init?.headers).get('Prefer') === 'count=exact';
+  if (table !== CATALOG_TABLE.Exercises || init?.method !== GET || !isCounted) return null;
+  if (filter === undefined || above === undefined || !children || more.length > 0) return null;
+  const embedded = await Promise.all(
+    children.map(async (child) => {
+      const [key] = await db.admin(
+        `select a.attname as of, b.attname as to from pg_catalog.pg_constraint k
+         join pg_catalog.pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
+         join pg_catalog.pg_attribute b on b.attrelid = k.confrelid and b.attnum = k.confkey[1]
+         where k.contype = 'f' and k.conrelid = pg_catalog.to_regclass($1)
+           and k.confrelid = pg_catalog.to_regclass($2)`,
+        [`${SERVER_SCHEMA}.${child}`, `${SERVER_SCHEMA}.${table}`],
+      );
+      if (key === undefined) throw new Error(`${child} does not refer to ${table}`);
+      return `'${child}', (select coalesce(jsonb_agg(to_jsonb(c)), '[]'::jsonb)
+        from ${SERVER_SCHEMA}.${child} c where c.${String(key.of)} = t.${String(key.to)})`;
+    }),
+  );
+  return {
+    sql: `select to_jsonb(t) || jsonb_build_object(${embedded.join(', ')}) as row
+      from ${SERVER_SCHEMA}.${table} t where t.${filter[0]} > $1::int`,
+    above,
+  };
+};
+
 const answerRead = async (
   db: SchemaDb,
   table: string,
   url: URL,
   init: RequestInit | undefined,
 ): Promise<Response> => {
+  const caller = callerOfBearer(new Headers(init?.headers).get('Authorization'));
   const asked = readAsked(table, url, init);
-  if (asked === null) return errorResponse(NOT_FOUND, 'PGRST205');
   try {
+    const catalog = await catalogRead(db, table, url, init);
+    if (catalog !== null) {
+      const rows = await db.asClient(caller, catalog.sql, [catalog.above]);
+      return rowsResponse(rows.map(({ row }) => row));
+    }
+    if (asked === null) return errorResponse(NOT_FOUND, 'PGRST205');
     // to_jsonb writes an instant with its offset, as PostgREST does.
     const rows = await db.asClient(
-      callerOfBearer(new Headers(init?.headers).get('Authorization')),
+      caller,
       `select to_jsonb(t) as row from ${SERVER_SCHEMA}.${table} t
        where ${asked.column}::text = any($1::text[])`,
       [asked.ids],

@@ -1,6 +1,7 @@
 import type { Clock } from '@tally/shared/commands';
 import type { Locale } from '@tally/shared/model';
 
+import { type ShippedCatalog, storeShippedCatalog } from '../db/catalog-store';
 import type { LocalDb } from '../db/local-db';
 import { countOutbox } from '../db/outbox';
 import { ensureSyncMeta, readSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
@@ -15,6 +16,7 @@ import { reportingOf, SYNC_CLASS, SYNC_STOP } from '../sync/outcome-class';
 import type { ReportSyncError } from '../sync/report-sync-error';
 import { createSyncEngine, type SyncEngine } from '../sync/sync-engine';
 import { createSync, type SyncOnce } from '../sync/sync-pass';
+import { createCatalogRefresh } from './catalog-refresh';
 import type { Timers } from './system-timers';
 import { ensureFirstSettings } from './first-settings';
 import { createOwnerParts } from './owner-parts';
@@ -25,9 +27,10 @@ import { createRefusalActions, type RefusalActions } from './refusal-actions';
 // assembly runs on the device and against the server's SQL in tests. Its start asks nothing of the
 // network: while the phone has no account its rows belong to a provisional owner, an id made here
 // that never leaves the phone. It writes the first settings row and its registration seed when the
-// phone has none, projects the store, reports a refused command still waiting from an earlier run
-// (the plaque shows it), and makes the dispatcher, the gesture runner, the sync and the user's
-// actions on a refused change. The binding to the account happens inside a sync pass; what works for
+// phone has none, and the shipped catalog when the phone's is older or missing; it projects the store,
+// reports a refused command still waiting from an earlier run (the plaque shows it), and makes the
+// dispatcher, the gesture runner, the sync, the fetch of the catalog and the user's actions on a
+// refused change. The binding to the account happens inside a sync pass; what works for
 // the owner (owner-parts.ts) is made anew in the same turn as the rewrite, before anything is sent.
 
 export type RuntimeDeps = {
@@ -37,6 +40,8 @@ export type RuntimeDeps = {
   readonly client: ServerClient;
   readonly deviceId: string;
   readonly locale: Locale;
+  /** The exercise catalog the app ships with. */
+  readonly shippedCatalog: ShippedCatalog;
   readonly clock: Clock;
   readonly newId: () => string;
   readonly timers: Timers;
@@ -64,6 +69,7 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
   const storedUserId = readSyncMeta(db, SYNC_META_KEY.UserId);
   const ownerId = storedUserId ?? ensureSyncMeta(db, SYNC_META_KEY.ProvisionalOwnerId, deps.newId);
   ensureFirstSettings(db, ownerId, deps.locale, deps.clock);
+  storeShippedCatalog(db, deps.shippedCatalog);
   const parts = createOwnerParts(deps, ownerId, () => {
     engine.wake();
   });
@@ -84,7 +90,7 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
   // Made once, before the phone has an account: neither the batch limit nor an incident of the
   // binding is lost when it gets one.
   const call = { client, timers, isActive };
-  const sync = createSync({
+  const passes = createSync({
     db,
     ensureBound: createBinding({ db, ...call, onBound }),
     call,
@@ -96,7 +102,7 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
   });
   const syncOnce: SyncOnce = async (onProgress) => {
     refusal.onPassStarted();
-    const result = await sync.syncOnce(onProgress);
+    const result = await passes.syncOnce(onProgress);
     // A pass that only paused with the app says nothing new about the sending.
     if (result.done || result.stop !== SYNC_STOP.Paused) {
       patchSync(store, { isStalled: !result.done });
@@ -105,7 +111,25 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
     else if (result.cls === SYNC_CLASS.AuthLost) patchSync(store, { isSessionLost: true });
     return result;
   };
-  const engine = createSyncEngine({ runPass: syncOnce, timers, isActive });
+  const catalog = createCatalogRefresh({ db, call, report: deps.report });
+  const engine = createSyncEngine({
+    runPass: async (onProgress) => {
+      const result = await syncOnce(onProgress);
+      // After the sending, by the account the pass may just have bound, and never waited for. A pass
+      // that stopped on the way to the server would only fail here again; a refused change is not that.
+      if (result.done || result.cls === SYNC_CLASS.RuleRefusal) void catalog.run();
+      return result;
+    },
+    timers,
+    isActive,
+  });
+  const sync: SyncEngine = {
+    ...engine,
+    resume: () => {
+      catalog.ask();
+      engine.resume();
+    },
+  };
   const refusal = createRefusalActions({
     db,
     store,
@@ -113,9 +137,9 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
     call,
     newId: deps.newId,
     report: deps.report,
-    batchesSent: sync.batchesSent,
+    batchesSent: passes.batchesSent,
     showRows: parts.show,
     resume: engine.resume,
   });
-  return { dispatch: parts.dispatch, gesture: parts.gesture, sync: engine, refusal, syncOnce };
+  return { dispatch: parts.dispatch, gesture: parts.gesture, sync, refusal, syncOnce };
 };

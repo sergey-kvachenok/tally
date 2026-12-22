@@ -1,3 +1,4 @@
+import { JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import source from '../seed/catalog.json';
@@ -6,33 +7,6 @@ import { type Row, SchemaDb, sqlStateOf } from './harness';
 
 // The loader of the catalog (seed/catalog-load.ts) on the replayed migrations: the content it leaves,
 // the stamps by which phones find a change, and what it refuses. The rows expected are spelled here.
-
-const squat = {
-  slug: 'squat',
-  type: 'weight_reps',
-  equipment: null,
-  muscleGroup: 'quads',
-  names: { ru: 'Присед', en: 'Squat', pl: 'Przysiad' },
-  synonyms: { ru: [], en: ["farmer's squat"], pl: [] },
-};
-const plank = {
-  slug: 'plank',
-  type: 'time',
-  muscleGroup: 'core',
-  names: { ru: 'Планка', en: 'Plank', pl: 'Deska' },
-  synonyms: { ru: ['планка на локтях'], en: [], pl: [] },
-};
-const jumpRope = {
-  slug: 'jump-rope',
-  type: 'cardio',
-  cardioFields: ['time', 'reps'],
-  names: { ru: 'Скакалка', en: 'Jump rope', pl: 'Skakanka' },
-  synonyms: { ru: [], en: [], pl: [] },
-};
-const catalog = (catalogVersion: number, ...exercises: readonly object[]) => ({
-  catalogVersion,
-  exercises,
-});
 
 const TABLES = ['catalog_exercises', 'catalog_exercise_names', 'catalog_exercise_synonyms'];
 
@@ -66,7 +40,7 @@ describe('the load of the catalog', () => {
   };
 
   it('writes each entry as its rows', async () => {
-    expect(await load(catalog(3, squat, jumpRope))).toMatchObject({ version: 3 });
+    expect(await load(makeCatalog(3, SQUAT, JUMP_ROPE))).toMatchObject({ version: 3 });
     const none = { records_distance: false, records_time: false, records_reps: false };
     const live = { is_retired: false, catalog_version: 3 };
     expect(await db.admin('select * from public.catalog_exercises order by slug')).toEqual([
@@ -118,13 +92,13 @@ describe('the load of the catalog', () => {
   });
 
   it.each([
-    ['a field', { ...plank, muscleGroup: 'glutes' }],
-    ['a name', { ...plank, names: { ...plank.names, pl: 'Plank' } }],
-    ['a synonym more', { ...plank, synonyms: { ...plank.synonyms, en: ['front plank'] } }],
-    ['a synonym fewer', { ...plank, synonyms: { ru: [], en: [], pl: [] } }],
+    ['a field', { ...PLANK, muscleGroup: 'glutes' }],
+    ['a name', { ...PLANK, names: { ...PLANK.names, pl: 'Plank' } }],
+    ['a synonym more', { ...PLANK, synonyms: { ...PLANK.synonyms, en: ['front plank'] } }],
+    ['a synonym fewer', { ...PLANK, synonyms: { ru: [], en: [], pl: [] } }],
   ])('stamps the exercise that changed and no other: %s', async (_, changed) => {
-    await load(catalog(1, squat, plank));
-    await load(catalog(2, squat, changed));
+    await load(makeCatalog(1, SQUAT, PLANK));
+    await load(makeCatalog(2, SQUAT, changed));
     expect(await stamps()).toEqual({ squat: [1, false], plank: [2, false] });
     // What a fresh database would hold, but for the stamps.
     const contents = async (of: SchemaDb) =>
@@ -132,41 +106,41 @@ describe('the load of the catalog', () => {
         TABLES.slice(1).map((t) => of.admin(`select * from public.${t} order by 1, 2, 3`)),
       );
     const fresh = await SchemaDb.create();
-    await fresh.adminScript(catalogLoadSql(catalog(2, squat, changed)));
+    await fresh.adminScript(catalogLoadSql(makeCatalog(2, SQUAT, changed)));
     expect(await contents(db)).toEqual(await contents(fresh));
     await fresh.close();
   });
 
   it('retires a removed entry with its names, once, and brings a returned one back', async () => {
-    await load(catalog(1, squat, plank));
-    await load(catalog(2, squat));
+    await load(makeCatalog(1, SQUAT, PLANK));
+    await load(makeCatalog(2, SQUAT));
     expect(await stamps()).toEqual({ squat: [1, false], plank: [2, true] });
     const names = `select count(*)::int as n from public.catalog_exercise_names
       where exercise_slug = 'plank'`;
     expect(await db.admin(names)).toEqual([{ n: 3 }]);
-    await load(catalog(3, squat));
+    await load(makeCatalog(3, SQUAT));
     expect(await stamps()).toEqual({ squat: [1, false], plank: [2, true] });
-    await load(catalog(4, squat, plank));
+    await load(makeCatalog(4, SQUAT, PLANK));
     expect(await stamps()).toEqual({ squat: [1, false], plank: [4, false] });
   });
 
   it('refuses a changed content under a loaded version, and an older version', async () => {
-    await load(catalog(1, squat, plank));
+    await load(makeCatalog(1, SQUAT, PLANK));
     // A version that changed no exercise counts as loaded: a phone may hold it.
-    await load(catalog(3, squat, plank));
+    await load(makeCatalog(3, SQUAT, PLANK));
     const before = await everything();
-    const renamed = { ...squat, names: { ...squat.names, en: 'Back squat' } };
-    expect(await refusalOf(catalog(3, renamed, plank))).toBe(
+    const renamed = { ...SQUAT, names: { ...SQUAT.names, en: 'Back squat' } };
+    expect(await refusalOf(makeCatalog(3, renamed, PLANK))).toBe(
       CATALOG_LOAD_REFUSAL.NotRaised.sqlState,
     );
-    expect(await refusalOf(catalog(3, squat))).toBe(CATALOG_LOAD_REFUSAL.NotRaised.sqlState);
-    expect(await refusalOf(catalog(2, squat, plank))).toBe(CATALOG_LOAD_REFUSAL.Older.sqlState);
+    expect(await refusalOf(makeCatalog(3, SQUAT))).toBe(CATALOG_LOAD_REFUSAL.NotRaised.sqlState);
+    expect(await refusalOf(makeCatalog(2, SQUAT, PLANK))).toBe(CATALOG_LOAD_REFUSAL.Older.sqlState);
     expect(await everything()).toEqual(before);
-    await load(catalog(4, renamed, plank));
+    await load(makeCatalog(4, renamed, PLANK));
     expect(await stamps()).toEqual({ squat: [4, false], plank: [1, false] });
   });
 
   it('makes no script of an invalid source', () => {
-    expect(() => catalogLoadSql(catalog(1))).toThrow();
+    expect(() => catalogLoadSql({ catalogVersion: 1, exercises: [] })).toThrow();
   });
 });

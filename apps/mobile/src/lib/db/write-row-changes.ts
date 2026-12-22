@@ -3,8 +3,9 @@ import { ROW_CLOCK_FIELDS, snakeOf, type TableName } from '@tally/shared/model';
 
 import type { LocalDb, SqlValue } from './local-db';
 import { fromSqlRow, toSqlRow } from './row-mapper';
-import { chunked, sqlList, sqlTuples } from './sql-list';
+import { chunked, sqlList } from './sql-list';
 import { primaryKeyOf } from './table-schemas';
+import { upsertRows } from './upsert-rows';
 
 // Writes RowWrite[] (a command's changes, or a system writer's rows) into the mirror with the
 // shared last-write-wins rule (mergeRowChange): per table one read of the current rows, merge in
@@ -27,9 +28,6 @@ const columnsOf = (db: LocalDb, table: TableName): readonly string[] => {
 /** The row clock columns, which a command's row lacks: filled from the change's clientTs. */
 const LOCAL_CLOCK_COLUMNS = ROW_CLOCK_FIELDS.map(snakeOf);
 
-/** Rows per INSERT (SQLite allows 32766 parameters; tables have under 40 columns). */
-const UPSERT_CHUNK = 500;
-
 /** One multi-row upsert per column set (rows of one table usually share one). */
 type Upsert = { readonly row: StoredRow; readonly clientTs: string };
 
@@ -44,18 +42,8 @@ const upsertAll = (db: LocalDb, table: TableName, rows: readonly Upsert[]): void
     const names = columns.filter((c) => c in values).join(',');
     groups.set(names, [...(groups.get(names) ?? []), values]);
   }
-  const key = primaryKeyOf(table);
   for (const [joined, group] of groups) {
-    const names = joined.split(',');
-    const updates = names.filter((c) => c !== key).map((c) => `${c} = excluded.${c}`);
-    for (const chunk of chunked(group, UPSERT_CHUNK)) {
-      // ON CONFLICT DO UPDATE, never REPLACE: REPLACE deletes first and would cascade.
-      db.run(
-        `INSERT INTO ${table} (${names.join(', ')}) VALUES ${sqlTuples(chunk.length, names.length)}
-         ON CONFLICT (${key}) DO UPDATE SET ${updates.join(', ')}`,
-        chunk.flatMap((values) => names.map((c) => values[c] ?? null)),
-      );
-    }
+    upsertRows(db, table, [primaryKeyOf(table)], joined.split(','), group);
   }
 };
 

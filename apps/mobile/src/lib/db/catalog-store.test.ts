@@ -1,0 +1,91 @@
+import { JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '@tally/shared/testing';
+import { describe, expect, it } from 'vitest';
+
+import { storedCatalogVersion, storeShippedCatalog } from './catalog-store';
+import { countingDb } from './testing/counting-db';
+import { failingDb, INJECTED_FAILURE } from './testing/failing-db';
+import { openMigratedNodeDb } from './testing/node-local-db';
+import { snapshotLocalDb } from './testing/snapshot';
+import { storedCatalog } from './testing/stored-catalog';
+
+// The copy of the catalog the app ships with, against the one the phone has (catalog-store.ts).
+
+const RENAMED = { ...SQUAT, names: { ...SQUAT.names, ru: 'Приседания' }, synonyms: PLANK.synonyms };
+
+describe('the shipped catalog', () => {
+  it('is stored by the first start, each entry as its rows', () => {
+    const db = openMigratedNodeDb();
+    expect(storedCatalogVersion(db)).toBe(0);
+    storeShippedCatalog(db, makeCatalog(3, SQUAT, JUMP_ROPE));
+    expect(storedCatalogVersion(db)).toBe(3);
+    expect(db.all('SELECT * FROM catalog_exercises ORDER BY slug')).toEqual([
+      {
+        slug: 'jump-rope',
+        type: 'cardio',
+        equipment: null,
+        muscle_group: null,
+        records_distance: 0,
+        records_time: 1,
+        records_reps: 1,
+        is_retired: 0,
+        catalog_version: 3,
+      },
+      {
+        slug: 'squat',
+        type: 'weight_reps',
+        equipment: null,
+        muscle_group: 'quads',
+        records_distance: 0,
+        records_time: 0,
+        records_reps: 0,
+        is_retired: 0,
+        catalog_version: 3,
+      },
+    ]);
+    expect(db.all('SELECT * FROM catalog_exercise_names ORDER BY exercise_slug, locale')).toEqual([
+      { exercise_slug: 'jump-rope', locale: 'en', name: 'Jump rope' },
+      { exercise_slug: 'jump-rope', locale: 'pl', name: 'Skakanka' },
+      { exercise_slug: 'jump-rope', locale: 'ru', name: 'Скакалка' },
+      { exercise_slug: 'squat', locale: 'en', name: 'Squat' },
+      { exercise_slug: 'squat', locale: 'pl', name: 'Przysiad' },
+      { exercise_slug: 'squat', locale: 'ru', name: 'Присед' },
+    ]);
+  });
+
+  it.each([
+    ['the same one', makeCatalog(3, SQUAT, PLANK)],
+    ['an older one', makeCatalog(2, RENAMED)],
+  ])('%s costs a start one read and writes nothing', (_, shipped) => {
+    const db = countingDb(openMigratedNodeDb());
+    storeShippedCatalog(db, makeCatalog(3, SQUAT, PLANK));
+    const before = snapshotLocalDb(db);
+    db.reset();
+    storeShippedCatalog(db, shipped);
+    expect(db.byOp()).toEqual({ 'select catalog_exercises': 1 });
+    expect(snapshotLocalDb(db)).toEqual(before);
+  });
+
+  it('a newer one takes the place of the stored one; what it has no more is retired', () => {
+    const db = openMigratedNodeDb();
+    storeShippedCatalog(db, makeCatalog(1, SQUAT, PLANK));
+    storeShippedCatalog(db, makeCatalog(2, RENAMED, JUMP_ROPE));
+    expect(storedCatalog(db)).toEqual({
+      squat: { version: 2, isRetired: false, ru: 'Приседания', synonyms: ['планка на локтях'] },
+      plank: { version: 1, isRetired: true, ru: 'Планка', synonyms: ['планка на локтях'] },
+      'jump-rope': { version: 2, isRetired: false, ru: 'Скакалка', synonyms: [] },
+    });
+  });
+
+  it('is stored whole or not at all, and by the next start', () => {
+    const db = failingDb(openMigratedNodeDb());
+    storeShippedCatalog(db, makeCatalog(1, SQUAT, PLANK));
+    const before = snapshotLocalDb(db);
+    db.failOnce('UPDATE catalog_exercises');
+    expect(() => {
+      storeShippedCatalog(db, makeCatalog(2, RENAMED));
+    }).toThrow(INJECTED_FAILURE);
+    expect(snapshotLocalDb(db)).toEqual(before);
+    storeShippedCatalog(db, makeCatalog(2, RENAMED));
+    expect(storedCatalogVersion(db)).toBe(2);
+  });
+});

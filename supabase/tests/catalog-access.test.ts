@@ -1,5 +1,5 @@
-import { CATALOG_TABLE, catalogRowsOf, catalogSeedSchema } from '@tally/shared/model';
-import { TEST_ID } from '@tally/shared/testing';
+import { CATALOG_TABLE, catalogRowsOf } from '@tally/shared/model';
+import { makeCatalog, SQUAT, TEST_ID } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { SERVER_SCHEMA } from '../schema/server-schema';
@@ -7,19 +7,6 @@ import { CLIENT_ROLE, SchemaDb, SQLSTATE, sqlStateOf } from './harness';
 
 // Standing proof 1 for the catalog (docs/acceptance.md): reference data, read by every signed-in
 // user and written by no client. The effective privileges of every object: security-checks.test.ts.
-
-const seed = catalogSeedSchema.parse({
-  catalogVersion: 1,
-  exercises: [
-    {
-      slug: 'running',
-      type: 'cardio',
-      cardioFields: ['distance', 'time'],
-      names: { ru: 'Бег', en: 'Running', pl: 'Bieganie' },
-      synonyms: { ru: ['беговая дорожка'], en: [], pl: [] },
-    },
-  ],
-});
 
 const TABLES = Object.values(CATALOG_TABLE).map((table) => `${SERVER_SCHEMA}.${table}`);
 const VERSIONS = `${SERVER_SCHEMA}.catalog_versions`;
@@ -34,7 +21,7 @@ describe('access to the catalog', () => {
   beforeAll(async () => {
     db = await SchemaDb.create();
     await db.admin(`insert into ${VERSIONS} values (1)`);
-    for (const [table, rows] of Object.entries(catalogRowsOf(seed))) {
+    for (const [table, rows] of Object.entries(catalogRowsOf(makeCatalog(1, SQUAT)))) {
       for (const row of rows) await db.insert(`${SERVER_SCHEMA}.${table}`, row);
     }
   });
