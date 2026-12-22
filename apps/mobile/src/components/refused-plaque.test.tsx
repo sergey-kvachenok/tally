@@ -1,6 +1,8 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SYNC_TEST_ID } from '@tally/shared/model';
+
 import { registerRefusalActions } from '@/lib/runtime/refusal-registry';
 import { INITIAL_APP_STATE } from '@/lib/store/app-state';
 import { appStore } from '@/lib/store/app-store';
@@ -33,7 +35,7 @@ const show = (sync: Parameters<typeof patchSync>[1]) => {
   });
 };
 const tapBoth = () => {
-  for (const id of ['refused-retry', 'refused-discard']) {
+  for (const id of [SYNC_TEST_ID.RefusedRetry, SYNC_TEST_ID.RefusedDiscard]) {
     act(() => {
       byTestId(id)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
@@ -42,16 +44,16 @@ const tapBoth = () => {
 
 describe('the plaque of a refused change', () => {
   it('is there only while there is one, and its buttons decide', () => {
-    expect(byTestId('refused')).toBeNull();
+    expect(byTestId(SYNC_TEST_ID.Refused)).toBeNull();
     show({ refused: 2 });
-    expect(byTestId('refused')?.textContent).toBe(
+    expect(byTestId(SYNC_TEST_ID.Refused)?.textContent).toBe(
       'Не сохранено в аккаунте: 2 изменения. Сервер их не принял, на телефоне они есть.ПовторитьУбрать',
     );
     tapBoth();
     expect(actions.retry).toHaveBeenCalledTimes(1);
     expect(actions.discard).toHaveBeenCalledTimes(1);
     show({ refused: 0 });
-    expect(byTestId('refused')).toBeNull();
+    expect(byTestId(SYNC_TEST_ID.Refused)).toBeNull();
   });
 
   it.each([
@@ -64,10 +66,10 @@ describe('the plaque of a refused change', () => {
     ],
   ])('without %s both buttons are inactive and it says what is missing', (_, sync, reason) => {
     show({ refused: 1, ...sync });
-    expect(byTestId('refused')?.textContent).toContain(reason);
+    expect(byTestId(SYNC_TEST_ID.Refused)?.textContent).toContain(reason);
     for (const [id, label] of [
-      ['refused-retry', 'Повторить'],
-      ['refused-discard', 'Убрать'],
+      [SYNC_TEST_ID.RefusedRetry, 'Повторить'],
+      [SYNC_TEST_ID.RefusedDiscard, 'Убрать'],
     ] as const) {
       expect(byTestId(id)?.getAttribute('aria-disabled')).toBe('true');
       expect(byTestId(id)?.getAttribute('aria-label')).toBe(`${label}. ${reason}`);

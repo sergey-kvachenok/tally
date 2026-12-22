@@ -8,5 +8,9 @@ export { TABLE_KEY, TABLE_NAME, TABLE_OPS, TABLE_OWNER };
 
 export type TableName = (typeof TABLE_NAME)[keyof typeof TABLE_NAME];
 
+/** Whether a text read from outside names one of the tables. */
+export const isTableName = (text: string): text is TableName =>
+  Object.values<string>(TABLE_NAME).includes(text);
+
 /** The operations a command may send for a table. */
 export type TableOp<T extends TableName> = (typeof TABLE_OPS)[T][number];

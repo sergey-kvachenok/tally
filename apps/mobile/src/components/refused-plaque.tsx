@@ -48,11 +48,15 @@ export const RefusedPlaque = ({ isFirstOnScreen = false }: Props) => {
       text={format(refusedMessage(count))}
       reason={unreachable === null ? null : t(NEEDS[unreachable])}
       actions={[
-        { label: t(MESSAGE_KEY.Retry), onPress: retryRefusedChanges, testID: 'refused-retry' },
+        {
+          label: t(MESSAGE_KEY.Retry),
+          onPress: retryRefusedChanges,
+          testID: SYNC_TEST_ID.RefusedRetry,
+        },
         {
           label: t(MESSAGE_KEY.Discard),
           onPress: discardRefusedChanges,
-          testID: 'refused-discard',
+          testID: SYNC_TEST_ID.RefusedDiscard,
         },
       ]}
     />

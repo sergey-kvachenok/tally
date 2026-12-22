@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SYNC_TEST_ID } from '@tally/shared/model';
 import { TEST_ID } from '@tally/shared/testing';
 
 import { countOutbox } from '@/lib/db/outbox';
@@ -244,29 +245,29 @@ describe('the changes that could not be sent', () => {
 
   it('shows how many wait once a sending failed, and opening the screen again adds none', () => {
     change(60);
-    expect(isShown('unsent')).toBe(false);
+    expect(isShown(SYNC_TEST_ID.Unsent)).toBe(false);
     failToSend();
-    expect(byTestId('unsent').textContent).toBe(
+    expect(byTestId(SYNC_TEST_ID.Unsent).textContent).toBe(
       'Не отправлено: 1 изменение — отправится, когда будет сеть',
     );
     change(75);
     change(105);
     const shown = 'Не отправлено: 3 изменения — отправятся, когда будет сеть';
-    expect(byTestId('unsent').textContent).toBe(shown);
+    expect(byTestId(SYNC_TEST_ID.Unsent).textContent).toBe(shown);
     m.unmount();
     m = mount(<SettingsScreen />);
-    expect(byTestId('unsent').textContent).toBe(shown);
+    expect(byTestId(SYNC_TEST_ID.Unsent).textContent).toBe(shown);
     expect(commands()).toBe(3);
   });
 
   it('is gone once they are sent, and does not count a refused one', () => {
     change(60);
     failToSend();
-    expect(isShown('unsent')).toBe(true);
+    expect(isShown(SYNC_TEST_ID.Unsent)).toBe(true);
     act(() => {
       patchSync(appStore, { pending: 0, refused: 1 });
     });
-    expect(isShown('unsent')).toBe(false);
+    expect(isShown(SYNC_TEST_ID.Unsent)).toBe(false);
   });
 
   it('wait for the decision about a refused change, or for what keeps the server away', () => {
@@ -274,18 +275,18 @@ describe('the changes that could not be sent', () => {
       patchSync(appStore, { pending: 2, refused: 1, isStalled: true });
     });
     const wait = 'Не отправлено: 2 изменения — отправятся, когда';
-    expect(byTestId('unsent').textContent).toBe(
+    expect(byTestId(SYNC_TEST_ID.Unsent).textContent).toBe(
       `${wait} решите, что делать с непринятым изменением`,
     );
-    expect(isShown('refused')).toBe(true);
+    expect(isShown(SYNC_TEST_ID.Refused)).toBe(true);
     act(() => {
       patchSync(appStore, { isSessionLost: true });
     });
-    expect(byTestId('unsent').textContent).toBe(`${wait} войдёте снова`);
+    expect(byTestId(SYNC_TEST_ID.Unsent).textContent).toBe(`${wait} войдёте снова`);
     act(() => {
       patchSync(appStore, { isOnline: false });
     });
-    expect(byTestId('unsent').textContent).toBe(`${wait} будет сеть`);
+    expect(byTestId(SYNC_TEST_ID.Unsent).textContent).toBe(`${wait} будет сеть`);
   });
 
   it('re-renders without the settings rows when the queue changes', () => {

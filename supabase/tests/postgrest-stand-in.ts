@@ -1,4 +1,4 @@
-import { TABLE_NAME } from '@tally/shared/model';
+import { isTableName } from '@tally/shared/model';
 
 import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import {
@@ -76,8 +76,7 @@ const readAsked = (table: string, url: URL, init: RequestInit | undefined) => {
   const [filter, ...more] = Object.entries(filters);
   const ids = IN_FILTER.exec(filter?.[1] ?? '')?.[1]?.split(',');
   const isCounted = new Headers(init?.headers).get('Prefer') === 'count=exact';
-  const isKnown = Object.values(TABLE_NAME).some((name) => name === table);
-  if (!isKnown || init?.method !== GET || !isCounted) return null;
+  if (!isTableName(table) || init?.method !== GET || !isCounted) return null;
   if (select !== '*' || filter === undefined || ids === undefined || more.length > 0) return null;
   return { column: filter[0], ids };
 };

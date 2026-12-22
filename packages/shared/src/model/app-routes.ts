@@ -31,5 +31,13 @@ export const APP_ROUTES = {
 /** The testID of a tab's screen root (the screenshot script waits for it). */
 export const tabScreenTestId = (tab: Tab): string => `screen-${tab}`;
 
-/** The testIDs of what a screen says of the sync (the screenshot script looks for them). */
-export const SYNC_TEST_ID = { Refused: 'refused', Unsent: 'unsent' } as const;
+/**
+ * The testIDs of what a screen says of the sync: the plaque of a refused change, its two buttons, the
+ * line of the changes that wait (the screenshot script looks for them).
+ */
+export const SYNC_TEST_ID = {
+  Refused: 'refused',
+  RefusedRetry: 'refused-retry',
+  RefusedDiscard: 'refused-discard',
+  Unsent: 'unsent',
+} as const;
