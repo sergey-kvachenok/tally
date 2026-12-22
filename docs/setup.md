@@ -116,13 +116,14 @@ changes the write path. It signs up two fresh anonymous accounts through the pro
 removes them, with the failure it injects, on every way out. It goes by its own record on the server
 (`supabase/live/live-run.ts`), so it removes no other account, and a run that was killed outright is
 cleaned up by a later one: that one refuses to start until the killed run can no longer be at work
-(`ABANDONED_AFTER_MS`). Only a run killed between a sign-up and its record, or a sign-up whose
-answer was lost, leaves an account behind for good: anonymous, without a phone or a row. It takes
-under a minute and prints no identifier. It accepts the dev project only
-(`supabase/live/live-target.ts`): in the shell it needs `EXPO_PUBLIC_ENV=dev`,
-`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` of the dev project,
-`SUPABASE_PROJECT_REF_DEV` and `SUPABASE_ACCESS_TOKEN`. `pnpm db:live --local` runs it on a local
-stack (its URL and anon key: `supabase status`).
+(`ABANDONED_AFTER_MS`). Run it one at a time: two runs that clean up after the same killed one can
+break each other. An account stays for good, anonymous and without a phone or a row, only when it
+got on no record: its sign-up's answer was lost, the run was killed before recording it, or neither
+recording nor deleting it worked (the run then says how many stayed). It takes under a minute and
+prints no identifier. It accepts the dev project only (`supabase/live/live-target.ts`): in the shell
+it needs `EXPO_PUBLIC_ENV=dev`, `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` of
+the dev project, `SUPABASE_PROJECT_REF_DEV` and `SUPABASE_ACCESS_TOKEN`. `pnpm db:live --local` runs
+it on a local stack (its URL and anon key: `supabase status`).
 
 - **Item 5.** A read of `user_settings` signed in as each account returns exactly that account's
   row, and a signed-out one is refused.

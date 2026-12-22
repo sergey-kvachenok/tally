@@ -23,8 +23,9 @@
   included; it does not audit schema `USAGE` or `CREATE`, other schemas, the `USAGE` of types and
   domains, or large objects.
 - **The live check** (`../live/`, `pnpm db:live`) drives a real project with the commands and the
-  answer rules of `write-path.ts` and the app's own client; here only the choice of its target is
-  tested (`live-target.test.ts`).
+  answer rules of `write-path.ts` and the app's own client. Tested here: the choice of its target
+  (`live-target.test.ts`), its record and what cleaning up removes (`live-run.test.ts`), what measures
+  the request size (`size-probe.test.ts`) and what it prints of a failure (`check-error.test.ts`).
 - **Races** are not proven here: a PGlite database has one session. They run on a real
   PostgreSQL through `pnpm db:races` (`../races/README.md`; the scenarios: `../races/races.sql`).
   PGlite does not enforce a statement timeout either.
