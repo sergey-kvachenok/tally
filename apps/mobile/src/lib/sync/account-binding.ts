@@ -38,7 +38,7 @@ export type BindingDeps = {
   readonly onBound: (userId: string) => void;
 };
 
-export type BindingResult =
+type BindingResult =
   | {
       readonly ok: true;
       readonly userId: string;

@@ -8,7 +8,7 @@ import { inactiveLabel } from './inactive-label';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
-export type NoticeAction = {
+type NoticeAction = {
   readonly label: string;
   readonly onPress: () => void;
   readonly testID: string;

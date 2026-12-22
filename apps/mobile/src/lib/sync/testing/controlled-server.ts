@@ -8,7 +8,7 @@ import { createServerClient, type ServerClient } from '../create-supabase-client
 // test controls and records, and an in-memory session storage. Everything between them, the SDK's
 // own processing included, is the production code.
 
-export const TEST_SERVER_URL = 'http://localhost:54321';
+const TEST_SERVER_URL = 'http://localhost:54321';
 export const TEST_ANON_KEY = 'test-anon-key';
 
 const urlOf = (input: string | URL | Request): string =>

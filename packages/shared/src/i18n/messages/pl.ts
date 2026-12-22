@@ -67,8 +67,6 @@ export const pl: Messages = {
     'Nie zapisano na koncie: {count} {changes}. Serwer ich nie przyjął, na telefonie nadal są.',
   [MESSAGE_KEY.RefusedNeedsNetwork]: 'Potrzebna sieć, aby spróbować ponownie lub odrzucić',
   [MESSAGE_KEY.RefusedNeedsSignIn]: 'Zaloguj się ponownie, aby spróbować jeszcze raz lub odrzucić',
-  [MESSAGE_KEY.SyncRetrying]: 'Nie można teraz zapisać, ponawiamy',
-  [MESSAGE_KEY.SyncSignedOut]: 'Wylogowano. Dane są bezpieczne na tym telefonie',
   [MESSAGE_KEY.ErrorSomethingWrong]: 'Coś poszło nie tak',
   [MESSAGE_KEY.ErrorStartFailed]: 'Nie udało się uruchomić',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Ustawienia zapisane',

@@ -61,10 +61,10 @@ paths:
   group (`dispatchGroup`) and an Undo run in one savepoint; a refusal or a missing inverse
   rolls it back with an error, never compensating commands in the outbox. On the server a
   group's commands are ordered so any prefix is valid.
-- **Subscriptions by slice.** Components read through `useAppStore` / `useAppStoreShallow`
-  with a selector of their own slice; never the whole store or a whole collection, never a
-  selector that builds a new object without equality (lint catches an inline object selector:
-  `eslint.config.mjs`).
+- **Subscriptions by slice.** Components read through `useAppStore` with a selector of their own
+  slice that returns a stored value or a primitive (several values: several calls); never the
+  whole store or a whole collection, never a selector that builds a new object (lint catches an
+  inline object selector: `eslint.config.mjs`).
 - **Proof proportional to the change.** A command whose statements can grow with the number
   of rows, or that runs on the workout hot path, gets a query-count case (`countingDb`: the
   statements per operation under a ceiling tight enough that a loop over rows breaks it).
