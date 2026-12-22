@@ -3,25 +3,16 @@ import { View } from 'react-native';
 
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { UiText } from './ui-text';
+import { Section } from './section';
 
 type Props = { readonly title: string; readonly children: ReactNode };
 
-/** A named section: its rows in one bordered card. */
+/** A section whose rows are in one bordered card. */
 export const RowGroup = ({ title, children }: Props) => {
   const { theme } = useTheme();
   const { group, border } = theme.layout;
   return (
-    <View style={{ gap: group.labelGap }}>
-      <UiText
-        size="overline"
-        weight="bold"
-        tone="textSecondary"
-        heading
-        style={{ textTransform: 'uppercase' }}
-      >
-        {title}
-      </UiText>
+    <Section title={title}>
       <View
         style={{
           paddingHorizontal: group.side,
@@ -32,6 +23,6 @@ export const RowGroup = ({ title, children }: Props) => {
       >
         {children}
       </View>
-    </View>
+    </Section>
   );
 };

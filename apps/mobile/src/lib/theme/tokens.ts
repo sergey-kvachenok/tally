@@ -101,7 +101,10 @@ export const LAYOUT = {
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
   stepper: { button: 46, field: 86, gap: 8 },
-  icon: { size: 22, small: 16, stroke: 2 },
+  /** An icon that acts alone, one beside a value, one that begins a line of small text. */
+  icon: { size: { alone: 22, value: 16, line: 15 }, stroke: 2 },
+  /** Small text that is not in a card: between its paragraphs, between an icon and its line. */
+  note: { gap: 10, iconGap: 6 },
   /** A bordered button across the screen; `reasonGap` is above the reason it is inactive. */
   outlinedButton: { minHeight: 52, reasonGap: 8 },
   tabBar: { minHeight: 70, bottom: 4, gap: 4, pill: { width: 52, height: 30 } },
