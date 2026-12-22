@@ -23,6 +23,7 @@ vi.mock('../lib/play-signal-example', () => ({ playSignalExample: example.play }
 let m: Mounted;
 let h: Harness;
 const REST = 'setting-restTimerEnabled';
+const HOLD_MS = 1_000;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -55,28 +56,45 @@ const send = (id: string, event: Event) => {
 const tap = (id: string) => {
   send(id, new MouseEvent('click', { bubbles: true }));
 };
-const press = (id: string) => {
-  send(id, new MouseEvent('mousedown', { bubbles: true, buttons: 1 }));
+const touch = (id: string, type: 'touchstart' | 'touchend') => {
+  const point = { identifier: 1, target: byTestId(id), pageX: 1, pageY: 1, force: 1 };
+  const touches = type === 'touchstart' ? [point] : [];
+  const event = new window.Event(type, { bubbles: true, cancelable: true });
+  send(id, Object.assign(event, { touches, targetTouches: touches, changedTouches: [point] }));
 };
-const release = (id: string) => {
-  send(id, new MouseEvent('mouseup', { bubbles: true }));
+/** What the phone does when the user goes to another app: no field loses its focus. */
+const goToBackground = () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  act(() => {
+    document.dispatchEvent(new window.Event('visibilitychange'));
+  });
+  return () => {
+    visibility.mockRestore();
+    act(() => {
+      document.dispatchEvent(new window.Event('visibilitychange'));
+    });
+  };
 };
 const pass = (ms: number) => {
   act(() => {
     vi.advanceTimersByTime(ms);
   });
 };
-const type = (id: string, text: string) => {
+const startTyping = (id: string, text: string) => {
   const input = byTestId(id) as HTMLInputElement;
   act(() => {
     input.focus();
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, text);
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
   });
+};
+const type = (id: string, text: string) => {
+  startTyping(id, text);
   act(() => {
-    input.blur();
+    byTestId(id).blur();
   });
 };
+const shownRest = () => (byTestId(`${REST}-rest-field`) as HTMLInputElement).value;
 const settings = () => createSqliteReadModel(h.db, TEST_ID.User).getSettings(TEST_ID.User);
 const commands = () => countOutbox(h.db).pending;
 const message = () => toastStore.getState().current?.message.key;
@@ -132,32 +150,65 @@ describe('SettingsScreen', () => {
 
   it('sends one command for a held «+», on release', () => {
     tap(`${REST}-toggle`);
-    press(`${REST}-rest-more`);
-    pass(1_500);
-    const shown = (byTestId(`${REST}-rest-field`) as HTMLInputElement).value;
+    touch(`${REST}-rest-more`, 'touchstart');
+    pass(HOLD_MS);
+    // Six steps of 15 s in the second: the press and five ever faster repeats.
+    expect(shownRest()).toBe('3:00');
     expect(commands()).toBe(0);
-    release(`${REST}-rest-more`);
+    touch(`${REST}-rest-more`, 'touchend');
     pass(1_000);
     expect(commands()).toBe(1);
-    // Several steps of 15 s from 1:30.
-    const rest = settings()?.defaultRestSec ?? 0;
-    expect(rest).toBeGreaterThan(105);
-    expect((rest - 90) % 15).toBe(0);
-    expect(shown).toBe(`${String(Math.floor(rest / 60))}:${String(rest % 60).padStart(2, '0')}`);
-    expect(isShown(`${REST}-rest`)).toBe(true);
+    expect(settings()?.defaultRestSec).toBe(180);
+    expect(shownRest()).toBe('3:00');
   });
 
-  it('takes a typed rest with one command and refuses a wrong one with a message', () => {
+  it('keeps a rest still being typed when the app goes to the background and is ended there', () => {
+    tap(`${REST}-toggle`);
+    startTyping(`${REST}-rest-field`, '2:05');
+    const comeBack = goToBackground();
+    // The next start of the app reads this database.
+    expect(settings()?.defaultRestSec).toBe(125);
+    expect(commands()).toBe(1);
+    comeBack();
+    act(() => {
+      byTestId(`${REST}-rest-field`).blur();
+    });
+    expect(commands()).toBe(1);
+  });
+
+  it('keeps the number a held «+» has reached and stops there when the app goes away', () => {
+    tap(`${REST}-toggle`);
+    touch(`${REST}-rest-more`, 'touchstart');
+    pass(100);
+    const comeBack = goToBackground();
+    expect(settings()?.defaultRestSec).toBe(105);
+    pass(5_000);
+    comeBack();
+    touch(`${REST}-rest-more`, 'touchend');
+    pass(1_000);
+    expect(settings()?.defaultRestSec).toBe(105);
+    expect(commands()).toBe(1);
+  });
+
+  it('takes a typed rest with one command', () => {
     tap(`${REST}-toggle`);
     type(`${REST}-rest-field`, '2:00');
     expect(settings()?.defaultRestSec).toBe(120);
-    type(`${REST}-rest-field`, '0:03');
-    expect(message()).toBe('toast.tooSmall');
-    type(`${REST}-rest-field`, 'x');
-    expect(message()).toBe('toast.wrongTime');
-    expect((byTestId(`${REST}-rest-field`) as HTMLInputElement).value).toBe('2:00');
-    expect(settings()?.defaultRestSec).toBe(120);
     expect(commands()).toBe(1);
+  });
+
+  // Requirements 4.6: a rest is 0:00 or at least 0:05; an emptied default rest stays as it was.
+  it.each([
+    ['0:03', 'toast.tooSmall'],
+    ['', 'toast.wrongTime'],
+    ['x', 'toast.wrongTime'],
+  ])('refuses «%s» as the default rest, says why and keeps the previous one', (text, why) => {
+    tap(`${REST}-toggle`);
+    type(`${REST}-rest-field`, text);
+    expect(message()).toBe(why);
+    expect(shownRest()).toBe('1:30');
+    expect(settings()?.defaultRestSec).toBe(90);
+    expect(commands()).toBe(0);
   });
 
   it('hides the rest while the timer is off and keeps its value', () => {

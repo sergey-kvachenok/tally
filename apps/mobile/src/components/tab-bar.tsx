@@ -39,7 +39,7 @@ export const TabBar = ({ state, emitter, navigateToTab, insets }: BottomTabBarPr
             label={t(TAB_TITLE[tab])}
             selected={selected}
             onPress={() => {
-              // A number being typed on this screen is taken before the screen is left.
+              // The keyboard of a field on this screen goes away with the screen.
               Keyboard.dismiss();
               const event = emitter.emit({
                 type: 'tabPress',

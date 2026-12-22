@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+import { useOnLeave } from '@/lib/navigation/use-on-leave';
+
 import { repeatDelayMs } from './repeat-delay';
 
 /** Press handlers that act once on press and keep acting, faster and faster, while held. */
@@ -24,6 +26,6 @@ export const useRepeatPress = (action: () => void) => {
     };
     tick(0);
   }, [stop]);
-  useEffect(() => stop, [stop]);
+  useOnLeave(stop);
   return { onPressIn: start, onPressOut: stop };
 };

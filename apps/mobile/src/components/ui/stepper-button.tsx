@@ -11,7 +11,7 @@ type Props = {
   readonly testID: string;
   /** Each step: on press and on every repeat while held (the caller keeps the number). */
   readonly onStep: () => void;
-  /** The press ended: the gesture is complete. */
+  /** The finger went up, or the system took the touch: the gesture is complete. */
   readonly onRelease: () => void;
 };
 
@@ -22,6 +22,10 @@ export const StepperButton = ({ icon, accessibilityLabel, testID, onStep, onRele
   const { theme } = useTheme();
   const press = useRepeatPress(onStep);
   const { button } = theme.layout.stepper;
+  const endGesture = () => {
+    press.onPressOut();
+    onRelease();
+  };
   return (
     <TapArea
       testID={testID}
@@ -33,10 +37,11 @@ export const StepperButton = ({ icon, accessibilityLabel, testID, onStep, onRele
         onRelease();
       }}
       onPressIn={press.onPressIn}
-      onPressOut={() => {
-        press.onPressOut();
-        onRelease();
-      }}
+      // A press also ends when the finger slides off the button, and starts again when it slides
+      // back: the repetition pauses there. The gesture ends with the touch itself.
+      onPressOut={press.onPressOut}
+      onTouchEnd={endGesture}
+      onTouchCancel={endGesture}
       drawnHeight={button}
       touchDp={theme.touch.actionDp}
       pressedStyle={{ backgroundColor: theme.colors.surface }}

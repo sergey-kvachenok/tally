@@ -13,7 +13,7 @@ type TypedRest =
   | { readonly ok: true; readonly sec: number }
   | { readonly ok: false; readonly message: MessageRef };
 
-/** A typed rest, or why it is refused (requirements 4.6 «Ввод с клавиатуры»). */
+/** A typed rest, or why it is refused (requirements 4.6: 0:00 or at least 0:05, never empty). */
 export const readRest = (text: string): TypedRest => {
   const typed = parseMinutesSeconds(text);
   if (typed !== null && restSecondsSchema.safeParse(typed).success) return { ok: true, sec: typed };

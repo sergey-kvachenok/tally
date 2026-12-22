@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useOnLeave } from '@/lib/navigation/use-on-leave';
+
 export const STEP = { Down: -1, Up: 1 } as const;
 export type StepDirection = (typeof STEP)[keyof typeof STEP];
 
@@ -16,7 +18,7 @@ export type StepperRules = {
 
 /**
  * What a stepper shows between its commits. Steps and typed characters stay here; the number
- * leaves once per gesture, on release, on blur, or when the stepper goes away before either.
+ * leaves once per gesture: on release, on blur, or when the user leaves before either.
  */
 export const useStepperValue = (rules: StepperRules) => {
   // The gesture in progress: what is typed, or the number the held button has reached.
@@ -51,7 +53,6 @@ export const useStepperValue = (rules: StepperRules) => {
     held.current = null;
     commit(value);
   }, [commit, takeTyped]);
-  useEffect(() => finish, [finish]);
   const type = useCallback(
     (text: string) => {
       typed.current = text;
@@ -71,5 +72,6 @@ export const useStepperValue = (rules: StepperRules) => {
     finish();
     show(null);
   }, [finish, show]);
+  useOnLeave(settle);
   return { text: shown ?? rules.format(rules.value), type, step, settle };
 };

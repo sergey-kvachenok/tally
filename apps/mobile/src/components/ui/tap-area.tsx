@@ -15,6 +15,10 @@ export type TapAreaProps = {
   readonly onLongPress?: () => void;
   readonly onPressIn?: () => void;
   readonly onPressOut?: () => void;
+  /** The finger that touched it went up, wherever it is by then. */
+  readonly onTouchEnd?: () => void;
+  /** The system took the touch away (a scroll began). */
+  readonly onTouchCancel?: () => void;
   readonly accessibilityRole?: 'button' | 'checkbox' | 'tab' | 'adjustable';
   readonly accessibilityState?: {
     readonly selected?: boolean;
