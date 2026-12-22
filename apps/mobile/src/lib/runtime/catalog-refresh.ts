@@ -9,7 +9,7 @@ import type { ServerCallDeps } from '../sync/server-call';
 
 // When the catalog is fetched (decisions/offline.md, "The catalog on the phone"): once for a start and
 // once for each return to the foreground, whether it works out or not. Nobody waits for it and the
-// store never hears of it: it is no part of what is sent.
+// app store never hears of it: it is no part of what is sent.
 
 export type CatalogRefresh = {
   /** The app started or came to the foreground: the next `run` fetches. */
@@ -22,9 +22,12 @@ type CatalogRefreshDeps = {
   readonly db: LocalDb;
   readonly call: Omit<ServerCallDeps, 'userId'>;
   readonly report: ReportSyncError;
+  /** The stored catalog is another one now. */
+  readonly onChanged: () => void;
 };
 
-export const createCatalogRefresh = ({ db, call, report }: CatalogRefreshDeps): CatalogRefresh => {
+export const createCatalogRefresh = (deps: CatalogRefreshDeps): CatalogRefresh => {
+  const { db, call, report, onChanged } = deps;
   const incidents = createIncidentReporter(report);
   let isAsked = false;
   const failed = (cls: StopClass, detail: string): void => {
@@ -43,8 +46,12 @@ export const createCatalogRefresh = ({ db, call, report }: CatalogRefreshDeps): 
         if (userId === null) return;
         isAsked = false;
         const result = await fetchCatalog(db, { ...call, userId });
-        if (result.ok) incidents.ended(SYNC_PHASE.Catalog);
-        else failed(result.cls, result.detail);
+        if (!result.ok) {
+          failed(result.cls, result.detail);
+          return;
+        }
+        if (result.isChanged) onChanged();
+        incidents.ended(SYNC_PHASE.Catalog);
       } catch (error) {
         failed(SYNC_CLASS.LocalFailure, errorDetail(error));
       }

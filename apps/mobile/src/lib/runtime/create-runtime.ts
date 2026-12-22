@@ -1,13 +1,14 @@
 import type { Clock } from '@tally/shared/commands';
 import type { Locale } from '@tally/shared/model';
 
-import { type ShippedCatalog, storeShippedCatalog } from '../db/catalog-store';
+import { readCatalog, type ShippedCatalog, storeShippedCatalog } from '../db/catalog-store';
 import type { LocalDb } from '../db/local-db';
 import { countOutbox } from '../db/outbox';
 import { ensureSyncMeta, readSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
 import type { AppStore } from '../store/app-store';
 import type { Dispatch } from '../store/dispatch-types';
 import type { GestureRunner } from '../store/gesture';
+import { showCatalog, type ShownCatalogStore } from '../store/shown-catalog-store';
 import { patchSync, refreshPending } from '../store/store-writes';
 import type { ToastStore } from '../store/toast-store';
 import { createBinding } from '../sync/account-binding';
@@ -28,6 +29,7 @@ import { createRefusalActions, type RefusalActions } from './refusal-actions';
 // network: while the phone has no account its rows belong to a provisional owner, an id made here
 // that never leaves the phone. It writes the first settings row and its registration seed when the
 // phone has none, and the shipped catalog when the phone's is older or missing; it projects the store,
+// reads the catalog for the screens,
 // reports a refused command still waiting from an earlier run (the plaque shows it), and makes the
 // dispatcher, the gesture runner, the sync, the fetch of the catalog and the user's actions on a
 // refused change. The binding to the account happens inside a sync pass; what works for
@@ -37,6 +39,8 @@ export type RuntimeDeps = {
   readonly db: LocalDb;
   readonly store: AppStore;
   readonly toasts: ToastStore;
+  /** The catalog the screens read. */
+  readonly shownCatalog: ShownCatalogStore;
   readonly client: ServerClient;
   readonly deviceId: string;
   readonly locale: Locale;
@@ -70,6 +74,10 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
   const ownerId = storedUserId ?? ensureSyncMeta(db, SYNC_META_KEY.ProvisionalOwnerId, deps.newId);
   ensureFirstSettings(db, ownerId, deps.locale, deps.clock);
   storeShippedCatalog(db, deps.shippedCatalog);
+  const showStoredCatalog = (): void => {
+    showCatalog(deps.shownCatalog, readCatalog(db));
+  };
+  showStoredCatalog();
   const parts = createOwnerParts(deps, ownerId, () => {
     engine.wake();
   });
@@ -111,7 +119,12 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
     else if (result.cls === SYNC_CLASS.AuthLost) patchSync(store, { isSessionLost: true });
     return result;
   };
-  const catalog = createCatalogRefresh({ db, call, report: deps.report });
+  const catalog = createCatalogRefresh({
+    db,
+    call,
+    report: deps.report,
+    onChanged: showStoredCatalog,
+  });
   const engine = createSyncEngine({
     runPass: async (onProgress) => {
       const result = await syncOnce(onProgress);

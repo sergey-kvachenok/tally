@@ -56,6 +56,14 @@ with its step (until then an agent keeps the present behaviour working and exten
   answer, and no timer of its own is needed. The fetch belongs to no pass: nothing waits for it, its
   failure is no failed sending, and the next start or return tries again. Without a network that is all;
   any other failure is reported once per incident.
+- **The catalog on the screens.** The screens read the catalog from memory, never SQLite: a store of
+  its own beside the app store (`apps/mobile/src/lib/store/shown-catalog-store.ts`), since it is not
+  the user's and no command writes it. It holds what is not retired, in every language, so a change
+  of the language reads nothing. It is filled by a start, right after the shipped copy is stored if it
+  has to be, and by a fetch that changed the stored catalog, which reaches an open screen at once
+  (`readCatalog`, `apps/mobile/src/lib/db/catalog-store.ts`: one statement per table of the catalog).
+  A start reads it and not the first opening of the library: the names are needed by every tab that
+  shows an exercise, and a screen never waits for them.
 - **Queue.** Every change applies locally first, then enters the outbox. It is sent only while
   the network and the session are there and no refusal is open (requirements 8: one "not
   sending" state with three reasons). The unsent count («Не отправлено») is the waiting changes:

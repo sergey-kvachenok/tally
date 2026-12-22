@@ -78,7 +78,9 @@ const parsedRows = (answer: readonly unknown[]): CatalogRows | null => {
 };
 
 export type CatalogFetch =
-  { readonly ok: true } | { readonly ok: false; readonly cls: StopClass; readonly detail: string };
+  /** `isChanged`: the stored catalog is another one now. */
+  | { readonly ok: true; readonly isChanged: boolean }
+  | { readonly ok: false; readonly cls: StopClass; readonly detail: string };
 
 const unusable = (why: string): CatalogFetch => ({
   ok: false,
@@ -95,13 +97,15 @@ export const fetchCatalog = async (db: LocalDb, call: ServerCallDeps): Promise<C
   }
   const answer = countedRowsOf(read.data);
   if (!answer.ok) return unusable(answer.why);
-  if (answer.rows.length === 0) return { ok: true };
+  if (answer.rows.length === 0) return { ok: true, isChanged: false };
   const rows = parsedRows(answer.rows);
   if (rows === null)
     return unusable('an exercise is not whole, or not one this version of the app knows');
-  db.transaction(() => {
+  const isChanged = db.transaction(() => {
     // Another fetch finished first: this answer may be older than what it stored.
-    if (storedCatalogVersion(db) === since) writeCatalogRows(db, rows);
+    if (storedCatalogVersion(db) !== since) return false;
+    writeCatalogRows(db, rows);
+    return true;
   });
-  return { ok: true };
+  return { ok: true, isChanged };
 };
