@@ -5,22 +5,20 @@ sees without it: requirements 1 (an inactive action names its reason), 7 «Бе�
 account and the erase: `account.md`.
 
 The rules below are the target per the requirements. The code has today: dispatch and the
-outbox with its refusal mark (`apps/mobile/src/lib/db/outbox.ts`); the sync pass of a phone bound
-to its user (`createSync`, `apps/mobile/src/lib/sync/sync-pass.ts`): the registration, the send
-through the one way to the server (`apps/mobile/src/lib/sync/server-call.ts`), the shared answer
-rules, the one classifier and the reports, proven by tests (`phone-to-server.test.ts` against the
-SQL); the runtime that assembles it (`apps/mobile/src/lib/runtime/create-runtime.ts`); the
-anonymous first sign-in at start (`apps/mobile/src/lib/sync/session.ts`); on the server, the
-write path below ("Server dispatcher", "Row changes", "Refusal mapping", "Devices":
-`apply_commands`, `supabase/migrations/0005_write_path.sql`) and the registration. Not built yet,
-each landing with its step (until then an agent keeps the present behaviour working and extends
-none of it):
+outbox with its refusal mark (`apps/mobile/src/lib/db/outbox.ts`); work before the account and
+the first binding to it (`account.md`, "The account appears with the network"); what starts a
+sync pass ("When the phone syncs"); the pass (`createSync`,
+`apps/mobile/src/lib/sync/sync-pass.ts`): the binding, the registration, the send through the
+one way to the server (`apps/mobile/src/lib/sync/server-call.ts`), the shared answer rules, the
+one classifier and the reports, proven by tests (`phone-to-server.test.ts` and
+`phone-first-binding.test.ts` against the SQL); the runtime that assembles it
+(`apps/mobile/src/lib/runtime/create-runtime.ts`); on the server, the write path below ("Server
+dispatcher", "Row changes", "Refusal mapping", "Devices": `apply_commands`,
+`supabase/migrations/0005_write_path.sql`) and the registration. Not built yet, each landing
+with its step (until then an agent keeps the present behaviour working and extends none of it):
 
 - on the server, `sync_pull_bound()`, and row changes other than an update of a table keyed by
   its owner column (no table allowlists another yet);
-- work before the account (step 2v, part B): the start still needs the network at the first
-  launch (`ensureSession`), and nothing in the app triggers a sync pass: no trigger, no retry
-  backoff, no check of the app being in the foreground before a call;
 - reading from the server (the account load, a later fetch, the server's copies for «Убрать»),
   so no server row reaches the phone yet;
 - «Повторить» and «Убрать», and the plaque of a refused change (step 5);
@@ -46,6 +44,21 @@ none of it):
   delivered batch (one whose answer the shared answer rules accept) doubles it back; halving follows the attempted batch and its status, whatever
   the answer is classed as. A single command answered 413 (a gateway can refuse before SQL) is
   held and reported, not sent again in a loop.
+- **When the phone syncs** (`apps/mobile/src/lib/sync/sync-engine.ts`). A dispatch, the start
+  of the app and its return to the foreground wake the sync. One pass runs at a time; a wake
+  during a pass gives one more after it. A pass that failed on something another try may cure
+  is tried again after a backoff that starts at `SYNC_RETRY_BASE_MS`, doubles with each failure
+  in a row up to `SYNC_RETRY_MAX_MS` and starts over once a pass got something done. A wake
+  from a dispatch never runs ahead of a backoff or of a hold ("One place classes a server
+  answer"); a start or a return to the foreground does, and is the only thing that checks a
+  hold again. The phone does not listen to the network, so the longest backoff is about how
+  late it notices, in the foreground, that the network is back. In the background nothing
+  starts, no retry waits, and a pass still running stops before its next sign-up, registration
+  or batch: after it read the session, right before the request. That is no failure: it is
+  neither reported nor does the backoff grow. supabase-js reads its own session once more after
+  that check, which is not made again. A phone with nothing to do has no timer pending.
+  `dispatch` only notes the wake: the pass starts later, outside the gesture, whose transaction
+  may still roll back.
 - **Send order.** The phone sends in the order the server applies a batch ("Server dispatcher":
   `clientTs`, then position): by `clientTs`, then by dispatch order, a sequence number the outbox
   hands out and never reuses (`OUTBOX_SEND_ORDER`, `apps/mobile/src/lib/db/schema/local.ts`). So
@@ -56,27 +69,29 @@ none of it):
   the later time while the phone shows the later edit; this is the plan's known limitation "the
   phone clock jumped back" (the plan, "Simplification decisions"), pinned by a test, not a
   mechanism.
-- **One place classes a server answer** (`SYNC_CLASS`, `apps/mobile/src/lib/sync/outcome-class.ts`;
-  each class backs off or holds). An answer is settled only once the shared answer rules accept
-  it (`validateAnswer`); its applied prefix (a duplicate too) leaves the outbox and its terminal
-  outcome is recorded in the same transaction; a refusal is reported before the store's counts are
-  read again, and every pass starts by reading them, so a failed reading is made up for. A server error (`apply_failed`, any failed
-  request: network, timeout, an error status, an answer the rules refuse) keeps the command
-  where it is: the pass stops there and is retried with a backoff. Reports are once per incident
-  (a phase, the queue head, the kind it is reported as: `incident-reporter.ts`), and an incident
-  ends when its condition does. How each class is reported is its policy (`CLASS_POLICY`): the
-  failed sends that only wait for another try are counted for the command the queue waits on,
-  and after `STUCK_HEAD_REPORT_AFTER` in a row it is reported as stuck; everything else, an
-  answer the rules refuse included, is reported at once. A failure of the registration or of
-  the session is not the command's: it is reported at once too and never counted against it. A refused command found waiting at start is reported
-  once. A call refused for want of the stored user's session is the session's loss (below); a
-  token the server refuses while the session still holds it is held and reported, never resent
-  in a loop. `moved` and `deleted` erase the phone (CLAUDE.md, "Invariants"; `account.md`). Any
+- **One place classes a server answer** (`SYNC_CLASS`,
+  `apps/mobile/src/lib/sync/outcome-class.ts`; each class backs off or holds). An answer is
+  settled only once the shared answer rules accept it (`validateAnswer`); its applied prefix (a
+  duplicate too) leaves the outbox and its terminal outcome is recorded in the same
+  transaction; a refusal is reported before the store's counts are read again, and every pass
+  starts by reading them, so a failed reading is made up for. A server error (`apply_failed`,
+  any failed request: network, timeout, an error status, an answer the rules refuse) keeps the
+  command where it is: the pass stops there and is retried with a backoff. Reports are once per
+  incident (a phase, the queue head, the kind it is reported as: `incident-reporter.ts`), and
+  an incident ends when its condition does. How each class is reported is its policy
+  (`CLASS_POLICY`): the failed sends that only wait for another try are counted for the command
+  the queue waits on, and after `STUCK_HEAD_REPORT_AFTER` in a row it is reported as stuck;
+  everything else, an answer the rules refuse included, is reported at once. A failure of the
+  binding, of the registration or of the session is not the command's: it is reported at once
+  too and never counted against it. A refused command found waiting at start is reported once.
+  A call refused for want of the stored user's session is the session's loss (below); a token
+  the server refuses while the session still holds it is held and reported, never resent in a
+  loop. `moved` and `deleted` erase the phone (CLAUDE.md, "Invariants"; `account.md`). Any
   other refusal is a rule refusal: the command stays in the outbox with its refusal reason
-  (`outboxRowSchema`, `apps/mobile/src/lib/db/schema/local.ts`) and its rows (nothing overwrites
-  them), and nothing is sent while it waits. An outbox row whose columns do not parse, or whose
-  envelope is not the command they name, is local corruption: held and reported, nothing sent. A
-  statement SQLite failed is not: the pass stops and is tried again.
+  (`outboxRowSchema`, `apps/mobile/src/lib/db/schema/local.ts`) and its rows (nothing
+  overwrites them), and nothing is sent while it waits. An outbox row whose columns do not
+  parse, or whose envelope is not the command they name, is local corruption: held and
+  reported, nothing sent. A statement SQLite failed is not: the pass stops and is tried again.
 - **The user decides about a refusal** with «Повторить» and «Убрать» (requirements 8; a count,
   no list; both need the network and the session). "Retry" clears the refusal mark and sends
   the refused commands again in order, each under a new command id given in one outbox
@@ -90,12 +105,12 @@ none of it):
   is incomplete changes nothing, and a toast says so. Phone-only rows are never asked of the
   server.
 - **System writers never dispatch.** Pull (the account load, below), the fetch of rows written
-  later and the session checks write SQLite and the store through the sync layer's own write
-  helpers, never through `dispatch`. The sync-queue gestures ("Retry", "Discard" and its
-  "Undo") are the one exception among user gestures to "user-initiated changes go through
-  dispatch" (CLAUDE.md, "Invariants"): they change the outbox and bring back server copies, are
-  never sent, and write only through those helpers; the "Undo" of a discard restores what it
-  took instead of dispatching an inverse.
+  later, the binding to the account (`account.md`) and the session checks write SQLite and the
+  store through the sync layer's own write helpers, never through `dispatch`. The sync-queue
+  gestures ("Retry", "Discard" and its "Undo") are the one exception among user gestures to
+  "user-initiated changes go through dispatch" (CLAUDE.md, "Invariants"): they change the
+  outbox and bring back server copies, are never sent, and write only through those helpers;
+  the "Undo" of a discard restores what it took instead of dispatching an inverse.
 - **Losing the session.** A stored user whose session is gone (none persisted, another user's,
   or supabase-js dropped it after a refresh it could not use) stops sync (no send, pull or
   discard); the app keeps working, changes wait, and the loss is reported once. A session that
@@ -113,20 +128,21 @@ none of it):
   unreachable server (tried again). A token the server refuses is checked against the session
   once more (`callServer`, `apps/mobile/src/lib/sync/server-call.ts`); what each result does to
   the queue: "One place classes a server answer".
-- **Every call to the server settles.** The Supabase client's fetch (`withRequestTimeout`) gives
-  each request `REQUEST_TIMEOUT_MS` for its headers and its whole body (PostgREST and the auth
-  refresh alike), and every awaited supabase-js call (the session's auth calls, an RPC), which
-  can stall outside fetch too, gets the same deadline (`withinDeadline`; both in
-  `apps/mobile/src/lib/sync/request-timeout.ts`). A check of the stored session is one such call,
-  its second read after a refused refresh included, before an RPC and after a refused credential
-  alike. An RPC gets its deadline's signal, and a request
-  whose signal is already aborted never reaches fetch: supabase-js reads its own session before
-  it builds a request. A request that still leaves late carries the same command ids, which the
-  server's log answers as duplicates (`commands.md`, "Idempotency"); nothing more guards it. On expiry
-  a request is aborted (the fetch wrapper hands its signal to fetch); an awaited SDK call is not
-  aborted, only the wait for it ends, and a late answer is ignored. Either way the call fails like
-  the network: a dead link never hangs the start or a flush (a timed-out refresh keeps the
-  session: unreachable, not signed out).
+- **Every call to the server settles.** The Supabase client's fetch (`withRequestTimeout`)
+  gives each request `REQUEST_TIMEOUT_MS` for its headers and its whole body (PostgREST and the
+  auth refresh alike), and every awaited supabase-js call (the session's auth calls, an RPC),
+  which can stall outside fetch too, gets the same deadline (`withinDeadline`; both in
+  `apps/mobile/src/lib/sync/request-timeout.ts`). A check of the stored session is one such
+  call, its second read after a refused refresh included, before an RPC and after a refused
+  credential alike. An RPC gets its deadline's signal, and a request whose signal is already
+  aborted never reaches fetch: supabase-js reads its own session before it builds a request. A
+  request that still leaves late carries the same command ids, which the server's log answers
+  as duplicates (`commands.md`, "Idempotency"); nothing more guards it. On expiry a request is
+  aborted (the fetch wrapper hands its signal to fetch); an awaited SDK call is not aborted,
+  only the wait for it ends, and a late answer is ignored (what a late sign-up stored is not:
+  `account.md`, "The account appears with the network"). Either way the call fails like the
+  network: a dead link never hangs a sync pass (a timed-out refresh keeps the session:
+  unreachable, not signed out).
 - **Conflicts.** Last write wins (`data-model.md`). A server row that reaches the phone (a
   pull, a discard, a later fetch) wins over the phone's row, a clash on a natural key
   included, except a row an outbox command (waiting or refused) wrote: that row is never
@@ -223,9 +239,10 @@ none of it):
   after it, once per command and process run (a restart renews it); a second one is a rule
   refusal.
 - **Loud degradation.** Every sync failure nothing else surfaces goes to one sink
-  (`apps/mobile/src/lib/sync/report-sync-error.ts`, `SYNC_ERROR_KIND`): a local apply that threw,
-  a runtime that did not start, and each sync incident (above); retry or discard of a refusal
-  and pull report there as each is built. `dispatch` never throws (`local_apply_failed`).
+  (`apps/mobile/src/lib/sync/report-sync-error.ts`, `SYNC_ERROR_KIND`): a local apply that
+  threw, a runtime that did not start, a sync that could not be woken by a dispatch, and each
+  sync incident (above); retry or discard of a refusal and pull report there as each is built.
+  `dispatch` never throws (`local_apply_failed`).
 - **The first settings row is a system write.** The phone writes its first settings row at its
   first start (`apps/mobile/src/lib/runtime/first-settings.ts`), never through dispatch, and keeps
   it as the registration's seed in the same transaction; the server gets it only through

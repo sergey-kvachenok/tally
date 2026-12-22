@@ -35,12 +35,13 @@ finished workout and the numbers the old views returned, worked out by hand. Eac
 the old rules it rests on and whether it still holds under the requirements; numbers derived from
 the requirements text are candidates for the statistics step to confirm. Nothing reads it yet.
 
-- **The phone against the SQL** (`phone-to-server.test.ts`) runs the phone's own runtime
-  (`apps/mobile/src/lib/runtime/create-runtime.ts`: dispatch, the SQLite outbox, the
-  registration, the sync pass and the real supabase-js client) over node:sqlite against the
-  replayed migrations (`phone.ts`). Only I/O is replaced: the network by a test-only stand-in of
-  the Data API (`postgrest-stand-in.ts`), which runs the named function as the caller its bearer
+- **The phone against the SQL** (`phone-to-server.test.ts`, `phone-first-binding.test.ts`) runs the
+  phone's own runtime (`apps/mobile/src/lib/runtime/create-runtime.ts`: dispatch, the SQLite outbox,
+  the binding, the registration, the sync and the real supabase-js client) over node:sqlite against
+  the replayed migrations (`phone.ts`). Only I/O is replaced: the session by an in-memory storage,
+  and the network by test-only stand-ins (`server-stand-in.ts`). The one of the auth server knows
+  the anonymous sign-up only: it adds a row to the replayed `auth.users` and answers with a session.
+  The one of the Data API (`postgrest-stand-in.ts`) runs the named function as the caller its bearer
   token names, refuses anything but a POST to the exact path of a function the generated client
   module names with its arguments (`postgrest-stand-in.test.ts`), and does not reproduce
-  PostgREST's mapping of an error to an HTTP status (no phone test relies on it); the session by
-  an in-memory storage.
+  PostgREST's mapping of an error to an HTTP status (no phone test relies on it).

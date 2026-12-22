@@ -7,19 +7,40 @@ session and the refusal plaque: `offline.md`.
 Built: on the server, the phone's registration, the record of the open phone at the first
 registration and the first settings row of a new account (`register_device`,
 `supabase/migrations/0005_write_path.sql`; the row: `data-model.md`, "One write path"); on the
-phone, the registration before the first send, seeded with the phone's first settings row as it
-was created and held, before any call, without it (`apps/mobile/src/lib/sync/registration.ts`).
-An answer that the phone is not the open one holds the queue and erases nothing until the
-transfer flows of step 20. Target per the requirements; the code does not have this yet: the request
-identity below, the `moved` and `deleted` answers (`apps/mobile/src/lib/sync/outcome-class.ts`),
-the change of the open phone at a transfer or a sign-out, and every account action but the
-anonymous sign-in (`apps/mobile/src/lib/sync/session.ts`). Until their step lands an agent keeps
+phone, work before the account and the first binding to it ("The account appears with the
+network"), the registration before the first send, seeded with the phone's first settings row
+as it was created and held, before any call, without it
+(`apps/mobile/src/lib/sync/registration.ts`). An answer that the phone is not the open one
+holds the queue and erases nothing until the transfer flows of step 20. Target per the
+requirements; the code does not have this yet: the request identity below, the `moved` and
+`deleted` answers (`apps/mobile/src/lib/sync/outcome-class.ts`), the change of the open phone
+at a transfer or a sign-out, and every account action. Until their step lands an agent keeps
 the old behaviour working and extends none of it.
 
 - **The account appears with the network.** The app works without an account from the first
   launch; the anonymous account is created at the first contact with the network and the queued
   changes are sent then (requirements 8). A phone with a stored user id never creates another
   account by itself; after an erase (below) it is a new phone and the rule starts again.
+  - **Before it** the rows and the waiting commands belong to a provisional owner, an id made
+    on the phone (`apps/mobile/src/lib/runtime/create-runtime.ts`). It never leaves the phone:
+    not in a request, not in an error report.
+  - **The binding** (`apps/mobile/src/lib/sync/account-binding.ts`) takes the account from the
+    session the auth client persisted, read back, never from the answer of the sign-up: a phone
+    killed between the two finds the same account at its next start. Only an anonymous session is
+    taken; any other is held and reported, and nothing is sent, until sign-in into an existing
+    account is built (step 20). A pass makes at most one new sign-up, and only when the answer was
+    that no session is persisted: a session that could not be read is not "none". The auth client
+    goes on with a sign-up after the phone stopped waiting for it, so one that has not settled is
+    waited for by the next pass, never repeated.
+  - **The provisional owner is replaced once** (`apps/mobile/src/lib/sync/rebind-owner.ts`), in one
+    transaction with the storing of the user id: in the rows, in the waiting commands' row changes
+    and in the registration's seed, field by field (the owner column of a table is generated:
+    `.claude/rules/supabase.md`), never as text. The command ids stay. A phone that already holds a
+    row of the account, or a command that cannot be read, is not rewritten: held and reported. What
+    works for the owner in the running app is made anew in the same turn, before any request.
+  - **Limits.** A sign-up that reached the server but whose session never reached the phone's
+    storage leaves an empty anonymous account behind: no device, no settings, no command. A
+    persisted anonymous session is taken without a proof that this installation made it.
 - **One open phone per account.** The server records which phone the account is open on: the
   phone that created it, then the phone of the sign-in that took it over (transfer); a sign-out
   leaves it open on none. A call from a phone while another phone is recorded is answered
