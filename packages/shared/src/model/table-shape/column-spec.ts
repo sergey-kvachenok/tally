@@ -12,21 +12,23 @@ export type ColumnSpec = Storage & {
 };
 
 /**
- * The columns of a row schema in field order. `key` names the primary key's field where the
- * renderer declares the key from it (the phone); without it no column is marked.
+ * The columns of a row schema in field order. `key` names the primary key's fields where the
+ * renderer declares the key from them (every table of the phone, the catalog's on the server);
+ * without it no column is marked.
  */
 export const columnSpecsOf = <S extends z.ZodRawShape>(
   schema: z.ZodObject<S>,
-  key?: keyof S & string,
+  ...key: readonly (keyof S & string)[]
 ): readonly ColumnSpec[] => {
   const fields = Object.entries(schema.shape);
-  if (key !== undefined && !fields.some(([field]) => field === key)) {
-    throw new TypeError(`The key ${key} is not a field of its row schema`);
+  const missing = key.filter((name) => !fields.some(([field]) => field === name));
+  if (missing.length > 0) {
+    throw new TypeError(`The key ${missing.join()} is not a field of its row schema`);
   }
   return fields.map(([field, type]) => ({
     name: snakeOf(field),
     ...storageOf(type),
-    primaryKey: field === key,
+    primaryKey: key.includes(field),
   }));
 };
 

@@ -7,6 +7,7 @@ export * from './column-spec';
 export * from './storage-of';
 export * from './scalar-domain';
 export * from './row-schemas';
+export * from './catalog-tables';
 export * from './wire-field';
 export {
   ROW_CLOCK_FIELDS,

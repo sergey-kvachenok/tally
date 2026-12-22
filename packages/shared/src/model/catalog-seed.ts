@@ -61,3 +61,4 @@ export const catalogSeedSchema = z.strictObject({
       error: DUPLICATE_MESSAGE,
     }),
 });
+export type CatalogSeed = z.infer<typeof catalogSeedSchema>;

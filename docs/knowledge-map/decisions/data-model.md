@@ -8,7 +8,8 @@ server-clock trigger, the registration tables and `register_device` with the fir
 (what is built of the open phone: `account.md`), the row-change allowlist with the client
 metadata generated from it (`.claude/rules/supabase.md`, "The client's row-change metadata is
 generated from SQL") and the write path: `command_log`, `apply_commands` and `apply_row_changes`
-for the settings table (`offline.md`, "Server dispatcher"). Every other table, column, function
+for the settings table (`offline.md`, "Server dispatcher"), and the exercise catalog with
+`add_reference_policies` (`0006_catalog.sql`). Every other table, column, function
 and policy helper named below is the target of the step that builds it.
 
 ## Access and integrity
@@ -65,7 +66,10 @@ and policy helper named below is the target of the step that builds it.
   `.claude/rules/supabase.md`, "Time"), plus the creation time (`rowCreatedShape`); its key,
   references, defaults, triggers and access are the migration's own SQL, and the client's key
   of the table is generated from that key (`.claude/rules/supabase.md`, "The client's row-change
-  metadata is generated from SQL"). How the Postgres shape reaches the migrations and what
+  metadata is generated from SQL"). The catalog's tables, the same on both sides, have their row
+  schemas and their keys in `CATALOG_TABLES` (`packages/shared/src/model/table-shape`); which fields
+  an exercise of each type has and what its texts may hold is checked on the source, before the one
+  writer loads it, and not again by SQL. How the Postgres shape reaches the migrations and what
   proves it: `.claude/rules/supabase.md`.
 - **Enum-like columns are text + check**, a safety net under the `as const` constants of
   `packages/shared` (the owner), generated from them with the table's shape; a deliberate twin

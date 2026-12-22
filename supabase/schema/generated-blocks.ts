@@ -11,8 +11,8 @@ import {
 import { WIRE_FIELDS_BLOCK, wireFieldsSql } from './wire-fields';
 
 // Every generated piece of the server schema, by the name of its block in the migrations: the
-// stored-instant function, the acceptance of a client's timestamp text, the map of the wire keys
-// the server's answer to a batch and the `create table` of each server table.
+// stored-instant function, the acceptance of a client's timestamp text, the map of the wire keys,
+// the server's answer to a batch and the `create table` of each server table (server-tables.ts).
 
 export const generatedBlocks = (): ReadonlyMap<string, string> =>
   new Map([

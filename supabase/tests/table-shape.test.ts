@@ -21,10 +21,11 @@ const COLUMNS_SQL = `
   from pg_catalog.pg_attribute a
   where a.attrelid = pg_catalog.to_regclass($1) and a.attnum > 0 and not a.attisdropped
   order by a.attname`;
+/** The checks, and the key where the shape itself gives one (the catalog's tables). */
 const CHECKS_SQL = `
   select c.conname as name, pg_catalog.pg_get_constraintdef(c.oid) as definition
   from pg_catalog.pg_constraint c
-  where c.conrelid = pg_catalog.to_regclass($1) and c.contype = 'c'
+  where c.conrelid = pg_catalog.to_regclass($1) and (c.contype = 'c' or c.contype = 'p' and $2)
   order by c.conname`;
 
 describe('the generated blocks of the migrations', () => {
@@ -47,15 +48,18 @@ describe('the replayed server tables', () => {
   });
   afterAll(async () => db.close());
 
-  it.each(SERVER_TABLE_SHAPES.map((shape) => [shape.name]))(
-    '%s has the columns and checks of its row schema',
-    async (table) => {
-      const replayed = `${SERVER_SCHEMA}.${table}`;
-      const spec = `${SPEC_SCHEMA}.${table}`;
-      const columns = await db.admin(COLUMNS_SQL, [replayed]);
-      expect(columns.length, `${replayed} is missing`).toBeGreaterThan(0);
-      expect(columns).toEqual(await db.admin(COLUMNS_SQL, [spec]));
-      expect(await db.admin(CHECKS_SQL, [replayed])).toEqual(await db.admin(CHECKS_SQL, [spec]));
-    },
-  );
+  it.each(
+    SERVER_TABLE_SHAPES.map(
+      ({ name, columns }) => [name, columns.some((column) => column.primaryKey)] as const,
+    ),
+  )('%s has the columns and checks of its row schema', async (table, hasKey) => {
+    const replayed = `${SERVER_SCHEMA}.${table}`;
+    const spec = `${SPEC_SCHEMA}.${table}`;
+    const columns = await db.admin(COLUMNS_SQL, [replayed]);
+    expect(columns.length, `${replayed} is missing`).toBeGreaterThan(0);
+    expect(columns).toEqual(await db.admin(COLUMNS_SQL, [spec]));
+    expect(await db.admin(CHECKS_SQL, [replayed, hasKey])).toEqual(
+      await db.admin(CHECKS_SQL, [spec, hasKey]),
+    );
+  });
 });
