@@ -108,6 +108,22 @@ describe('Stepper', () => {
     expect(committed).toEqual([11]);
   });
 
+  it('is one commit for a hold during which the field loses its focus', () => {
+    const field = m.container.querySelector('input');
+    act(() => {
+      field?.focus();
+    });
+    more('onPressIn');
+    act(() => {
+      field?.blur();
+    });
+    pass(400);
+    expect(committed).toEqual([]);
+    expect(shown()).toBe('12');
+    more('onTouchEnd');
+    expect(committed).toEqual([12]);
+  });
+
   it('commits what is reached when the screen loses its focus, and nothing repeats after it', () => {
     more('onPressIn');
     act(() => {

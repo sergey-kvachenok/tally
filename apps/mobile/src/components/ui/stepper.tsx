@@ -21,7 +21,7 @@ type Props = StepperRules & {
 export const Stepper = ({ label, lessLabel, moreLabel, keyboardType, testID, ...rules }: Props) => {
   const { theme } = useTheme();
   const { row, stepper, hairline } = theme.layout;
-  const { text, type, step, settle } = useStepperValue(rules);
+  const { text, type, step, finishTyping, settle } = useStepperValue(rules);
   return (
     <View
       testID={testID}
@@ -58,7 +58,7 @@ export const Stepper = ({ label, lessLabel, moreLabel, keyboardType, testID, ...
           accessibilityLabel={label}
           value={text}
           onChangeText={type}
-          onBlur={settle}
+          onBlur={finishTyping}
           keyboardType={keyboardType}
         />
         <StepperButton

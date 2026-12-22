@@ -73,5 +73,9 @@ export const useStepperValue = (rules: StepperRules) => {
     show(null);
   }, [finish, show]);
   useOnLeave(settle);
-  return { text: shown ?? rules.format(rules.value), type, step, settle };
+  /** The field was left; a held button goes on, and its release ends the gesture. */
+  const finishTyping = useCallback(() => {
+    if (held.current === null) settle();
+  }, [settle]);
+  return { text: shown ?? rules.format(rules.value), type, step, finishTyping, settle };
 };
