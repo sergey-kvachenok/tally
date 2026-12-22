@@ -59,7 +59,7 @@ export const FoldRow = ({
           <UiText weight="semiBold" style={{ flexShrink: 1 }}>
             {title}
           </UiText>
-          <Icon name={ICON.Fold} color={c.textSecondary} small />
+          <Icon name={ICON.Fold} color={c.textSecondary} size="value" />
         </TapArea>
         {children}
         {hint === undefined ? null : (
@@ -91,7 +91,7 @@ export const FoldRow = ({
         <UiText size="caption" weight="bold">
           {value}
         </UiText>
-        <Icon name={ICON.Unfold} color={c.textSecondary} small />
+        <Icon name={ICON.Unfold} color={c.textSecondary} size="value" />
       </TapArea>
     </LabelRow>
   );

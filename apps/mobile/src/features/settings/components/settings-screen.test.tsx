@@ -8,8 +8,13 @@ import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
 import { INITIAL_APP_STATE } from '@/lib/store/app-state';
 import { appStore } from '@/lib/store/app-store';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
-import { projectInto } from '@/lib/store/store-writes';
-import { createHarness, type Harness, openSettingsDb } from '@/lib/store/testing/harness';
+import { patchSync, projectInto } from '@/lib/store/store-writes';
+import {
+  createHarness,
+  type Harness,
+  openSettingsDb,
+  settingsInput,
+} from '@/lib/store/testing/harness';
 import { toastStore } from '@/lib/store/toast-store';
 import { mount, type Mounted } from '@/testing/render-harness';
 
@@ -220,5 +225,56 @@ describe('SettingsScreen', () => {
     tap(`${REST}-toggle`);
     expect(isShown(`${REST}-rest`)).toBe(false);
     expect(settings()).toMatchObject({ restTimerEnabled: false, defaultRestSec: 90 });
+  });
+});
+
+// Requirements 8 «Аккаунт»: the line under the text of the section.
+describe('the changes that could not be sent', () => {
+  const change = (defaultRestSec: number) => {
+    act(() => {
+      h.dispatch(settingsInput({ defaultRestSec }));
+    });
+  };
+
+  const failToSend = () => {
+    act(() => {
+      patchSync(appStore, { isStalled: true });
+    });
+  };
+
+  it('shows how many wait once a sending failed, and opening the screen again adds none', () => {
+    change(60);
+    expect(isShown('unsent')).toBe(false);
+    failToSend();
+    expect(byTestId('unsent').textContent).toBe(
+      'Не отправлено: 1 изменение — отправится, когда будет сеть',
+    );
+    change(75);
+    change(105);
+    const shown = 'Не отправлено: 3 изменения — отправятся, когда будет сеть';
+    expect(byTestId('unsent').textContent).toBe(shown);
+    m.unmount();
+    m = mount(<SettingsScreen />);
+    expect(byTestId('unsent').textContent).toBe(shown);
+    expect(commands()).toBe(3);
+  });
+
+  it('is gone once they are sent, and does not count a refused one', () => {
+    change(60);
+    failToSend();
+    expect(isShown('unsent')).toBe(true);
+    act(() => {
+      patchSync(appStore, { pending: 0, refused: 1 });
+    });
+    expect(isShown('unsent')).toBe(false);
+  });
+
+  it('re-renders without the settings rows when the queue changes', () => {
+    expect(m.renders.get('ChoiceSetting')).toBeGreaterThan(0);
+    m.reset();
+    act(() => {
+      patchSync(appStore, { pending: 2, isStalled: true });
+    });
+    expect(Object.fromEntries(m.renders)).toEqual({ UnsentLine: 1 });
   });
 });

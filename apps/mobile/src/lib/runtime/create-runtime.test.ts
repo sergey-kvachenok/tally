@@ -1,6 +1,13 @@
 import { REFUSAL_REASON } from '@tally/shared/commands';
 import { DEFAULT_SETTINGS, LOCALE, TABLE_NAME } from '@tally/shared/model';
-import { appliedAnswer, fixedClock, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
+import {
+  appliedAnswer,
+  fixedClock,
+  refusedOutcome,
+  TEST_ID,
+  TEST_NOW,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { LocalDb } from '../db/local-db';
@@ -12,10 +19,11 @@ import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { queuedCommands } from '../db/testing/queued-commands';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createAppStore } from '../store/app-store';
+import { selectUnsent } from '../store/selectors';
 import { settingsInput } from '../store/testing/harness';
 import { createToastStore } from '../store/toast-store';
 import { CLIENT_RPC } from '../sync/client-rpc.generated';
-import { SYNC_CLASS } from '../sync/outcome-class';
+import { SYNC_CLASS, SYNC_STOP } from '../sync/outcome-class';
 import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
 import {
   type Answer,
@@ -49,6 +57,7 @@ type StartOptions = {
   readonly storage?: MemoryStorage;
   /** Runs before the user is named, and may throw. */
   readonly beforeNaming?: () => void;
+  readonly isActive?: () => boolean;
 };
 
 const start = (db: LocalDb, options: StartOptions = {}) => {
@@ -73,7 +82,7 @@ const start = (db: LocalDb, options: StartOptions = {}) => {
       options.beforeNaming?.();
       named.push(userId);
     },
-    isActive: () => true,
+    isActive: options.isActive ?? (() => true),
   });
   return { runtime, store, timers, server, reported, named };
 };
@@ -222,6 +231,95 @@ describe('a phone that gets its account while it runs', () => {
     expect(JSON.stringify(server.requests)).not.toContain(PROVISIONAL);
     expect(named).toEqual([TEST_ID.User]);
     expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
+  });
+});
+
+describe('what the screens show as not sent', () => {
+  /** Every number shown since the start, a repeat left out. */
+  const shownBy = ({ store }: Pick<ReturnType<typeof start>, 'store'>): number[] => {
+    const shown = [selectUnsent(store.getState())];
+    store.subscribe((state) => {
+      const next = selectUnsent(state);
+      if (next !== shown.at(-1)) shown.push(next);
+    });
+    return shown;
+  };
+  const failing: Answer = (request) =>
+    request.isSignUp || request.rpc === CLIENT_RPC.RegisterDevice.name
+      ? willing(request)
+      : jsonResponse(500, {});
+
+  it('nothing from a dispatch to the answer that applied it', async () => {
+    const phone = start(openMigratedNodeDb());
+    const shown = shownBy(phone);
+    phone.runtime.dispatch(settingsInput({ theme: 'night' }));
+    expect(phone.store.getState().sync.pending).toBe(1);
+    phone.timers.advance(0);
+    await vi.waitFor(() => {
+      expect(phone.store.getState().sync.pending).toBe(0);
+    });
+    await settle();
+    expect(shown).toEqual([0]);
+  });
+
+  it('the waiting changes once a sending failed, until one sends them all', async () => {
+    let answer = failing;
+    const phone = start(openMigratedNodeDb(), { answer: (request) => answer(request) });
+    const { runtime } = phone;
+    const shown = shownBy(phone);
+    runtime.dispatch(settingsInput({ theme: 'night' }));
+    runtime.dispatch(settingsInput({ weightUnit: 'lb' }));
+    await runtime.syncOnce();
+    expect(shown).toEqual([0, 2]);
+    // While the next try waits, a new change is counted at once.
+    runtime.dispatch(settingsInput({ theme: 'clay' }));
+    expect(shown).toEqual([0, 2, 3]);
+    answer = willing;
+    expect(await runtime.syncOnce()).toEqual({ done: true });
+    runtime.dispatch(settingsInput({ theme: 'steel' }));
+    // In two batches, the first one smaller after the failure: shown until the last one is through.
+    expect(shown).toEqual([0, 2, 3, 2, 0]);
+  });
+
+  it('the change that waits behind a refused one: the sending is held', async () => {
+    const phone = start(openMigratedNodeDb(), {
+      answer: (request) => {
+        if (request.rpc !== CLIENT_RPC.ApplyCommands.name) return willing(request);
+        const commandId = commandsOf(request)[0]?.commandId ?? null;
+        const refused = refusedOutcome(0, commandId, REFUSAL_REASON.InvalidPayload);
+        return jsonResponse(200, { results: [refused] });
+      },
+    });
+    const shown = shownBy(phone);
+    phone.runtime.dispatch(settingsInput({ theme: 'night' }));
+    phone.runtime.dispatch(settingsInput({ weightUnit: 'lb' }));
+    expect(await phone.runtime.syncOnce()).toMatchObject({ stop: SYNC_STOP.Held });
+    expect(phone.store.getState().sync).toMatchObject({ pending: 1, refused: 1 });
+    expect(shown).toEqual([0, 1]);
+  });
+
+  it('nothing new when a pass stopped only because the app left the foreground', async () => {
+    let isActive = true;
+    let answer: Answer = (request) => {
+      isActive = false;
+      return willing(request);
+    };
+    const phone = start(openMigratedNodeDb(), {
+      answer: (request) => answer(request),
+      isActive: () => isActive,
+    });
+    const { runtime } = phone;
+    const shown = shownBy(phone);
+    runtime.dispatch(settingsInput({ theme: 'night' }));
+    expect(await runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Inactive });
+    expect(shown).toEqual([0]);
+    // After a failure such a stop does not hide the line either.
+    isActive = true;
+    answer = failing;
+    await runtime.syncOnce();
+    isActive = false;
+    expect(await runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.Inactive });
+    expect(shown).toEqual([0, 1]);
   });
 });
 

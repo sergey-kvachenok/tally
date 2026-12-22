@@ -78,6 +78,8 @@ export const TYPE_SCALE = {
   number: { size: 22, line: 1.3, tracking: 0 },
   /** The label of a screen's main button. */
   action: { size: 17, line: 1.3, tracking: 0 },
+  /** The label of an outlined button. */
+  outlined: { size: 16, line: 1.3, tracking: 0 },
   body: { size: 15, line: 1.3, tracking: 0 },
   caption: { size: 13, line: 1.3, tracking: 0 },
   /** The upper-case name of a section. */
@@ -99,7 +101,12 @@ export const LAYOUT = {
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
   stepper: { button: 46, field: 86, gap: 8 },
-  icon: { size: 22, small: 16, stroke: 2 },
+  /** An icon that acts alone, one beside a value, one that begins a line of small text. */
+  icon: { size: { alone: 22, value: 16, line: 15 }, stroke: 2 },
+  /** Small text that is not in a card: between its paragraphs, between an icon and its line. */
+  note: { gap: 10, iconGap: 6 },
+  /** A bordered button across the screen; `reasonGap` is above the reason it is inactive. */
+  outlinedButton: { minHeight: 52, reasonGap: 8 },
   tabBar: { minHeight: 70, bottom: 4, gap: 4, pill: { width: 52, height: 30 } },
   toast: {
     side: 14,
@@ -118,7 +125,7 @@ export const LAYOUT = {
  * name still fits a fifth of a 360 dp wide phone.
  */
 export const MAX_FONT_SCALE = { tab: 1.08 } as const;
-/** Opacity of pressed controls. */
-export const OPACITY = { pressed: 0.85 } as const;
+/** Opacity of pressed and of inactive controls. */
+export const OPACITY = { pressed: 0.85, inactive: 0.4 } as const;
 /** WCAG AA for text; every palette is tested against it (contrast.test.ts). */
 export const MIN_TEXT_CONTRAST = 4.5;

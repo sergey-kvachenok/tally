@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import type { Theme } from '@/lib/theme/tokens';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { ICON_SHAPE, type IconName } from './icon-shapes';
@@ -8,17 +9,16 @@ import { ICON_SHAPE, type IconName } from './icon-shapes';
 type Props = {
   readonly name: IconName;
   readonly color: string;
-  /** The size of an icon beside a value; without it, the size of an icon that acts alone. */
-  readonly small?: boolean;
+  readonly size?: keyof Theme['layout']['icon']['size'];
 };
 
 const VIEW_BOX = 24;
 
 /** A stroked icon. It says nothing to TalkBack: the control around it carries the label. */
-export const Icon = memo(function Icon({ name, color, small = false }: Props) {
+export const Icon = memo(function Icon({ name, color, size = 'alone' }: Props) {
   const { theme } = useTheme();
-  const { size, small: smallSize, stroke } = theme.layout.icon;
-  const box = small ? smallSize : size;
+  const { size: sizes, stroke } = theme.layout.icon;
+  const box = sizes[size];
   const { circle, paths } = ICON_SHAPE[name];
   return (
     <Svg

@@ -1,4 +1,5 @@
 import { type Choice, ChoiceChips, FoldRow } from '@/components/ui';
+import { useRenderProbe } from '@/lib/perf/render-probe';
 
 import type { OpenFold } from '../hooks/use-open-fold';
 import type { SettingRow } from '../constants';
@@ -29,6 +30,7 @@ export const ChoiceSetting = <T extends string>({
   fold,
   isLast = false,
 }: Props<T>) => {
+  useRenderProbe('ChoiceSetting');
   const testID = `setting-${row}`;
   return (
     <FoldRow
