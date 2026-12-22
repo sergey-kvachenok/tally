@@ -9,7 +9,8 @@ import { type ProjectSql, SQL_CALL_TIMEOUT_MS } from './project-sql';
 // the accounts it made. It is the only thing cleaning up goes by, so what an account says of itself
 // (its metadata is the client's) can never get it deleted, and a run that was killed is still cleaned
 // up by the next one. The record is in the schema that holds whatever the check injects; creating
-// that schema is also the lock: of two runs that start at once, one fails to.
+// that schema is also the lock: of two runs that start at once, one fails to. Two runs that recover the
+// same record at once are not kept apart: the check is run one at a time (docs/setup.md).
 
 export const PROBE_SCHEMA = 'zz_live_check';
 const RUN_TABLE = `${PROBE_SCHEMA}.run`;
@@ -136,6 +137,12 @@ const REMAINING_TRIGGERS = `pg_catalog.pg_trigger t
   join pg_catalog.pg_proc p on p.oid = t.tgfoid
   where p.pronamespace = pg_catalog.to_regnamespace(${sqlLiteral(PROBE_SCHEMA)})`;
 
+/** What to add to a failed cleaning up about the accounts no later run will know of. */
+const leftForGood = (accounts: number, atMost = ''): string =>
+  accounts === 0
+    ? ''
+    : `; accounts left that no record holds, so no later run removes them: ${atMost}${String(accounts)}`;
+
 /**
  * Removes a run: its triggers first and on their own, so a deletion that fails leaves none; then its
  * accounts, whose rows go with them; the record last, so whatever stays is known to the next run.
@@ -161,8 +168,14 @@ export const removeRun = async (sql: ProjectSql, run: LiveRun, now: Clock): Prom
     }
   };
 
-  const isRecorded = await step(async () => (await readRecord(sql))?.id === run.id);
-  const recorded = isRecorded ? await step(() => recordedAccounts(sql)) : [];
+  let recorded: readonly string[] = [];
+  let isRecorded: boolean;
+  try {
+    isRecorded = await step(async () => (await readRecord(sql))?.id === run.id);
+    if (isRecorded) recorded = await step(() => recordedAccounts(sql));
+  } catch (error) {
+    throw new CheckError(printableReason(error) + leftForGood(run.made.length, 'up to '));
+  }
   if (isRecorded) {
     await tried(async () => {
       await sql.run('remove the triggers', REMOVE_TRIGGERS);
@@ -187,10 +200,13 @@ export const removeRun = async (sql: ProjectSql, run: LiveRun, now: Clock): Prom
   if (isRecorded && failures.length === 0) {
     await tried(() => sql.run('remove the record', `drop schema ${PROBE_SCHEMA} cascade`));
   }
-  if (failures.length > 0 && !isRecorded && ids.length > 0) {
-    failures.push('its accounts are on no record: no later run removes them');
-  }
-  if (failures.length > 0) throw new CheckError(failures.join('; '));
+  if (failures.length === 0) return;
+  const unrecorded = run.made.filter((id) => !recorded.includes(id));
+  const left = await countAccounts(sql, unrecorded).then(
+    (n) => leftForGood(n),
+    () => leftForGood(unrecorded.length, 'up to '),
+  );
+  throw new CheckError(failures.join('; ') + left);
 };
 
 /** Removes what a run that was killed, or could not clean up, left behind. */

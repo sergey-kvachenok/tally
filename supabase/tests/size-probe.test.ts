@@ -2,7 +2,7 @@ import { checkBatchPreconditions } from '@tally/shared/commands';
 import { testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import type { CallResult } from '../../apps/mobile/src/lib/sync/server-call';
+import { CALL_FAILURE, type CallResult } from '../../apps/mobile/src/lib/sync/server-call';
 import type { LiveAccount } from '../live/live-account';
 import type { ProjectSql } from '../live/project-sql';
 import { probeRequestSize } from '../live/size-probe';
@@ -12,13 +12,13 @@ import { probeRequestSize } from '../live/size-probe';
 
 const http = (status: number, code = ''): CallResult => ({
   ok: false,
-  failure: 'http',
+  failure: CALL_FAILURE.Http,
   status,
   code,
   detail: 'a detail nobody prints',
 });
-const NETWORK: CallResult = { ok: false, failure: 'network', detail: 'fetch failed' };
-const NO_SESSION: CallResult = { ok: false, failure: 'no_session', detail: 'none' };
+const NETWORK: CallResult = { ok: false, failure: CALL_FAILURE.Network, detail: 'fetch failed' };
+const NO_SESSION: CallResult = { ok: false, failure: CALL_FAILURE.NoSession, detail: 'none' };
 
 const UNREAD = {
   index: 0,
@@ -42,7 +42,11 @@ const taken = (commands: readonly unknown[]): CallResult => {
 };
 
 /** Probes a route that takes the phone's body size, then gives `later` to every other request. */
-const probe = async (later: CallResult | null, room: readonly unknown[] = [{ room: '1' }]) => {
+const probe = async (
+  later: CallResult | null,
+  room: readonly unknown[] = [{ room: '1' }],
+  [nth, answer]: readonly [number, CallResult | null] = [0, null],
+) => {
   let sent = 0;
   const lines: string[] = [];
   const account = {
@@ -50,6 +54,7 @@ const probe = async (later: CallResult | null, room: readonly unknown[] = [{ roo
     deviceId: testUuid(2),
     send: (commands: readonly unknown[]) => {
       sent += 1;
+      if (sent === nth && answer !== null) return Promise.resolve(answer);
       return Promise.resolve(sent === 1 || later === null ? taken(commands) : later);
     },
     lastExchange: () => ({ bytes: 1_024, status: 200, body: '', ms: 1 }),
@@ -81,6 +86,11 @@ describe('the probe of the request size', () => {
     ['a refused representative batch', { ok: true, data: { results: [UNREAD] } } as const],
   ])('fails for %s', async (_, answer) => {
     await expect(probe(answer)).rejects.toThrow(/representative batch|shared rules/);
+  });
+
+  it.each([1, 3])('fails when request %i is answered without an outcome', async (nth) => {
+    const empty: CallResult = { ok: true, data: { results: [] } };
+    await expect(probe(null, [{ room: '1' }], [nth, empty])).rejects.toThrow(/^expected: every/);
   });
 
   it.each([

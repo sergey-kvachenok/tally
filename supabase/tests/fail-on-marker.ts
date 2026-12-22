@@ -1,6 +1,6 @@
 import { SERVER_SCHEMA } from '../schema/server-schema';
 import { sqlLiteral } from '../schema/sql-text';
-import type { SchemaDb } from './harness';
+import { type SchemaDb, SETTINGS_TABLE } from './harness';
 
 // A trigger that fails the write of a settings row with a SQLSTATE of the check's choice: what a
 // failure in the middle of a batch is made with. The schema tests fail the marker theme with the
@@ -31,7 +31,7 @@ export const failingTrigger = ({ schema, when, code }: FailingTrigger): readonly
     end if;
     return new;
   end $$`,
-  `create trigger zz_fail_on_marker before update on public.user_settings
+  `create trigger zz_fail_on_marker before update on ${SETTINGS_TABLE}
     for each row execute function ${schema}.zz_fail_on_marker()`,
 ];
 

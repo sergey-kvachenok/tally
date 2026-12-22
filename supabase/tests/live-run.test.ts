@@ -107,6 +107,25 @@ describe('the record of a live run', () => {
     expect(await users()).toEqual([STRANGER]);
   });
 
+  it('says how many accounts stay that no record holds, without naming them', async () => {
+    const run = { id: RUN, made: [FIRST, SECOND] };
+    await addUsers(FIRST, SECOND);
+    await beginRecord(sql, run, FIRST);
+    const undeletable: ProjectSql = {
+      ...sql,
+      run: (label, text) =>
+        label === 'delete the accounts' ? Promise.reject(new Error('x')) : sql.run(label, text),
+    };
+    await expect(removeRun(undeletable, run, NOW)).rejects.toThrow(/no later run removes them: 1$/);
+    const unreadable: ProjectSql = { ...sql, query: () => Promise.reject(new Error('x')) };
+    await expect(removeRun(unreadable, run, NOW)).rejects.toThrow(
+      /no later run removes them: up to 2$/,
+    );
+    await recordAccount(sql, SECOND);
+    await expect(removeRun(undeletable, run, NOW)).rejects.toThrow(/^an unexpected Error$/);
+    expect(await users()).toEqual([FIRST, SECOND]);
+  });
+
   it('is not started for an account the SQL does not see, whose removal is not claimed', async () => {
     await expect(proveSameProject(sql, FIRST)).rejects.toThrow(/reach one project/);
     await expect(removeRun(sql, { id: RUN, made: [FIRST] }, NOW)).rejects.toThrow(

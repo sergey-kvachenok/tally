@@ -3,6 +3,7 @@ import { TABLE_NAME } from '@tally/shared/model';
 import { testIsoAt, testUuid } from '@tally/shared/testing';
 import { z } from 'zod';
 
+import { CALL_FAILURE } from '../../apps/mobile/src/lib/sync/server-call';
 import { SERVER_SCHEMA } from '../schema/server-schema';
 import { sqlLiteral } from '../schema/sql-text';
 import { failingTrigger, FAILING_THEME } from '../tests/fail-on-marker';
@@ -199,7 +200,7 @@ const checkFailure = async ({ sql, print }: Context, a: LiveAccount) => {
     commandOf(a, 5, { theme: FAILING_THEME }),
     commandOf(a, 6, { theme: 'chalk' }),
   ]);
-  expect(!call.ok && call.failure === 'http', 'the batch fails with an error status');
+  expect(!call.ok && call.failure === CALL_FAILURE.Http, 'the batch fails with an error status');
   expect(
     failedBodySchema.safeParse(jsonOf(a.lastExchange()?.body)).success,
     'a SQLSTATE and the fixed message, no detail',

@@ -76,7 +76,7 @@ export const probeRequestSize = async (
     if (call.ok) {
       const outcomes = readOutcomes(commands, call.data);
       expect(
-        outcomes.every((outcome) => outcome.result === result),
+        outcomes.length > 0 && outcomes.every((outcome) => outcome.result === result),
         `every answer to ${label} to be: ${result}`,
       );
     }
