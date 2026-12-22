@@ -1,7 +1,7 @@
 name: deploy-dev
 
-# A manual start deploys the head of develop like a push does. It has no previous push to compare the
-# native fingerprint with, so it builds only when asked to, and then waits for the build.
+# A manual start deploys the head of develop like a push does, but makes a native build only when asked
+# to, and then waits for it. A push builds when EAS has no usable build for its runtime version.
 on:
   push:
     branches: [develop]
@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: read
-  actions: write # fingerprint database cache
 
 concurrency:
   group: deploy-dev
@@ -148,16 +147,10 @@ jobs:
             grep --only-matching --extended-regexp '[^[:space:]]+@[^[:space:]]+' <<< "$text" || true
           } | sed -e 's/%/%25/g' -e '/^$/d' -e 's/^/::add-mask::/'
       - run: pnpm install --frozen-lockfile
-      - name: Native fingerprint changed since the previous push?
-        id: fingerprint
+      - name: Does EAS have a native build for this runtime version?
+        id: native-build
         if: github.event_name == 'push'
-        uses: expo/expo-github-action/fingerprint@v9
-        with:
-          working-directory: apps/mobile
-          packager: pnpm
-          previous-git-commit: ${{ github.event.before }}
-          current-git-commit: ${{ github.sha }}
-          saving-db-branch: develop
+        run: pnpm native:check
       # The app refuses to start without EXPO_PUBLIC_ENV; eas.json gives it to builds, not to updates.
       # The other EXPO_PUBLIC_* come from the EAS environment.
       - name: Publish JS update
@@ -169,8 +162,8 @@ jobs:
         if: env.SENTRY_AUTH_TOKEN != ''
         working-directory: apps/mobile
         run: npx sentry-expo-upload-sourcemaps dist
-      - name: Native build (only when the fingerprint changed)
-        if: github.event_name == 'push' && steps.fingerprint.outputs.fingerprint-diff != '[]'
+      - name: Native build (only when EAS has none for this runtime version)
+        if: github.event_name == 'push' && steps.native-build.outputs.needed == 'true'
         working-directory: apps/mobile
         run: eas build --profile "$NATIVE_BUILD_PROFILE" --platform "$NATIVE_BUILD_PLATFORM" --non-interactive --no-wait
       # `eas build` waits, but exits 0 for a canceled build too: the build's own record decides.

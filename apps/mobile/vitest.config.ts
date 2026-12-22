@@ -2,7 +2,8 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
 
-// Two projects: `unit` (pure modules, the store over node:sqlite, the gestures) and `render`
+// Two projects: `unit` (pure modules, that of the deploy workflows in `deploy/` too, the store over
+// node:sqlite, the gestures) and `render`
 // (components rendered by react-native-web in a jsdom window made by
 // src/testing/render-setup.ts, expo modules mocked there; node environment so node:sqlite
 // stays available): render counts, leaks and screen behaviour (state-model.md).
@@ -13,7 +14,10 @@ export default defineConfig({
   resolve: { alias },
   test: {
     projects: [
-      { extends: true, test: { name: 'unit', include: ['src/**/*.test.ts'] } },
+      {
+        extends: true,
+        test: { name: 'unit', include: ['src/**/*.test.ts', 'deploy/**/*.test.ts'] },
+      },
       {
         extends: true,
         resolve: { alias: { ...alias, 'react-native': 'react-native-web' } },

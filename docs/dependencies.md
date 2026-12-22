@@ -107,11 +107,11 @@ author bumps it by hand at the quarterly check (or when a needed fix ships), in 
 `develop` that changes both workflows after reading the release notes for breaking changes;
 `pnpm db:live` runs the version `deploy-dev.yml` pins.
 
-| Action                                                        | Why                                                  |
-| ------------------------------------------------------------- | ---------------------------------------------------- |
-| `actions/checkout`, `actions/setup-node`, `pnpm/action-setup` | checkout, Node, pnpm with cache                      |
-| `gitleaks/gitleaks-action`                                    | secret scanning on every PR                          |
-| `google/osv-scanner-action`                                   | dependency vulnerability scan                        |
-| `semgrep/semgrep-action` (`semgrep ci`)                       | static analysis                                      |
-| `supabase/setup-cli`                                          | `supabase db push`, `functions deploy`               |
-| `expo/expo-github-action`                                     | `eas update`, `eas build`, `eas submit`, fingerprint |
+| Action                                                        | Why                                              |
+| ------------------------------------------------------------- | ------------------------------------------------ |
+| `actions/checkout`, `actions/setup-node`, `pnpm/action-setup` | checkout, Node, pnpm with cache                  |
+| `gitleaks/gitleaks-action`                                    | secret scanning on every PR                      |
+| `google/osv-scanner-action`                                   | dependency vulnerability scan                    |
+| `semgrep/semgrep-action` (`semgrep ci`)                       | static analysis                                  |
+| `supabase/setup-cli`                                          | `supabase db push`, `functions deploy`           |
+| `expo/expo-github-action`                                     | EAS CLI: `eas update`, `eas build`, `eas submit` |
