@@ -30,6 +30,9 @@ export const TabButton = ({ icon, label, selected, onPress, testID }: Props) => 
       style={{ flex: 1, alignItems: 'center', gap }}
     >
       <View
+        // Without a colour this view draws nothing and React Native leaves it out; made only when
+        // the tab is chosen, on Android it gets the colour alone, without its radius.
+        collapsable={false}
         style={{
           ...pill,
           borderRadius: pill.height / 2,
