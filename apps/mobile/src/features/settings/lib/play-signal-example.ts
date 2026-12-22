@@ -1,5 +1,5 @@
 import { TIMER_SIGNAL, type UserSettings } from '@tally/shared/model';
-import { type AudioPlayer, createAudioPlayer } from 'expo-audio';
+import { type AudioPlayer, type AudioStatus, createAudioPlayer } from 'expo-audio';
 import { Vibration } from 'react-native';
 
 import { APP_ERROR_KIND } from '@/lib/errors/constants';
@@ -13,21 +13,52 @@ const LONG_VIBRATION_MS = 300;
 // Made on the first use and kept: choosing the sound again plays the same player from its start.
 let player: AudioPlayer | null = null;
 
-const playSound = async (): Promise<void> => {
-  if (player === null) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro resolves static asset requires
-    player = createAudioPlayer(require('../../../../assets/sounds/signal-start.wav') as number);
-  } else await player.seekTo(0);
-  player.play();
+const FAILURE = 'the example sound did not play';
+
+/** Lets a failed player go: the next choice makes a new one. False when it had gone already. */
+const drop = (failed: AudioPlayer): boolean => {
+  if (failed !== player) return false;
+  player = null;
+  failed.remove();
+  return true;
+};
+
+const makePlayer = (): AudioPlayer => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro resolves static asset requires
+  const made = createAudioPlayer(require('../../../../assets/sounds/signal-start.wav') as number);
+  // Android tells of a playback failure here and throws nothing.
+  made.addListener('playbackStatusUpdate', ({ error }: AudioStatus) => {
+    if (typeof error === 'string' && drop(made))
+      reportError(APP_ERROR_KIND.Signal, `${FAILURE}: ${error}`);
+  });
+  return made;
+};
+
+const replay = async (made: AudioPlayer): Promise<void> => {
+  try {
+    await made.seekTo(0);
+    if (made === player) made.play();
+  } catch (error) {
+    if (drop(made)) reportError(APP_ERROR_KIND.Signal, FAILURE, error);
+  }
+};
+
+const playSound = (): void => {
+  if (player !== null) {
+    void replay(player);
+    return;
+  }
+  try {
+    player = makePlayer();
+    player.play();
+  } catch (error) {
+    if (player !== null) drop(player);
+    reportError(APP_ERROR_KIND.Signal, FAILURE, error);
+  }
 };
 
 /** Plays the chosen signal once. A phone that cannot play it keeps the choice; it is reported. */
 export const playSignalExample = (signal: UserSettings['timerSignal']): void => {
-  if (signal === TIMER_SIGNAL.Vibration) {
-    Vibration.vibrate(LONG_VIBRATION_MS);
-    return;
-  }
-  playSound().catch((error: unknown) => {
-    reportError(APP_ERROR_KIND.Signal, 'the example sound did not play', error);
-  });
+  if (signal === TIMER_SIGNAL.Vibration) Vibration.vibrate(LONG_VIBRATION_MS);
+  else playSound();
 };
