@@ -4,7 +4,7 @@ import { LOCALES } from '../model/constants';
 import { MESSAGES } from './catalog';
 import { formatMessage, placeholdersOf } from './format';
 import { MESSAGE_KEY } from './keys';
-import { CHANGES, WILL_BE_SENT } from './plural';
+import { unsentMessage } from './unsent-message';
 
 describe('formatMessage', () => {
   it('fills parameters, formats numbers and translates nested messages', () => {
@@ -27,13 +27,7 @@ describe('formatMessage', () => {
     ['en', ['1 change — will be sent', '2 changes — will be sent', '21 changes — will be sent']],
   ] as const)('writes the words that agree with a number in its form: %s', (locale, texts) => {
     for (const text of texts) {
-      const count = parseInt(text, 10);
-      const params = {
-        count,
-        changes: { count, word: CHANGES },
-        willBeSent: { count, word: WILL_BE_SENT },
-      };
-      expect(formatMessage(locale, { key: MESSAGE_KEY.SyncNotSent, params })).toContain(text);
+      expect(formatMessage(locale, unsentMessage(parseInt(text, 10)))).toContain(text);
     }
   });
 
