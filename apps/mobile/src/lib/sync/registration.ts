@@ -66,7 +66,8 @@ const registrationNeed = (db: LocalDb, userId: string): RegistrationNeed => {
 };
 
 export type RegistrationResult =
-  { readonly ok: true } | { readonly ok: false; readonly cls: StopClass; readonly detail: string };
+  | { readonly ok: true; /** Registered by this call. */ readonly isNew: boolean }
+  | { readonly ok: false; readonly cls: StopClass; readonly detail: string };
 
 export type RegistrationDeps = {
   readonly db: LocalDb;
@@ -80,7 +81,7 @@ const { RegisterDevice } = CLIENT_RPC;
 export const ensureRegistered = async (deps: RegistrationDeps): Promise<RegistrationResult> => {
   const { db, call: callDeps } = deps;
   const need = registrationNeed(db, callDeps.userId);
-  if (need === null) return { ok: true };
+  if (need === null) return { ok: true, isNew: false };
   const seed = need === 'first' ? readSeed(db) : null;
   if (need === 'first' && seed === null) {
     const detail = 'the first settings row the registration is seeded with is missing or invalid';
@@ -105,5 +106,5 @@ export const ensureRegistered = async (deps: RegistrationDeps): Promise<Registra
     deleteSyncMeta(db, SYNC_META_KEY.FirstSettingsRow);
     deleteSyncMeta(db, SYNC_META_KEY.ReregisterNeeded);
   });
-  return { ok: true };
+  return { ok: true, isNew: true };
 };

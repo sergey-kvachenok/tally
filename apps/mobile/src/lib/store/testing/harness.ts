@@ -25,6 +25,8 @@ export type Harness = {
   readonly gesture: GestureRunner;
   /** Every report of the dispatcher's error sink. */
   readonly reported: string[];
+  /** What dispatch calls after each queued command; a test replaces it. */
+  readonly hook: { onEnqueued: () => void };
 };
 
 const FIRST_ID = 1000;
@@ -45,6 +47,7 @@ export const createHarness = (
   let ids = FIRST_ID;
   let ticks = 0;
   const reported: string[] = [];
+  const hook = { onEnqueued: (): void => undefined };
   const dispatch = createDispatcher({
     db,
     store,
@@ -53,10 +56,13 @@ export const createHarness = (
     deviceId: TEST_ID.Device,
     clock: () => new Date(Date.parse(TEST_NOW) + (ticks += 1) * MS_PER_TICK),
     newId: () => testUuid((ids += 1)),
+    onEnqueued: () => {
+      hook.onEnqueued();
+    },
     reportError: (kind) => reported.push(kind),
   });
   const gesture = createGestureRunner({ db, store, toasts, userId: TEST_ID.User });
-  return { db, store, toasts, dispatch, gesture, reported };
+  return { db, store, toasts, dispatch, gesture, reported, hook };
 };
 
 /** UpdateSettings input of `patch`. */

@@ -1,12 +1,14 @@
 import { reportError } from '../errors/error-sink';
 
 // Failures that nothing else surfaces (degradation is loud): a local apply that threw, a runtime
-// that did not start, and each sync incident outcome-class.ts names (reported once per incident:
+// that did not start, a sync that could not be woken, and each sync incident outcome-class.ts names (reported once per incident:
 // incident-reporter.ts). Tests inject their own; the app hands them to the error sink.
 
 export const SYNC_ERROR_KIND = {
   Runtime: 'runtime',
   LocalApply: 'local_apply',
+  /** A command was applied and queued, but the sync could not be told of it. */
+  Wake: 'sync_wake',
   /** A command the server refused as a rule: it waits for the user. */
   Refused: 'sync_refused',
   /** The command at the head of the queue failed to go several times in a row. */

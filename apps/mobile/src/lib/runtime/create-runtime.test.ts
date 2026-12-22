@@ -1,104 +1,225 @@
 import { REFUSAL_REASON } from '@tally/shared/commands';
 import { DEFAULT_SETTINGS, LOCALE, TABLE_NAME } from '@tally/shared/model';
-import { fixedClock, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
-import { describe, expect, it } from 'vitest';
+import { appliedAnswer, fixedClock, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { LocalDb } from '../db/local-db';
-import { markOutboxRefused, readOutboxBatch } from '../db/outbox';
+import { countOutbox, markOutboxRefused, readOutboxBatch } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
-import { readSyncMeta, SYNC_META_KEY, SYNC_META_TABLE } from '../db/sync-meta';
+import { readSyncMeta, SYNC_META_KEY, SYNC_META_TABLE, writeSyncMeta } from '../db/sync-meta';
 import { failingDb, INJECTED_FAILURE } from '../db/testing/failing-db';
 import { openMigratedNodeDb } from '../db/testing/node-local-db';
+import { queuedCommands } from '../db/testing/queued-commands';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createAppStore } from '../store/app-store';
 import { settingsInput } from '../store/testing/harness';
 import { createToastStore } from '../store/toast-store';
+import { CLIENT_RPC } from '../sync/client-rpc.generated';
+import { SYNC_CLASS } from '../sync/outcome-class';
 import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
-import { memoryStorage, testServerClient } from '../sync/testing/controlled-server';
-import { manualTimers } from '../sync/testing/manual-timers';
+import {
+  type Answer,
+  controlledFetch,
+  jsonResponse,
+  memoryStorage,
+  persistedSession,
+  testServerClient,
+} from '../sync/testing/controlled-server';
+import { manualTimers, settle } from '../sync/testing/manual-timers';
+import { batchesOf, commandsOf } from '../sync/testing/recorded-batches';
 import { createRuntime } from './create-runtime';
 
-// The bound runtime's start (create-runtime.ts): the first settings row and its seed, the store,
-// and the report of a refusal still waiting.
+// The runtime's start, before an account and with one, and the moment it gets one
+// (create-runtime.ts). The binding itself: account-binding.test.ts; against the server's SQL:
+// supabase/tests/phone-first-binding.test.ts.
 
-const start = (db: LocalDb, reported: string[] = []) => {
+/** The first id the runtime asks for: the provisional owner of a phone without an account. */
+const PROVISIONAL = testUuid(501);
+
+/** A server that signs the phone up, registers it and applies every batch. */
+const willing: Answer = (request) => {
+  if (request.isSignUp) return jsonResponse(200, persistedSession(TEST_ID.User));
+  if (request.rpc === CLIENT_RPC.RegisterDevice.name) return jsonResponse(200, { open: true });
+  return jsonResponse(200, appliedAnswer(commandsOf(request)));
+};
+
+const start = (db: LocalDb, answer: Answer = willing) => {
   let ids = 500;
+  const reported: string[] = [];
+  const named: string[] = [];
   const store = createAppStore();
+  const timers = manualTimers();
+  const server = controlledFetch(answer);
   const runtime = createRuntime({
     db,
     store,
     toasts: createToastStore(),
-    client: testServerClient(
-      memoryStorage(),
-      () => Promise.reject(new TypeError('no network in this test')),
-      manualTimers(),
-    ),
-    userId: TEST_ID.User,
+    client: testServerClient(memoryStorage(), server.fetch, manualTimers()),
     deviceId: TEST_ID.Device,
     locale: LOCALE.Pl,
     clock: fixedClock(),
     newId: () => testUuid((ids += 1)),
-    timers: manualTimers(),
+    timers,
     report: (kind) => reported.push(kind),
+    nameUser: (userId) => named.push(userId),
     isActive: () => true,
   });
-  return { runtime, store };
+  return { runtime, store, timers, server, reported, named };
+};
+
+const openBoundDb = (): LocalDb => {
+  const db = openMigratedNodeDb();
+  writeSyncMeta(db, SYNC_META_KEY.UserId, TEST_ID.User);
+  return db;
 };
 
 const seedOf = (db: LocalDb): unknown =>
   JSON.parse(readSyncMeta(db, SYNC_META_KEY.FirstSettingsRow) ?? 'null');
 
-describe('createRuntime', () => {
-  it('writes the first settings row and keeps it as the registration seed', () => {
-    const db = openMigratedNodeDb();
-    const { store } = start(db);
+const settingsOf = (db: LocalDb, owner: string) =>
+  createSqliteReadModel(db, owner).getSettings(owner);
+
+describe('the start of the runtime', () => {
+  it.each([
+    ['before an account, for a provisional owner', openMigratedNodeDb, PROVISIONAL, []],
+    ['with an account, for its user', openBoundDb, TEST_ID.User, [TEST_ID.User]],
+  ])('%s: the first settings row, its seed and the store, no request', (...c) => {
+    const [, open, owner, users] = c;
+    const db = open();
+    const { store, server, named } = start(db);
     const expected = {
-      userId: TEST_ID.User,
+      userId: owner,
       locale: LOCALE.Pl,
       ...DEFAULT_SETTINGS,
       clientTs: TEST_NOW,
       updatedAt: TEST_NOW,
     };
-    expect(createSqliteReadModel(db, TEST_ID.User).getSettings(TEST_ID.User)).toMatchObject(
-      expected,
-    );
+    expect(settingsOf(db, owner)).toMatchObject(expected);
     expect(seedOf(db)).toEqual(expected);
     expect(store.getState().settings).toMatchObject({ locale: LOCALE.Pl });
+    expect(server.requests).toEqual([]);
+    // Error reports name an account's user, never a provisional owner.
+    expect(named).toEqual(users);
   });
 
   it('writes neither the row nor the seed when one of them fails; the next start writes both', () => {
-    const db = failingDb(openMigratedNodeDb());
+    const db = failingDb(openBoundDb());
     const before = snapshotLocalDb(db);
-    // The row is written by then: the seed is the one write to sync_meta of a first start.
+    // The row is written by then: the seed is the one write to sync_meta of a bound first start.
     db.failOnce(`INSERT INTO ${SYNC_META_TABLE}`);
     expect(() => start(db)).toThrow(INJECTED_FAILURE);
     expect(snapshotLocalDb(db)).toEqual(before);
     start(db);
     expect(seedOf(db)).toMatchObject({ userId: TEST_ID.User, locale: LOCALE.Pl });
-    expect(createSqliteReadModel(db, TEST_ID.User).getSettings(TEST_ID.User)).toMatchObject({
-      locale: LOCALE.Pl,
-    });
+    expect(settingsOf(db, TEST_ID.User)).toMatchObject({ locale: LOCALE.Pl });
   });
 
-  it('keeps the row and the seed as they are on the next start', () => {
+  it('keeps the owner, the row and the seed as they are on the next start', () => {
     const db = openMigratedNodeDb();
     const { runtime } = start(db);
     const seed = seedOf(db);
     runtime.dispatch(settingsInput({ theme: 'night' }));
     start(db);
+    expect(readSyncMeta(db, SYNC_META_KEY.ProvisionalOwnerId)).toBe(PROVISIONAL);
     expect(seedOf(db)).toEqual(seed);
     expect(db.all(`SELECT theme FROM ${TABLE_NAME.UserSettings}`)).toEqual([{ theme: 'night' }]);
   });
 
   it('reports once, at start, a refused command still waiting from an earlier run', () => {
-    const db = openMigratedNodeDb();
+    const db = openBoundDb();
     const { runtime } = start(db);
     const dispatched = runtime.dispatch(settingsInput({ theme: 'night' }));
     const [queued] = readOutboxBatch(db, 1);
     markOutboxRefused(db, String(queued?.commandId), REFUSAL_REASON.InvalidPayload);
-    const reported: string[] = [];
-    start(db, reported);
+    const { reported } = start(db);
     expect(dispatched.ok).toBe(true);
     expect(reported).toEqual([SYNC_ERROR_KIND.Refused]);
+  });
+});
+
+describe('a phone that gets its account while it runs', () => {
+  it('takes along the edits made meanwhile, and works for the account from then on', async () => {
+    const db = openMigratedNodeDb();
+    let signUp: (response: Response) => void = () => undefined;
+    const { runtime, store, server, named } = start(db, (request) =>
+      request.isSignUp
+        ? new Promise((resolve) => {
+            signUp = resolve;
+          })
+        : willing(request),
+    );
+    const { dispatch } = runtime;
+    dispatch(settingsInput({ theme: 'night' }));
+    const syncing = runtime.syncOnce();
+    await settle();
+    dispatch(settingsInput({ weightUnit: 'lb' }));
+    expect(named).toEqual([]);
+    signUp(jsonResponse(200, persistedSession(TEST_ID.User)));
+    expect(await syncing).toEqual({ done: true });
+    const sent = batchesOf(server.requests).flatMap(commandsOf);
+    expect(sent.flatMap((command) => command.changes.map((change) => change.id))).toEqual([
+      TEST_ID.User,
+      TEST_ID.User,
+    ]);
+    expect(JSON.stringify(server.requests)).not.toContain(PROVISIONAL);
+    expect(JSON.stringify(snapshotLocalDb(db))).not.toContain(PROVISIONAL);
+    expect(named).toEqual([TEST_ID.User]);
+    // The same dispatch, as a screen holds it: the edit is applied to the account's row.
+    expect(dispatch(settingsInput({ theme: 'clay' })).ok).toBe(true);
+    expect(settingsOf(db, TEST_ID.User)).toMatchObject({ theme: 'clay', weightUnit: 'lb' });
+    expect(store.getState().settings).toMatchObject({ userId: TEST_ID.User, theme: 'clay' });
+  });
+
+  it('whose store could not be read right after: nothing is sent, the next pass shows it', async () => {
+    const db = failingDb(openMigratedNodeDb());
+    const { runtime, store, server, named, reported } = start(db, (request) => {
+      // The first read of the settings after the sign-up is the store's of the account's row.
+      if (request.isSignUp) db.failOnce(`SELECT * FROM ${TABLE_NAME.UserSettings}`);
+      return willing(request);
+    });
+    runtime.dispatch(settingsInput({ theme: 'night' }));
+    expect(await runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.LocalFailure });
+    expect(readSyncMeta(db, SYNC_META_KEY.UserId)).toBe(TEST_ID.User);
+    expect(server.rpcRequests()).toEqual([]);
+    expect(await runtime.syncOnce()).toEqual({ done: true });
+    expect(store.getState().settings).toMatchObject({ userId: TEST_ID.User, theme: 'night' });
+    expect(named).toEqual([TEST_ID.User]);
+    expect(reported).toEqual([SYNC_ERROR_KIND.Local]);
+  });
+});
+
+describe('what starts a pass', () => {
+  it('a dispatch: its command is sent by the pass it woke', async () => {
+    const db = openMigratedNodeDb();
+    const { runtime, timers, server } = start(db);
+    runtime.dispatch(settingsInput({ theme: 'night' }));
+    expect(server.requests).toEqual([]);
+    timers.advance(0);
+    await vi.waitFor(() => {
+      expect(countOutbox(db)).toEqual({ pending: 0, refused: 0 });
+    });
+    expect(batchesOf(server.requests)).toHaveLength(1);
+    expect(timers.pending()).toEqual([]);
+  });
+
+  it('a gesture that dispatched and threw: nothing of it is queued or sent', async () => {
+    const db = openMigratedNodeDb();
+    const { runtime, timers, server } = start(db);
+    const before = snapshotLocalDb(db);
+    expect(() =>
+      runtime.gesture(() => {
+        runtime.dispatch(settingsInput({ theme: 'night' }));
+        throw new Error('the gesture failed');
+      }),
+    ).toThrow('the gesture failed');
+    expect(snapshotLocalDb(db)).toEqual(before);
+    // The pass the dispatch woke runs to its end, and finds an empty queue.
+    timers.advance(0);
+    await vi.waitFor(() => {
+      expect(readSyncMeta(db, SYNC_META_KEY.RegisteredUserId)).toBe(TEST_ID.User);
+    });
+    await settle();
+    expect(queuedCommands(db)).toEqual([]);
+    expect(batchesOf(server.requests)).toEqual([]);
   });
 });

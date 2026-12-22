@@ -116,6 +116,30 @@ describe('dispatch', () => {
     expect(h.reported).toEqual(['local_apply']);
   });
 
+  it('tells the sync of each queued command, and of none that was refused', () => {
+    const h = createHarness();
+    const pendingWhenTold: number[] = [];
+    h.hook.onEnqueued = () => {
+      pendingWhenTold.push(countPending(h.db));
+    };
+    h.dispatch(restTimerOff);
+    h.dispatch(settingsInput({ defaultRestSec: -1 }));
+    h.dispatch(settingsInput({ theme: 'night' }));
+    expect(pendingWhenTold).toEqual([1, 2]);
+  });
+
+  it('a sync that cannot be told is reported once; the command stays applied and shown', () => {
+    const h = createHarness();
+    h.hook.onEnqueued = () => {
+      throw new Error('no timer');
+    };
+    expect(h.dispatch(restTimerOff).ok).toBe(true);
+    expect(countPending(h.db)).toBe(1);
+    expect(h.store.getState().sync.pending).toBe(1);
+    expect(h.toasts.getState().current).not.toBeNull();
+    expect(h.reported).toEqual(['sync_wake']);
+  });
+
   it('a toast that throws after the apply is reported; the command stays applied', () => {
     const h = createHarness();
     h.toasts.setState = () => {

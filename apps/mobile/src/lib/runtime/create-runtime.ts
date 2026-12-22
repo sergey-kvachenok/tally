@@ -3,77 +3,92 @@ import type { Locale } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import { countOutbox } from '../db/outbox';
-import { createSqliteReadModel } from '../db/sqlite-read-model';
+import { ensureSyncMeta, readSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
 import type { AppStore } from '../store/app-store';
-import { createDispatcher } from '../store/dispatch';
 import type { Dispatch } from '../store/dispatch-types';
-import { createGestureRunner, type GestureRunner } from '../store/gesture';
-import { projectInto, refreshPending } from '../store/store-writes';
+import type { GestureRunner } from '../store/gesture';
+import { refreshPending } from '../store/store-writes';
 import type { ToastStore } from '../store/toast-store';
+import { createBinding } from '../sync/account-binding';
 import type { ServerClient } from '../sync/create-supabase-client';
 import { reportingOf, SYNC_CLASS } from '../sync/outcome-class';
 import type { ReportSyncError } from '../sync/report-sync-error';
-import { createSync, type SyncPassResult } from '../sync/sync-pass';
+import { createSyncEngine, type SyncEngine } from '../sync/sync-engine';
+import { createSync, type SyncOnce } from '../sync/sync-pass';
 import type { Timers } from './system-timers';
 import { ensureFirstSettings } from './first-settings';
+import { createOwnerParts } from './owner-parts';
 
-// The runtime of a phone bound to its user, assembled from what it is given (the app's own
-// database, client, clock, ids and timers in start-runtime.ts; test ones elsewhere), so the
-// same assembly runs on the device and against the server's SQL in tests. It writes the first
-// settings row and its registration seed when the phone has none, projects the store, reports a
-// refused command still waiting from an earlier run (the banner is step 5), and makes the
-// dispatcher, the gesture runner and the sync pass. What triggers a pass is not its concern.
+// The runtime of a phone, with an account or before it, assembled from what it is given (the app's
+// own database, client, clock, ids and timers in start-runtime.ts; test ones elsewhere), so the same
+// assembly runs on the device and against the server's SQL in tests. Its start asks nothing of the
+// network: while the phone has no account its rows belong to a provisional owner, an id made here
+// that never leaves the phone. It writes the first settings row and its registration seed when the
+// phone has none, projects the store, reports a refused command still waiting from an earlier run
+// (the banner is step 5), and makes the dispatcher, the gesture runner and the sync. The binding to
+// the account happens inside a sync pass; what works for the owner (owner-parts.ts) is made anew in
+// the same turn as the rewrite, before anything is sent.
 
 export type RuntimeDeps = {
   readonly db: LocalDb;
   readonly store: AppStore;
   readonly toasts: ToastStore;
   readonly client: ServerClient;
-  readonly userId: string;
   readonly deviceId: string;
   readonly locale: Locale;
   readonly clock: Clock;
   readonly newId: () => string;
   readonly timers: Timers;
   readonly report: ReportSyncError;
-  /** Whether the app is in the foreground (ServerCallDeps). */
+  /** Names the phone's user to the error reports: once, when there is one, never a provisional id. */
+  readonly nameUser: (userId: string) => void;
+  /** Whether the app is in the foreground: nothing is sent and no pass starts outside it. */
   readonly isActive: () => boolean;
 };
 
 export type Runtime = {
+  /** Dispatch and gesture work for the phone's owner of the moment; both keep their identity. */
   readonly dispatch: Dispatch;
   readonly gesture: GestureRunner;
-  readonly syncOnce: () => Promise<SyncPassResult>;
+  /** When passes run: the app's own way to sync. */
+  readonly sync: SyncEngine;
+  /** The one pass the engine runs, for a test that drives passes itself instead of the engine. */
+  readonly syncOnce: SyncOnce;
 };
 
 export const createRuntime = (deps: RuntimeDeps): Runtime => {
-  const { db, store, toasts, userId } = deps;
-  ensureFirstSettings(db, userId, deps.locale, deps.clock);
-  projectInto(store, createSqliteReadModel(db, userId));
-  refreshPending(store, db);
+  const { db, store, client, timers, isActive } = deps;
+  const storedUserId = readSyncMeta(db, SYNC_META_KEY.UserId);
+  const ownerId = storedUserId ?? ensureSyncMeta(db, SYNC_META_KEY.ProvisionalOwnerId, deps.newId);
+  ensureFirstSettings(db, ownerId, deps.locale, deps.clock);
+  const parts = createOwnerParts(deps, ownerId, () => {
+    engine.wake();
+  });
+  let isNamed = false;
+  const onBound = (userId: string): void => {
+    if (!isNamed) deps.nameUser(userId);
+    isNamed = true;
+    parts.workFor(userId);
+  };
+  if (storedUserId === null) parts.workFor(ownerId);
+  else onBound(storedUserId);
   const { refused } = countOutbox(db);
   if (refused > 0) {
     const { kind } = reportingOf(SYNC_CLASS.RuleRefusal, null);
     deps.report(kind, `${String(refused)} refused commands wait for the user`);
   }
-  const dispatch = createDispatcher({
-    db,
-    store,
-    toasts,
-    userId,
-    deviceId: deps.deviceId,
-    clock: deps.clock,
-    newId: deps.newId,
-    reportError: deps.report,
-  });
+  // Made once, before the phone has an account: neither the batch limit nor an incident of the
+  // binding is lost when it gets one.
   const { syncOnce } = createSync({
     db,
-    call: { client: deps.client, userId, timers: deps.timers, isActive: deps.isActive },
+    ensureBound: createBinding({ db, client, timers, isActive, onBound }),
+    call: { client, timers, isActive },
     deviceId: deps.deviceId,
     report: deps.report,
     onOutboxChanged: () => {
       refreshPending(store, db);
     },
   });
-  return { dispatch, gesture: createGestureRunner({ db, store, toasts, userId }), syncOnce };
+  const engine = createSyncEngine({ runPass: syncOnce, timers, isActive });
+  return { dispatch: parts.dispatch, gesture: parts.gesture, sync: engine, syncOnce };
 };

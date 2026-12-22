@@ -110,7 +110,8 @@ const setup = (options: Setup = {}) => {
   const sync = () =>
     createSync({
       db: h.db,
-      call: { client, userId: TEST_ID.User, timers, isActive: options.isActive ?? (() => true) },
+      ensureBound: () => Promise.resolve({ ok: true, userId: TEST_ID.User, isNew: false }),
+      call: { client, timers, isActive: options.isActive ?? (() => true) },
       deviceId: TEST_ID.Device,
       report: (kind) => reported.push(kind),
       onOutboxChanged: () => {
