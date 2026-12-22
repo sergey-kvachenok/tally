@@ -22,19 +22,29 @@ type NetworkWatch = {
 
 /** Tells whether there is a network, now and at every change. */
 export const watchNetwork = (onChange: (isOnline: boolean) => void): NetworkWatch => {
-  const tell = (state: NetworkState): void => {
-    onChange(isOnlineIn(state));
-  };
+  // What is newer than a read in flight makes it say nothing: a change, another read, the stop.
+  let newest = 0;
   const refresh = (): void => {
-    getNetworkStateAsync().then(tell, (error: unknown) => {
-      reportError(APP_ERROR_KIND.Network, 'the state of the network was not read', error);
-    });
+    newest += 1;
+    const mine = newest;
+    getNetworkStateAsync().then(
+      (state) => {
+        if (mine === newest) onChange(isOnlineIn(state));
+      },
+      (error: unknown) => {
+        reportError(APP_ERROR_KIND.Network, 'the state of the network was not read', error);
+      },
+    );
   };
-  const subscription = addNetworkStateListener(tell);
+  const subscription = addNetworkStateListener((state) => {
+    newest += 1;
+    onChange(isOnlineIn(state));
+  });
   refresh();
   return {
     refresh,
     stop: () => {
+      newest += 1;
       subscription.remove();
     },
   };

@@ -1,6 +1,7 @@
 import type { NetworkState } from 'expo-network';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { settle } from '../sync/testing/manual-timers';
 import { watchNetwork } from './watch-network';
 
 const native = vi.hoisted(() => ({
@@ -24,6 +25,7 @@ const change = (state: NetworkState) => {
 };
 
 beforeEach(() => {
+  native.listeners.clear();
   native.read.mockReset().mockResolvedValue(WIFI);
 });
 
@@ -44,6 +46,46 @@ describe('watchNetwork', () => {
     watch.stop();
     change(AIRPLANE_MODE);
     expect(seen).toHaveLength(4);
+  });
+
+  it.each([
+    [
+      'a change',
+      () => {
+        change(AIRPLANE_MODE);
+      },
+      [false],
+    ],
+    [
+      'another read',
+      (watch: ReturnType<typeof watchNetwork>) => {
+        native.read.mockResolvedValueOnce(AIRPLANE_MODE);
+        watch.refresh();
+      },
+      [false],
+    ],
+    [
+      'the stop',
+      (watch: ReturnType<typeof watchNetwork>) => {
+        watch.stop();
+      },
+      [],
+    ],
+  ])('a read that ends after %s says nothing', async (_, happen, told) => {
+    let end: (state: NetworkState) => void = () => undefined;
+    native.read.mockReturnValueOnce(
+      new Promise((resolve) => {
+        end = resolve;
+      }),
+    );
+    const seen: boolean[] = [];
+    happen(watchNetwork((isOnline) => seen.push(isOnline)));
+    await vi.waitFor(() => {
+      expect(seen).toEqual(told);
+    });
+    end(WIFI);
+    await settle();
+    expect(seen).toEqual(told);
   });
 
   it('counts a connection whose internet is not confirmed, and one of an unknown type', () => {
