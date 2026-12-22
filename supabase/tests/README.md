@@ -51,5 +51,5 @@ the requirements text are candidates for the statistics step to confirm. Nothing
   The one of the Data API (`postgrest-stand-in.ts`) runs the named function as the caller its bearer
   token names, refuses anything but a POST to the exact path of a function the generated client
   module names with its arguments (`postgrest-stand-in.test.ts`), answers a read only in the forms
-  the phone sends, and does not reproduce
-  PostgREST's mapping of an error to an HTTP status (no phone test relies on it).
+  the phone sends, and does not reproduce PostgREST's mapping of an error to an HTTP status (no
+  phone test relies on it).

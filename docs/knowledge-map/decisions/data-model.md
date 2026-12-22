@@ -88,8 +88,9 @@ and policy helper named below is the target of the step that builds it.
 - **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is
   reference data, versioned: a load stamps an exercise whose own fields, names or synonyms changed
   with the JSON `catalogVersion`; removed entries are retired, never deleted; a phone pulls the
-  exercises with `catalog_version > local`, each with its names and synonyms. A copy ships inside the app (`offline.md`). Own exercises are user
-  rows that no catalog update touches.
+  exercises with `catalog_version > local`, each with its names and synonyms. A copy ships inside
+  the app (`offline.md`, "The catalog on the phone"). Own exercises are user rows that no catalog
+  update touches.
 - **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A set and a program
   workout name a catalog exercise by its catalog entry and an own exercise by its own row
   (requirements 3.2). The user's edits of a catalog exercise and its number of workouts are one

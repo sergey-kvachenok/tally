@@ -14,8 +14,7 @@ one classifier and the reports, proven by tests (`phone-to-server.test.ts` and
 `phone-first-binding.test.ts` against the SQL); «Повторить», «Убрать» and its «Отменить»
 (`apps/mobile/src/lib/runtime/refusal-actions.ts`; `phone-refusal.test.ts` against the SQL) with
 the plaque that offers them; the catalog with its fetch ("The catalog on the phone"); the runtime
-that assembles it all
-(`apps/mobile/src/lib/runtime/create-runtime.ts`); on the server, the write path below ("Server
+that assembles it all (`apps/mobile/src/lib/runtime/create-runtime.ts`); on the server, the write path below ("Server
 dispatcher", "Row changes", "Refusal mapping", "Devices": `apply_commands`,
 `supabase/migrations/0005_write_path.sql`) and the registration. Not built yet, each landing
 with its step (until then an agent keeps the present behaviour working and extends none of it):

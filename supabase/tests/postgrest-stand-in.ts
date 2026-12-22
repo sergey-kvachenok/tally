@@ -16,13 +16,14 @@ import { callerOf } from './write-path';
 // A test-only stand-in of the Data API for the phone's real client: a fetch that takes an RPC
 // request as PostgREST receives it and runs the named function on the replayed database as the
 // caller its bearer token names (the token is the user id; the anon key calls as `anon`). It
-// forwards the named arguments as they came and refuses, never repairs, a request that is not a POST
-// to the exact path of a function the generated client module names, with its arguments. A read is answered in one form,
-// the phone's own: every column of the rows whose one named column is in a list, as the caller sees
-// them, with their exact count; of the catalog, the rows whose column is above a number, each with the
-// rows of the tables that refer to it by a foreign key, which is how PostgREST finds them. It does not reproduce PostgREST's
-// mapping of an error to an HTTP status: an error answers 400 with its SQLSTATE, and no test of
-// the phone relies on that status.
+// forwards the named arguments as they came and refuses, never repairs, a request that is not a
+// POST to the exact path of a function the generated client module names, with its arguments. A
+// read is answered in the phone's two forms only: every column of the rows whose one named column
+// is in a list, as the caller sees them, with their exact count; of the catalog, the rows whose
+// column is above a number, each with the rows of the tables that refer to it by a foreign key,
+// which is how PostgREST finds them. It does not reproduce PostgREST's mapping of an error to an
+// HTTP status: an error answers 400 with its SQLSTATE, and no test of the phone relies on that
+// status.
 
 const BEARER = 'Bearer ';
 const GET = 'GET';
