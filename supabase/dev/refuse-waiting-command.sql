@@ -12,6 +12,6 @@ select
   sent.command ->> 'source',
   (sent.command ->> 'clientTs')::timestamptz,
   sent.command,
-  'invalid_payload'
+  public.cmd_refusal('InvalidPayload')
 from (select $2::jsonb as command) as sent
 returning command_id;

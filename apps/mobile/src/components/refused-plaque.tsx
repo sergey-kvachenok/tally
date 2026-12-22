@@ -1,4 +1,5 @@
 import { MESSAGE_KEY, refusedMessage, WAIT_REASON } from '@tally/shared/i18n';
+import { SYNC_TEST_ID } from '@tally/shared/model';
 
 import { ICON, Notice } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
@@ -33,7 +34,7 @@ export const RefusedPlaque = ({ isFirstOnScreen = false }: Props) => {
   if (count === 0) return null;
   return (
     <Notice
-      testID="refused"
+      testID={SYNC_TEST_ID.Refused}
       style={
         isFirstOnScreen
           ? {

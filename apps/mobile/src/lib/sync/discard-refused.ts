@@ -11,7 +11,7 @@ import {
 } from '../db/outbox';
 import { OUTBOX_COLUMN as C } from '../db/schema/local';
 import { readStoredRows, writeRowChanges } from '../db/write-row-changes';
-import { type TouchedRow, touchedRowsOf } from '../store/touched-rows';
+import { rowKeyOf, type TouchedRow, touchedRowsOf } from '../store/touched-rows';
 import { isOfKnownTable, type KnownChange } from './known-change';
 import { type StopClass, SYNC_CLASS } from './outcome-class';
 import type { ServerCallDeps } from './server-call';
@@ -53,8 +53,6 @@ type RefusalRead =
   | { readonly ok: true; readonly refusal: Refusal }
   | { readonly ok: false; readonly cls: StopClass; readonly detail: string };
 
-const keyOf = ({ table, id }: TouchedRow): string => `${table}:${id}`;
-
 const readRefusal = (db: LocalDb): RefusalRead => {
   const corrupt = (detail: string): RefusalRead => ({
     ok: false,
@@ -74,17 +72,17 @@ const readRefusal = (db: LocalDb): RefusalRead => {
   const isRefused = ({ id }: Queued): boolean => refusedIds.includes(id);
   const refused = queued.filter(isRefused);
   const rows = touchedRowsOf(refused.flatMap(({ changes }) => changes));
-  const keys = new Set(rows.map(keyOf));
+  const keys = new Set(rows.map(rowKeyOf));
   const waiting = queued
     .filter((command) => !isRefused(command))
-    .map(({ id, changes }) => ({ id, changes: changes.filter((c) => keys.has(keyOf(c))) }))
+    .map(({ id, changes }) => ({ id, changes: changes.filter((c) => keys.has(rowKeyOf(c))) }))
     .filter(({ changes }) => changes.length > 0);
   return { ok: true, refusal: { refusedIds, rows, refused, waiting } };
 };
 
 /** What `get` gives for each row, by its key. */
 const byRow = <T>(rows: readonly TouchedRow[], get: (row: TouchedRow) => T): Map<string, T> =>
-  new Map(rows.map((row) => [keyOf(row), get(row)]));
+  new Map(rows.map((row) => [rowKeyOf(row), get(row)]));
 
 const idsByTable = (rows: readonly TouchedRow[]): ReadonlyMap<TableName, readonly string[]> => {
   const tables = new Map<TableName, readonly string[]>();
@@ -120,7 +118,7 @@ const serverRows = async (
 /** Makes each row exactly the given one: it goes first, since a merge would keep its later clocks. */
 const replacing = (rows: readonly TouchedRow[], by: RowsByKey): readonly RowWrite[] =>
   rows.flatMap((touched) => {
-    const row = by.get(keyOf(touched));
+    const row = by.get(rowKeyOf(touched));
     const clientTs = String(row?.clientTs);
     const removed = { ...touched, op: ROW_CHANGE_OP.Delete, clientTs };
     // A stored row has the shape of its table's schema.
@@ -139,7 +137,7 @@ const fieldsOf = (change: KnownChange): readonly string[] =>
 const isOverwritten = ({ refused, waiting }: Refusal): boolean => {
   const cells = (commands: readonly Queued[]): readonly string[] =>
     commands.flatMap(({ changes }) =>
-      changes.flatMap((change) => fieldsOf(change).map((field) => `${keyOf(change)}:${field}`)),
+      changes.flatMap((change) => fieldsOf(change).map((field) => `${rowKeyOf(change)}:${field}`)),
     );
   const written = new Set(cells(refused));
   return cells(waiting).some((cell) => written.has(cell));

@@ -1,4 +1,5 @@
 import { unsentMessage } from '@tally/shared/i18n';
+import { SYNC_TEST_ID } from '@tally/shared/model';
 import { View } from 'react-native';
 
 import { Icon, ICON, UiText } from '@/components/ui';
@@ -18,7 +19,7 @@ export const UnsentLine = () => {
   if (count === 0) return null;
   return (
     <View
-      testID="unsent"
+      testID={SYNC_TEST_ID.Unsent}
       style={{ flexDirection: 'row', alignItems: 'center', gap: theme.layout.note.iconGap }}
     >
       <Icon name={ICON.Clock} color={theme.colors.textSecondary} size="line" />

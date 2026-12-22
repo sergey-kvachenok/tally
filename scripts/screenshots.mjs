@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import {
   APP_ROUTES,
   FIRST_TAB,
+  SYNC_TEST_ID,
   TAB,
   TABS,
   tabScreenTestId,
@@ -50,10 +51,6 @@ const SYNC_STATES = [
   { sync: PREVIEW_SYNC.Refused, tabs: [TAB.Today, TAB.Settings] },
   { sync: PREVIEW_SYNC.RefusedOffline, tabs: [TAB.Today, TAB.Settings] },
 ];
-/** The plaque of a refused change (refused-plaque.tsx). */
-const REFUSED_TEST_ID = 'refused';
-/** The line of the changes that wait (unsent-line.tsx). */
-const UNSENT_TEST_ID = 'unsent';
 const VIEWPORT = { width: 390, height: 844 };
 const SETTLE_MS = 600;
 const TYPES = {
@@ -128,9 +125,9 @@ const capture = async (page, base, shot) => {
   await expectSelection(page, selection, what);
   const isPlain = shot.sync === PREVIEW_SYNC.Sent;
   if (!isPlain) {
-    await expectText(page, REFUSED_TEST_ID, what);
+    await expectText(page, SYNC_TEST_ID.Refused, what);
     // The last line of «Аккаунт», when the tab has it, brings the plaque into view too.
-    const line = page.locator(byTestId(UNSENT_TEST_ID));
+    const line = page.locator(byTestId(SYNC_TEST_ID.Unsent));
     if ((await line.count()) > 0) await line.scrollIntoViewIfNeeded();
   }
   const state = isPlain ? '' : `-${shot.sync}`;
