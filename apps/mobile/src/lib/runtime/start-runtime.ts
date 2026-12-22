@@ -42,7 +42,7 @@ const start = (): RuntimeResult => {
   const stopWatching = watchActivity({
     onForeground: () => {
       sync.resume();
-      // The language is read again when the app returns (settings may have changed meanwhile).
+      // The phone's language is read again when the app returns: it may have changed meanwhile.
       refreshLocale();
     },
     onBackground: sync.pause,
