@@ -1,6 +1,13 @@
 import { REFUSAL_REASON } from '@tally/shared/commands';
 import { DEFAULT_SETTINGS, LOCALE, TABLE_NAME } from '@tally/shared/model';
-import { appliedAnswer, fixedClock, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
+import {
+  appliedAnswer,
+  fixedClock,
+  refusedOutcome,
+  TEST_ID,
+  TEST_NOW,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { LocalDb } from '../db/local-db';
@@ -16,7 +23,7 @@ import { selectUnsent } from '../store/selectors';
 import { settingsInput } from '../store/testing/harness';
 import { createToastStore } from '../store/toast-store';
 import { CLIENT_RPC } from '../sync/client-rpc.generated';
-import { SYNC_CLASS } from '../sync/outcome-class';
+import { SYNC_CLASS, SYNC_STOP } from '../sync/outcome-class';
 import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
 import {
   type Answer,
@@ -272,6 +279,23 @@ describe('what the screens show as not sent', () => {
     runtime.dispatch(settingsInput({ theme: 'steel' }));
     // In two batches, the first one smaller after the failure: shown until the last one is through.
     expect(shown).toEqual([0, 2, 3, 2, 0]);
+  });
+
+  it('the change that waits behind a refused one: the sending is held', async () => {
+    const phone = start(openMigratedNodeDb(), {
+      answer: (request) => {
+        if (request.rpc !== CLIENT_RPC.ApplyCommands.name) return willing(request);
+        const commandId = commandsOf(request)[0]?.commandId ?? null;
+        const refused = refusedOutcome(0, commandId, REFUSAL_REASON.InvalidPayload);
+        return jsonResponse(200, { results: [refused] });
+      },
+    });
+    const shown = shownBy(phone);
+    phone.runtime.dispatch(settingsInput({ theme: 'night' }));
+    phone.runtime.dispatch(settingsInput({ weightUnit: 'lb' }));
+    expect(await phone.runtime.syncOnce()).toMatchObject({ stop: SYNC_STOP.Held });
+    expect(phone.store.getState().sync).toMatchObject({ pending: 1, refused: 1 });
+    expect(shown).toEqual([0, 1]);
   });
 
   it('nothing new when a pass stopped only because the app left the foreground', async () => {
