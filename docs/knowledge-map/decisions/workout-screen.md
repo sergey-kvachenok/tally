@@ -14,15 +14,42 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   (requirements 5.3, 5.7). A killed app resumes from it when reopened; it is never sent to the
   server. The rest recorded with a set is computed from it when the set is done (requirements
   5.3).
-- **The end signal is a scheduled system notification**, so it fires with the screen off and
-  the app killed, without the server; it is rescheduled whenever the timer record changes. How
-  the other signals of requirements 5.4 (three short and a long one, their vibration pattern
-  and exact timing on iOS and Android) and the forgotten-workout question of 5.8 are delivered
-  is open until checked on a device, like the lock-screen card below.
+- **On Android the app's own native code plays the signals** of requirements 5.4, vibration and
+  sound, with alarm usage. They are never left to a notification channel, which the system
+  mutes ("What the device showed", below). They fire with the screen off and without the
+  server, and are rescheduled whenever the timer record changes. The three short and the long
+  one are one pattern started before the set, not four alarms.
+- **Exact alarms may be refused.** Android gives them only with a permission that is off by
+  default, so a signal must also fire without it: the foreground service of the running
+  workout's card did. Which of the two starts the signal, or both, is settled in step 10. How
+  the forgotten-workout question of 5.8 is delivered is settled in step 12, and iOS is not
+  checked.
 - **The lock-screen card** (requirements 5.7) is the Android persistent notification first;
   the iOS Live Activity comes only after it is checked on a device. Its buttons and the
-  notification's buttons call the same commands as the screen (CLAUDE.md, "Invariants").
+  notification's buttons call the same commands as the screen (CLAUDE.md, "Invariants"). The
+  notification libraries checked draw no layout of our own, so the card is a small Expo module
+  of this repository. A button that needs no unlock runs the command in a headless JS task; a
+  button with the lock opens the app through an activity intent, and the system asks to unlock.
 - **A forgotten workout is never finished by itself**: it pauses and waits for the user
   (requirements 5.8); nothing finishes a workout automatically.
 - **Steppers are action-sized** (`TOUCH.actionDp`) like every button of the set editor
   (decision of the author): the touch zone is that size; the button is drawn as in the prototype.
+
+## What the device showed
+
+Step 4, 22 Dec 2026: a probe build (not merged) on the Android 16 emulator. An emulator cannot
+show how the vibration feels, a manufacturer's battery saver or a processor that really sleeps:
+those wait for the owner's phone (`docs/acceptance.md`, step 21v).
+
+| Question                                                     | What was seen                                                                                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact alarm, screen off, app swiped away                     | Fired at most about 0.2 s late; an inexact alarm was up to 15 s late                                                                          |
+| Exact alarm and foreground service in forced deep idle       | Both fired within 10 ms                                                                                                                       |
+| Exact alarms not allowed                                     | Scheduling throws; the foreground service still fired on time, after a swipe too                                                              |
+| Vibration through a notification channel                     | Unreliable: the system muted most of the signals; the cause was not found                                                                     |
+| Vibration and sound played by the app, app killed            | Three short and a long one played to the end                                                                                                  |
+| Sound while music plays                                      | The music went on. The music player was the probe's own; a real music app was not tried                                                       |
+| «−15 с», «+15 с», «Начать подход» without unlock, app killed | The headless JS task ran and wrote to SQLite in under 0.1 s                                                                                   |
+| «Готово»                                                     | Asked for the PIN, then recorded the set; with the PIN cancelled nothing was recorded                                                         |
+| A JS service started from the background without a tap       | Refused by Android                                                                                                                            |
+| The look of the card                                         | Our layout works inside the system's frame. The card arrives collapsed; what the collapsed row shows is requirements 5.7 (owner, 22 Dec 2026) |

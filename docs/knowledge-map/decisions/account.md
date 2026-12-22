@@ -4,6 +4,10 @@ What the user sees, when each action is offered and every text: requirements 8 �
 sheets of requirements 1. The rules below are what the implementation adds. The queue, the
 session and the refusal plaque: `offline.md`.
 
+**Sign-in comes last** (owner, 22 Dec 2026): Apple and Google sign-in and everything that needs
+it are built after the rest of the app is installed on the owner's phone. Until then the account
+stays anonymous, so after an uninstall or on another phone the user cannot get the data back.
+
 Built: on the server, the phone's registration, the record of the open phone at the first
 registration and the first settings row of a new account (`register_device`,
 `supabase/migrations/0005_write_path.sql`; the row: `data-model.md`, "One write path"); on the
@@ -85,3 +89,13 @@ the old behaviour working and extends none of it.
   reaches the phone as `deleted`.
 - **A lost session is shown, not repaired silently.** «Войти снова» is the usual provider sign-in
   (requirements 8); until then the phone keeps working and its changes wait (`offline.md`).
+
+## What the device showed
+
+Step 4, 22 Dec 2026, a probe build on the Android 16 emulator.
+
+| Question                                             | What was seen                                                                                                                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A new build over the old one                         | The SQLite rows, the exact-alarm permission and the scheduled alarms were kept                                                                                           |
+| A build signed with another key over the old one     | Refused (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`); the old app and its rows were kept                                                                                       |
+| Apple and Google sign-in linked to the anonymous one | Not run: it waits for the sign-in step. It needs OAuth clients in Google Cloud and, for Apple, a paid developer account; linking must be enabled in the Supabase project |
