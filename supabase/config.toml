@@ -15,9 +15,8 @@ shadow_port = 54320
 major_version = 17
 
 [db.seed]
-# Off: no executable seed until the catalog tables exist (seed/README.md).
+# Off: the catalog is loaded by `pnpm db:catalog`, never as a SQL seed (seed/README.md).
 enabled = false
-sql_paths = ["./seed/*.sql"]
 
 [studio]
 enabled = true

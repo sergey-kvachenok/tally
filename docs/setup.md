@@ -89,9 +89,11 @@ documents name.
 checks what and the exact rows it must answer have one owner, `supabase/schema/security-checks.ts`,
 which the schema tests read too. `pnpm db:security` runs them all as `postgres` through `psql`, prints
 their rows and fails on any difference. `deploy-dev` runs it after the migrations of every deployment
-(job `security checks (dev)`), and the app update waits for it. By hand, on a local stack after
-`supabase db reset` or on any project, give `psql` its connection in the environment; a hosted
-project is reached over IPv4 through the session pooler (Connect → Session pooler):
+(job `security checks and catalog (dev)`), loads the exercise catalog right after it with the same
+connection (`pnpm db:catalog`, `supabase/seed/README.md`), and the app update waits for both. By hand,
+on a local stack after `supabase db reset` or on any project, give `psql` its connection in the
+environment, the same for both scripts; a hosted project is reached over IPv4 through the session
+pooler (Connect → Session pooler):
 
 ```sh
 PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGDATABASE=postgres PGPASSWORD=postgres pnpm db:security
@@ -283,20 +285,20 @@ names no target branch, so Dependabot's pull requests go to the default branch).
 
 - Settings → Secrets and variables → Actions — add:
 
-  | Secret                             | Used by                                                                                                                          |
-  | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-  | `EXPO_TOKEN`                       | deploy-dev, deploy-prod (`eas update`, `eas build`, `eas submit`)                                                                |
-  | `EAS_PROJECT_ID`                   | deploy-dev, deploy-prod (`app.config.ts`)                                                                                        |
-  | `SUPABASE_ACCESS_TOKEN`            | deploy-dev, deploy-prod (`supabase link`, `db push`, `functions deploy`); deploy-dev (the pooler's host for the security checks) |
-  | `SUPABASE_DB_PASSWORD_DEV`         | deploy-dev (`supabase link`, `db push`, the security checks)                                                                     |
-  | `SUPABASE_DB_PASSWORD_PROD`        | deploy-prod                                                                                                                      |
-  | `SUPABASE_PROJECT_REF_DEV`         | deploy-dev (see "Identifiers")                                                                                                   |
-  | `SUPABASE_PROJECT_REF_PROD`        | deploy-prod (see "Identifiers")                                                                                                  |
-  | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`)                                                                                                       |
-  | `SEMGREP_APP_TOKEN`                | ci (optional; without it `semgrep ci` runs with the public rule packs)                                                           |
-  | `SENTRY_AUTH_TOKEN`                | deploy-dev, deploy-prod (source maps after `eas update`; optional)                                                               |
-  | `SENTRY_ORG`                       | deploy-dev, deploy-prod (organization slug)                                                                                      |
-  | `SENTRY_PROJECT`                   | deploy-dev, deploy-prod (`tally-mobile`)                                                                                         |
+  | Secret                             | Used by                                                                                                                                          |
+  | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `EXPO_TOKEN`                       | deploy-dev, deploy-prod (`eas update`, `eas build`, `eas submit`)                                                                                |
+  | `EAS_PROJECT_ID`                   | deploy-dev, deploy-prod (`app.config.ts`)                                                                                                        |
+  | `SUPABASE_ACCESS_TOKEN`            | deploy-dev, deploy-prod (`supabase link`, `db push`, `functions deploy`); deploy-dev (the pooler's host for the security checks and the catalog) |
+  | `SUPABASE_DB_PASSWORD_DEV`         | deploy-dev (`supabase link`, `db push`, the security checks, the catalog)                                                                        |
+  | `SUPABASE_DB_PASSWORD_PROD`        | deploy-prod                                                                                                                                      |
+  | `SUPABASE_PROJECT_REF_DEV`         | deploy-dev (see "Identifiers")                                                                                                                   |
+  | `SUPABASE_PROJECT_REF_PROD`        | deploy-prod (see "Identifiers")                                                                                                                  |
+  | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`)                                                                                                                       |
+  | `SEMGREP_APP_TOKEN`                | ci (optional; without it `semgrep ci` runs with the public rule packs)                                                                           |
+  | `SENTRY_AUTH_TOKEN`                | deploy-dev, deploy-prod (source maps after `eas update`; optional)                                                                               |
+  | `SENTRY_ORG`                       | deploy-dev, deploy-prod (organization slug)                                                                                                      |
+  | `SENTRY_PROJECT`                   | deploy-dev, deploy-prod (`tally-mobile`)                                                                                                         |
 
   Without its project ref a deploy workflow stops with an error before touching anything:
 

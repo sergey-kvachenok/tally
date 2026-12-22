@@ -13,6 +13,7 @@
     "tests/**/*.ts",
     "schema/**/*.ts",
     "races/**/*.ts",
+    "seed/**/*.ts",
     "live/**/*.ts",
     "functions/**/*.ts",
     "vitest.config.ts"

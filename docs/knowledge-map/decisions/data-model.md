@@ -38,7 +38,8 @@ and policy helper named below is the target of the step that builds it.
   reach the server through their commands), checked as a row change is and by the table's own checks,
   and read only then (otherwise neither SQL NULL nor a JSON null in its place matters); a refused
   or missing row fails the registration (`register_device`, `supabase/migrations/0005_write_path.sql`). Server-side
-  writers: the sign-up trigger and the account functions (`account.md`). The schema test harness must
+  writers: the sign-up trigger, the account functions (`account.md`) and the loader of the exercise
+  catalog (`supabase/seed/catalog-load.ts`). The schema test harness must
   grant like Supabase's defaults, so that a missing revoke fails a test; the hosted project is
   checked after deployment (`docs/setup.md`).
 - **References stay inside one account.** Every key between two user-owned tables is
@@ -85,9 +86,9 @@ and policy helper named below is the target of the step that builds it.
 ## Entities
 
 - **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is
-  reference data, versioned: every seed run stamps changed rows with the JSON
-  `catalogVersion`; removed entries are retired, never deleted; a phone pulls rows with
-  `catalog_version > local`. A copy ships inside the app (`offline.md`). Own exercises are user
+  reference data, versioned: a load stamps an exercise whose own fields, names or synonyms changed
+  with the JSON `catalogVersion`; removed entries are retired, never deleted; a phone pulls the
+  exercises with `catalog_version > local`, each with its names and synonyms. A copy ships inside the app (`offline.md`). Own exercises are user
   rows that no catalog update touches.
 - **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A set and a program
   workout name a catalog exercise by its catalog entry and an own exercise by its own row

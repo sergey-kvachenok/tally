@@ -33,7 +33,8 @@
   through `write-path.ts`: commands built by the production applier, answers read with the
   phone's own answer schema. A failure in the middle of a batch is injected by a test-only
   trigger.
-- `catalog-seed.test.ts` validates the catalog source (`seed/catalog.json`) without a database.
+- `catalog-seed.test.ts` checks the catalog source (`seed/catalog.json`) without a database;
+  `catalog-load.test.ts` runs its loader (`seed/catalog-load.ts`) on the replayed migrations.
 
 `stats-examples.json` holds historical examples of the deleted old schema's statistics: one
 finished workout and the numbers the old views returned, worked out by hand. Each example names
