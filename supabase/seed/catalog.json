@@ -209,8 +209,7 @@
     },
     {
       "slug": "assisted-dip",
-      "type": "weight_reps",
-      "equipment": "machine",
+      "type": "bodyweight",
       "muscleGroup": "chest",
       "names": {
         "ru": "Брусья в гравитроне",
@@ -431,8 +430,7 @@
     },
     {
       "slug": "assisted-pull-up",
-      "type": "weight_reps",
-      "equipment": "machine",
+      "type": "bodyweight",
       "muscleGroup": "lats",
       "names": {
         "ru": "Подтягивания в гравитроне",

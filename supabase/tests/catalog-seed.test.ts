@@ -83,6 +83,14 @@ describe('catalog.json', () => {
     ]);
   });
 
+  it('holds the exercises a gravitron assists as bodyweight: the help is a negative added weight', () => {
+    const assisted = seed.exercises.filter((entry) => entry.names.ru.includes('в гравитроне'));
+    expect(assisted.map((entry) => [entry.names.ru, entry.type])).toEqual([
+      ['Брусья в гравитроне', 'bodyweight'],
+      ['Подтягивания в гравитроне', 'bodyweight'],
+    ]);
+  });
+
   it('has an exercise in each of the 12 muscle groups of requirements 2.2', () => {
     const groups = seed.exercises.flatMap((entry) =>
       'muscleGroup' in entry ? [entry.muscleGroup] : [],
