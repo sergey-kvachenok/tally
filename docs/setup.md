@@ -53,6 +53,7 @@ work: the app uses native modules).
    ```
 
    `production` gets the prod project's values when that project exists (§3 step 2).
+   `EXPO_PUBLIC_ENV` is not set here: `eas.json` gives it to a build, `deploy-dev` to an update.
 
 5. Create a personal access token at expo.dev → `EXPO_TOKEN` (GitHub secret).
 6. The Android signing key of the dev app, once, before CI builds: in `apps/mobile`,
@@ -107,29 +108,34 @@ PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGDATABASE=postgres PGPASSWORD=pos
 5. A request's identity reaches SQL: below, with item 8.
 6. Every function pins its `search_path`, and only the entry points clients call run with their
    owner's rights.
-7. The client roles cannot log in or bypass row-level security. Whether they inherit is recorded as
-   Supabase sets it: a change from the last run is looked into.
+7. The client roles cannot log in or bypass row-level security and are no superusers. Whether they
+   inherit is recorded as Supabase sets it: a change from the last run is looked into.
 
 **Items 5 and 8: `pnpm db:live`, by hand** after the first deployment and after a migration that
 changes the write path. It signs up two fresh anonymous accounts through the project's real API and
-removes them, with the failure it injects, on every way out; a run that was killed outright is cleaned
-up by the next one. It takes about half a minute and prints no identifier. It accepts the dev project
-only (`supabase/live/live-target.ts`): in the shell it needs `EXPO_PUBLIC_ENV=dev`,
+removes them, with the failure it injects, on every way out. It goes by its own record on the server
+(`supabase/live/live-run.ts`), so it removes no other account, and a run that was killed outright is
+cleaned up by a later one: that one refuses to start until the killed run can no longer be at work
+(`ABANDONED_AFTER_MS`). Only a run killed between a sign-up and its record, or a sign-up whose
+answer was lost, leaves an account behind for good: anonymous, without a phone or a row. It takes
+under a minute and prints no identifier. It accepts the dev project only
+(`supabase/live/live-target.ts`): in the shell it needs `EXPO_PUBLIC_ENV=dev`,
 `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` of the dev project,
-`SUPABASE_PROJECT_REF_DEV` and `SUPABASE_ACCESS_TOKEN`. `pnpm db:live --local` runs it on a local stack
-(its URL and anon key: `supabase status`).
+`SUPABASE_PROJECT_REF_DEV` and `SUPABASE_ACCESS_TOKEN`. `pnpm db:live --local` runs it on a local
+stack (its URL and anon key: `supabase status`).
 
-5. A read of `user_settings` signed in as each account returns exactly that account's row, and a
-   signed-out one is refused.
-6. The write path under the deployed roles: the registration creates each account's settings row
-   from the row sent; a batch applies; a resend answers duplicates; a change aimed at the other
-   account's row is refused (`invalid_payload`) and leaves all the server holds of that account as it
-   was; a failure in the middle of a batch answers a SQLSTATE and a fixed message, no SQL detail, and
-   leaves nothing applied. Recorded, not judged: the `statement_timeout` a batch of `authenticated`
-   runs under, and what the REST route answers to larger and larger requests, the representative
-   batch (`OUTBOX_BATCH_SIZE` commands of `cmd_max_envelope_bytes()` each) among them: the server
-   bounds neither the number of commands of a call nor its total size by itself
-   (decisions/offline.md, "Server dispatcher").
+- **Item 5.** A read of `user_settings` signed in as each account returns exactly that account's
+  row, and a signed-out one is refused.
+- **Item 8.** The write path under the deployed roles: the registration creates each account's
+  settings row from the row sent; a batch applies; a resend answers duplicates; a change aimed at
+  the other account's row is refused (`invalid_payload`) and leaves all the server holds of that
+  account as it was; a failure in the middle of a batch answers a SQLSTATE and a fixed message, no
+  SQL detail, and leaves nothing applied. Recorded, not judged: the `statement_timeout` a batch of
+  `authenticated` runs under, and the size of the first request the REST route refuses for its size,
+  if any, the representative batch (`OUTBOX_BATCH_SIZE` commands of `cmd_max_envelope_bytes()` each)
+  being among those sent; any other failure of one fails the check. The server bounds neither the
+  number of commands of a call nor its total size by itself (decisions/offline.md, "Server
+  dispatcher").
 
 **Item 9: on a phone, by steps** (the rows of these steps in `docs/acceptance.md`):
 
@@ -303,9 +309,10 @@ git push                 # the step branch, never develop: docs/knowledge-map/de
 
 A merge into `develop` ships a JS update to channel `dev` on the next app launch. If the
 native fingerprint changed, CI also builds a new dev APK (download from expo.dev and install).
-`deploy-dev` can also be started by hand (Actions → deploy-dev → Run workflow, branch `develop`). With
-`force_build` it builds the APK whatever the fingerprint and is green only once the installable file
-exists; without it, it builds nothing, since a manual start has no previous push to compare with. The
+`deploy-dev` can also be started by hand (Actions → deploy-dev → Run workflow, branch `develop`).
+With `force_build` it builds the APK whatever the fingerprint and is green only once EAS records the
+build as finished and gives the address of its file; whether that file installs is checked on a
+phone. Without it, it builds nothing, since a manual start has no previous push to compare with. The
 first push after a manual start may build once more: only a push records its fingerprint.
 A merge into `main` does the same for `prod` and submits an AAB to the closed track.
 
