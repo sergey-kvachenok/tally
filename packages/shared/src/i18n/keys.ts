@@ -12,6 +12,7 @@ export const MESSAGE_KEY = {
   // Settings (requirements 8): the sections, each setting with its hint and its choices.
   SettingsApp: 'settings.app',
   SettingsWorkout: 'settings.workout',
+  SettingsAccount: 'settings.account',
   SettingLanguage: 'setting.language',
   SettingLanguageHint: 'setting.language.hint',
   SettingTheme: 'setting.theme',
@@ -41,6 +42,7 @@ export const MESSAGE_KEY = {
   SettingRestTimerHintOff: 'setting.restTimer.hintOff',
   On: 'value.on',
   Off: 'value.off',
+  AccountHint: 'account.hint',
   Rest: 'field.rest',
   Less: 'action.less',
   More: 'action.more',
@@ -48,13 +50,13 @@ export const MESSAGE_KEY = {
   Retry: 'action.retry',
   Discard: 'action.discard',
   SignInAgain: 'action.signInAgain',
-  // The sync plaque (requirements 8): commands a rule refused, a queue that keeps failing, a
-  // lost session.
-  SyncNotSaved: 'sync.notSaved',
-  ActionsOne: 'plural.actions.one',
-  ActionsFew: 'plural.actions.few',
-  ActionsMany: 'plural.actions.many',
-  ActionsOther: 'plural.actions.other',
+  // The changes that wait for the network (requirements 8 «Аккаунт»), then the counted word of
+  // plural.ts.
+  SyncNotSent: 'sync.notSent',
+  ChangesOne: 'plural.changes.one',
+  ChangesFew: 'plural.changes.few',
+  ChangesMany: 'plural.changes.many',
+  // The sync plaque (requirements 8): a queue that keeps failing, a lost session.
   SyncRetrying: 'sync.retrying',
   SyncSignedOut: 'sync.signedOut',
   // Failure screens: a render that threw (ErrorBoundary), a runtime that did not start.

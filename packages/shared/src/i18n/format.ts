@@ -1,12 +1,14 @@
 import type { Locale } from '../model/constants';
 import { MESSAGES } from './catalog';
 import type { MessageKey } from './keys';
+import { type CountedNoun, countedWordKey } from './plural';
 
 // A message with parameters: `{name}` in the catalog value is replaced by params.name.
-// Numbers are formatted for the locale; a nested MessageRef (e.g. a counted word) is
-// translated too.
+// Numbers are formatted for the locale, a nested MessageRef is translated, and a counted thing
+// is written as its number and the word in the form that number asks for («3 изменения»).
 
-type MessageParam = string | number | MessageRef;
+type Counted = { readonly count: number; readonly noun: CountedNoun };
+type MessageParam = string | number | MessageRef | Counted;
 export type MessageRef = {
   readonly key: MessageKey;
   readonly params?: Readonly<Record<string, MessageParam>>;
@@ -36,6 +38,10 @@ const numberFormatOf = (locale: Locale): Intl.NumberFormat => {
 const formatParam = (locale: Locale, param: MessageParam): string => {
   if (typeof param === 'number') return numberFormatOf(locale).format(param);
   if (typeof param === 'string') return param;
+  if ('noun' in param) {
+    const word = MESSAGES[locale][countedWordKey(locale, param.count, param.noun)];
+    return `${numberFormatOf(locale).format(param.count)} ${word}`;
+  }
   return formatMessage(locale, param);
 };
 
