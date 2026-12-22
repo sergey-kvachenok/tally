@@ -23,7 +23,7 @@ const COLUMNS_SQL = `
   order by a.attname`;
 /** The checks, and the key and the reference where the shape itself gives one (the catalog's tables). */
 const CHECKS_SQL = `
-  select c.conname as name, 
+  select c.conname as name,
     pg_catalog.replace(pg_catalog.pg_get_constraintdef(c.oid), '${SPEC_SCHEMA}.', '') as definition
   from pg_catalog.pg_constraint c
   where c.conrelid = pg_catalog.to_regclass($1) and (c.contype = 'c' or c.contype = 'p' and $2 or c.contype = 'f' and $3)
