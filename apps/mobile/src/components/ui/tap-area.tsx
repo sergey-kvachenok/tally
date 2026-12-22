@@ -8,6 +8,8 @@ import {
 
 import { useTheme } from '@/lib/theme/use-theme';
 
+type Side = 'top' | 'right' | 'bottom' | 'left';
+
 export type TapAreaProps = {
   readonly testID: string;
   readonly accessibilityLabel: string;
@@ -33,6 +35,11 @@ export type TapAreaProps = {
    * `hitSlop` and moves nothing.
    */
   readonly drawnHeight?: number;
+  /**
+   * How far the zone may grow on a side where another control is near, so that the two zones do
+   * not overlap; it may end below the least one then.
+   */
+  readonly room?: Partial<Record<Side, number>>;
   /** The least touch zone; `touch.minDp` unless the control is an action. */
   readonly touchDp?: number;
   /** The look while pressed, when it is not the common one. */
@@ -43,12 +50,13 @@ export type TapAreaProps = {
 
 /**
  * Every tappable thing: a TalkBack label, a testID and the pressed look. The touch zone is at
- * least `touch.minDp`; callers size bigger actions.
+ * least `touch.minDp`, unless `room` leaves less; callers size bigger actions.
  */
 export const TapArea = ({
   testID,
   style,
   drawnHeight,
+  room = {},
   touchDp,
   pressedStyle,
   children,
@@ -57,12 +65,19 @@ export const TapArea = ({
   const { theme } = useTheme();
   const zone = touchDp ?? theme.touch.minDp;
   const drawn = drawnHeight ?? zone;
+  const missing = Math.max(0, (zone - drawn) / 2);
+  const grown = (side: Side): number => Math.min(missing, room[side] ?? missing);
   return (
     <Pressable
       testID={testID}
       accessibilityRole={rest.accessibilityRole ?? 'button'}
       {...rest}
-      hitSlop={Math.max(0, (zone - drawn) / 2)}
+      hitSlop={{
+        top: grown('top'),
+        right: grown('right'),
+        bottom: grown('bottom'),
+        left: grown('left'),
+      }}
       style={({ pressed }) => [
         {
           minHeight: drawn,

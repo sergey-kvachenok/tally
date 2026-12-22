@@ -15,6 +15,8 @@ export const Chip = ({ label, onPress, testID, selected }: Props) => {
   const { theme } = useTheme();
   const { chip, border } = theme.layout;
   const c = theme.colors;
+  // The chips of a choice stand this close to each other, in a line and between the lines.
+  const half = chip.gap / 2;
   return (
     <TapArea
       testID={testID}
@@ -22,6 +24,7 @@ export const Chip = ({ label, onPress, testID, selected }: Props) => {
       accessibilityState={{ selected }}
       onPress={onPress}
       drawnHeight={chip.height}
+      room={{ top: half, right: half, bottom: half, left: half }}
       style={{
         paddingHorizontal: chip.side,
         borderWidth: border,

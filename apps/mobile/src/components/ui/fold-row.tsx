@@ -51,6 +51,8 @@ export const FoldRow = ({
           accessibilityState={{ expanded: true }}
           onPress={onToggle}
           drawnHeight={theme.type.body.size * theme.type.body.line}
+          // Up to the row above, and halfway to the controls under the title.
+          room={{ top: row.openPadding, bottom: row.gap / 2 }}
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
           <UiText weight="semiBold" style={{ flexShrink: 1 }}>

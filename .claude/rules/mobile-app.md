@@ -17,10 +17,11 @@ paths:
   shape `ThemeTokens` (what themes differ by: `decisions/platform.md`). Every new or changed
   screen is checked in every theme and mode (`pnpm screenshots`).
 - `components/ui/` has zero domain vocabulary: no imports from `@tally/shared`, no feature
-  imports. Touch zones and actions are at least `TOUCH` (tokens), text contrast at least
-  `MIN_TEXT_CONTRAST`, font scaling to 200% must not break layout (only the tab labels stop
-  growing at `MAX_FONT_SCALE`: five of them cannot fit at 200%), every icon has a TalkBack
-  label, animations respect reduced motion.
+  imports. Touch zones and actions are at least `TOUCH` (tokens; only a chip and the title of an
+  open row are smaller, where the prototype's gap leaves no room: zones of neighbours never
+  overlap), text contrast at least `MIN_TEXT_CONTRAST`, font scaling to 200% must not break
+  layout (only the tab labels stop growing at `MAX_FONT_SCALE`: five of them cannot fit at
+  200%), every icon has a TalkBack label, animations respect reduced motion.
 - All interface strings are `MESSAGE_KEY` entries rendered through `useMessages()`; ru/en/pl
   are complete by type. No abbreviations in UI copy except those the requirements write.
 - Every interactive element comes from `components/ui` and is built on `TapArea` (a `testID`
