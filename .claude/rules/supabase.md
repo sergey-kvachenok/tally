@@ -26,7 +26,7 @@ the write helpers and the log named below are built (`migrations/0004_row_change
   documented exception (audit, not state).
 - **Table shapes are generated.** The columns, types, nullability and row-local checks of a
   synced table (one with a row schema in `ROW_SCHEMAS`) and of a catalog table (`CATALOG_TABLES`,
-  which owns its key too) are rendered from its row schema (`decisions/data-model.md`, "Table shapes have
+  which owns its key too, and `CATALOG_CHILDREN` the reference to its exercise) are rendered from its row schema (`decisions/data-model.md`, "Table shapes have
   one owner") into a marked block in the migration of its topic (the markers:
   `supabase/schema/migration-blocks.ts`); everything else in the file is hand-written. A
   server-only table that has no row schema (the registration tables, `catalog_versions`) is
@@ -34,7 +34,7 @@ the write helpers and the log named below are built (`migrations/0004_row_change
   edits the row schema and runs `scripts/generate-server-schema.mjs` (its package script: the
   root `package.json`), which rewrites the blocks and nothing else; a new table adds its two
   marker lines first. Two checks in `pnpm test` (`tests/table-shape.test.ts`): after every
-  migration replays, each table has exactly the columns and checks (a catalog table: the key too) its row schema renders now,
+  migration replays, each table has exactly the columns and checks (a catalog table: the key and that reference too) its row schema renders now,
   the durable check that holds whatever migrations got it there; and each committed block equals
   the rendering, the convenience while migrations are rewritten. After the first install shipped
   SQL is frozen: the first shape change after it gets a forward migration, the block check stops

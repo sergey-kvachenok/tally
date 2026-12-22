@@ -1,4 +1,4 @@
-import { JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '@tally/shared/testing';
+import { CYCLING, DEADLIFT, JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { storedCatalogVersion, storeShippedCatalog } from './catalog-store';
@@ -49,6 +49,27 @@ describe('the shipped catalog', () => {
       { exercise_slug: 'squat', locale: 'en', name: 'Squat' },
       { exercise_slug: 'squat', locale: 'pl', name: 'Przysiad' },
       { exercise_slug: 'squat', locale: 'ru', name: 'Присед' },
+    ]);
+  });
+
+  it('keeps the equipment and each field a cardio exercise records', () => {
+    const db = openMigratedNodeDb();
+    storeShippedCatalog(db, makeCatalog(1, DEADLIFT, CYCLING, JUMP_ROPE));
+    expect(
+      db.all(
+        `SELECT slug, equipment, records_distance, records_time, records_reps
+         FROM catalog_exercises ORDER BY slug`,
+      ),
+    ).toEqual([
+      { slug: 'cycling', equipment: null, records_distance: 1, records_time: 0, records_reps: 0 },
+      {
+        slug: 'deadlift',
+        equipment: 'barbell',
+        records_distance: 0,
+        records_time: 0,
+        records_reps: 0,
+      },
+      { slug: 'jump-rope', equipment: null, records_distance: 0, records_time: 1, records_reps: 1 },
     ]);
   });
 

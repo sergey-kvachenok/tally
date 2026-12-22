@@ -1,7 +1,7 @@
 import { type CatalogSeed, catalogSeedSchema } from '../model/catalog-seed';
 
-// Small catalogs for the tests of its load and its delivery: one entry with a group and no equipment
-// given, one of the type time and one cardio, and a source of any of them at any version.
+// Small catalogs for the tests of its load and its delivery: weight × reps
+// with and without equipment, one entry of the type time and two of cardio, and a source of any of them at any version.
 
 /** Weight × reps, equipment not specified. */
 export const SQUAT = {
@@ -11,6 +11,15 @@ export const SQUAT = {
   muscleGroup: 'quads',
   names: { ru: 'Присед', en: 'Squat', pl: 'Przysiad' },
   synonyms: { ru: [], en: ["farmer's squat"], pl: [] },
+} as const;
+
+export const DEADLIFT = {
+  slug: 'deadlift',
+  type: 'weight_reps',
+  equipment: 'barbell',
+  muscleGroup: 'hamstrings',
+  names: { ru: 'Становая тяга', en: 'Deadlift', pl: 'Martwy ciąg' },
+  synonyms: { ru: [], en: [], pl: [] },
 } as const;
 
 export const PLANK = {
@@ -27,6 +36,15 @@ export const JUMP_ROPE = {
   type: 'cardio',
   cardioFields: ['time', 'reps'],
   names: { ru: 'Скакалка', en: 'Jump rope', pl: 'Skakanka' },
+  synonyms: { ru: [], en: [], pl: [] },
+} as const;
+
+/** Cardio that records the distance only. */
+export const CYCLING = {
+  slug: 'cycling',
+  type: 'cardio',
+  cardioFields: ['distance'],
+  names: { ru: 'Велосипед', en: 'Cycling', pl: 'Rower' },
   synonyms: { ru: [], en: [], pl: [] },
 } as const;
 

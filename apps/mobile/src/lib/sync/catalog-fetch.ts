@@ -1,10 +1,11 @@
 import {
   camelOf,
+  CATALOG_CHILDREN,
   CATALOG_TABLE,
+  CATALOG_TABLES,
+  type CatalogChildName,
   catalogExerciseRowSchema,
-  catalogNameRowSchema,
   type CatalogRows,
-  catalogSynonymRowSchema,
   LOCALES,
   snakeOf,
 } from '@tally/shared/model';
@@ -19,12 +20,13 @@ import { countedRowsOf } from './server-rows';
 // What the server changed in the catalog since the stored copy (decisions/offline.md, "The catalog on
 // the phone"): the exercises stamped above its version, each with its names and synonyms, in one
 // request, so the answer is of one moment. It is taken whole or not at all: an answer with fewer rows
-// than the server counted, or with a row this version of the app does not know, changes nothing.
+// than the server counted, with a row this version of the app does not know, or with an exercise that
+// is not whole, changes nothing. A column the app does not know is left out: the server may add one.
 
-const { Exercises, Names, Synonyms } = CATALOG_TABLE;
+const { Exercises, Names } = CATALOG_TABLE;
 const VERSION_FIELD = 'catalogVersion' satisfies keyof typeof catalogExerciseRowSchema.shape;
 /** PostgREST's form of a row with the rows that refer to it. */
-const WITH_CHILDREN = `*,${Names}(*),${Synonyms}(*)`;
+const WITH_CHILDREN = ['*', ...CATALOG_CHILDREN.map(({ table }) => `${table}(*)`)].join();
 
 /** A row in columns, read as `schema`; a column the phone does not know is left out. */
 const inColumns = <S extends z.ZodRawShape>(schema: z.ZodObject<S>) =>
@@ -35,24 +37,45 @@ const inColumns = <S extends z.ZodRawShape>(schema: z.ZodObject<S>) =>
     )
     .pipe(schema);
 
+type ChildRows = Pick<CatalogRows, CatalogChildName>;
 const exercisesSchema = z.array(inColumns(catalogExerciseRowSchema));
 const childrenSchema = z.array(
-  z.object({
-    // One name per language, or the exercise is not whole.
-    [Names]: z.array(inColumns(catalogNameRowSchema)).length(LOCALES.length),
-    [Synonyms]: z.array(inColumns(catalogSynonymRowSchema)),
-  }),
+  z.object(
+    Object.fromEntries(
+      CATALOG_CHILDREN.map(({ table }) => [
+        table,
+        z.array(inColumns<z.ZodRawShape>(CATALOG_TABLES[table].schema)),
+      ]),
+    ) as unknown as { readonly [T in CatalogChildName]: z.ZodType<ChildRows[T]> },
+  ),
 );
 
-const parsedRows = (rows: readonly unknown[]): CatalogRows | null => {
-  const exercises = exercisesSchema.safeParse(rows);
-  const children = childrenSchema.safeParse(rows);
+const areUnique = (values: readonly string[]): boolean => new Set(values).size === values.length;
+
+/**
+ * The rows of an answer of whole exercises, or null: every row is one this app knows, no exercise
+ * comes twice, what comes with an exercise names it, and it has one name in every language.
+ */
+const parsedRows = (answer: readonly unknown[]): CatalogRows | null => {
+  const exercises = exercisesSchema.safeParse(answer);
+  const children = childrenSchema.safeParse(answer);
   if (!exercises.success || !children.success) return null;
-  return {
-    [Exercises]: exercises.data,
-    [Names]: children.data.flatMap((row) => row[Names]),
-    [Synonyms]: children.data.flatMap((row) => row[Synonyms]),
-  };
+  const slugs = exercises.data.map((row) => row.slug);
+  const areWhole = children.data.every((row, index) => {
+    const locales = row[Names].map(({ locale }) => locale);
+    return (
+      CATALOG_CHILDREN.every(({ table, slugField }) =>
+        row[table].every((child) => child[slugField] === slugs[index]),
+      ) &&
+      locales.length === LOCALES.length &&
+      areUnique(locales)
+    );
+  });
+  if (!areWhole || !areUnique(slugs)) return null;
+  const childRows = Object.fromEntries(
+    CATALOG_CHILDREN.map(({ table }) => [table, children.data.flatMap((row) => [...row[table]])]),
+  ) as unknown as ChildRows;
+  return { [Exercises]: exercises.data, ...childRows };
 };
 
 export type CatalogFetch =
@@ -75,7 +98,8 @@ export const fetchCatalog = async (db: LocalDb, call: ServerCallDeps): Promise<C
   if (!answer.ok) return unusable(answer.why);
   if (answer.rows.length === 0) return { ok: true };
   const rows = parsedRows(answer.rows);
-  if (rows === null) return unusable('a row is not one this version of the app knows');
+  if (rows === null)
+    return unusable('an exercise is not whole, or not one this version of the app knows');
   db.transaction(() => {
     // Another fetch finished first: this answer may be older than what it stored.
     if (storedCatalogVersion(db) === since) writeCatalogRows(db, rows);

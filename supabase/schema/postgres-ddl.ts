@@ -11,7 +11,7 @@ import { storedInstantOf } from './stored-instant';
 
 // Postgres DDL rendered from column specs, never written by hand: the columns of a server table,
 // their types, nullability and row-local checks, and the key where the columns mark one (the
-// catalog's tables). The other keys, references, defaults, triggers and access are the migration's own SQL (.claude/rules/supabase.md, "Migrations").
+// catalog's tables), and the reference to the table its rows belong to. The other keys, references, defaults, triggers and access are the migration's own SQL (.claude/rules/supabase.md, "Migrations").
 
 export const POSTGRES_TYPE: Readonly<Record<StorageKind, string>> = {
   [STORAGE_KIND.Text]: 'text',
@@ -70,13 +70,26 @@ const keySql = (table: string, columns: readonly ColumnSpec[]): string[] => {
     : [`  constraint ${identifier(`${table}_pkey`)} primary key (${key.join(', ')})`];
 };
 
+/** A reference by one column to the key of another table of the same schema. */
+export type TableReference = {
+  readonly column: string;
+  readonly table: string;
+  readonly key: string;
+};
+
+/** The reference under the name Postgres gives it by itself. */
+const referenceSql = (schema: string, table: string, { column, ...to }: TableReference): string =>
+  `  constraint ${identifier(`${table}_${column}_fkey`)} foreign key (${identifier(column)}) references ${identifier(schema)}.${identifier(to.table)} (${identifier(to.key)})`;
+
 /** `create table schema.table (...)` with the columns of the spec, in field order. */
 export const createTableSql = (
   schema: string,
   table: string,
   columns: readonly ColumnSpec[],
+  parent?: TableReference,
 ): string =>
   `create table ${identifier(schema)}.${identifier(table)} (\n${[
     ...columns.map((column) => columnSql(table, column)),
     ...keySql(table, columns),
+    ...(parent === undefined ? [] : [referenceSql(schema, table, parent)]),
   ].join(',\n')}\n);`;

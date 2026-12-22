@@ -1,4 +1,4 @@
-import { JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '@tally/shared/testing';
+import { CYCLING, DEADLIFT, JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import source from '../seed/catalog.json';
@@ -40,10 +40,29 @@ describe('the load of the catalog', () => {
   };
 
   it('writes each entry as its rows', async () => {
-    expect(await load(makeCatalog(3, SQUAT, JUMP_ROPE))).toMatchObject({ version: 3 });
+    expect(await load(makeCatalog(3, SQUAT, JUMP_ROPE, DEADLIFT, CYCLING))).toMatchObject({
+      version: 3,
+    });
     const none = { records_distance: false, records_time: false, records_reps: false };
     const live = { is_retired: false, catalog_version: 3 };
     expect(await db.admin('select * from public.catalog_exercises order by slug')).toEqual([
+      {
+        slug: 'cycling',
+        type: 'cardio',
+        equipment: null,
+        muscle_group: null,
+        ...none,
+        records_distance: true,
+        ...live,
+      },
+      {
+        slug: 'deadlift',
+        type: 'weight_reps',
+        equipment: 'barbell',
+        muscle_group: 'hamstrings',
+        ...none,
+        ...live,
+      },
       {
         slug: 'jump-rope',
         type: 'cardio',

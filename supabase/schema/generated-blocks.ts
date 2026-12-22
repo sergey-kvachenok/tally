@@ -21,6 +21,10 @@ export const generatedBlocks = (): ReadonlyMap<string, string> =>
     [WIRE_FIELDS_BLOCK, wireFieldsSql()],
     [COMMAND_ANSWER_BLOCK, commandAnswerSql()],
     ...SERVER_TABLE_SHAPES.map(
-      (shape) => [shape.name, createTableSql(SERVER_SCHEMA, shape.name, shape.columns)] as const,
+      (shape) =>
+        [
+          shape.name,
+          createTableSql(SERVER_SCHEMA, shape.name, shape.columns, shape.parent),
+        ] as const,
     ),
   ]);

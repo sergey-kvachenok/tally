@@ -1,4 +1,5 @@
 import {
+  CATALOG_CHILDREN,
   CATALOG_TABLE,
   CATALOG_TABLES,
   type CatalogRows,
@@ -21,17 +22,6 @@ import { upsertRows } from './upsert-rows';
 
 const E = columnNamesOf(CATALOG_TABLES[CATALOG_TABLE.Exercises].schema);
 const EXERCISES = CATALOG_TABLE.Exercises;
-/** The names and the synonyms, each with the column that names the exercise. */
-const CHILDREN = [
-  {
-    table: CATALOG_TABLE.Names,
-    slug: columnNamesOf(CATALOG_TABLES[CATALOG_TABLE.Names].schema).exerciseSlug,
-  },
-  {
-    table: CATALOG_TABLE.Synonyms,
-    slug: columnNamesOf(CATALOG_TABLES[CATALOG_TABLE.Synonyms].schema).exerciseSlug,
-  },
-] as const;
 
 /**
  * The version of the stored copy, 0 without one: the newest stamp of its exercises, so it moves only
@@ -51,9 +41,9 @@ export const writeCatalogRows = (db: LocalDb, rows: CatalogRows): void => {
   const slugs = rows[EXERCISES].map((row) => row.slug);
   db.transaction(() => {
     upsert(db, rows, EXERCISES);
-    for (const { table, slug } of CHILDREN) {
+    for (const { table, slugColumn } of CATALOG_CHILDREN) {
       for (const piece of chunked(slugs)) {
-        db.run(`DELETE FROM ${table} WHERE ${slug} IN (${sqlList(piece)})`, piece);
+        db.run(`DELETE FROM ${table} WHERE ${slugColumn} IN (${sqlList(piece)})`, piece);
       }
       upsert(db, rows, table);
     }

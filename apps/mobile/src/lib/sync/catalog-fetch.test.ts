@@ -77,6 +77,40 @@ describe('the fetch of the catalog', () => {
     expect(server.requests[0]?.authorization).toBe(`Bearer ${TEST_ID.User}`);
   });
 
+  it('stores the equipment and the recorded fields as the server gives them', async () => {
+    const slug = 'cycling';
+    const cycling = {
+      ...SQUAT_ROW,
+      slug,
+      type: 'cardio',
+      equipment: null,
+      muscle_group: null,
+      records_distance: true,
+      catalog_exercise_names: SQUAT_ROW.catalog_exercise_names.map((row) => ({
+        ...row,
+        exercise_slug: slug,
+      })),
+      catalog_exercise_synonyms: [],
+    };
+    const { db, fetch } = setup(() => rowsResponse([SQUAT_ROW, cycling]));
+    expect(await fetch()).toEqual({ ok: true });
+    expect(
+      db.all(
+        `SELECT slug, equipment, records_distance, records_time, records_reps
+         FROM catalog_exercises WHERE catalog_version = 5 ORDER BY slug`,
+      ),
+    ).toEqual([
+      { slug, equipment: null, records_distance: 1, records_time: 0, records_reps: 0 },
+      {
+        slug: 'squat',
+        equipment: 'barbell',
+        records_distance: 0,
+        records_time: 0,
+        records_reps: 0,
+      },
+    ]);
+  });
+
   it('writes nothing when nothing is newer', async () => {
     const { db, fetch } = setup(() => rowsResponse([]));
     const before = snapshotLocalDb(db);
@@ -101,6 +135,44 @@ describe('the fetch of the catalog', () => {
       () => rowsResponse([{ ...SQUAT_ROW, catalog_exercise_names: names.slice(1) }]),
       SYNC_CLASS.Malformed,
     ],
+    [
+      'an exercise with two names in one language and none in another',
+      () =>
+        rowsResponse([
+          {
+            ...SQUAT_ROW,
+            catalog_exercise_names: names.map((row) =>
+              row.locale === 'en' ? { ...row, locale: 'ru' } : row,
+            ),
+          },
+        ]),
+      SYNC_CLASS.Malformed,
+    ],
+    [
+      'a name of another exercise',
+      () =>
+        rowsResponse([
+          {
+            ...SQUAT_ROW,
+            catalog_exercise_names: names.map((row) =>
+              row.locale === 'en' ? { ...row, exercise_slug: 'plank' } : row,
+            ),
+          },
+        ]),
+      SYNC_CLASS.Malformed,
+    ],
+    [
+      'a synonym of another exercise',
+      () =>
+        rowsResponse([
+          {
+            ...SQUAT_ROW,
+            catalog_exercise_synonyms: [{ exercise_slug: 'plank', locale: 'ru', synonym: 'x' }],
+          },
+        ]),
+      SYNC_CLASS.Malformed,
+    ],
+    ['an exercise twice', () => rowsResponse([SQUAT_ROW, SQUAT_ROW]), SYNC_CLASS.Malformed],
   ])('%s changes nothing, and the next fetch asks again', async (_, answer, cls) => {
     const { db, server, answers, fetch } = setup(answer);
     const before = snapshotLocalDb(db);

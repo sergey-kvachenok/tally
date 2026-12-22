@@ -46,7 +46,8 @@ with its step (until then an agent keeps the present behaviour working and exten
   writes them. What the server changed since is fetched without an app update (`fetchCatalog`,
   `apps/mobile/src/lib/sync/catalog-fetch.ts`): the exercises stamped above the stored version, each
   with its names and synonyms, in one request. The answer is taken whole or not at all. One with fewer
-  rows than the server counted (a row limit), or with a row this version of the app cannot read (a
+  rows than the server counted (a row limit), with an exercise that is not whole (a name missing in a
+  language, a row that names another exercise), or with a row this version of the app cannot read (a
   type or a language added later), changes nothing and is reported: the phone keeps the last catalog it
   knows whole and loses no row, since its version stays, and the update of the app that knows the new
   row brings it. It is fetched once for a start and once for each return to the foreground, after a

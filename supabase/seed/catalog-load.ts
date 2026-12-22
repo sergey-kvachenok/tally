@@ -1,4 +1,5 @@
 import {
+  CATALOG_CHILDREN,
   CATALOG_TABLE,
   CATALOG_TABLES,
   type CatalogRows,
@@ -48,16 +49,7 @@ const tableOf = (name: CatalogTableName, slug: string): Table => ({
 
 const exercises = tableOf(CATALOG_TABLE.Exercises, EXERCISE.slug);
 /** The names and the synonyms: written whenever their exercise is. */
-const children = [
-  tableOf(
-    CATALOG_TABLE.Names,
-    columnNamesOf(CATALOG_TABLES[CATALOG_TABLE.Names].schema).exerciseSlug,
-  ),
-  tableOf(
-    CATALOG_TABLE.Synonyms,
-    columnNamesOf(CATALOG_TABLES[CATALOG_TABLE.Synonyms].schema).exerciseSlug,
-  ),
-];
+const children = CATALOG_CHILDREN.map(({ table, slugColumn }) => tableOf(table, slugColumn));
 
 const valueSql = (value: string | number | boolean | null): string =>
   typeof value === 'string' ? sqlLiteral(value) : String(value);

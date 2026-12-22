@@ -1,7 +1,8 @@
 -- 0006: the exercise catalog (requirements 2), shared by every account. The tables are rendered from
--- the catalog's row schemas (CATALOG_TABLES in packages/shared); their one writer is the loader of
--- supabase/seed/catalog.json (supabase/seed/README.md), so what an entry may hold is checked there,
--- on the source, and no client writes.
+-- the catalog's row schemas (CATALOG_TABLES in packages/shared), with the reference of a name and a
+-- synonym to its exercise, by which the phone reads the three in one request. Their one writer is the
+-- loader of supabase/seed/catalog.json (supabase/seed/README.md), so what an entry may hold is
+-- checked there, on the source, and no client writes.
 
 -- Reference data (decisions/data-model.md, "Client reads are RLS policies"): every signed-in user
 -- reads the table, no client writes it. For migrations only.
@@ -48,7 +49,8 @@ create table public.catalog_exercise_names (
   exercise_slug text not null,
   locale text not null constraint catalog_exercise_names_locale_check check (locale in ('ru', 'en', 'pl')),
   name text not null,
-  constraint catalog_exercise_names_pkey primary key (exercise_slug, locale)
+  constraint catalog_exercise_names_pkey primary key (exercise_slug, locale),
+  constraint catalog_exercise_names_exercise_slug_fkey foreign key (exercise_slug) references public.catalog_exercises (slug)
 );
 -- generated:end catalog_exercise_names
 
@@ -57,20 +59,14 @@ create table public.catalog_exercise_synonyms (
   exercise_slug text not null,
   locale text not null constraint catalog_exercise_synonyms_locale_check check (locale in ('ru', 'en', 'pl')),
   synonym text not null,
-  constraint catalog_exercise_synonyms_pkey primary key (exercise_slug, locale, synonym)
+  constraint catalog_exercise_synonyms_pkey primary key (exercise_slug, locale, synonym),
+  constraint catalog_exercise_synonyms_exercise_slug_fkey foreign key (exercise_slug) references public.catalog_exercises (slug)
 );
 -- generated:end catalog_exercise_synonyms
 
--- The phone reads an exercise with its names and synonyms in one request, which goes by these keys.
 alter table public.catalog_exercises
   add constraint catalog_exercises_catalog_version_fkey
     foreign key (catalog_version) references public.catalog_versions (version);
-alter table public.catalog_exercise_names
-  add constraint catalog_exercise_names_exercise_slug_fkey
-    foreign key (exercise_slug) references public.catalog_exercises (slug);
-alter table public.catalog_exercise_synonyms
-  add constraint catalog_exercise_synonyms_exercise_slug_fkey
-    foreign key (exercise_slug) references public.catalog_exercises (slug);
 
 select public.add_reference_policies('public.catalog_exercises');
 select public.add_reference_policies('public.catalog_exercise_names');
