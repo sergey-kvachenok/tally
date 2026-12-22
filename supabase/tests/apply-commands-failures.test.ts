@@ -5,7 +5,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sqlLiteral } from '../schema/sql-text';
 import { SchemaDb, sqlStateOf } from './harness';
 import { FAILING_THEME, failWith, injectFailure } from './fail-on-marker';
-import { callerOf, logOf, seedAccount, send, settingsCommand, settingsRow } from './write-path';
+import {
+  callerOf,
+  FAILED_BATCH_MESSAGE,
+  logOf,
+  seedAccount,
+  send,
+  settingsCommand,
+  settingsRow,
+} from './write-path';
 
 // Acceptance 2b: a failure raised in the middle of a batch, after a command that applied, then
 // the batch sent again (decisions/offline.md, "Refusal mapping"). A test-only trigger fails the
@@ -52,7 +60,7 @@ describe('a failure in the middle of a batch', () => {
           detail: (error as { detail?: unknown }).detail,
         }),
       );
-      expect(failure).toEqual({ code, message: 'apply_commands failed', detail: undefined });
+      expect(failure).toEqual({ code, message: FAILED_BATCH_MESSAGE, detail: undefined });
       expect(await settingsRow(db, TEST_ID.User)).toEqual(before);
       expect(await logOf(db, TEST_ID.User)).toEqual([]);
       await failWith(db, '');
