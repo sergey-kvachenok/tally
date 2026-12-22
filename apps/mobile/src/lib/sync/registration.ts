@@ -1,5 +1,5 @@
 import { registerDeviceAnswerSchema } from '@tally/shared/commands';
-import { ROW_SCHEMAS, TABLE_NAME } from '@tally/shared/model';
+import { ROW_SCHEMAS, TABLE_NAME, TABLE_OWNER } from '@tally/shared/model';
 import type { z } from 'zod';
 
 import type { LocalDb } from '../db/local-db';
@@ -14,8 +14,8 @@ import { callServer, type ServerCallDeps } from './server-call';
 //
 // - the seed: the first settings row as it was created on the phone (written with that row), the
 //   row a new account's first settings row is made of. It is never made again from the current
-//   row: edits reach the server only through their commands. Deleted once a registration
-//   succeeded;
+//   row: edits reach the server only through their commands; only its owner changes, when the
+//   phone gets its account (rebind-owner.ts). Deleted once a registration succeeded;
 // - the user a registration succeeded for: never cleared to ask for another one;
 // - "register again": set when the server answered device_not_registered; that registration
 //   sends no seed (the account's row exists by then) and clears it.
@@ -40,6 +40,17 @@ const readSeed = (db: LocalDb): RegistrationSeed | null => {
   } catch {
     return null;
   }
+};
+
+const SEED_OWNER = TABLE_OWNER[TABLE_NAME.UserSettings];
+
+/**
+ * Makes a seed of `from` the account's (in the transaction that rewrites the phone's owner). A seed
+ * that cannot be read stays as it is: the registration holds on it and says so.
+ */
+export const rebindRegistrationSeed = (db: LocalDb, from: string, to: string): void => {
+  const seed = readSeed(db);
+  if (seed?.[SEED_OWNER] === from) writeRegistrationSeed(db, { ...seed, [SEED_OWNER]: to });
 };
 
 /** Records that the server asked this user's phone to register again (in the settling transaction). */
