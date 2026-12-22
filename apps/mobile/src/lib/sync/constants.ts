@@ -1,4 +1,5 @@
-// Sync tuning: the batch size, the request timeout and when a stuck queue head is reported.
+// Sync tuning: the batch size, the request timeout, the backoff and when a stuck queue head is
+// reported.
 
 /** Commands per apply_commands call. */
 export const OUTBOX_BATCH_SIZE = 50;
@@ -17,3 +18,11 @@ export const REQUEST_TIMEOUT_MS = 30_000;
  * count: outcome-class.ts.
  */
 export const STUCK_HEAD_REPORT_AFTER = 5;
+
+/** The wait after a first failed pass; each failure in a row without progress doubles it. */
+export const SYNC_RETRY_BASE_MS = 2_000;
+/**
+ * The longest wait between two tries. The phone does not listen to the network, so this is about
+ * how late it notices, in the foreground, that the network is back.
+ */
+export const SYNC_RETRY_MAX_MS = 60_000;
