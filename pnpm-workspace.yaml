@@ -17,3 +17,7 @@ permissions:
   # (a download fallback) never runs.
   '@sentry/cli':
     build: false
+# Dependencies left out of the install (docs/dependencies.md, "Vulnerability scan exceptions").
+# react-native-svg loads css-select only in its react-native-svg/css entry, which nothing here imports.
+overrides:
+  'react-native-svg>css-select': '-'

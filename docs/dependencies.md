@@ -14,12 +14,16 @@ Last full check: 2026-12-06.
 
 The `vulnerable dependencies` job (`.github/workflows/ci.yml`, osv-scanner) fails on any known
 vulnerability in `pnpm-lock.yaml`. A finding is first removed by updating the parent that pulls the
-vulnerable version in, within the policy above. Only what no such update removes may become an
-exception in [`osv-scanner.toml`](../osv-scanner.toml): one `[[IgnoredVulns]]` entry per advisory,
-never a package-wide or blanket ignore and never a forced override of a transitive version. Each
-entry carries an `effectiveUntil` date, so the scan turns red again by itself, and a `reason` that
-states why the finding is acceptable (only what was verified, such as a dependency path that is
-build-time only and absent from the app bundle) and which upstream release removes it.
+vulnerable version in, within the policy above. When no update removes it and nothing here loads the
+package, it is left out of the install: an entry with `'-'` under `overrides` in
+[`pnpm-workspace.yaml`](../pnpm-workspace.yaml), with the reason in a comment, checked by the bundle
+(`expo export`), and deleted once the parent no longer pulls the vulnerable version in. Only what
+neither removes may become an exception in [`osv-scanner.toml`](../osv-scanner.toml): one
+`[[IgnoredVulns]]` entry per advisory, never a package-wide or blanket ignore and never a forced
+override of a transitive version. Each entry carries an `effectiveUntil` date, so the scan turns red
+again by itself, and a `reason` that states why the finding is acceptable (only what was verified,
+such as a dependency path that is build-time only and absent from the app bundle) and which upstream
+release removes it.
 
 ## npm packages
 
