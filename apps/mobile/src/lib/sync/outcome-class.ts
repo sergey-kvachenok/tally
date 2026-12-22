@@ -40,19 +40,26 @@ export const SYNC_CLASS = {
   LocalCorrupt: 'local_corrupt',
   /** The phone's own SQLite failed during a pass: nothing settled, tried again later. */
   LocalFailure: 'local_failure',
+  /** The app left the foreground: nothing failed, the next foreground goes on. */
+  Inactive: 'inactive',
 } as const;
 export type SyncClass = (typeof SYNC_CLASS)[keyof typeof SYNC_CLASS];
 
-/** What a pass does after a class: try again after a backoff, or hold until start or foreground. */
-export const SYNC_STOP = { Backoff: 'backoff', Held: 'held' } as const;
+/**
+ * What a stopped pass waits for: a backoff, the next start or foreground (held), or, when the app
+ * only left the foreground, its return (paused: no failure, so neither reported nor counted).
+ */
+export const SYNC_STOP = { Backoff: 'backoff', Held: 'held', Paused: 'paused' } as const;
 export type SyncStop = (typeof SYNC_STOP)[keyof typeof SYNC_STOP];
 /** The classes that stop a pass (a re-registration does not). */
 export type StopClass = Exclude<SyncClass, typeof SYNC_CLASS.Reregister>;
+/** The classes that are failures, each with its policy. */
+export type FailureClass = Exclude<StopClass, typeof SYNC_CLASS.Inactive>;
 
 /** How an incident is reported: as which kind, after how many failures in a row. */
 type Reporting = { readonly kind: SyncErrorKind; readonly after: number };
 type ClassPolicy = {
-  readonly stop: SyncStop;
+  readonly stop: Exclude<SyncStop, typeof SYNC_STOP.Paused>;
   readonly report: Reporting;
   /** For a failure of the command at the head of the queue, when it is reported another way. */
   readonly atHead?: Reporting;
@@ -71,7 +78,7 @@ const held = (kind: SyncErrorKind): ClassPolicy => ({
 });
 
 /** Per class: whether the pass backs off or holds, and how its incident is reported. */
-export const CLASS_POLICY: Readonly<Record<StopClass, ClassPolicy>> = {
+const CLASS_POLICY: Readonly<Record<FailureClass, ClassPolicy>> = {
   [SYNC_CLASS.RuleRefusal]: held(SYNC_ERROR_KIND.Refused),
   [SYNC_CLASS.Retry]: TRY_AGAIN,
   [SYNC_CLASS.Network]: TRY_AGAIN,
@@ -88,8 +95,15 @@ export const CLASS_POLICY: Readonly<Record<StopClass, ClassPolicy>> = {
   [SYNC_CLASS.LocalFailure]: { stop: SYNC_STOP.Backoff, report: atOnce(SYNC_ERROR_KIND.Local) },
 };
 
+/** Whether a class is a failure: reported, and counted by its policy. */
+export const isFailure = (cls: StopClass): cls is FailureClass => cls !== SYNC_CLASS.Inactive;
+
+/** What a pass stopped at `cls` waits for. */
+export const stopOf = (cls: StopClass): SyncStop =>
+  isFailure(cls) ? CLASS_POLICY[cls].stop : SYNC_STOP.Paused;
+
 /** How a failure of `cls` is reported, at the head of the queue or, with null, before any head. */
-export const reportingOf = (cls: StopClass, head: string | null): Reporting => {
+export const reportingOf = (cls: FailureClass, head: string | null): Reporting => {
   const { report, atHead } = CLASS_POLICY[cls];
   return head === null ? report : (atHead ?? report);
 };
@@ -116,6 +130,8 @@ export const classifyCall = (phase: SyncPhase, call: FailedCall, attempted: numb
       return SYNC_CLASS.Network;
     case CALL_FAILURE.Malformed:
       return SYNC_CLASS.Malformed;
+    case CALL_FAILURE.Inactive:
+      return SYNC_CLASS.Inactive;
     case CALL_FAILURE.Http:
       // Refused arguments would be refused again; a registration that failed otherwise is tried again.
       if (phase === SYNC_PHASE.Register && call.code === REGISTRATION_REFUSED_SQLSTATE) {

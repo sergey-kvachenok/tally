@@ -12,11 +12,12 @@ import { OUTBOX_BATCH_SIZE } from './constants';
 import { createIncidentReporter } from './incident-reporter';
 import { limitAfterDelivery, limitAfterFailure, nextBatch } from './outbox-batch';
 import {
-  CLASS_POLICY,
   classifyCall,
   classifyRefusal,
   failedOnSession,
+  isFailure,
   type StopClass,
+  stopOf,
   SYNC_CLASS,
   SYNC_PHASE,
   type SyncClass,
@@ -77,7 +78,7 @@ const settle = (
 };
 
 /** The pass stops at `cls`, as the policy of the class says. */
-const stopAt = (cls: StopClass): Stopped => ({ done: false, cls, stop: CLASS_POLICY[cls].stop });
+const stopAt = (cls: StopClass): Stopped => ({ done: false, cls, stop: stopOf(cls) });
 
 /** The pass's sync state: its batch limit, its incidents, the heads re-registered for. */
 export const createSync = (
@@ -94,7 +95,7 @@ export const createSync = (
     cls: StopClass,
     detail: string,
   ): Stopped => {
-    incidents.failed(phase, head, cls, detail);
+    if (isFailure(cls)) incidents.failed(phase, head, cls, detail);
     return stopAt(cls);
   };
 

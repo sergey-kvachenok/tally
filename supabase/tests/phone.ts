@@ -52,6 +52,7 @@ export const createPhone = (db: SchemaDb, clock: Clock): Phone => {
     newId: () => testUuid((id -= 1)),
     timers: manualTimers(),
     report: () => undefined,
+    isActive: () => true,
   });
   const settings = () => {
     const row = createSqliteReadModel(local, TEST_ID.User).getSettings(TEST_ID.User);

@@ -77,6 +77,8 @@ type Setup = {
   readonly session?: object | null;
   readonly register?: () => Response;
   readonly apply?: ApplyAnswer;
+  /** Whether the app is in the foreground, asked before each request. */
+  readonly isActive?: () => boolean;
 };
 
 const SEED = { ...makeSettings(), clientTs: TEST_NOW, updatedAt: TEST_NOW };
@@ -108,7 +110,7 @@ const setup = (options: Setup = {}) => {
   const sync = () =>
     createSync({
       db: h.db,
-      call: { client, userId: TEST_ID.User, timers },
+      call: { client, userId: TEST_ID.User, timers, isActive: options.isActive ?? (() => true) },
       deviceId: TEST_ID.Device,
       report: (kind) => reported.push(kind),
       onOutboxChanged: () => {
@@ -641,6 +643,48 @@ describe('a reading of the counts that fails right after an answer was settled',
     expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.AuthLost });
     expect(h.store.getState().sync).toMatchObject({ pending: 2, refused: 0 });
     expect(server.rpcRequests()).toHaveLength(1);
+  });
+});
+
+describe('an app that leaves the foreground during a pass', () => {
+  const PAUSED = { done: false, cls: SYNC_CLASS.Inactive, stop: SYNC_STOP.Paused };
+
+  it('between two batches: the second is not sent, nothing is reported', async () => {
+    let active = true;
+    const { h, server, reported, sync } = setup({
+      commands: OUTBOX_BATCH_SIZE + 10,
+      apply: (request) => {
+        active = false;
+        return allApplied(request);
+      },
+      isActive: () => active,
+    });
+    const pass = sync();
+    // More pauses in a row than a stuck head is given: they are no failures of the head.
+    for (let i = 0; i <= STUCK_HEAD_REPORT_AFTER; i += 1) {
+      expect(await pass.syncOnce()).toEqual(PAUSED);
+    }
+    expect(server.rpcRequests()).toHaveLength(1);
+    expect(countOutbox(h.db)).toEqual({ pending: 10, refused: 0 });
+    expect(reported).toEqual([]);
+    active = true;
+    await pass.syncOnce();
+    // The batch did not shrink either.
+    expect(server.rpcRequests().map((r) => commandsOf(r).length)).toEqual([OUTBOX_BATCH_SIZE, 10]);
+  });
+
+  it('before the registration: no call, the phone as before', async () => {
+    const { h, server, reported, sync } = setup({
+      commands: 1,
+      registered: false,
+      seed: true,
+      isActive: () => false,
+    });
+    const before = snapshotLocalDb(h.db);
+    expect(await sync().syncOnce()).toEqual(PAUSED);
+    expect(server.rpcRequests()).toEqual([]);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
+    expect(reported).toEqual([]);
   });
 });
 

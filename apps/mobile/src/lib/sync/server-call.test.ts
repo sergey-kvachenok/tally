@@ -30,8 +30,9 @@ const setup = async (answer: Answer, session: object | null) => {
   const timers = manualTimers();
   const client = testServerClient(storage, server.fetch, timers);
   await client.auth.getSession();
-  const deps = { client, userId: TEST_ID.User, timers };
-  return { storage, server, timers, call: () => callServer(deps, RPC, ARGS) };
+  const app = { active: true };
+  const deps = { client, userId: TEST_ID.User, timers, isActive: () => app.active };
+  return { storage, server, timers, app, call: () => callServer(deps, RPC, ARGS) };
 };
 
 describe('callServer', () => {
@@ -67,6 +68,20 @@ describe('callServer', () => {
     timers.runNext();
     expect(await pending).toMatchObject({ ok: false, failure: CALL_FAILURE.SessionUnreadable });
     expect(server.rpcRequests()).toEqual([]);
+  });
+
+  it('sends nothing when the app left the foreground while the session was read', async () => {
+    const { storage, server, app, call } = await setup(
+      () => jsonResponse(200, { open: true }),
+      persistedSession(TEST_ID.User),
+    );
+    const release = storage.holdRead(1);
+    const calling = call();
+    await settle();
+    app.active = false;
+    release();
+    expect(await calling).toMatchObject({ ok: false, failure: CALL_FAILURE.Inactive });
+    expect(server.requests).toEqual([]);
   });
 
   it('never starts the RPC once its deadline ended inside the SDK’s own session read', async () => {

@@ -1,4 +1,4 @@
-import { reportingOf, type StopClass, type SyncPhase } from './outcome-class';
+import { type FailureClass, reportingOf, type SyncPhase } from './outcome-class';
 import type { ReportSyncError } from './report-sync-error';
 
 // Loud, but once (decisions/offline.md, "Loud degradation"): an incident is a phase, the command
@@ -11,7 +11,12 @@ type Incident = { key: string; failures: number; reported: boolean };
 
 export type IncidentReporter = {
   /** One failure of `phase` (at `head`, if the queue has one) classed `cls`. */
-  readonly failed: (phase: SyncPhase, head: string | null, cls: StopClass, detail: string) => void;
+  readonly failed: (
+    phase: SyncPhase,
+    head: string | null,
+    cls: FailureClass,
+    detail: string,
+  ) => void;
   /** The phase succeeded: the incident it had, if any, is over. */
   readonly ended: (phase: SyncPhase) => void;
 };

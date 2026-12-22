@@ -12,7 +12,7 @@ import { getSupabase } from '../sync/supabase-client';
 import { createRuntime } from './create-runtime';
 import { systemClock } from './system-clock';
 import { SYSTEM_TIMERS } from './system-timers';
-import { watchForeground } from './watch-foreground';
+import { isAppActive, watchForeground } from './watch-foreground';
 
 // App bootstrap: database, device id, the phone's user, then the runtime (create-runtime.ts)
 // over the device's own database, client, clock, ids and timers. Runs once per process. Its one
@@ -41,6 +41,7 @@ const start = async (): Promise<RuntimeResult> => {
     newId: newUuid,
     timers: SYSTEM_TIMERS,
     report: appSyncErrorReporter,
+    isActive: isAppActive,
   });
   registerDispatcher(runtime.dispatch, runtime.gesture);
   // The language is read again when the app returns (settings may have changed meanwhile).

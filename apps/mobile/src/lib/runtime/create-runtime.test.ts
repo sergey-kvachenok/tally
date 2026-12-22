@@ -40,6 +40,7 @@ const start = (db: LocalDb, reported: string[] = []) => {
     newId: () => testUuid((ids += 1)),
     timers: manualTimers(),
     report: (kind) => reported.push(kind),
+    isActive: () => true,
   });
   return { runtime, store };
 };

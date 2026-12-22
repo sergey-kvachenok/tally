@@ -36,6 +36,8 @@ export type RuntimeDeps = {
   readonly newId: () => string;
   readonly timers: Timers;
   readonly report: ReportSyncError;
+  /** Whether the app is in the foreground (ServerCallDeps). */
+  readonly isActive: () => boolean;
 };
 
 export type Runtime = {
@@ -66,7 +68,7 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
   });
   const { syncOnce } = createSync({
     db,
-    call: { client: deps.client, userId, timers: deps.timers },
+    call: { client: deps.client, userId, timers: deps.timers, isActive: deps.isActive },
     deviceId: deps.deviceId,
     report: deps.report,
     onOutboxChanged: () => {
