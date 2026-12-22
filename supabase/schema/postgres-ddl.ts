@@ -10,8 +10,9 @@ import { sqlLiteral } from './sql-text';
 import { storedInstantOf } from './stored-instant';
 
 // Postgres DDL rendered from column specs, never written by hand: the columns of a server table,
-// their types, nullability and row-local checks, and the key where the columns mark one (the
-// catalog's tables), and the reference to the table its rows belong to. The other keys, references, defaults, triggers and access are the migration's own SQL (.claude/rules/supabase.md, "Migrations").
+// their types, nullability and row-local checks, and for the catalog's tables the key the columns
+// mark and the reference to the table the rows belong to. The other keys, references, defaults,
+// triggers and access are the migration's own SQL (.claude/rules/supabase.md, "Migrations").
 
 export const POSTGRES_TYPE: Readonly<Record<StorageKind, string>> = {
   [STORAGE_KIND.Text]: 'text',

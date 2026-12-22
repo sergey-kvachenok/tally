@@ -6,6 +6,7 @@ import {
   type CatalogChildName,
   catalogExerciseRowSchema,
   type CatalogRows,
+  hasNoDuplicates,
   LOCALES,
   snakeOf,
 } from '@tally/shared/model';
@@ -50,8 +51,6 @@ const childrenSchema = z.array(
   ),
 );
 
-const areUnique = (values: readonly string[]): boolean => new Set(values).size === values.length;
-
 /**
  * The rows of an answer of whole exercises, or null: every row is one this app knows, no exercise
  * comes twice, what comes with an exercise names it, and it has one name in every language.
@@ -68,10 +67,10 @@ const parsedRows = (answer: readonly unknown[]): CatalogRows | null => {
         row[table].every((child) => child[slugField] === slugs[index]),
       ) &&
       locales.length === LOCALES.length &&
-      areUnique(locales)
+      hasNoDuplicates(locales)
     );
   });
-  if (!areWhole || !areUnique(slugs)) return null;
+  if (!areWhole || !hasNoDuplicates(slugs)) return null;
   const childRows = Object.fromEntries(
     CATALOG_CHILDREN.map(({ table }) => [table, children.data.flatMap((row) => [...row[table]])]),
   ) as unknown as ChildRows;

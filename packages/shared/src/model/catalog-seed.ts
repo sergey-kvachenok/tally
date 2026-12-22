@@ -10,7 +10,7 @@ import { CARDIO_FIELD, EQUIPMENT, EXERCISE_TYPE, MUSCLE_GROUP } from './exercise
 
 const DUPLICATE_MESSAGE = 'duplicate';
 
-const hasNoDuplicates = (values: readonly string[]): boolean =>
+export const hasNoDuplicates = (values: readonly string[]): boolean =>
   new Set(values).size === values.length;
 
 /** One value in every language of the app: a missing or unknown language is refused. */
