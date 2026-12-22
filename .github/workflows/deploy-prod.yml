@@ -72,14 +72,14 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - uses: expo/expo-github-action@v8
+      - uses: expo/expo-github-action@v9
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: pnpm install --frozen-lockfile
       - name: Native fingerprint changed since the previous push?
         id: fingerprint
-        uses: expo/expo-github-action/fingerprint@v8
+        uses: expo/expo-github-action/fingerprint@v9
         with:
           working-directory: apps/mobile
           packager: pnpm
