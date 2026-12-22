@@ -24,6 +24,9 @@ env:
   APP_ENV: dev
   EAS_UPDATE_CHANNEL: dev
   EAS_ENVIRONMENT: preview
+  # The build of eas.json both ways to build make: after a push, and asked for by hand.
+  NATIVE_BUILD_PROFILE: preview
+  NATIVE_BUILD_PLATFORM: android
 
 jobs:
   database:
@@ -126,9 +129,12 @@ jobs:
         with:
           eas-version: latest
       # The links EAS prints name the account. Before any other EAS command, every account name the
-      # token can reach (a robot's too) and every e-mail is masked, and nothing of the answer shown.
-      - name: Hide the Expo accounts in the public log
+      # token can reach (a robot's too) and every e-mail is masked, and nothing of the answer shown. So
+      # is the Supabase project ref, which the address in the EAS environment holds.
+      - name: Hide the Expo accounts and the Supabase project in the public log
         shell: bash
+        env:
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_DEV }}
         run: |
           account="$(eas whoami --json --non-interactive 2> /dev/null)" || account='{}'
           jq --exit-status '.accounts | length > 0' <<< "$account" > /dev/null 2>&1 || {
@@ -137,6 +143,7 @@ jobs:
           }
           text="$(eas whoami --non-interactive 2> /dev/null)"
           {
+            echo "$SUPABASE_PROJECT_REF"
             jq --raw-output '.accounts[].name, (.actor.displayName | sub(" \\(robot\\)$"; "") | select(. != "robot"))' <<< "$account"
             grep --only-matching --extended-regexp '[^[:space:]]+@[^[:space:]]+' <<< "$text" || true
           } | sed -e 's/%/%25/g' -e '/^$/d' -e 's/^/::add-mask::/'
@@ -165,16 +172,16 @@ jobs:
       - name: Native build (only when the fingerprint changed)
         if: github.event_name == 'push' && steps.fingerprint.outputs.fingerprint-diff != '[]'
         working-directory: apps/mobile
-        run: eas build --profile preview --platform android --non-interactive --no-wait
+        run: eas build --profile "$NATIVE_BUILD_PROFILE" --platform "$NATIVE_BUILD_PLATFORM" --non-interactive --no-wait
       # `eas build` waits, but exits 0 for a canceled build too: the build's own record decides.
       - name: Native build asked for by hand, waited for
         if: inputs.force_build
         working-directory: apps/mobile
         shell: bash
         run: |
-          eas build --profile preview --platform android --non-interactive --json > "$RUNNER_TEMP/build.json"
+          eas build --profile "$NATIVE_BUILD_PROFILE" --platform "$NATIVE_BUILD_PLATFORM" --non-interactive --json > "$RUNNER_TEMP/build.json"
           jq --raw-output '.[] | "build \(.id[0:8]): \(.status), version \(.appVersion) (\(.appBuildVersion))"' "$RUNNER_TEMP/build.json"
-          jq --exit-status 'length == 1 and all(.[]; .status == "FINISHED" and ([.artifacts.buildUrl, .artifacts.applicationArchiveUrl] | any(type == "string" and startswith("https://"))))' "$RUNNER_TEMP/build.json" > /dev/null || {
+          jq --exit-status 'length == 1 and all(.[]; .status == "FINISHED" and ([.artifacts.buildUrl, .artifacts.applicationArchiveUrl] | any(type == "string" and test("^https://[A-Za-z0-9]"))))' "$RUNNER_TEMP/build.json" > /dev/null || {
             echo "::error::The build did not finish with an installable file."
             exit 1
           }
