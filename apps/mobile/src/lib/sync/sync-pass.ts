@@ -53,6 +53,15 @@ export type SyncDeps = {
   readonly onOutboxChanged: () => void;
 };
 
+export type Sync = {
+  readonly syncOnce: SyncOnce;
+  /**
+   * How many batches were handed to the server in this run, answered or not. While it stands still,
+   * no waiting command can have reached the server.
+   */
+  readonly batchesSent: () => number;
+};
+
 type Stopped = Extract<SyncPassResult, { done: false }>;
 /** A batch delivered and settled with nothing to stop for: the pass goes on. */
 const SENT = 'sent';
@@ -93,9 +102,10 @@ export type SyncOnce = (onProgress?: () => void) => Promise<SyncPassResult>;
  * The sync's state, made once per process run, before the phone has an account: the batch limit, the
  * incidents (the binding's included), the heads re-registered for.
  */
-export const createSync = (deps: SyncDeps): { readonly syncOnce: SyncOnce } => {
+export const createSync = (deps: SyncDeps): Sync => {
   const incidents = createIncidentReporter(deps.report);
   const limit = { value: OUTBOX_BATCH_SIZE };
+  let sent = 0;
   /** Heads that had their one re-registration in this process run (a restart renews it). */
   const reregistered = new Set<string>();
 
@@ -134,6 +144,7 @@ export const createSync = (deps: SyncDeps): { readonly syncOnce: SyncOnce } => {
     const batch = checkBatchPreconditions(decoded.commands);
     if (!batch.ok) return stopped(SYNC_PHASE.Send, head, SYNC_CLASS.LocalCorrupt, batch.issue);
     const ids = batch.commands.map((command) => command.commandId);
+    sent += 1;
     const call = await callServer(pass.call, ApplyCommands.name, {
       [ApplyCommands.args.commands]: batch.commands,
     });
@@ -194,5 +205,5 @@ export const createSync = (deps: SyncDeps): { readonly syncOnce: SyncOnce } => {
     }
   };
 
-  return { syncOnce };
+  return { syncOnce, batchesSent: () => sent };
 };

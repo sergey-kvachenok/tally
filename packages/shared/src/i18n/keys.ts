@@ -59,6 +59,16 @@ export const MESSAGE_KEY = {
   WillBeSentOne: 'plural.willBeSent.one',
   WillBeSentFew: 'plural.willBeSent.few',
   WillBeSentMany: 'plural.willBeSent.many',
+  // What the waiting changes wait for (sync-messages.ts).
+  WhenNetwork: 'when.network',
+  WhenSignedIn: 'when.signedIn',
+  WhenRefusalDecided: 'when.refusalDecided',
+  // The plaque of a refused change (requirements 8 «Сервер не принял изменение»): its text, and
+  // what its actions need.
+  RefusedOne: 'refused.one',
+  RefusedMany: 'refused.many',
+  RefusedNeedsNetwork: 'refused.needsNetwork',
+  RefusedNeedsSignIn: 'refused.needsSignIn',
   // The sync plaque (requirements 8): a queue that keeps failing, a lost session.
   SyncRetrying: 'sync.retrying',
   SyncSignedOut: 'sync.signedOut',
@@ -68,7 +78,7 @@ export const MESSAGE_KEY = {
   // Toasts: after a command (the "Undo" toast), after a failed gesture or undo, and the
   // discard toasts of requirements 8.
   ToastUpdateSettings: 'toast.updateSettings',
-  ToastUnsavedDiscarded: 'toast.unsavedDiscarded',
+  ToastDiscarded: 'toast.discarded',
   ToastDiscardFailed: 'toast.discardFailed',
   ToastGestureFailed: 'toast.gestureFailed',
   ToastUndoFailed: 'toast.undoFailed',

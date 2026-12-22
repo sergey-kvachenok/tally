@@ -1,8 +1,9 @@
-// pnpm screenshots — web previews of every tab in every theme × mode at 390×844. Builds the
+// pnpm screenshots — web previews of every tab in every theme × mode at 390×844, and of the tabs
+// that show a refused change with one, with and without a network. Builds the
 // web target (expo export -p web), serves it with a one-page fallback and captures every
 // preview of apps/mobile/src/lib/preview with Playwright (decisions/platform.md). Each capture
 // is checked right before it is written: the screen's own testID is on the page with text in
-// it, and the page root says the store holds the theme and mode the URL asked for; a blank,
+// it, and the page root says the store holds the theme, mode and state of the sync the URL asked for; a blank,
 // wrong or default page fails the run. First it checks that the start route ("/") opens the
 // first tab.
 //
@@ -24,6 +25,8 @@ import { fileURLToPath } from 'node:url';
 import {
   APP_ROUTES,
   FIRST_TAB,
+  SYNC_TEST_ID,
+  TAB,
   TABS,
   tabScreenTestId,
 } from '../packages/shared/src/model/app-routes.ts';
@@ -31,6 +34,7 @@ import {
 import { THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
 import {
   PREVIEW_QUERY,
+  PREVIEW_SYNC,
   previewSearch,
   previewSelection,
   previewStateAttribute,
@@ -41,6 +45,12 @@ const MOBILE = join(ROOT, 'apps', 'mobile');
 const THEMES = Object.values(THEME_NAME);
 // The system mode follows the browser; light and dark are captured explicitly.
 const MODES = [THEME_MODE.Light, THEME_MODE.Dark];
+/** The states of the sync, and in which tabs each is captured. */
+const SYNC_STATES = [
+  { sync: PREVIEW_SYNC.Sent, tabs: TABS },
+  { sync: PREVIEW_SYNC.Refused, tabs: [TAB.Today, TAB.Settings] },
+  { sync: PREVIEW_SYNC.RefusedOffline, tabs: [TAB.Today, TAB.Settings] },
+];
 const VIEWPORT = { width: 390, height: 844 };
 const SETTLE_MS = 600;
 const TYPES = {
@@ -104,7 +114,7 @@ const expectSelection = async (page, selection, what) => {
 };
 
 const capture = async (page, base, shot) => {
-  const selection = previewSelection(shot.theme, shot.mode);
+  const selection = previewSelection(shot.theme, shot.mode, shot.sync);
   const search = previewSearch(selection);
   await page.goto(`${base}${APP_ROUTES.tab(shot.tab)}${search}`);
   const what = `${shot.tab} ${search}`;
@@ -113,7 +123,15 @@ const capture = async (page, base, shot) => {
   // Checked last, right before the capture: what the screenshot shows is what is checked.
   await expectText(page, tabScreenTestId(shot.tab), what);
   await expectSelection(page, selection, what);
-  const file = join(out, `${shot.tab}-${shot.theme}-${shot.mode}.png`);
+  const isPlain = shot.sync === PREVIEW_SYNC.Sent;
+  if (!isPlain) {
+    await expectText(page, SYNC_TEST_ID.Refused, what);
+    // The last line of «Аккаунт», when the tab has it, brings the plaque into view too.
+    const line = page.locator(byTestId(SYNC_TEST_ID.Unsent));
+    if ((await line.count()) > 0) await line.scrollIntoViewIfNeeded();
+  }
+  const state = isPlain ? '' : `-${shot.sync}`;
+  const file = join(out, `${shot.tab}-${shot.theme}-${shot.mode}${state}.png`);
   await page.screenshot({ path: file });
   return file;
 };
@@ -139,9 +157,12 @@ const main = async () => {
     for (const theme of list('themes', THEMES)) {
       for (const mode of list('modes', MODES)) {
         const context = await browser.newContext({ viewport: VIEWPORT, locale, colorScheme: mode });
-        for (const tab of list('tabs', TABS)) {
+        const shown = list('tabs', TABS);
+        const shots = SYNC_STATES.flatMap(({ sync, tabs }) =>
+          tabs.filter((tab) => shown.includes(tab)).map((tab) => ({ tab, theme, mode, sync })),
+        );
+        for (const shot of shots) {
           const page = await context.newPage();
-          const shot = { tab, theme, mode };
           process.stdout.write(`${await capture(page, base, shot)}\n`);
           await page.close();
         }

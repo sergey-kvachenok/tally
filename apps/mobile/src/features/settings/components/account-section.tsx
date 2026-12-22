@@ -1,6 +1,7 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { View } from 'react-native';
 
+import { RefusedPlaque } from '@/components/refused-plaque';
 import { Section, UiText } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
@@ -14,6 +15,7 @@ export const AccountSection = () => {
   return (
     <Section title={t(MESSAGE_KEY.SettingsAccount)}>
       <View style={{ gap: theme.layout.note.gap }}>
+        <RefusedPlaque />
         <UiText size="caption" tone="textSecondary">
           {t(MESSAGE_KEY.AccountHint)}
         </UiText>

@@ -63,49 +63,49 @@ Parts not listed (0, 1a, 1b, 1v, 2a, 2v, 4, 21a, 21b, 21v, 22, 24, 25) are prove
 rows: they add no client table, user data, «Отменить» or screen of their own, except the queue of
 2v and the lock-screen card of 22, which their rows check.
 
-| Part | 1-test     | 1-live     | 2-phone    | 2-query    | 3-test     | 3-phone    | 4-test  | 5-test  | 5-phone | 6-screens  | 6-phone    |
-| ---- | ---------- | ---------- | ---------- | ---------- | ---------- | ---------- | ------- | ------- | ------- | ---------- | ---------- |
-| 2b   | 2026-12-18 | n/a (L)    | n/a (F)    | n/a (F)    | n/a (F)    | n/a (F)    | n/a (F) | n/a (5) | n/a (5) | n/a (F)    | n/a (F)    |
-| 2g   | n/a (T)    | 2026-12-22 | n/a (F)    | n/a (F)    | n/a (F)    | n/a (F)    | n/a (F) | n/a (5) | n/a (5) | n/a (F)    | n/a (F)    |
-| 3    | n/a (T)    | n/a (T)    | 2026-12-22 | 2026-12-22 | 2026-12-22 | 2026-12-22 | n/a (R) | n/a (5) | n/a (5) | 2026-12-22 | 2026-12-22 |
-| 5    | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 6a   | pending    | pending    | n/a (C)    | n/a (C)    | pending    | pending    | n/a (U) | n/a (5) | n/a (5) | n/a (S)    | n/a (S)    |
-| 6b   | n/a (T)    | n/a (T)    | n/a (C)    | n/a (C)    | pending    | pending    | n/a (U) | n/a (5) | n/a (5) | pending    | pending    |
-| 7a   | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 7b   | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 7v   | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 7g   | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 8    | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 9a   | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 9b   | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 9v   | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 10a  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 10b  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 11a  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 11b  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 11v  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 12   | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 13a  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 13b  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 13v  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 14a  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 14b  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 15   | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 16a  | pending    | pending    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (U) | n/a (5) | n/a (5) | pending    | pending    |
-| 16b  | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 16v  | pending    | pending    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (U) | n/a (5) | n/a (5) | pending    | pending    |
-| 17a  | pending    | pending    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (U) | n/a (5) | n/a (5) | pending    | pending    |
-| 17b  | pending    | pending    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (U) | n/a (5) | n/a (5) | pending    | pending    |
-| 17v  | pending    | pending    | n/a (B)    | n/a (B)    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 18   | pending    | pending    | pending    | pending    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 19   | pending    | pending    | n/a (N)    | n/a (N)    | pending    | pending    | pending | n/a (5) | n/a (5) | pending    | pending    |
-| 20a  | pending    | pending    | n/a (N)    | n/a (N)    | pending    | pending    | n/a (U) | pending | pending | pending    | pending    |
-| 20b  | pending    | pending    | n/a (N)    | n/a (N)    | n/a (R)    | pending    | n/a (U) | pending | pending | pending    | pending    |
-| 20v  | pending    | pending    | n/a (N)    | n/a (N)    | n/a (R)    | pending    | n/a (U) | pending | pending | pending    | pending    |
-| 20g  | pending    | pending    | n/a (N)    | n/a (N)    | n/a (R)    | pending    | n/a (U) | pending | pending | pending    | pending    |
-| 20d  | pending    | pending    | n/a (R)    | n/a (R)    | n/a (R)    | pending    | n/a (U) | pending | pending | pending    | pending    |
-| 20e  | pending    | pending    | pending    | pending    | pending    | pending    | n/a (U) | pending | pending | pending    | pending    |
-| 20zh | pending    | pending    | n/a (N)    | n/a (N)    | pending    | pending    | n/a (U) | pending | pending | pending    | pending    |
+| Part | 1-test     | 1-live     | 2-phone    | 2-query    | 3-test     | 3-phone    | 4-test     | 5-test  | 5-phone | 6-screens  | 6-phone    |
+| ---- | ---------- | ---------- | ---------- | ---------- | ---------- | ---------- | ---------- | ------- | ------- | ---------- | ---------- |
+| 2b   | 2026-12-18 | n/a (L)    | n/a (F)    | n/a (F)    | n/a (F)    | n/a (F)    | n/a (F)    | n/a (5) | n/a (5) | n/a (F)    | n/a (F)    |
+| 2g   | n/a (T)    | 2026-12-22 | n/a (F)    | n/a (F)    | n/a (F)    | n/a (F)    | n/a (F)    | n/a (5) | n/a (5) | n/a (F)    | n/a (F)    |
+| 3    | n/a (T)    | n/a (T)    | 2026-12-22 | 2026-12-22 | 2026-12-22 | 2026-12-22 | n/a (R)    | n/a (5) | n/a (5) | 2026-12-22 | 2026-12-22 |
+| 5    | n/a (T)    | n/a (T)    | pending    | pending    | 2026-12-22 | pending    | 2026-12-22 | n/a (5) | n/a (5) | 2026-12-22 | pending    |
+| 6a   | pending    | pending    | n/a (C)    | n/a (C)    | pending    | pending    | n/a (U)    | n/a (5) | n/a (5) | n/a (S)    | n/a (S)    |
+| 6b   | n/a (T)    | n/a (T)    | n/a (C)    | n/a (C)    | pending    | pending    | n/a (U)    | n/a (5) | n/a (5) | pending    | pending    |
+| 7a   | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 7b   | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 7v   | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 7g   | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 8    | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 9a   | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 9b   | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 9v   | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 10a  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 10b  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 11a  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 11b  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 11v  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 12   | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 13a  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 13b  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 13v  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 14a  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 14b  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 15   | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 16a  | pending    | pending    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (U)    | n/a (5) | n/a (5) | pending    | pending    |
+| 16b  | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 16v  | pending    | pending    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (U)    | n/a (5) | n/a (5) | pending    | pending    |
+| 17a  | pending    | pending    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (U)    | n/a (5) | n/a (5) | pending    | pending    |
+| 17b  | pending    | pending    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (K)    | n/a (U)    | n/a (5) | n/a (5) | pending    | pending    |
+| 17v  | pending    | pending    | n/a (B)    | n/a (B)    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 18   | pending    | pending    | pending    | pending    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 19   | pending    | pending    | n/a (N)    | n/a (N)    | pending    | pending    | pending    | n/a (5) | n/a (5) | pending    | pending    |
+| 20a  | pending    | pending    | n/a (N)    | n/a (N)    | pending    | pending    | n/a (U)    | pending | pending | pending    | pending    |
+| 20b  | pending    | pending    | n/a (N)    | n/a (N)    | n/a (R)    | pending    | n/a (U)    | pending | pending | pending    | pending    |
+| 20v  | pending    | pending    | n/a (N)    | n/a (N)    | n/a (R)    | pending    | n/a (U)    | pending | pending | pending    | pending    |
+| 20g  | pending    | pending    | n/a (N)    | n/a (N)    | n/a (R)    | pending    | n/a (U)    | pending | pending | pending    | pending    |
+| 20d  | pending    | pending    | n/a (R)    | n/a (R)    | n/a (R)    | pending    | n/a (U)    | pending | pending | pending    | pending    |
+| 20e  | pending    | pending    | pending    | pending    | pending    | pending    | n/a (U)    | pending | pending | pending    | pending    |
+| 20zh | pending    | pending    | n/a (N)    | n/a (N)    | pending    | pending    | n/a (U)    | pending | pending | pending    | pending    |
 
 ## Stage A — Foundation
 
@@ -170,8 +170,8 @@ rows: they add no client table, user data, «Отменить» or screen of the
 | 3    | The Sentry check of `docs/setup.md`, "Verify (on the first dev build)", passes                                                                                                                                                                                                                                                                                                                                                                        | `orch`  | `live`   | 2026-12-22                                                                                                                                                                                                                                                                                                          |
 | 4    | Each device question runs on the phone, failed cases included: the scheduled signal with vibration and with sound (screen off, app killed, long idle, music playing); the chain of requirements 5.4; the persistent notification's buttons with and without unlock; Apple and Google sign-in on Android linked to the anonymous account; a new build over the old one keeps the data                                                                  | `owner` | `live`   | 2026-12-22 on the emulator; pending: the sign-in runs with the sign-in step (owner, 22 Dec 2026), vibration feel, battery saver, real long idle and a real music app wait for the phone (step 21v)                                                                                                                  |
 | 4    | Each answer, and what the sign-in needs (Apple developer account, OAuth clients), is in the "question → what the phone showed" tables of `decisions/workout-screen.md` and `decisions/account.md` before steps 10, 12, 20 and 22 are set                                                                                                                                                                                                              | `orch`  | `before` | 2026-12-22                                                                                                                                                                                                                                                                                                          |
-| 5    | How a refusal is caused on dev from the server side, who cleans up and how that is confirmed is decided                                                                                                                                                                                                                                                                                                                                               | `orch`  | `before` | pending                                                                                                                                                                                                                                                                                                             |
-| 5    | A refusal in the middle of a batch: the rest waits; «Повторить» gives the outcome decided before 2b; «Убрать» and its «Отменить» leave rows and queue as `decisions/offline.md`, "The user decides about a refusal", gives; without the network both buttons are inactive; a failed or incomplete read of the server's copy changes nothing                                                                                                           | `dev`   | `merge`  | pending                                                                                                                                                                                                                                                                                                             |
+| 5    | How a refusal is caused on dev from the server side, who cleans up and how that is confirmed is decided                                                                                                                                                                                                                                                                                                                                               | `orch`  | `before` | 2026-12-22                                                                                                                                                                                                                                                                                                          |
+| 5    | A refusal in the middle of a batch: the rest waits; «Повторить» gives the outcome decided before 2b; «Убрать» and its «Отменить» leave rows and queue as `decisions/offline.md`, "The user decides about a refusal", gives; without the network both buttons are inactive; a failed or incomplete read of the server's copy changes nothing                                                                                                           | `dev`   | `merge`  | 2026-12-22                                                                                                                                                                                                                                                                                                          |
 | 5    | A refusal caused on dev, then the cleanup; a query confirms the cleanup                                                                                                                                                                                                                                                                                                                                                                               | `orch`  | `live`   | pending                                                                                                                                                                                                                                                                                                             |
 | 5    | The plaque of requirements 8, «Сервер не принял изменение», shows on «Сегодня» and in «Аккаунт»; after «Повторить» or «Убрать» it goes and the waiting changes leave                                                                                                                                                                                                                                                                                  | `owner` | `live`   | pending                                                                                                                                                                                                                                                                                                             |
 

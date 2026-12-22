@@ -5,13 +5,16 @@ import type { SyncPassResult } from './sync-pass';
 
 // When a sync pass runs (decisions/offline.md, "When the phone syncs"): one at a time, only in the
 // foreground, after a dispatch, at the start and at a return to the foreground, and again after a
-// pass that stopped to back off. A phone with nothing to do has no timer pending. There is no
-// network listener: the backoff's largest wait is how late a returned network is noticed.
+// pass that stopped to back off. A phone with nothing to do has no timer pending. The
+// network coming back starts none: the backoff's largest wait is how late the sync notices it.
 
 export type SyncEngine = {
   /** There may be something to send. Runs a pass soon, but never ahead of a backoff or a hold. */
   readonly wake: () => void;
-  /** The app started or came to the foreground: a pass at once, whatever held the last one. */
+  /**
+   * The app started or came to the foreground, or the user decided about a refusal: a pass at once,
+   * whatever held the last one.
+   */
   readonly resume: () => void;
   /** The app left the foreground: nothing starts any more, and a waiting retry is dropped. */
   readonly pause: () => void;

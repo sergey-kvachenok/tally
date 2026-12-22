@@ -14,12 +14,16 @@ Last full check: 2026-12-06.
 
 The `vulnerable dependencies` job (`.github/workflows/ci.yml`, osv-scanner) fails on any known
 vulnerability in `pnpm-lock.yaml`. A finding is first removed by updating the parent that pulls the
-vulnerable version in, within the policy above. Only what no such update removes may become an
-exception in [`osv-scanner.toml`](../osv-scanner.toml): one `[[IgnoredVulns]]` entry per advisory,
-never a package-wide or blanket ignore and never a forced override of a transitive version. Each
-entry carries an `effectiveUntil` date, so the scan turns red again by itself, and a `reason` that
-states why the finding is acceptable (only what was verified, such as a dependency path that is
-build-time only and absent from the app bundle) and which upstream release removes it.
+vulnerable version in, within the policy above. When no update removes it and nothing here loads the
+package, it is left out of the install: an entry with `'-'` under `overrides` in
+[`pnpm-workspace.yaml`](../pnpm-workspace.yaml), with the reason in a comment, checked by the bundle
+(`expo export`), and deleted once the parent no longer pulls the vulnerable version in. Only what
+neither removes may become an exception in [`osv-scanner.toml`](../osv-scanner.toml): one
+`[[IgnoredVulns]]` entry per advisory, never a package-wide or blanket ignore and never a forced
+override of a transitive version. Each entry carries an `effectiveUntil` date, so the scan turns red
+again by itself, and a `reason` that states why the finding is acceptable (only what was verified,
+such as a dependency path that is build-time only and absent from the app bundle) and which upstream
+release removes it.
 
 ## npm packages
 
@@ -48,6 +52,7 @@ date.
 | `expo-font`                         | Config plugin that bundles the vendored fonts natively                                                                                                                                                                                                                                           | MIT        | 58.0.12 (2026-11-11) | 2026-12-06 |
 | `expo-linking`                      | Deep links and the app scheme required by expo-router                                                                                                                                                                                                                                            | MIT        | 58.0.17 (2026-11-11) | 2026-12-06 |
 | `expo-localization`                 | System locale → ru/en/pl                                                                                                                                                                                                                                                                         | MIT        | 58.0.5 (2026-10-19)  | 2026-12-06 |
+| `expo-network`                      | Whether the phone has a network: which actions and reasons a screen shows (requirements 8), never when the sync runs (`decisions/offline.md`); version pinned by Expo SDK 58; native module                                                                                                      | MIT        | 58.0.6 (2026-11-26)  | 2026-12-22 |
 | `expo-router`                       | File-based navigation: the tabs of requirements 1 and the full-screen stacks                                                                                                                                                                                                                     | MIT        | 58.1.0 (2026-12-12)  | 2026-12-16 |
 | `expo-splash-screen`                | Splash config plugin                                                                                                                                                                                                                                                                             | MIT        | 58.0.15 (2026-11-26) | 2026-12-06 |
 | `expo-sqlite`                       | Local database and command outbox                                                                                                                                                                                                                                                                | MIT        | 58.0.19 (2026-12-12) | 2026-12-16 |

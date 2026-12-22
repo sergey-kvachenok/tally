@@ -1,3 +1,5 @@
+import { WAIT_REASON, type WaitReason } from '@tally/shared/i18n';
+
 import type { AppState } from './app-state';
 
 // Selectors return slices of the state or primitives, so the result is referentially stable
@@ -9,4 +11,13 @@ export const selectSettings = (state: AppState) => state.settings;
  * not among them (decisions/offline.md, "Queue").
  */
 export const selectUnsent = ({ sync }: AppState) => (sync.isStalled ? sync.pending : 0);
+export const selectRefused = ({ sync }: AppState) => sync.refused;
+/** What keeps the phone from reaching the server, as far as it knows; null when nothing does. */
+export const selectUnreachable = ({ sync }: AppState): Exclude<WaitReason, 'refusal'> | null => {
+  if (!sync.isOnline) return WAIT_REASON.Network;
+  return sync.isSessionLost ? WAIT_REASON.Session : null;
+};
+/** What the waiting changes wait for; a server that does not answer counts as no network. */
+export const selectWaitReason = (state: AppState): WaitReason =>
+  selectUnreachable(state) ?? (state.sync.refused > 0 ? WAIT_REASON.Refusal : WAIT_REASON.Network);
 export const selectLocale = (state: AppState) => state.settings?.locale;

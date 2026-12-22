@@ -32,6 +32,8 @@ type OwnerParts = {
    * earlier showing threw: then it shows them.
    */
   readonly workFor: (ownerId: string) => void;
+  /** Shows the owner's rows and the queue's counts after a write that came from no command. */
+  readonly show: () => void;
 };
 
 export const createOwnerParts = (
@@ -57,6 +59,10 @@ export const createOwnerParts = (
   });
   let current = partsOf(firstOwnerId);
   let isShown = false;
+  const show = (): void => {
+    projectInto(store, createSqliteReadModel(db, current.ownerId));
+    refreshPending(store, db);
+  };
   return {
     dispatch: (input, options) => current.dispatch(input, options),
     gesture: (fn) => current.gesture(fn),
@@ -66,9 +72,9 @@ export const createOwnerParts = (
         isShown = false;
       }
       if (isShown) return;
-      projectInto(store, createSqliteReadModel(db, ownerId));
-      refreshPending(store, db);
+      show();
       isShown = true;
     },
+    show,
   };
 };

@@ -18,6 +18,7 @@ import { createSync, type SyncOnce } from '../sync/sync-pass';
 import type { Timers } from './system-timers';
 import { ensureFirstSettings } from './first-settings';
 import { createOwnerParts } from './owner-parts';
+import { createRefusalActions, type RefusalActions } from './refusal-actions';
 
 // The runtime of a phone, with an account or before it, assembled from what it is given (the app's
 // own database, client, clock, ids and timers in start-runtime.ts; test ones elsewhere), so the same
@@ -25,9 +26,9 @@ import { createOwnerParts } from './owner-parts';
 // network: while the phone has no account its rows belong to a provisional owner, an id made here
 // that never leaves the phone. It writes the first settings row and its registration seed when the
 // phone has none, projects the store, reports a refused command still waiting from an earlier run
-// (the banner is step 5), and makes the dispatcher, the gesture runner and the sync. The binding to
-// the account happens inside a sync pass; what works for the owner (owner-parts.ts) is made anew in
-// the same turn as the rewrite, before anything is sent.
+// (the plaque shows it), and makes the dispatcher, the gesture runner, the sync and the user's
+// actions on a refused change. The binding to the account happens inside a sync pass; what works for
+// the owner (owner-parts.ts) is made anew in the same turn as the rewrite, before anything is sent.
 
 export type RuntimeDeps = {
   readonly db: LocalDb;
@@ -52,6 +53,8 @@ export type Runtime = {
   readonly gesture: GestureRunner;
   /** When passes run: the app's own way to sync. */
   readonly sync: SyncEngine;
+  /** What the user decides about a refused change. */
+  readonly refusal: RefusalActions;
   /** The one pass the engine runs, for a test that drives passes itself instead of the engine. */
   readonly syncOnce: SyncOnce;
 };
@@ -80,10 +83,11 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
   }
   // Made once, before the phone has an account: neither the batch limit nor an incident of the
   // binding is lost when it gets one.
+  const call = { client, timers, isActive };
   const sync = createSync({
     db,
-    ensureBound: createBinding({ db, client, timers, isActive, onBound }),
-    call: { client, timers, isActive },
+    ensureBound: createBinding({ db, ...call, onBound }),
+    call,
     deviceId: deps.deviceId,
     report: deps.report,
     onOutboxChanged: () => {
@@ -91,13 +95,27 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
     },
   });
   const syncOnce: SyncOnce = async (onProgress) => {
+    refusal.onPassStarted();
     const result = await sync.syncOnce(onProgress);
     // A pass that only paused with the app says nothing new about the sending.
     if (result.done || result.stop !== SYNC_STOP.Paused) {
       patchSync(store, { isStalled: !result.done });
     }
+    if (result.done) patchSync(store, { isSessionLost: false });
+    else if (result.cls === SYNC_CLASS.AuthLost) patchSync(store, { isSessionLost: true });
     return result;
   };
   const engine = createSyncEngine({ runPass: syncOnce, timers, isActive });
-  return { dispatch: parts.dispatch, gesture: parts.gesture, sync: engine, syncOnce };
+  const refusal = createRefusalActions({
+    db,
+    store,
+    toasts: deps.toasts,
+    call,
+    newId: deps.newId,
+    report: deps.report,
+    batchesSent: sync.batchesSent,
+    showRows: parts.show,
+    resume: engine.resume,
+  });
+  return { dispatch: parts.dispatch, gesture: parts.gesture, sync: engine, refusal, syncOnce };
 };

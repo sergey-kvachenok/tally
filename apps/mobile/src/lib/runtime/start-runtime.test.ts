@@ -12,6 +12,10 @@ import { settingsInput } from '../store/testing/harness';
 
 const device = vi.hoisted((): { language: string; db: unknown } => ({ language: '', db: null }));
 vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: device.language }] }));
+vi.mock('expo-network', () => ({
+  getNetworkStateAsync: () => Promise.resolve({ isConnected: false }),
+  addNetworkStateListener: () => ({ remove: () => undefined }),
+}));
 vi.mock('react-native', () => ({
   AppState: { currentState: 'background', addEventListener: () => ({ remove: () => undefined }) },
 }));
@@ -38,6 +42,7 @@ const loadApp = async (language: string) => {
     },
     dispatch: dispatchCommand,
     shown: () => appStore.getState().settings?.locale,
+    isOnline: () => appStore.getState().sync.isOnline,
   };
 };
 
@@ -63,6 +68,9 @@ describe('the first launch of the app', () => {
     expect(storedLocales(db)).toEqual([{ locale }]);
     expect(seed(db)).toMatchObject({ locale });
     expect(app.shown()).toBe(locale);
+    await vi.waitFor(() => {
+      expect(app.isOnline()).toBe(false);
+    });
     stop();
   });
 

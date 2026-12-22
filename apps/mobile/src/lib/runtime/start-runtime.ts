@@ -3,13 +3,16 @@ import { ensureSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
 import { errorDetail } from '../errors/error-detail';
 import { identifyUser } from '../errors/error-sink';
 import { detectLocale, refreshLocale } from '../i18n/use-messages';
+import { watchNetwork } from '../network/watch-network';
 import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
 import { newUuid } from '../store/new-uuid';
+import { patchSync } from '../store/store-writes';
 import { toastStore } from '../store/toast-store';
 import { appSyncErrorReporter } from '../sync/report-sync-error';
 import { getSupabase } from '../sync/supabase-client';
 import { createRuntime } from './create-runtime';
+import { registerRefusalActions } from './refusal-registry';
 import { systemClock } from './system-clock';
 import { SYSTEM_TIMERS } from './system-timers';
 import { isAppActive, watchActivity } from './watch-activity';
@@ -24,7 +27,7 @@ export type RuntimeResult =
 
 const start = (): RuntimeResult => {
   const db = openLocalDb();
-  const { dispatch, gesture, sync } = createRuntime({
+  const { dispatch, gesture, sync, refusal } = createRuntime({
     db,
     store: appStore,
     toasts: toastStore,
@@ -39,9 +42,14 @@ const start = (): RuntimeResult => {
     isActive: isAppActive,
   });
   registerDispatcher(dispatch, gesture);
+  registerRefusalActions(refusal);
+  const network = watchNetwork((isOnline) => {
+    patchSync(appStore, { isOnline });
+  });
   const stopWatching = watchActivity({
     onForeground: () => {
       sync.resume();
+      network.refresh();
       // The phone's language is read again when the app returns: it may have changed meanwhile.
       refreshLocale();
     },
@@ -52,8 +60,11 @@ const start = (): RuntimeResult => {
     ok: true,
     stop: () => {
       stopWatching();
+      network.stop();
+      refusal.stop();
       sync.pause();
       registerDispatcher(null);
+      registerRefusalActions(null);
     },
   };
 };

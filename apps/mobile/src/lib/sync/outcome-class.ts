@@ -117,8 +117,16 @@ export const reportingOf = (cls: FailureClass, head: string | null): Reporting =
   return head === null ? report : (atHead ?? report);
 };
 
-/** The part of a pass a class came from: the binding, the registration or the send of a batch. */
-export const SYNC_PHASE = { Bind: 'bind', Register: 'register', Send: 'send' } as const;
+/**
+ * What a class came from: a part of a pass (the binding, the registration, the send of a batch), or
+ * the read of the server's copies for a discard.
+ */
+export const SYNC_PHASE = {
+  Bind: 'bind',
+  Register: 'register',
+  Send: 'send',
+  Discard: 'discard',
+} as const;
 export type SyncPhase = (typeof SYNC_PHASE)[keyof typeof SYNC_PHASE];
 
 /** Whether a call failed on the phone's session: that is never a failure of the command it carried. */

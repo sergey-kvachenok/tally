@@ -84,13 +84,14 @@
   exist for screenshots of the screens (`pnpm screenshots`, `web.output: 'single'`); no user
   runs the web build. On web there is no SQLite, session or sync:
   `src/lib/runtime/use-app-runtime.web.ts` fills the store from `src/lib/preview` (a fixture
-  on the shared memory model, picked by `?theme=&mode=` on any screen: the keys and the page
+  on the shared memory model, picked by `?theme=&mode=&sync=` on any screen: the keys and the page
   state that answers them, `src/lib/preview/preview-query.ts`); there is no dispatcher. Production logic never branches on the platform; only
   `.web.ts` files differ.
   Hermes bytecode is not built in the screenshot path.
 - **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script
-  (`scripts/screenshots.mjs`) writes every tab × theme × mode and fails on a capture
-  without its screen's content or in another theme or mode than it asked for, both checked
+  (`scripts/screenshots.mjs`) writes every tab × theme × mode, and the tabs that show the state of the sync
+  once more in each of its states, and fails on a capture without its screen's content or in
+  another theme, mode or state than it asked for, both checked
   right before the capture; it first checks that the start route opens the first tab.
   Playwright's Chromium is installed separately (`npx playwright install chromium`) or taken
   from `PLAYWRIGHT_BROWSERS_PATH`.

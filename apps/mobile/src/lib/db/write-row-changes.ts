@@ -60,7 +60,7 @@ const upsertAll = (db: LocalDb, table: TableName, rows: readonly Upsert[]): void
 };
 
 /** The current rows of `ids` by id, one statement per SQL_LIST_CHUNK ids. */
-const readStoredRows = (
+export const readStoredRows = (
   db: LocalDb,
   table: TableName,
   ids: readonly string[],
