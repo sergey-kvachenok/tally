@@ -1,5 +1,5 @@
 import { registerDeviceAnswerSchema } from '@tally/shared/commands';
-import { ROW_SCHEMAS, TABLE_NAME } from '@tally/shared/model';
+import { ROW_SCHEMAS, TABLE_NAME, TABLE_OWNER } from '@tally/shared/model';
 import type { z } from 'zod';
 
 import type { LocalDb } from '../db/local-db';
@@ -14,8 +14,8 @@ import { callServer, type ServerCallDeps } from './server-call';
 //
 // - the seed: the first settings row as it was created on the phone (written with that row), the
 //   row a new account's first settings row is made of. It is never made again from the current
-//   row: edits reach the server only through their commands. Deleted once a registration
-//   succeeded;
+//   row: edits reach the server only through their commands; only its owner changes, when the
+//   phone gets its account (rebind-owner.ts). Deleted once a registration succeeded;
 // - the user a registration succeeded for: never cleared to ask for another one;
 // - "register again": set when the server answered device_not_registered; that registration
 //   sends no seed (the account's row exists by then) and clears it.
@@ -42,6 +42,17 @@ const readSeed = (db: LocalDb): RegistrationSeed | null => {
   }
 };
 
+const SEED_OWNER = TABLE_OWNER[TABLE_NAME.UserSettings];
+
+/**
+ * Makes a seed of `from` the account's (in the transaction that rewrites the phone's owner). A seed
+ * that cannot be read stays as it is: the registration holds on it and says so.
+ */
+export const rebindRegistrationSeed = (db: LocalDb, from: string, to: string): void => {
+  const seed = readSeed(db);
+  if (seed?.[SEED_OWNER] === from) writeRegistrationSeed(db, { ...seed, [SEED_OWNER]: to });
+};
+
 /** Records that the server asked this user's phone to register again (in the settling transaction). */
 export const markReregisterNeeded = (db: LocalDb, userId: string): void => {
   writeSyncMeta(db, SYNC_META_KEY.ReregisterNeeded, userId);
@@ -55,7 +66,8 @@ const registrationNeed = (db: LocalDb, userId: string): RegistrationNeed => {
 };
 
 export type RegistrationResult =
-  { readonly ok: true } | { readonly ok: false; readonly cls: StopClass; readonly detail: string };
+  | { readonly ok: true; /** Registered by this call. */ readonly isNew: boolean }
+  | { readonly ok: false; readonly cls: StopClass; readonly detail: string };
 
 export type RegistrationDeps = {
   readonly db: LocalDb;
@@ -69,7 +81,7 @@ const { RegisterDevice } = CLIENT_RPC;
 export const ensureRegistered = async (deps: RegistrationDeps): Promise<RegistrationResult> => {
   const { db, call: callDeps } = deps;
   const need = registrationNeed(db, callDeps.userId);
-  if (need === null) return { ok: true };
+  if (need === null) return { ok: true, isNew: false };
   const seed = need === 'first' ? readSeed(db) : null;
   if (need === 'first' && seed === null) {
     const detail = 'the first settings row the registration is seeded with is missing or invalid';
@@ -94,5 +106,5 @@ export const ensureRegistered = async (deps: RegistrationDeps): Promise<Registra
     deleteSyncMeta(db, SYNC_META_KEY.FirstSettingsRow);
     deleteSyncMeta(db, SYNC_META_KEY.ReregisterNeeded);
   });
-  return { ok: true };
+  return { ok: true, isNew: true };
 };

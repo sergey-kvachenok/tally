@@ -9,7 +9,7 @@ import {
   OUTBOX_TABLE,
   outboxSentSchema,
 } from './schema/local';
-import { chunked, sqlList } from './sql-list';
+import { chunked, sqlList, sqlTuples } from './sql-list';
 import { nextSyncMetaCount, SYNC_META_KEY } from './sync-meta';
 
 // The command outbox: unconfirmed commands as they are sent (envelope and row changes), in send
@@ -34,11 +34,14 @@ const entryOf = (row: SqlRow): OutboxEntry =>
 /** Sendable commands and the refused ones, from one statement. */
 type OutboxCounts = { readonly pending: number; readonly refused: number };
 
+/** A command as its row stores it. */
+const envelopeOf = (command: SentCommand): string => JSON.stringify(command);
+
 /** What one queued command writes, per column: the insert takes its columns and values from it. */
 const queuedRowOf = (command: SentCommand, seq: number): Readonly<Record<string, SqlValue>> => ({
   ...Object.fromEntries(OUTBOX_REPEATED_FIELDS.map((field) => [C[field], command[field]])),
   [C.seq]: seq,
-  [C.envelope]: JSON.stringify(command),
+  [C.envelope]: envelopeOf(command),
 });
 
 /**
@@ -55,16 +58,29 @@ export const enqueueCommand = (db: LocalDb, command: SentCommand): void => {
   );
 };
 
+const SELECT_ENTRIES = `SELECT ${SENT_FIELDS.map((field) => C[field]).join(', ')} FROM ${OUTBOX_TABLE}`;
+
 /** The next `size` entries in send order; none while a refused command waits. */
 export const readOutboxBatch = (db: LocalDb, size: number): readonly OutboxEntry[] =>
   db
-    .all(
-      `SELECT ${SENT_FIELDS.map((field) => C[field]).join(', ')} FROM ${OUTBOX_TABLE}
-       WHERE ${SENDABLE_SQL}
-       ORDER BY ${OUTBOX_SEND_ORDER} LIMIT ?`,
-      [size],
-    )
+    .all(`${SELECT_ENTRIES} WHERE ${SENDABLE_SQL} ORDER BY ${OUTBOX_SEND_ORDER} LIMIT ?`, [size])
     .map(entryOf);
+
+/** Every entry the outbox holds, a refused one included. */
+export const readOutboxEntries = (db: LocalDb): readonly OutboxEntry[] =>
+  db.all(SELECT_ENTRIES).map(entryOf);
+
+/** Stores each queued command's envelope anew; its row's other columns stay as they are. */
+export const rewriteEnvelopes = (db: LocalDb, commands: readonly SentCommand[]): void => {
+  for (const piece of chunked(commands)) {
+    db.run(
+      `WITH rewritten (id, envelope) AS (VALUES ${sqlTuples(piece.length, 2)})
+       UPDATE ${OUTBOX_TABLE} SET ${C.envelope} = rewritten.envelope
+       FROM rewritten WHERE ${OUTBOX_TABLE}.${C.commandId} = rewritten.id`,
+      piece.flatMap((command) => [command.commandId, envelopeOf(command)]),
+    );
+  }
+};
 
 export const removeFromOutbox = (db: LocalDb, commandIds: readonly string[]): void => {
   for (const piece of chunked(commandIds)) {

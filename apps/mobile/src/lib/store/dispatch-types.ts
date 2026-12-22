@@ -80,6 +80,11 @@ export type DispatchDeps = {
   readonly deviceId: string;
   readonly clock: Clock;
   readonly newId: () => string;
+  /**
+   * A command joined the outbox (the sync's trigger). Its gesture may still be open: it must only
+   * note it, never read or send. A throw is reported and leaves the command applied.
+   */
+  readonly onEnqueued: () => void;
   /** Sink of a local apply that threw; defaults to the error sink. */
   readonly reportError?: ReportSyncError;
 };

@@ -1,10 +1,10 @@
-import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { errorDetail } from '../errors/error-detail';
 import type { Timers } from '../runtime/system-timers';
 import type { ServerClient } from './create-supabase-client';
 import { HTTP_STATUS } from './http-status';
+import { readPersistedSession, type UnusableSession } from './persisted-session';
 import { withinDeadline } from './request-timeout';
 
 // The app's one way to call a client function of the server (decisions/offline.md, "Every server
@@ -27,6 +27,8 @@ export const CALL_FAILURE = {
   SessionUnreadable: 'session_unreadable',
   /** The server refused the stored user's token, and the session still holds that token. */
   CredentialRejected: 'credential_rejected',
+  /** The app left the foreground before the request: nothing sent. */
+  Inactive: 'inactive',
 } as const;
 type CallFailure = (typeof CALL_FAILURE)[keyof typeof CALL_FAILURE];
 
@@ -45,58 +47,47 @@ export type CallResult =
       readonly detail: string;
     };
 
+export type FailedCall = Extract<CallResult, { ok: false }>;
+
+/** A call that ended without an answer. */
+export const noAnswer = (error: unknown): FailedCall => ({
+  ok: false,
+  failure: CALL_FAILURE.Network,
+  detail: errorDetail(error),
+});
+
+/** A call not made: the app is in the background. */
+export const NOT_IN_FOREGROUND: FailedCall = {
+  ok: false,
+  failure: CALL_FAILURE.Inactive,
+  detail: 'the app is in the background',
+};
+
 export type ServerCallDeps = {
   readonly client: ServerClient;
   /** The phone's stored user (sync_meta); the only user a call may carry. */
   readonly userId: string;
   readonly timers: Timers;
+  /** Whether the app is in the foreground: asked right before a request, never sent without it. */
+  readonly isActive: () => boolean;
 };
 
 type SessionToken = { readonly kind: 'token'; readonly token: string };
-type UnusableSession = { readonly kind: 'none' | 'unreadable'; readonly detail: string };
-type SessionRead = SessionToken | UnusableSession;
 
-/** What a call answers when the stored user has no usable session: before the RPC, or after it. */
-const failedRead = (read: UnusableSession): CallResult => ({
+/** What a call comes to without a usable session: before the request, or after it. */
+export const failedRead = (read: UnusableSession): FailedCall => ({
   ok: false,
   failure: read.kind === 'none' ? CALL_FAILURE.NoSession : CALL_FAILURE.SessionUnreadable,
   detail: read.detail,
 });
 
-/** One read of the persisted session. */
-const readOnce = async (
-  deps: ServerCallDeps,
-): Promise<SessionRead | { readonly kind: 'refused'; readonly detail: string }> => {
-  const { data, error } = await deps.client.auth.getSession();
-  const session = data.session;
-  if (session !== null) {
-    if (session.user.id !== deps.userId) return { kind: 'none', detail: 'another user' };
-    return session.access_token === ''
-      ? { kind: 'none', detail: 'no access token' }
-      : { kind: 'token', token: session.access_token };
-  }
-  if (error === null) return { kind: 'none', detail: 'no persisted session' };
-  // A refresh the server refused removes the session; one that could not reach it keeps it.
-  return isAuthRetryableFetchError(error)
-    ? { kind: 'unreadable', detail: error.message }
-    : { kind: 'refused', detail: error.message };
-};
-
-/**
- * The stored user's token now, within one deadline. A refresh the auth server refused is read
- * once more: it has removed the session (none) unless the token is still valid.
- */
-const readStoredSession = async (deps: ServerCallDeps): Promise<SessionRead> => {
-  try {
-    return await withinDeadline(async () => {
-      const first = await readOnce(deps);
-      if (first.kind !== 'refused') return first;
-      const second = await readOnce(deps);
-      return second.kind === 'refused' ? { kind: 'unreadable', detail: second.detail } : second;
-    }, deps.timers);
-  } catch (error) {
-    return { kind: 'unreadable', detail: errorDetail(error) };
-  }
+/** The stored user's token now; another user's session, or one without a token, counts as none. */
+const readStoredSession = async (deps: ServerCallDeps): Promise<SessionToken | UnusableSession> => {
+  const read = await readPersistedSession(deps.client, deps.timers);
+  if (read.kind !== 'session') return read;
+  const { user, access_token: token } = read.session;
+  if (user.id !== deps.userId) return { kind: 'none', detail: 'another user' };
+  return token === '' ? { kind: 'none', detail: 'no access token' } : { kind: 'token', token };
 };
 
 /**
@@ -153,8 +144,10 @@ const reconcile = async (
 };
 
 /**
- * Calls `name` with named `args` as the stored user. It settles: reading the session, the request
- * and the reconciliation of a refused credential each get one deadline.
+ * Calls `name` with named `args` as the stored user. The app must be in the foreground once the
+ * session is read; supabase-js still reads its own session after that check, which is not made
+ * again. It settles: reading the session, the request and the reconciliation of a refused
+ * credential each get one deadline.
  */
 export const callServer = async (
   deps: ServerCallDeps,
@@ -163,6 +156,7 @@ export const callServer = async (
 ): Promise<CallResult> => {
   const session = await readStoredSession(deps);
   if (session.kind !== 'token') return failedRead(session);
+  if (!deps.isActive()) return NOT_IN_FOREGROUND;
   let result: CallResult;
   try {
     // The builder starts a request each time it is awaited: it is awaited exactly once here.
@@ -178,7 +172,7 @@ export const callServer = async (
     );
     result = resultOf(answer);
   } catch (error) {
-    result = { ok: false, failure: CALL_FAILURE.Network, detail: errorDetail(error) };
+    result = noAnswer(error);
   }
   if (result.ok || result.failure !== CALL_FAILURE.Http) return result;
   return isCredentialRefusal(result.status, result.code)

@@ -94,7 +94,13 @@ const run = (
     enqueueCommand(deps.db, toSentCommand(command, applied.changes));
   });
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
-  // Committed from here on: a failure to show it is reported, the answer stays applied.
+  // Applied from here on: a failure to start the sync or to show it is reported, and changes
+  // neither the answer nor the other.
+  try {
+    deps.onEnqueued();
+  } catch (error) {
+    report(SYNC_ERROR_KIND.Wake, `${command.kind} applied, sync not woken: ${errorDetail(error)}`);
+  }
   try {
     const message = description?.ok === true ? description.message : null;
     const shown = {

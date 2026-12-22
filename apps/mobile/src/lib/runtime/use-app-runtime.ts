@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { identifyUser } from '../errors/error-sink';
 import { appSyncErrorReporter } from '../sync/report-sync-error';
 import { reportRuntimeStart } from './report-runtime-start';
 import {
@@ -12,15 +11,14 @@ import {
 } from './runtime-state';
 import { retryRuntimeStart, type RuntimeResult, startRuntimeOnce } from './start-runtime';
 
-/** A failed start is reported (kind runtime) and shown; a started one names the user. */
+/** A failed start is reported (kind runtime) and shown. */
 const settle = (result: RuntimeResult): RuntimeState => {
   reportRuntimeStart(result, appSyncErrorReporter);
   if (!result.ok) return { status: RUNTIME_STATUS.Failed, detail: result.detail };
-  identifyUser(result.userId);
   return RUNTIME_READY;
 };
 
-/** Starts database, session and dispatch once from the root layout; retry after a failure. */
+/** Starts database, dispatch and sync once from the root layout; retry after a failure. */
 export const useAppRuntime = (): AppRuntime => {
   const [state, setState] = useState<RuntimeState>(RUNTIME_STARTING);
   useEffect(() => {

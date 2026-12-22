@@ -1,55 +1,58 @@
 import { openLocalDb } from '../db/open-local-db';
 import { ensureSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
 import { errorDetail } from '../errors/error-detail';
+import { identifyUser } from '../errors/error-sink';
 import { detectLocale, refreshLocale } from '../i18n/use-messages';
 import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
 import { newUuid } from '../store/new-uuid';
 import { toastStore } from '../store/toast-store';
 import { appSyncErrorReporter } from '../sync/report-sync-error';
-import { ensureSession } from '../sync/session';
 import { getSupabase } from '../sync/supabase-client';
 import { createRuntime } from './create-runtime';
 import { systemClock } from './system-clock';
 import { SYSTEM_TIMERS } from './system-timers';
-import { watchForeground } from './watch-foreground';
+import { isAppActive, watchActivity } from './watch-activity';
 
-// App bootstrap: database, device id, the phone's user, then the runtime (create-runtime.ts)
-// over the device's own database, client, clock, ids and timers. Runs once per process. Its one
-// await is the session, whose auth calls settle within the request deadline (session.ts), so the
-// start always settles. Nothing triggers a sync pass yet (step 2v, part B): the outbox only fills.
+// App bootstrap: database, device id, then the runtime (create-runtime.ts) over the device's own
+// database, client, clock, ids and timers. Runs once per process and waits for nothing: the account
+// and every request belong to the sync, which starts here and follows the app's activity.
 
 export type RuntimeResult =
-  | { readonly ok: true; readonly userId: string; readonly stop: () => void }
+  | { readonly ok: true; readonly stop: () => void }
   | { readonly ok: false; readonly detail: string };
 
-const start = async (): Promise<RuntimeResult> => {
+const start = (): RuntimeResult => {
   const db = openLocalDb();
-  const deviceId = ensureSyncMeta(db, SYNC_META_KEY.DeviceId, newUuid);
-  const session = await ensureSession(getSupabase().auth, db, SYSTEM_TIMERS);
-  if (!session.ok) return session;
-  const { userId } = session;
-  const runtime = createRuntime({
+  const { dispatch, gesture, sync } = createRuntime({
     db,
     store: appStore,
     toasts: toastStore,
     client: getSupabase(),
-    userId,
-    deviceId,
+    deviceId: ensureSyncMeta(db, SYNC_META_KEY.DeviceId, newUuid),
     locale: detectLocale(),
     clock: systemClock,
     newId: newUuid,
     timers: SYSTEM_TIMERS,
     report: appSyncErrorReporter,
+    nameUser: identifyUser,
+    isActive: isAppActive,
   });
-  registerDispatcher(runtime.dispatch, runtime.gesture);
-  // The language is read again when the app returns (settings may have changed meanwhile).
-  const stopWatching = watchForeground(refreshLocale);
+  registerDispatcher(dispatch, gesture);
+  const stopWatching = watchActivity({
+    onForeground: () => {
+      sync.resume();
+      // The language is read again when the app returns (settings may have changed meanwhile).
+      refreshLocale();
+    },
+    onBackground: sync.pause,
+  });
+  sync.resume();
   return {
     ok: true,
-    userId,
     stop: () => {
       stopWatching();
+      sync.pause();
       registerDispatcher(null);
     },
   };
@@ -60,7 +63,8 @@ let failed = false;
 
 /** Starts the runtime once; later calls share the first start. Never rejects. */
 export const startRuntimeOnce = (): Promise<RuntimeResult> => {
-  started ??= start()
+  started ??= Promise.resolve()
+    .then(start)
     .catch((error: unknown) => ({
       ok: false as const,
       detail: errorDetail(error),

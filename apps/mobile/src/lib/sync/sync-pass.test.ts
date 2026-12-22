@@ -57,26 +57,31 @@ const allApplied = (request: RecordedRequest): Response =>
 
 type ApplyAnswer = (request: RecordedRequest, call: number) => Response | Promise<Response>;
 
-/** The first `applied` commands applied, and the next refused for want of a registration. */
-const notRegisteredAt =
-  (applied: number): ApplyAnswer =>
+/** The first `applied` commands applied, and the next refused for `reason`. */
+const refusedAfter =
+  (applied: number, reason: Parameters<typeof refusedOutcome>[2]): ApplyAnswer =>
   (request) => {
     const sent = commandsOf(request);
     return jsonResponse(200, {
       results: [
         ...appliedAnswer(sent.slice(0, applied)).results,
-        refusedOutcome(applied, sent[applied]?.commandId ?? '', 'device_not_registered'),
+        refusedOutcome(applied, sent[applied]?.commandId ?? '', reason),
       ],
     });
   };
+const notRegisteredAt = (applied: number) => refusedAfter(applied, 'device_not_registered');
 
 type Setup = {
   readonly commands?: number;
   readonly registered?: boolean;
+  /** Whether the pass itself binds the phone to its account. */
+  readonly bindsNow?: boolean;
   readonly seed?: boolean;
   readonly session?: object | null;
   readonly register?: () => Response;
   readonly apply?: ApplyAnswer;
+  /** Whether the app is in the foreground, asked before each request. */
+  readonly isActive?: () => boolean;
 };
 
 const SEED = { ...makeSettings(), clientTs: TEST_NOW, updatedAt: TEST_NOW };
@@ -108,7 +113,9 @@ const setup = (options: Setup = {}) => {
   const sync = () =>
     createSync({
       db: h.db,
-      call: { client, userId: TEST_ID.User, timers },
+      ensureBound: () =>
+        Promise.resolve({ ok: true, userId: TEST_ID.User, isNew: options.bindsNow ?? false }),
+      call: { client, timers, isActive: options.isActive ?? (() => true) },
       deviceId: TEST_ID.Device,
       report: (kind) => reported.push(kind),
       onOutboxChanged: () => {
@@ -641,6 +648,68 @@ describe('a reading of the counts that fails right after an answer was settled',
     expect(await pass.syncOnce()).toMatchObject({ cls: SYNC_CLASS.AuthLost });
     expect(h.store.getState().sync).toMatchObject({ pending: 2, refused: 0 });
     expect(server.rpcRequests()).toHaveLength(1);
+  });
+});
+
+describe('an app that leaves the foreground during a pass', () => {
+  const PAUSED = { done: false, cls: SYNC_CLASS.Inactive, stop: SYNC_STOP.Paused };
+
+  it('between two batches: the second is not sent, nothing is reported', async () => {
+    let active = true;
+    const { h, server, reported, sync } = setup({
+      commands: OUTBOX_BATCH_SIZE + 10,
+      apply: (request) => {
+        active = false;
+        return allApplied(request);
+      },
+      isActive: () => active,
+    });
+    const pass = sync();
+    // More pauses in a row than a stuck head is given: they are no failures of the head.
+    for (let i = 0; i <= STUCK_HEAD_REPORT_AFTER; i += 1) {
+      expect(await pass.syncOnce()).toEqual(PAUSED);
+    }
+    expect(server.rpcRequests()).toHaveLength(1);
+    expect(countOutbox(h.db)).toEqual({ pending: 10, refused: 0 });
+    expect(reported).toEqual([]);
+    active = true;
+    await pass.syncOnce();
+    // The batch did not shrink either.
+    expect(server.rpcRequests().map((r) => commandsOf(r).length)).toEqual([OUTBOX_BATCH_SIZE, 10]);
+  });
+
+  it('before the registration: no call, the phone as before', async () => {
+    const { h, server, reported, sync } = setup({
+      commands: 1,
+      registered: false,
+      seed: true,
+      isActive: () => false,
+    });
+    const before = snapshotLocalDb(h.db);
+    expect(await sync().syncOnce()).toEqual(PAUSED);
+    expect(server.rpcRequests()).toEqual([]);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
+    expect(reported).toEqual([]);
+  });
+});
+
+describe('what a pass got done before it failed, which starts the backoff over', () => {
+  const failing: ApplyAnswer = () => errorResponse(500, 'XX000');
+
+  it.each<[string, Setup, number]>([
+    ['the binding', { bindsNow: true, apply: failing }, 1],
+    ['a registration', { registered: false, seed: true, apply: failing }, 1],
+    ['the applied part of a batch', { apply: refusedAfter(1, 'apply_failed') }, 1],
+    ['nothing: the batch failed', { apply: failing }, 0],
+    ['nothing: its first command failed', { apply: refusedAfter(0, 'apply_failed') }, 0],
+  ])('%s', async (_, options, expected) => {
+    const { sync } = setup({ commands: 2, ...options });
+    let progress = 0;
+    const result = await sync().syncOnce(() => {
+      progress += 1;
+    });
+    expect(result).toEqual({ done: false, cls: SYNC_CLASS.Retry, stop: SYNC_STOP.Backoff });
+    expect(progress).toBe(expected);
   });
 });
 

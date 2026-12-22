@@ -4,61 +4,118 @@ import { TEST_ID, testUuid } from '@tally/shared/testing';
 
 import type { LocalDb } from '../../apps/mobile/src/lib/db/local-db';
 import { createSqliteReadModel } from '../../apps/mobile/src/lib/db/sqlite-read-model';
+import { SYNC_META_KEY, writeSyncMeta } from '../../apps/mobile/src/lib/db/sync-meta';
 import { openMigratedNodeDb } from '../../apps/mobile/src/lib/db/testing/node-local-db';
 import { createRuntime, type Runtime } from '../../apps/mobile/src/lib/runtime/create-runtime';
-import { createAppStore } from '../../apps/mobile/src/lib/store/app-store';
+import { type AppStore, createAppStore } from '../../apps/mobile/src/lib/store/app-store';
+import { settingsInput } from '../../apps/mobile/src/lib/store/testing/harness';
 import { createToastStore } from '../../apps/mobile/src/lib/store/toast-store';
+import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import {
+  type MemoryStorage,
   memoryStorage,
   persistedSession,
   testServerClient,
 } from '../../apps/mobile/src/lib/sync/testing/controlled-server';
-import { manualTimers } from '../../apps/mobile/src/lib/sync/testing/manual-timers';
+import {
+  type ManualTimers,
+  manualTimers,
+} from '../../apps/mobile/src/lib/sync/testing/manual-timers';
 import type { SchemaDb } from './harness';
-import { postgrestStandIn, type PostgrestStandIn } from './postgrest-stand-in';
+import { serverStandIn, type ServerStandIn } from './server-stand-in';
 import { settingsRow } from './write-path';
 
-// A phone made of the app's own code, bound to a server account: the production runtime
-// (create-runtime.ts: dispatch, the SQLite outbox, the registration, the sync pass, the real
-// supabase-js client) over node:sqlite, talking to the replayed migrations through the Data API
-// stand-in. Only I/O is replaced: the network (postgrest-stand-in.ts) and the session storage.
+// A phone made of the app's own code: the production runtime (create-runtime.ts: dispatch, the
+// SQLite outbox, the binding, the registration, the sync, the real supabase-js client) over
+// node:sqlite, talking to the replayed migrations through the stand-ins of the Data API and of the
+// auth server. Only I/O is replaced: the network (server-stand-in.ts) and the session storage.
 
-/** Command ids count down from here: an order by id would reverse the dispatch order. */
+/** Ids count down from here: an order by id would reverse the dispatch order. */
 const LAST_ID = 9_000;
 
-export type Phone = {
+/** What of a phone outlives a killed app: its database, its stored session, its network. */
+export type PhoneParts = {
   readonly local: LocalDb;
+  readonly storage: MemoryStorage;
+  readonly server: ServerStandIn;
+  readonly clock: Clock;
+  readonly newId: () => string;
+};
+
+export type Phone = PhoneParts & {
   readonly runtime: Runtime;
-  readonly server: PostgrestStandIn;
+  readonly store: AppStore;
+  readonly timers: ManualTimers;
+  /** The kinds of the failures the phone reported in this run. */
+  readonly reported: readonly string[];
   /** The phone's settings row (camelCase), as it shows it. */
   readonly settings: () => Readonly<Record<string, unknown>>;
 };
 
-export const createPhone = (db: SchemaDb, clock: Clock): Phone => {
-  const local = openMigratedNodeDb();
-  const storage = memoryStorage();
-  storage.setSession(persistedSession(TEST_ID.User));
-  const server = postgrestStandIn(db);
+/** A phone after a clean install: no account, no session, nothing stored. */
+export const cleanInstall = (
+  db: SchemaDb,
+  clock: Clock,
+  local: LocalDb = openMigratedNodeDb(),
+): PhoneParts => {
   let id = LAST_ID;
+  const newId = () => testUuid((id -= 1));
+  return { local, storage: memoryStorage(), server: serverStandIn(db), clock, newId };
+};
+
+/** Starts the app on a phone; again on the same parts, it is the start after a kill. */
+export const startApp = (parts: PhoneParts): Phone => {
+  const { local, storage, server, clock, newId } = parts;
+  const store = createAppStore();
+  const timers = manualTimers();
+  const reported: string[] = [];
   const runtime = createRuntime({
     db: local,
-    store: createAppStore(),
+    store,
     toasts: createToastStore(),
-    client: testServerClient(storage, server.fetch, manualTimers()),
-    userId: TEST_ID.User,
+    client: testServerClient(storage, server.fetch, timers),
     deviceId: TEST_ID.Device,
     locale: LOCALE.Ru,
     clock,
-    newId: () => testUuid((id -= 1)),
-    timers: manualTimers(),
-    report: () => undefined,
+    newId,
+    timers,
+    report: (kind) => reported.push(kind),
+    nameUser: () => undefined,
+    isActive: () => true,
   });
   const settings = () => {
-    const row = createSqliteReadModel(local, TEST_ID.User).getSettings(TEST_ID.User);
+    const row = store.getState().settings;
     if (row === null) throw new Error('the phone has no settings row');
-    return row;
+    return { ...createSqliteReadModel(local, row.userId).getSettings(row.userId) };
   };
-  return { local, runtime, server, settings };
+  return { ...parts, runtime, store, timers, reported, settings };
+};
+
+/** A phone already bound to the account of TEST_ID.User, not registered yet. */
+export const createPhone = (db: SchemaDb, clock: Clock): Phone => {
+  const parts = cleanInstall(db, clock);
+  writeSyncMeta(parts.local, SYNC_META_KEY.UserId, TEST_ID.User);
+  parts.storage.setSession(persistedSession(TEST_ID.User));
+  return startApp(parts);
+};
+
+/** Dispatches a settings edit as a screen does; the id of its command. */
+export const edit = (phone: Phone, patch: Parameters<typeof settingsInput>[0]): string => {
+  const result = phone.runtime.dispatch(settingsInput(patch));
+  if (!result.ok) throw new Error(`the edit was not applied: ${result.reason}`);
+  return result.command.commandId;
+};
+
+/** Loses the answer of the first batch, once the server committed it. */
+export const loseFirstBatchAnswer = (server: ServerStandIn): void => {
+  let lost = false;
+  server.afterEach((call) => {
+    if (call.rpc === CLIENT_RPC.ApplyCommands.name && !lost) {
+      lost = true;
+      server.loseNextAnswer();
+    }
+    return Promise.resolve();
+  });
 };
 
 /** The fields a settings row has on both sides, and the client clock last-write-wins keeps. */
@@ -69,7 +126,7 @@ const serverValue = (value: unknown): unknown =>
 
 /** The fields in which the server's settings row differs from the phone's (none: converged). */
 export const differences = async (db: SchemaDb, phone: Phone): Promise<readonly string[]> => {
-  const server = (await settingsRow(db, TEST_ID.User)) ?? {};
   const mine = phone.settings();
+  const server = (await settingsRow(db, String(mine.userId))) ?? {};
   return COMPARED.filter((field) => serverValue(server[snakeOf(field)]) !== mine[field]);
 };
