@@ -2,6 +2,10 @@ import { createRequire } from 'node:module';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Loaded here, where no test's time limit runs: the first load transforms the module and all it
+// imports, which takes seconds on a busy machine. Each test evaluates it anew (resetModules).
+import './play-signal-example';
+
 // The adapter over a stand-in of expo-audio: what the phone does with a failure of the native
 // player, which arrives as a status, not as an exception.
 
