@@ -26,3 +26,18 @@ reason = "minimatch 10.2.6 comes only through expo -> @expo/fingerprint (runtime
 id = "GHSA-rwwr-mcmf-whxp"
 effectiveUntil = 2027-01-31
 reason = "plist 3.1.1 comes only through @expo/config-plugins -> xcode -> simple-plist (editing the iOS project in Node at build time), which expo, expo-splash-screen and other Expo packages pull in; no app source imports any of them. The advisory is about the binary property-list parser (parseBinary), which plist 3.1.1 does not contain: it parses XML only, and simple-plist reads binary files with bplist-parser. xcode 4.0.0 calls simple-plist once, to read a data model's version file of the project itself. The fix is plist 5.0.1, but simple-plist 1.3.1 requires plist ^3.0.5 and xcode 4.0.0 requires simple-plist, both the latest on the npm registry on 2026-12-22. Removed by an SDK 58 release of @expo/config-plugins whose xcode or simple-plist no longer pulls plist < 5.0.1, once every Expo package here resolves to it."
+
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+effectiveUntil = 2027-01-31
+reason = "css-what 6.2.2 comes only through react-native-svg -> css-select. react-native-svg imports css-select only in its separate react-native-svg/css entry, which no app source imports, and the source map of the Android release bundle of 0601d7c names no css-what file; the advisory needs an untrusted selector parsed at run time. react-native-svg 15.16.2, the latest on the npm registry on 2026-12-22, still requires css-select ^5.1.0, and SDK 58 bundles 15.16.0. Removed by an SDK 58 react-native-svg release whose css-select depends on css-what >= 8.1.0."
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+effectiveUntil = 2027-01-31
+reason = "css-what 6.2.2 comes only through react-native-svg -> css-select. react-native-svg imports css-select only in its separate react-native-svg/css entry, which no app source imports, and the source map of the Android release bundle of 0601d7c names no css-what file; the advisory needs an untrusted selector written into a stylesheet. react-native-svg 15.16.2, the latest on the npm registry on 2026-12-22, still requires css-select ^5.1.0, and SDK 58 bundles 15.16.0. Removed by an SDK 58 react-native-svg release whose css-select depends on css-what >= 8.1.0."
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+effectiveUntil = 2027-01-31
+reason = "css-what 6.2.2 comes only through react-native-svg -> css-select. react-native-svg imports css-select only in its separate react-native-svg/css entry, which no app source imports, and the source map of the Android release bundle of 0601d7c names no css-what file; the advisory needs a selector tree built from untrusted input and serialized. react-native-svg 15.16.2, the latest on the npm registry on 2026-12-22, still requires css-select ^5.1.0, and SDK 58 bundles 15.16.0. Removed by an SDK 58 react-native-svg release whose css-select depends on css-what >= 8.1.0."
