@@ -95,6 +95,7 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
     },
   });
   const syncOnce: SyncOnce = async (onProgress) => {
+    refusal.onPassStarted();
     const result = await sync.syncOnce(onProgress);
     // A pass that only paused with the app says nothing new about the sending.
     if (result.done || result.stop !== SYNC_STOP.Paused) {

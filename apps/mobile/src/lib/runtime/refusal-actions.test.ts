@@ -28,6 +28,7 @@ import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createAppStore } from '../store/app-store';
 import { settingsInput } from '../store/testing/harness';
 import { createToastStore, TOAST_KIND } from '../store/toast-store';
+import { SYNC_RETRY_BASE_MS } from '../sync/constants';
 import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
 import {
   type Answer,
@@ -163,6 +164,8 @@ const setup = ({ edits, refused, read, apply }: Setup) => {
   };
 };
 
+type Phone = ReturnType<typeof setup>;
+
 const NOT_DISCARDED = 'Сейчас не получилось убрать, ничего не изменено';
 const NOT_UNDONE = formatMessage(LOCALE.Ru, { key: 'toast.undoFailed' });
 
@@ -227,7 +230,7 @@ describe('«Повторить»', () => {
   it.each([
     [
       'cannot be read',
-      (phone: ReturnType<typeof setup>) => {
+      (phone: Phone) => {
         phone.db.run(
           `UPDATE ${OUTBOX_TABLE} SET ${OUTBOX_COLUMN.envelope} = '{' WHERE ${OUTBOX_COLUMN.commandId} = ?`,
           [phone.made[0] ?? ''],
@@ -236,7 +239,7 @@ describe('«Повторить»', () => {
     ],
     [
       'cannot be written',
-      (phone: ReturnType<typeof setup>) => {
+      (phone: Phone) => {
         phone.db.failOnce(`INSERT INTO ${OUTBOX_TABLE}`);
       },
     ],
@@ -499,6 +502,71 @@ describe('«Отменить» of a discard', () => {
       phone.undo();
       expect(snapshotLocalDb(phone.db)).toEqual(before);
       expect(phone.toast()).toBe(NOT_UNDONE);
+    });
+
+    describe('a pass inside the window decides when the next one runs, the old end nothing', () => {
+      /** Discards, then returns to the foreground a second later, inside the window. */
+      const returnInside = async (apply: Answer, beforeReturn?: (phone: Phone) => void) => {
+        const phone = setup({ ...OVERWRITTEN, apply });
+        await phone.open();
+        await phone.refusal.discard();
+        phone.leave();
+        await phone.pass(1_000);
+        beforeReturn?.(phone);
+        await phone.open();
+        return phone;
+      };
+      const batches = (phone: Phone) => batchesOf(phone.server.requests).length;
+
+      it('a new refusal holds past it, and past an «Отменить» that failed', async () => {
+        const phone = await returnInside((request) =>
+          jsonResponse(200, {
+            results: [
+              refusedOutcome(
+                0,
+                commandsOf(request)[0]?.commandId ?? '',
+                REFUSAL_REASON.InvalidPayload,
+              ),
+            ],
+          }),
+        );
+        expect(phone.timers.pending()).toEqual([]);
+        phone.undo();
+        expect(phone.toast()).toBe(NOT_UNDONE);
+        expect(phone.timers.pending()).toEqual([]);
+        await phone.pass(UNDO_WINDOW_MS);
+        expect(batches(phone)).toBe(1);
+      });
+
+      it('a failed request backs off past it, and past an «Отменить» that failed', async () => {
+        const phone = await returnInside(() => errorResponse(500, 'XX000'));
+        expect(phone.timers.pending()).toEqual([SYNC_RETRY_BASE_MS]);
+        phone.undo();
+        expect(phone.toast()).toBe(NOT_UNDONE);
+        expect(phone.timers.pending()).toEqual([SYNC_RETRY_BASE_MS]);
+        await phone.pass(SYNC_RETRY_BASE_MS);
+        expect(phone.timers.pending()).toEqual([2 * SYNC_RETRY_BASE_MS]);
+        // The old end of the window passes inside the second backoff.
+        await phone.pass(2 * SYNC_RETRY_BASE_MS - 1);
+        expect(batches(phone)).toBe(2);
+        await phone.pass(1);
+        expect(batches(phone)).toBe(3);
+      });
+
+      it('a pass that failed before it sent anything does too, and «Отменить» still works', async () => {
+        const phone = await returnInside(
+          () => errorResponse(500, 'XX000'),
+          ({ db }) => {
+            db.failOnce(`FROM ${OUTBOX_TABLE}`);
+          },
+        );
+        expect(phone.timers.pending()).toEqual([SYNC_RETRY_BASE_MS]);
+        phone.undo();
+        expect(queuedCommands(phone.db)[0]).toEqual([phone.made[0], REFUSAL_REASON.InvalidPayload]);
+        await phone.pass(UNDO_WINDOW_MS);
+        expect(batches(phone)).toBe(0);
+        expect(phone.timers.pending()).toEqual([]);
+      });
     });
 
     it('its end in the background sends nothing; the return does', async () => {

@@ -125,8 +125,10 @@ with its step (until then an agent keeps the present behaviour working and exten
   refused change would win on the server over the later one). So in that last case the sending
   waits: the hold the refusal had put on the queue goes on while the undo is offered, and ends
   with it or at once when the undo is used. The app's return to the foreground still sends
-  earlier; then the undo refuses, as above. After every other discard the sending starts at
-  once.
+  earlier; then the undo refuses, as above. Any pass that starts inside the window ends the
+  wait: what follows is what that pass found (a new refusal, a backoff), and neither the end of
+  the window nor an undo that failed runs ahead of it. After every other discard the sending
+  starts at once.
 - **System writers never dispatch.** Pull (the account load, below), the fetch of rows written
   later, the binding to the account (`account.md`) and the session checks write SQLite and the
   store through the sync layer's own write helpers, never through `dispatch`. The sync-queue

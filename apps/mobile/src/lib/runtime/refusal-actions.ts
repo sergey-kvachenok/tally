@@ -25,6 +25,11 @@ export type RefusalActions = {
   readonly retry: () => void;
   /** «Убрать»; settles once the server's copies are written or the failure is said. */
   readonly discard: () => Promise<void>;
+  /**
+   * A pass started, whatever started it: it decides when the next one runs, so a sending that waits
+   * for the end of «Отменить» is dropped.
+   */
+  readonly onPassStarted: () => void;
   /** The runtime stops: nothing decided starts a sending any more. */
   readonly stop: () => void;
 };
@@ -48,7 +53,7 @@ export const createRefusalActions = (deps: RefusalDeps): RefusalActions => {
   const { timers } = deps.call;
   let isDiscarding = false;
   let isStopped = false;
-  /** The end of the hold for an «Отменить»: one, dropped by whatever is decided before it. */
+  /** The end of the hold for an «Отменить»: one, dropped by a decision or a pass before it. */
   let holdEnd: { readonly handle: unknown } | null = null;
   const dropHoldEnd = (): void => {
     if (holdEnd !== null) timers.clear(holdEnd.handle);
@@ -152,6 +157,7 @@ export const createRefusalActions = (deps: RefusalDeps): RefusalActions => {
         isDiscarding = false;
       }
     },
+    onPassStarted: dropHoldEnd,
     stop: () => {
       isStopped = true;
       dropHoldEnd();
