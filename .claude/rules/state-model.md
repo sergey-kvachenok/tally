@@ -47,8 +47,8 @@ paths:
   the command touched are read back, one statement per table. The full projection
   (`projectInto`) runs on start, after a rolled-back gesture and when the phone's rows change
   their owner (`decisions/account.md`, "The account appears with the network"); a write that
-  comes from no command (a pull or a discard once they are built: `decisions/offline.md`) runs
-  it too. No command re-reads more than it changed.
+  comes from no command (a discard of a refused change and its undo, a pull once it is built:
+  `decisions/offline.md`) runs it too. No command re-reads more than it changed.
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
   appliers read each row once (`readThrough`).
