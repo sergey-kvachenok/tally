@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react';
 import { type StyleProp, Text, type TextStyle } from 'react-native';
 
-import type { Palette } from '@/lib/theme/tokens';
+import type { Palette, Theme } from '@/lib/theme/tokens';
 import { useTheme } from '@/lib/theme/use-theme';
 
-export type TextSize =
-  'display' | 'number' | 'numberCompact' | 'title' | 'body' | 'label' | 'caption';
-export type TextWeight = 'regular' | 'medium' | 'semiBold' | 'bold' | 'numbers';
+export type TextSize = keyof Theme['type'];
+export type TextWeight = keyof Theme['fonts'];
 export type TextTone = keyof Pick<
   Palette,
-  'text' | 'textSecondary' | 'onAccent' | 'onToast' | 'toastAction' | 'warning' | 'accent'
+  'text' | 'textSecondary' | 'onAccent' | 'onToast' | 'toastAction'
 >;
 
 type Props = {
@@ -17,9 +16,10 @@ type Props = {
   readonly size?: TextSize;
   readonly weight?: TextWeight;
   readonly tone?: TextTone;
-  readonly strike?: boolean;
-  readonly center?: boolean;
+  /** Read as a heading by TalkBack. */
+  readonly heading?: boolean;
   readonly lines?: number;
+  readonly maxFontScale?: number;
   readonly testID?: string;
   readonly style?: StyleProp<TextStyle>;
 };
@@ -30,26 +30,30 @@ export const UiText = ({
   size = 'body',
   weight = 'regular',
   tone = 'text',
-  strike = false,
-  center = false,
+  heading = false,
   lines,
+  maxFontScale,
   testID,
   style,
 }: Props) => {
   const { theme } = useTheme();
+  const { size: fontSize, line, tracking } = theme.type[size];
   return (
     <Text
       testID={testID}
+      {...(heading ? { accessibilityRole: 'header' } : {})}
       {...(lines === undefined ? {} : { numberOfLines: lines })}
+      {...(maxFontScale === undefined ? {} : { maxFontSizeMultiplier: maxFontScale })}
       style={[
         {
           color: theme.colors[tone],
           fontFamily: theme.fonts[weight],
-          fontSize: theme.type[size],
-          textDecorationLine: strike ? 'line-through' : 'none',
-          textAlign: center ? 'center' : 'auto',
-          fontVariant: ['tabular-nums'],
+          fontSize,
+          lineHeight: fontSize * line,
+          letterSpacing: fontSize * tracking,
+          includeFontPadding: false,
         },
+        weight === 'heading' ? null : TABULAR,
         style,
       ]}
     >
@@ -57,3 +61,6 @@ export const UiText = ({
     </Text>
   );
 };
+
+/** Digits of one width, so a changing number does not move what is beside it. */
+const TABULAR: TextStyle = { fontVariant: ['tabular-nums'] };

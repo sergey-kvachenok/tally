@@ -25,4 +25,4 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
 - **A forgotten workout is never finished by itself**: it pauses and waits for the user
   (requirements 5.8); nothing finishes a workout automatically.
 - **Steppers are action-sized** (`TOUCH.actionDp`) like every button of the set editor
-  (decision of the author).
+  (decision of the author): the touch zone is that size; the button is drawn as in the prototype.

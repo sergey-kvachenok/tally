@@ -11,6 +11,8 @@ export type Palette = {
   readonly textSecondary: string;
   readonly accent: string;
   readonly onAccent: string;
+  /** The icon of a chosen thing, on `accent` (requirements 10). */
+  readonly onAccentIcon: string;
   readonly accentSecondary: string;
   readonly success: string;
   readonly warning: string;
@@ -29,11 +31,19 @@ type FontFamilies = {
   readonly medium: string;
   readonly semiBold: string;
   readonly bold: string;
+  /** Screen titles; equals `bold` when the theme has no heading face. */
+  readonly heading: string;
   /** Large numbers (weight, reps, timer); equals `bold` when the theme has no number face. */
   readonly numbers: string;
 };
 
-type Radii = { readonly card: number; readonly button: number; readonly chip: number };
+type Radii = {
+  readonly card: number;
+  readonly button: number;
+  /** A square control inside a card (the − and + of a stepper). */
+  readonly control: number;
+  readonly chip: number;
+};
 
 export type ThemeTokens = {
   readonly name: ThemeName;
@@ -54,46 +64,61 @@ export type Theme = {
   readonly touch: typeof TOUCH;
   readonly layout: typeof LAYOUT;
   readonly opacity: typeof OPACITY;
-  readonly motion: typeof MOTION;
-  readonly gesture: typeof GESTURE;
+  readonly maxFontScale: typeof MAX_FONT_SCALE;
 };
 
 // Numeric design values live here and nowhere else.
 export const TOUCH = { minDp: 48, actionDp: 56 } as const;
 export const SPACING = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
+/** A text style: font size (dp), line height as a share of it, letter spacing in shares (em). */
+type TextStyleToken = { readonly size: number; readonly line: number; readonly tracking: number };
 export const TYPE_SCALE = {
-  display: 44,
-  number: 36,
-  /** A long number (102,5 · 220,46) in the same place. */
-  numberCompact: 28,
-  title: 24,
-  body: 18,
-  label: 15,
-  caption: 13,
-} as const;
-/** Fixed sizes of layout pieces (dp). */
+  title: { size: 26, line: 1.1, tracking: -0.01 },
+  /** A number the user changes, in its field. */
+  number: { size: 22, line: 1.3, tracking: 0 },
+  /** The label of a screen's main button. */
+  action: { size: 17, line: 1.3, tracking: 0 },
+  body: { size: 15, line: 1.3, tracking: 0 },
+  caption: { size: 13, line: 1.3, tracking: 0 },
+  /** The upper-case name of a section. */
+  overline: { size: 12, line: 1.3, tracking: 0.06 },
+  tab: { size: 11, line: 1.3, tracking: 0 },
+} as const satisfies Readonly<Record<string, TextStyleToken>>;
+/** Fixed sizes of layout pieces (dp), measured on the prototype. */
 export const LAYOUT = {
   hairline: 1,
-  focusLine: 2,
-  rowHeight: 48,
-  setNumberWidth: 44,
-  checkWidth: 64,
-  sheetGrip: { width: 40, height: 4 },
-  sheetMaxShare: 0.9,
-  dragHandleWidth: 40,
-  swipeActionWidth: 120,
-  cloud: { width: 26, height: 18, stroke: 2 },
-  checkMark: { width: 22, height: 12, stroke: 3 },
-  checkMarkSmall: { width: 12, height: 6, stroke: 2 },
-  grip: { dot: 4, gap: 4 },
-  /** Drawn icons (▶, ✕, trash, ⋯, ‹): box and stroke. */
-  icon: { size: 22, stroke: 2.5, dot: 5 },
+  /** The visible border of cards, chips and controls (requirements 10). */
+  border: 1.5,
+  header: { top: 22, right: 16, bottom: 10, left: 20 },
+  /** What scrolls under the header; `gap` separates its sections. */
+  content: { top: 6, side: 32, bottom: 44, gap: 22 },
+  /** A bordered group of rows under its section's name. */
+  group: { side: 12, labelGap: 8 },
+  row: { minHeight: 64, gap: 8, openPadding: 12 },
+  chip: { height: 36, side: 10, gap: 4 },
+  /** The chip of a folded row: the value, then the arrow. */
+  foldChip: { left: 12, right: 8, gap: 4 },
+  stepper: { button: 46, field: 86, gap: 8 },
+  icon: { size: 22, small: 16, stroke: 2 },
+  tabBar: { minHeight: 70, bottom: 4, gap: 4, pill: { width: 52, height: 30 } },
+  toast: {
+    side: 14,
+    /** Between the toast and the tab bar under it. */
+    aboveTabBar: 14,
+    minHeight: 52,
+    left: 16,
+    right: 8,
+    padding: 6,
+    gap: 8,
+    actionPadding: 8,
+  },
 } as const;
-/** Durations of the few movements (0 under reduced motion). */
-export const MOTION = { quickMs: 150, settleMs: 250 } as const;
-/** Gesture thresholds: a horizontal swipe starts past `slop` and twice as wide as tall. */
-export const GESTURE = { slop: 8, horizontalRatio: 2 } as const;
-/** Opacity of pressed controls, skipped cards and dimmed values. */
-export const OPACITY = { pressed: 0.85, skipped: 0.6, placeholder: 0.45 } as const;
+/**
+ * How far the system font size may grow a label whose place cannot grow with it: the longest tab
+ * name still fits a fifth of a 360 dp wide phone.
+ */
+export const MAX_FONT_SCALE = { tab: 1.08 } as const;
+/** Opacity of pressed controls. */
+export const OPACITY = { pressed: 0.85 } as const;
 /** WCAG AA for text; every palette is tested against it (contrast.test.ts). */
 export const MIN_TEXT_CONTRAST = 4.5;

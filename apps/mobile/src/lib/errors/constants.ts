@@ -7,6 +7,8 @@ export const APP_ERROR_KIND = {
   WebFonts: 'web_fonts',
   /** EXPO_PUBLIC_SENTRY_DSN is set but malformed: reporting stays off. */
   ErrorReporting: 'error_reporting',
+  /** A signal of the timer could not be played. */
+  Signal: 'signal',
 } as const;
 
 /** Share of sessions whose performance traces are sent; profiling stays off. */

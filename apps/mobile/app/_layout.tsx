@@ -1,9 +1,9 @@
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RuntimeGate } from '@/components/runtime-gate';
+import { ThemeStatusBar } from '@/components/theme-status-bar';
 import { ToastHost } from '@/components/toast-host';
 import { getSentryDsn } from '@/config/env';
 import { startErrorReporting, wrapRoot } from '@/lib/errors/error-reporting';
@@ -18,7 +18,7 @@ function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <StatusBar style="auto" />
+        <ThemeStatusBar />
         <RuntimeGate>
           <View style={styles.screens}>
             <Stack screenOptions={{ headerShown: false }}>

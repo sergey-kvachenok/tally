@@ -4,3 +4,4 @@ import type { AppState } from './app-state';
 // while its inputs are unchanged (store writes share unchanged objects).
 
 export const selectSettings = (state: AppState) => state.settings;
+export const selectLocale = (state: AppState) => state.settings?.locale;

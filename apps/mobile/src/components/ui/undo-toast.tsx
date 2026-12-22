@@ -13,46 +13,48 @@ type Props = {
   readonly action?: { readonly label: string; readonly onPress: () => void };
 };
 
-/**
- * The bottom toast: an inverse surface above everything, the message and "Undo" on one line.
- * The host owns its 5-second lifetime.
- */
+/** The bottom toast: an inverse surface above the tab bar. The host owns its lifetime. */
 export const UndoToast = ({ message, testID, action }: Props) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const { toast, tabBar } = theme.layout;
+  const { size, line } = theme.type.body;
   return (
     <View
       testID={testID}
       accessibilityLiveRegion="polite"
       style={{
         position: 'absolute',
-        left: theme.spacing.md,
-        right: theme.spacing.md,
-        bottom: insets.bottom + theme.spacing.md,
+        left: toast.side,
+        right: toast.side,
+        bottom: insets.bottom + tabBar.minHeight + toast.aboveTabBar,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: toast.gap,
+        minHeight: toast.minHeight,
+        paddingVertical: toast.padding,
+        paddingLeft: toast.left,
+        paddingRight: toast.right,
         borderRadius: theme.radii.card,
         backgroundColor: theme.colors.toast,
-        paddingLeft: theme.spacing.md,
-        paddingVertical: theme.spacing.xs,
-        gap: theme.spacing.xs,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: theme.touch.minDp }}>
-        <UiText size="label" weight="medium" tone="onToast" style={{ flex: 1 }}>
-          {message}
-        </UiText>
-        {action ? (
-          <TapArea
-            testID={`${testID}-action`}
-            accessibilityLabel={action.label}
-            onPress={action.onPress}
-            style={{ paddingHorizontal: theme.spacing.md }}
-          >
-            <UiText size="label" weight="bold" tone="toastAction">
-              {action.label}
-            </UiText>
-          </TapArea>
-        ) : null}
-      </View>
+      <UiText tone="onToast" style={{ flex: 1, paddingVertical: toast.padding }}>
+        {message}
+      </UiText>
+      {action ? (
+        <TapArea
+          testID={`${testID}-action`}
+          accessibilityLabel={action.label}
+          onPress={action.onPress}
+          drawnHeight={size * line + 2 * toast.actionPadding}
+          style={{ paddingHorizontal: toast.actionPadding }}
+        >
+          <UiText weight="bold" tone="toastAction">
+            {action.label}
+          </UiText>
+        </TapArea>
+      ) : null}
     </View>
   );
 };

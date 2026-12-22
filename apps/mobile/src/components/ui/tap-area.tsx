@@ -8,6 +8,8 @@ import {
 
 import { useTheme } from '@/lib/theme/use-theme';
 
+type Side = 'top' | 'right' | 'bottom' | 'left';
+
 export type TapAreaProps = {
   readonly testID: string;
   readonly accessibilityLabel: string;
@@ -15,33 +17,75 @@ export type TapAreaProps = {
   readonly onLongPress?: () => void;
   readonly onPressIn?: () => void;
   readonly onPressOut?: () => void;
+  /** The finger that touched it went up, wherever it is by then. */
+  readonly onTouchEnd?: () => void;
+  /** The system took the touch away (a scroll began). */
+  readonly onTouchCancel?: () => void;
   readonly accessibilityRole?: 'button' | 'checkbox' | 'tab' | 'adjustable';
   readonly accessibilityState?: {
     readonly selected?: boolean;
     readonly checked?: boolean;
     readonly disabled?: boolean;
+    readonly expanded?: boolean;
   };
   readonly accessibilityActions?: readonly { readonly name: string; readonly label: string }[];
   readonly onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
+  /**
+   * The drawn height of a control smaller than its touch zone: the zone grows around it by
+   * `hitSlop` and moves nothing.
+   */
+  readonly drawnHeight?: number;
+  /**
+   * How far the zone may grow on a side where another control is near, so that the two zones do
+   * not overlap; it may end below the least one then.
+   */
+  readonly room?: Partial<Record<Side, number>>;
+  /** The least touch zone; `touch.minDp` unless the control is an action. */
+  readonly touchDp?: number;
+  /** The look while pressed, when it is not the common one. */
+  readonly pressedStyle?: ViewStyle;
   readonly style?: StyleProp<ViewStyle>;
   readonly children: ReactNode;
 };
 
 /**
  * Every tappable thing: a TalkBack label, a testID and the pressed look. The touch zone is at
- * least 48 dp; callers size bigger actions.
+ * least `touch.minDp`, unless `room` leaves less; callers size bigger actions.
  */
-export const TapArea = ({ testID, style, children, ...rest }: TapAreaProps) => {
+export const TapArea = ({
+  testID,
+  style,
+  drawnHeight,
+  room = {},
+  touchDp,
+  pressedStyle,
+  children,
+  ...rest
+}: TapAreaProps) => {
   const { theme } = useTheme();
+  const zone = touchDp ?? theme.touch.minDp;
+  const drawn = drawnHeight ?? zone;
+  const missing = Math.max(0, (zone - drawn) / 2);
+  const grown = (side: Side): number => Math.min(missing, room[side] ?? missing);
   return (
     <Pressable
       testID={testID}
       accessibilityRole={rest.accessibilityRole ?? 'button'}
       {...rest}
+      hitSlop={{
+        top: grown('top'),
+        right: grown('right'),
+        bottom: grown('bottom'),
+        left: grown('left'),
+      }}
       style={({ pressed }) => [
-        { minHeight: theme.touch.minDp, minWidth: theme.touch.minDp, justifyContent: 'center' },
+        {
+          minHeight: drawn,
+          minWidth: drawnHeight === undefined ? zone : 0,
+          justifyContent: 'center',
+        },
         style,
-        pressed ? { opacity: theme.opacity.pressed } : null,
+        pressed ? (pressedStyle ?? { opacity: theme.opacity.pressed }) : null,
       ]}
     >
       {children}

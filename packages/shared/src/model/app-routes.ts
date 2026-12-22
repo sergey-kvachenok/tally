@@ -6,6 +6,7 @@ export const TAB = {
   Program: 'program',
   Library: 'library',
   Progress: 'progress',
+  Settings: 'settings',
 } as const;
 export type Tab = (typeof TAB)[keyof typeof TAB];
 
@@ -15,6 +16,7 @@ export const TABS = [
   TAB.Program,
   TAB.Library,
   TAB.Progress,
+  TAB.Settings,
 ] as const satisfies readonly Tab[];
 
 /** The tab a cold start and the start route ("/") open: the first of the tab bar. */

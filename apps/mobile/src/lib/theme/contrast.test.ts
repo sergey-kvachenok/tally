@@ -22,8 +22,9 @@ describe('theme palettes', () => {
           ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
         }
       });
-      it(`${theme.name}/${scheme}: button text, success and warning read against their ground`, () => {
+      it(`${theme.name}/${scheme}: what a chosen thing carries, success and warning read against their ground`, () => {
         expect(contrastRatio(p.onAccent, p.accent)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+        expect(contrastRatio(p.onAccentIcon, p.accent)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
         expect(contrastRatio(p.success, p.background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
         expect(contrastRatio(p.warning, p.background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
       });
