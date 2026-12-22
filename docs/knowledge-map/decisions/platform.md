@@ -54,7 +54,8 @@
   (16 Dec 2026).
 - **Native modules and the fingerprint.** Adding or removing a native module changes the
   fingerprint, so the first merge after it needs a new development build (`eas build
---profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
+--profile development`) before OTA updates reach phones; when CI
+  makes its own build: "Runtime version policy" above.
   `@supabase/supabase-js` and `zustand` are JavaScript only. The Supabase session persists in
   `expo-sqlite/kv-store` (already native), so no AsyncStorage module is added.
 - **Local database.** One `tally.db` opened with expo-sqlite's synchronous API (appliers read

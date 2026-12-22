@@ -70,6 +70,7 @@ describe('findNativeBuild', () => {
     ['an object', '{}'],
     ['an unknown status', JSON.stringify([build({ status: 'PAUSED' })])],
     ['a build of another version', JSON.stringify([build({ runtime: { version: 'other' } })])],
+    ['a build of another platform', JSON.stringify([build({ platform: 'IOS' })])],
     ['a build of another profile', JSON.stringify([build({ buildProfile: 'development' })])],
   ])('refuses %s as the list of builds', (_, list) => {
     expect(ask(list).answer).toThrow('eas build:list answered');

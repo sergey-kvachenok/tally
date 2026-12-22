@@ -28,12 +28,14 @@ const targetSchema = z.object({
 
 const resolvedSchema = z.object({ runtimeVersion: z.string().min(1) });
 
-/** The builds asked for; a build of another profile or version means that EAS ignored a filter. */
-const buildsSchema = (profile: string, runtimeVersion: string) =>
+/** The builds asked for; one of another platform, profile or version: EAS ignored a filter. */
+const buildsSchema = (platform: string, profile: string, runtimeVersion: string) =>
   z.array(
     z.object({
       id: z.string().min(1),
       status: z.enum(Object.keys(IS_USABLE) as BuildStatus[]),
+      // EAS CLI takes the platform in lower case and answers it in upper case.
+      platform: z.literal(platform.toUpperCase()),
       buildProfile: z.literal(profile),
       runtime: z.object({ version: z.literal(runtimeVersion) }),
       /** When EAS deletes the installable file. */
@@ -84,7 +86,7 @@ export function findNativeBuild({ env, runEas, clock }: NativeBuildQuestion): Na
   );
 
   const builds = parsed(
-    buildsSchema(NATIVE_BUILD_PROFILE, runtimeVersion),
+    buildsSchema(NATIVE_BUILD_PLATFORM, NATIVE_BUILD_PROFILE, runtimeVersion),
     runEas([
       'build:list',
       ...['--platform', NATIVE_BUILD_PLATFORM],

@@ -318,7 +318,7 @@ phone. Without it, a manual start builds nothing; a build that is missing is mad
 A build of the same profile made by hand counts for the pushes after it.
 A merge into `main` does the same for `prod` and submits the AAB it builds to the closed track. When
 the build exists already, nothing is submitted: the update reaches it. If its submission failed, submit
-that build by hand (`eas submit --platform android --profile production --latest`).
+that build by hand (`eas submit --platform android --profile production --id <build id>`).
 
 Until the first install (`docs/knowledge-map/decisions/platform.md`, "First install") the phone's
 local migration 1 may be rewritten (`.claude/rules/state-model.md`). A phone that ran an earlier
