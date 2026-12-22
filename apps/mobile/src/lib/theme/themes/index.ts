@@ -15,4 +15,6 @@ export const THEMES: Readonly<Record<ThemeName, ThemeTokens>> = {
 };
 
 /** The themes whose colours are approved (requirements 8 «Тема»); the others cannot be chosen yet. */
-export const READY_THEMES: readonly ThemeName[] = [THEME_NAME.Chalk];
+const READY_THEMES: readonly ThemeName[] = [THEME_NAME.Chalk];
+
+export const isThemeReady = (theme: ThemeName): boolean => READY_THEMES.includes(theme);

@@ -4,7 +4,7 @@ import type { ThemeName, UserSettings } from '@tally/shared/model';
 import { RowGroup } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
-import { READY_THEMES } from '@/lib/theme/themes';
+import { isThemeReady } from '@/lib/theme/themes';
 
 import {
   LOCALE_CHOICES,
@@ -27,7 +27,7 @@ export const AppSettings = ({ settings, fold }: Props) => {
   const change = useChangeSettings(settings);
   const themeParam = (theme: ThemeName) => ({ theme: { key: THEME_LABEL[theme] } });
   const chooseTheme = (theme: ThemeName): boolean => {
-    if (READY_THEMES.includes(theme)) return change({ theme });
+    if (isThemeReady(theme)) return change({ theme });
     showRefused({ key: MESSAGE_KEY.ToastThemeLater, params: themeParam(theme) });
     return false;
   };
@@ -47,7 +47,7 @@ export const AppSettings = ({ settings, fold }: Props) => {
         title={t(MESSAGE_KEY.SettingTheme)}
         choices={THEME_NAMES.map((theme) => ({
           value: theme,
-          label: READY_THEMES.includes(theme)
+          label: isThemeReady(theme)
             ? t(THEME_LABEL[theme])
             : format({ key: MESSAGE_KEY.ThemeLater, params: themeParam(theme) }),
         }))}
