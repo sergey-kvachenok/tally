@@ -20,7 +20,7 @@ import type { LiveTarget } from './live-target';
 // it removed; one whose sign-up got no answer cannot be, and the failure says so.
 
 /** What the network last carried for an account: the sizes and the raw answer. */
-export type Exchange = {
+type Exchange = {
   readonly bytes: number;
   readonly status: number;
   readonly body: string;

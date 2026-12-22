@@ -4,9 +4,9 @@ import { type StyleProp, Text, type TextStyle } from 'react-native';
 import type { Palette, Theme } from '@/lib/theme/tokens';
 import { useTheme } from '@/lib/theme/use-theme';
 
-export type TextSize = keyof Theme['type'];
-export type TextWeight = keyof Theme['fonts'];
-export type TextTone = keyof Pick<
+type TextSize = keyof Theme['type'];
+type TextWeight = keyof Theme['fonts'];
+type TextTone = keyof Pick<
   Palette,
   'text' | 'textSecondary' | 'onAccent' | 'onToast' | 'toastAction'
 >;

@@ -67,8 +67,6 @@ export const ru: Messages = {
     'Не сохранено в аккаунте: {count} {changes}. Сервер их не принял, на телефоне они есть.',
   [MESSAGE_KEY.RefusedNeedsNetwork]: 'Нужна сеть, чтобы повторить или убрать',
   [MESSAGE_KEY.RefusedNeedsSignIn]: 'Войдите снова, чтобы повторить или убрать',
-  [MESSAGE_KEY.SyncRetrying]: 'Сейчас не получается сохранить, пробуем снова',
-  [MESSAGE_KEY.SyncSignedOut]: 'Вы вышли из аккаунта. Данные в безопасности на этом телефоне',
   [MESSAGE_KEY.ErrorSomethingWrong]: 'Что-то пошло не так',
   [MESSAGE_KEY.ErrorStartFailed]: 'Не удалось запустить',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Настройки сохранены',

@@ -32,7 +32,7 @@ const BAD_REQUEST = 400;
 
 type Rpc = (typeof CLIENT_RPC)[keyof typeof CLIENT_RPC];
 
-export type StandInCall = {
+type StandInCall = {
   readonly rpc: string;
   readonly args: Readonly<Record<string, unknown>>;
 };

@@ -19,7 +19,7 @@ import { nextSyncMetaCount, SYNC_META_KEY } from './sync-meta';
 // (decisions/offline.md, "Queue": the queue waits behind it).
 
 /** The one spelling of "this outbox row is refused" (a rule refused it). */
-export const REFUSED_SQL = `${C.refusalReason} IS NOT NULL`;
+const REFUSED_SQL = `${C.refusalReason} IS NOT NULL`;
 /** Sendable: no refused row anywhere in the outbox. */
 const SENDABLE_SQL = `NOT EXISTS (SELECT 1 FROM ${OUTBOX_TABLE} WHERE ${REFUSED_SQL})`;
 

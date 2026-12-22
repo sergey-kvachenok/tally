@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useOnLeave } from '@/lib/navigation/use-on-leave';
 
 export const STEP = { Down: -1, Up: 1 } as const;
-export type StepDirection = (typeof STEP)[keyof typeof STEP];
+type StepDirection = (typeof STEP)[keyof typeof STEP];
 
 export type StepperRules = {
   readonly value: number;

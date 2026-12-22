@@ -69,9 +69,6 @@ export const MESSAGE_KEY = {
   RefusedMany: 'refused.many',
   RefusedNeedsNetwork: 'refused.needsNetwork',
   RefusedNeedsSignIn: 'refused.needsSignIn',
-  // The sync plaque (requirements 8): a queue that keeps failing, a lost session.
-  SyncRetrying: 'sync.retrying',
-  SyncSignedOut: 'sync.signedOut',
   // Failure screens: a render that threw (ErrorBoundary), a runtime that did not start.
   ErrorSomethingWrong: 'error.somethingWrong',
   ErrorStartFailed: 'error.startFailed',

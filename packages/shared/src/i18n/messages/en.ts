@@ -68,8 +68,6 @@ export const en: Messages = {
     'Not saved in your account: {count} {changes}. The server did not accept them; they are still on this phone.',
   [MESSAGE_KEY.RefusedNeedsNetwork]: 'A network is needed to try again or discard',
   [MESSAGE_KEY.RefusedNeedsSignIn]: 'Sign in again to try again or discard',
-  [MESSAGE_KEY.SyncRetrying]: 'Cannot save right now, retrying',
-  [MESSAGE_KEY.SyncSignedOut]: 'Signed out. Your data is safe on this phone',
   [MESSAGE_KEY.ErrorSomethingWrong]: 'Something went wrong',
   [MESSAGE_KEY.ErrorStartFailed]: 'Could not start',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Settings saved',

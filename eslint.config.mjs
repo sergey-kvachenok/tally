@@ -49,9 +49,9 @@ const noDesignLiteralsOutsideTheme = {
       },
       {
         selector:
-          "CallExpression[callee.name=/^useAppStore(Shallow)?$/] > ArrowFunctionExpression[body.type='ObjectExpression']",
+          "CallExpression[callee.name='useAppStore'] > ArrowFunctionExpression[body.type='ObjectExpression']",
         message:
-          'A selector returns stored values or primitives; small objects go through a named selector and useAppStoreShallow.',
+          'A selector returns stored values or primitives; several values are several useAppStore calls.',
       },
     ],
   },
@@ -220,7 +220,7 @@ export default tseslint.config(
             SUPABASE_IN_SYNC,
             {
               group: ['zustand', 'zustand/*'],
-              message: 'Screens read the app store through useAppStore / useAppStoreShallow only.',
+              message: 'Screens read the app store through useAppStore only.',
             },
             FEATURE_BARREL,
           ],

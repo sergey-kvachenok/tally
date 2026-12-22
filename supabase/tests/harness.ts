@@ -1,14 +1,14 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite';
 import { snakeOf, TABLE_NAME } from '@tally/shared/model';
 
-import { CLIENT_ROLE, CLIENT_ROLES, type ClientRole } from '../schema/client-roles';
+import { CLIENT_ROLE, type ClientRole } from '../schema/client-roles';
 import { JWT_SUB_SETTING, replayedDatabase } from '../schema/replayed-database';
 import { SERVER_SCHEMA } from '../schema/server-schema';
 
 // The replayed database (schema/replayed-database.ts) with the calls the schema tests make: as
 // the migration role, and as a client in a transaction.
 
-export { CLIENT_ROLE, CLIENT_ROLES };
+export { CLIENT_ROLE };
 
 export type Row = Record<string, unknown>;
 

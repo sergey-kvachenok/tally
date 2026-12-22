@@ -13,7 +13,7 @@ import { CheckError } from './check-error';
 export const SQL_CALL_TIMEOUT_MS = 60_000;
 
 const rowsSchema = z.array(z.record(z.string(), z.unknown()));
-export type SqlRow = z.infer<typeof rowsSchema>[number];
+type SqlRow = z.infer<typeof rowsSchema>[number];
 
 export type ProjectSql = {
   /** Runs a statement; what it answers is not read. */
