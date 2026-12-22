@@ -22,7 +22,7 @@ export const STUCK_HEAD_REPORT_AFTER = 5;
 /** The wait after a first failed pass; each failure in a row without progress doubles it. */
 export const SYNC_RETRY_BASE_MS = 2_000;
 /**
- * The longest wait between two tries. The phone does not listen to the network, so this is about
- * how late it notices, in the foreground, that the network is back.
+ * The longest wait between two tries. The network coming back starts no pass, so this is about how
+ * late the sync notices it in the foreground.
  */
 export const SYNC_RETRY_MAX_MS = 60_000;

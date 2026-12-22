@@ -9,6 +9,8 @@ export const APP_ERROR_KIND = {
   ErrorReporting: 'error_reporting',
   /** A signal of the timer could not be played. */
   Signal: 'signal',
+  /** Whether the phone has a network could not be read. */
+  Network: 'network',
 } as const;
 
 /** Share of sessions whose performance traces are sent; profiling stays off. */

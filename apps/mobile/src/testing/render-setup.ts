@@ -38,6 +38,10 @@ vi.mock('expo-router', async () => {
   };
 });
 vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'ru' }] }));
+vi.mock('expo-network', () => ({
+  getNetworkStateAsync: () => Promise.resolve({ isConnected: true }),
+  addNetworkStateListener: () => ({ remove: () => undefined }),
+}));
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
   SafeAreaProvider: ({ children }: { children: unknown }) => children,

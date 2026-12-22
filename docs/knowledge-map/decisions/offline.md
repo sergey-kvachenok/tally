@@ -55,8 +55,9 @@ with its step (until then an agent keeps the present behaviour working and exten
   in a row up to `SYNC_RETRY_MAX_MS` and starts over once a pass got something done. A wake
   from a dispatch never runs ahead of a backoff or of a hold ("One place classes a server
   answer"); a start or a return to the foreground does, and is the only thing that checks a
-  hold again. The phone does not listen to the network, so the longest backoff is about how
-  late it notices, in the foreground, that the network is back. In the background nothing
+  hold again. The network coming back starts no pass: the phone knows whether there is a network
+  (`apps/mobile/src/lib/network/watch-network.ts`) only for what a screen offers and says, so the
+  longest backoff is about how late the sync notices, in the foreground, that it is back. In the background nothing
   starts, no retry waits, and a pass still running stops before its next sign-up, registration
   or batch: after it read the session, right before the request. That is no failure: it is
   neither reported nor does the backoff grow. supabase-js reads its own session once more after

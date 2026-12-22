@@ -10,6 +10,13 @@ export type SyncStatus = {
   readonly refused: number;
   /** The last sync pass that ended failed, so what waits could not be sent. Never stored. */
   readonly isStalled: boolean;
+  /** Whether the phone has a network (network/watch-network.ts). Never stored. */
+  readonly isOnline: boolean;
+  /**
+   * The phone found that the session of its user is gone (decisions/offline.md, "Losing the
+   * session"); until a sending or a read finds that, it does not know. Never stored.
+   */
+  readonly isSessionLost: boolean;
 };
 
 /** The rows the store projects from SQLite. */
@@ -23,5 +30,5 @@ const EMPTY_PROJECTION: Projection = { settings: null };
 
 export const INITIAL_APP_STATE: AppState = {
   ...EMPTY_PROJECTION,
-  sync: { pending: 0, refused: 0, isStalled: false },
+  sync: { pending: 0, refused: 0, isStalled: false, isOnline: true, isSessionLost: false },
 };
