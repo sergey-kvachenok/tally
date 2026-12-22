@@ -7,6 +7,7 @@ import { LOCAL_MIGRATIONS } from './migrations';
 import { type IndexSpec, SQLITE_TYPE } from './schema/ddl';
 import { LOCAL_INDEXES } from './schema/local';
 import { LOCAL_TABLE_SHAPES } from './schema/local-tables';
+import { countingDb } from './testing/counting-db';
 import { openNodeLocalDb } from './testing/node-local-db';
 
 // The replayed migrations against what the owners declare: every table, column and index. The
@@ -51,10 +52,13 @@ const declaredIndexes = (table: string): IndexSpec[] =>
     .sort((a, b) => a.name.localeCompare(b.name));
 
 describe('local SQLite migrations', () => {
-  it('apply from scratch once; a second run is a no-op recorded by user_version', () => {
-    const db = openNodeLocalDb();
+  it('apply from scratch once; a second run only reads user_version', () => {
+    const db = countingDb(openNodeLocalDb());
     expect(migrateLocalDb(db)).toBe(LOCAL_MIGRATIONS.length);
+    db.reset();
     expect(migrateLocalDb(db)).toBe(LOCAL_MIGRATIONS.length);
+    // No DDL, no write, no transaction: the one statement is the version read.
+    expect(db.byOp()).toEqual({ pragma: 1 });
   });
 
   it('replayed, give exactly the declared tables, columns and indexes', () => {

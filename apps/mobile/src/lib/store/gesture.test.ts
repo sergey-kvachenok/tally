@@ -3,6 +3,7 @@ import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/mod
 import { describe, expect, it } from 'vitest';
 
 import { countPending } from '../db/outbox';
+import { snapshotLocalDb } from '../db/testing/snapshot';
 import { mergeToasts } from './gesture';
 import { createHarness, settingsInput } from './testing/harness';
 import { TOAST_KIND } from './toast-store';
@@ -13,6 +14,8 @@ describe('a gesture', () => {
   it('that throws after a dispatch rolls back SQLite, the store, the count and the toast', () => {
     const h = createHarness();
     h.dispatch(settingsInput({ theme: 'night' }));
+    // Every table: the settings row, the outbox records and the dispatch sequence counter.
+    const before = snapshotLocalDb(h.db);
     const toast = h.toasts.getState().current;
     const pending = countPending(h.db);
     let notified = 0;
@@ -25,6 +28,7 @@ describe('a gesture', () => {
         throw new Error('bug in the gesture');
       }),
     ).toThrow('bug in the gesture');
+    expect(snapshotLocalDb(h.db)).toEqual(before);
     expect(h.db.all(`SELECT ${REST_TIMER_COLUMN} FROM ${TABLE_NAME.UserSettings}`)).toEqual([
       { [REST_TIMER_COLUMN]: 1 },
     ]);

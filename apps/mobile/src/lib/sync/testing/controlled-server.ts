@@ -1,0 +1,161 @@
+import type { SupportedStorage } from '@supabase/supabase-js';
+import { TEST_NOW } from '@tally/shared/testing';
+
+import type { Timers } from '../../runtime/system-timers';
+import { createServerClient, type ServerClient } from '../create-supabase-client';
+
+// Test doubles at the network boundary of the real supabase-js client: a fetch whose answers the
+// test controls and records, and an in-memory session storage. Everything between them, the SDK's
+// own processing included, is the production code.
+
+export const TEST_SERVER_URL = 'http://localhost:54321';
+export const TEST_ANON_KEY = 'test-anon-key';
+
+/** The path prefix of a Data API RPC, as PostgREST serves it. */
+const DATA_API_RPC_PATH = '/rest/v1/rpc/';
+
+/** The name a Data API RPC request calls: all of the path after the prefix; null for another path. */
+export const rpcNameOf = (input: string | URL | Request): string | null => {
+  const { pathname } = new URL(input instanceof Request ? input.url : String(input));
+  return pathname.startsWith(DATA_API_RPC_PATH) ? pathname.slice(DATA_API_RPC_PATH.length) : null;
+};
+
+/** The suffix of the key the SDK keeps its session under. */
+const SESSION_KEY_SUFFIX = '-auth-token';
+/** 2100-01-01 in seconds: a session that never needs a refresh in a test. */
+const FAR_FUTURE_EXPIRY_S = 4_102_444_800;
+const SESSION_LIFETIME_S = 3_600;
+
+/** 2000-01-01 in seconds: a session the SDK refreshes before it answers with it. */
+const PAST_EXPIRY_S = 946_684_800;
+
+/** A persisted anonymous session of `userId`; its token defaults to the user id. */
+export const persistedSession = (userId: string, token: string = userId) => ({
+  access_token: token,
+  refresh_token: `refresh-${userId}`,
+  token_type: 'bearer',
+  expires_in: SESSION_LIFETIME_S,
+  expires_at: FAR_FUTURE_EXPIRY_S,
+  user: {
+    id: userId,
+    aud: 'authenticated',
+    role: 'authenticated',
+    is_anonymous: true,
+    app_metadata: {},
+    user_metadata: {},
+    created_at: TEST_NOW,
+  },
+});
+
+/** The same session, its access token expired. */
+export const expiredSession = (userId: string) => ({
+  ...persistedSession(userId),
+  expires_at: PAST_EXPIRY_S,
+});
+
+export type MemoryStorage = SupportedStorage & {
+  /** Sets (or with null clears) the session the SDK reads. */
+  readonly setSession: (session: object | null) => void;
+  /** The session as the SDK left it, null when it removed it. */
+  readonly session: () => unknown;
+  /** Holds the n-th read of the session from now until the returned release is called. */
+  readonly holdRead: (n: number) => () => void;
+  /** Reads of the session held so far. */
+  readonly heldReads: () => number;
+};
+
+export const memoryStorage = (): MemoryStorage => {
+  const items = new Map<string, string>();
+  let session: string | null = null;
+  let holdAt = 0;
+  let held = 0;
+  let release: () => void = () => undefined;
+  const isSessionKey = (key: string) => key.endsWith(SESSION_KEY_SUFFIX);
+  return {
+    getItem: async (key) => {
+      if (!isSessionKey(key)) return items.get(key) ?? null;
+      holdAt -= 1;
+      if (holdAt === 0) {
+        held += 1;
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+      return session;
+    },
+    setItem: async (key, value) => {
+      if (isSessionKey(key)) session = value;
+      else items.set(key, value);
+      return Promise.resolve();
+    },
+    removeItem: async (key) => {
+      if (isSessionKey(key)) session = null;
+      else items.delete(key);
+      return Promise.resolve();
+    },
+    setSession: (value) => {
+      session = value === null ? null : JSON.stringify(value);
+    },
+    session: () => (session === null ? null : (JSON.parse(session) as unknown)),
+    holdRead: (n) => {
+      holdAt = n;
+      return () => {
+        release();
+      };
+    },
+    heldReads: () => held,
+  };
+};
+
+export type RecordedRequest = {
+  /** The RPC's name, null for any other request (an auth refresh). */
+  readonly rpc: string | null;
+  readonly authorization: string | null;
+  /** The JSON body: of an RPC, its named arguments. */
+  readonly args: unknown;
+};
+
+export type Answer = (request: RecordedRequest) => Response | Promise<Response>;
+
+/** A fetch that answers as `answer` says and records every request it was given. */
+export const controlledFetch = (answer: Answer) => {
+  const requests: RecordedRequest[] = [];
+  const fetchImpl: typeof fetch = async (input, init) => {
+    const text = typeof init?.body === 'string' ? init.body : null;
+    const request: RecordedRequest = {
+      rpc: rpcNameOf(input),
+      authorization: new Headers(init?.headers).get('Authorization'),
+      args: text === null ? null : (JSON.parse(text) as unknown),
+    };
+    requests.push(request);
+    return answer(request);
+  };
+  return {
+    fetch: fetchImpl,
+    requests,
+    rpcRequests: () => requests.filter((request) => request.rpc !== null),
+  };
+};
+
+export const jsonResponse = (status: number, body: unknown): Response =>
+  new Response(typeof body === 'string' ? body : JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+
+/** A PostgREST error body with its code. */
+export const errorResponse = (status: number, code: string): Response =>
+  jsonResponse(status, { code, message: `error ${code}`, details: null, hint: null });
+
+export const testServerClient = (
+  storage: SupportedStorage,
+  fetchImpl: typeof fetch,
+  timers: Timers,
+): ServerClient =>
+  createServerClient({
+    url: TEST_SERVER_URL,
+    anonKey: TEST_ANON_KEY,
+    storage,
+    fetch: fetchImpl,
+    timers,
+  });

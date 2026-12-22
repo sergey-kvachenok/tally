@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { COMMAND_RESULT, type CommandOutcome, type SentCommand } from '@tally/shared/commands';
-import { testIsoAt, testUuid } from '@tally/shared/testing';
+import { appliedAnswer, testIsoAt, testUuid } from '@tally/shared/testing';
 
 import { readMigrations } from '../schema/migration-blocks';
 import { projectMajorVersion } from '../schema/project-config';
@@ -31,19 +30,6 @@ const R5_THEME = { first: 'night', second: 'steel' } as const;
 /** The phone's own settings row, as a registration sends it. */
 const phoneRow = (userId: string, locale: 'ru' | 'pl' = 'ru') =>
   phoneSettingsRow(userId, { locale, clientTs: testIsoAt(0) });
-/** The answer a batch gets when every command applies, as duplicates or not. */
-const answered = (
-  batch: readonly SentCommand[],
-  duplicate: boolean,
-): { readonly results: readonly CommandOutcome[] } => ({
-  results: batch.map((command, index) => ({
-    index,
-    commandId: command.commandId,
-    result: COMMAND_RESULT.Applied,
-    refusalReason: null,
-    duplicate,
-  })),
-});
 const command = (
   n: number,
   userId: string,
@@ -79,13 +65,13 @@ const inputs = (): Readonly<Record<string, unknown>> => {
     jwt_sub_setting: JWT_SUB_SETTING,
     conninfo: `dbname=${RACE_DATABASE.name} user=${RACE_DATABASE.user}`,
     query_canceled: SQLSTATE.QueryCanceled,
-    refused_arguments: [SQLSTATE.InvalidParameterValue, SQLSTATE.NullValueNotAllowed],
+    refused_arguments: [SQLSTATE.InvalidParameterValue],
     r1_batch: r1,
-    r1_applied: answered(r1, false),
-    r1_duplicates: answered(r1, true),
+    r1_applied: appliedAnswer(r1, false),
+    r1_duplicates: appliedAnswer(r1, true),
     r2_first: r2First,
     r2_second: r2Second,
-    r2_second_applied: answered(r2Second, false),
+    r2_second_applied: appliedAnswer(r2Second, false),
     r3_phone_a: testUuid(831),
     r3_phone_b: testUuid(832),
     r3_row_a: phoneRow(account(3), 'ru'),
@@ -94,13 +80,13 @@ const inputs = (): Readonly<Record<string, unknown>> => {
     r4_row_a: phoneRow(account(4), 'ru'),
     r4_row_b: phoneRow(account(4), 'pl'),
     r5_batch: r5,
-    r5_applied: answered(r5, false),
+    r5_applied: appliedAnswer(r5, false),
     r5_first_theme: R5_THEME.first,
     r5_second_theme: R5_THEME.second,
     r6_command: testUuid(r6Command),
     r6_batch_a: r6A,
     r6_batch_b: r6B,
-    r6_applied: answered(r6B, false),
+    r6_applied: appliedAnswer(r6B, false),
   };
 };
 

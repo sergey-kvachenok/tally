@@ -308,3 +308,10 @@ git push                 # the step branch, never develop: docs/knowledge-map/de
 A merge into `develop` ships a JS update to channel `dev` on the next app launch. If the
 native fingerprint changed, CI also builds a new dev APK (download from expo.dev and install).
 A merge into `main` does the same for `prod` and submits an AAB to the closed track.
+
+Until the first install (`docs/knowledge-map/decisions/platform.md`, "First install") the phone's
+local migration 1 may be rewritten (`.claude/rules/state-model.md`). A phone that ran an earlier
+version of it has `PRAGMA user_version = 1` and skips the new one, so its tables lack the new
+columns: clear the app's data (Android: Settings → Apps → Tally Dev → Storage → Clear storage)
+or reinstall the dev build after such a change. Nothing on such a phone is kept for
+compatibility.

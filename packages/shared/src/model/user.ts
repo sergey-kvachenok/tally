@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   DEFAULT_REST_SEC,
+  type Locale,
   DEFAULT_THEME,
   DEFAULT_THEME_MODE,
   DISTANCE_UNIT,
@@ -32,10 +33,9 @@ export const userSettingsSchema = z.object({
 export type UserSettings = z.infer<typeof userSettingsSchema>;
 
 /**
- * The values a settings row starts with when it is created (requirements 8; the step that
- * creates the row, 2c or 3, is not built yet). The language is not among them: that step
- * resolves it from the phone's (FALLBACK_LOCALE when unsupported). The units are the
- * prototype's initial state; the requirements name no default for them.
+ * The values a settings row starts with when it is created (requirements 8). The language is not
+ * among them: the phone resolves it from its own (FALLBACK_LOCALE when unsupported). The units are
+ * the prototype's initial state; the requirements name no default for them.
  */
 export const DEFAULT_SETTINGS: Readonly<Omit<UserSettings, 'userId' | 'locale'>> = {
   theme: DEFAULT_THEME,
@@ -46,3 +46,10 @@ export const DEFAULT_SETTINGS: Readonly<Omit<UserSettings, 'userId' | 'locale'>>
   restTimerEnabled: true,
   defaultRestSec: DEFAULT_REST_SEC,
 };
+
+/** A new settings row of `userId`: the defaults and the language the phone resolved. */
+export const initialSettings = (userId: string, locale: Locale): UserSettings => ({
+  userId,
+  locale,
+  ...DEFAULT_SETTINGS,
+});

@@ -1,8 +1,9 @@
 import { TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { CLIENT_ROLE, type Row, SchemaDb, SQLSTATE, sqlStateOf } from './harness';
+import { type Row, SchemaDb, SQLSTATE, sqlStateOf } from './harness';
 import {
+  callerOf,
   logOf,
   phoneSettingsRow,
   REGISTER_SQL,
@@ -18,12 +19,11 @@ import {
 
 const PHONE = testUuid(271);
 const SECOND_PHONE = testUuid(272);
-const caller = (userId: string) => ({ role: CLIENT_ROLE.Authenticated, userId });
 
 describe('the settings row a registration creates', () => {
   let db: SchemaDb;
   const register = async (userId: string, deviceId: string, settings: unknown) =>
-    (await db.commitAs(caller(userId), REGISTER_SQL, [deviceId, JSON.stringify(settings)]))[0]
+    (await db.commitAs(callerOf(userId), REGISTER_SQL, [deviceId, JSON.stringify(settings)]))[0]
       ?.answer;
   const refusal = async (userId: string, deviceId: string, settings: unknown) =>
     register(userId, deviceId, settings).then(
@@ -129,11 +129,11 @@ describe('the settings row a registration creates', () => {
 
   it('refused as JSON null or SQL NULL on a first registration fails it too', async () => {
     expect(await refusal(TEST_ID.User, PHONE, null)).toBe(SQLSTATE.InvalidParameterValue);
-    const sqlNull = await db.commitAs(caller(TEST_ID.User), REGISTER_SQL, [PHONE, null]).then(
+    const sqlNull = await db.commitAs(callerOf(TEST_ID.User), REGISTER_SQL, [PHONE, null]).then(
       () => 'registered',
       (error: unknown) => sqlStateOf(error),
     );
-    expect(sqlNull).toBe(SQLSTATE.NullValueNotAllowed);
+    expect(sqlNull).toBe(SQLSTATE.InvalidParameterValue);
     expect(await footprint(TEST_ID.User)).toEqual({ devices: [], phones: [], settings: [] });
   });
 
@@ -141,7 +141,7 @@ describe('the settings row a registration creates', () => {
     await register(TEST_ID.User, PHONE, phoneSettingsRow(TEST_ID.User));
     const before = await footprint(TEST_ID.User);
     const withSqlNull = async (deviceId: string) =>
-      (await db.commitAs(caller(TEST_ID.User), REGISTER_SQL, [deviceId, null]))[0]?.answer;
+      (await db.commitAs(callerOf(TEST_ID.User), REGISTER_SQL, [deviceId, null]))[0]?.answer;
     expect(await withSqlNull(PHONE)).toEqual({ open: true });
     expect(await withSqlNull(SECOND_PHONE)).toEqual({ open: false });
     const after = await footprint(TEST_ID.User);

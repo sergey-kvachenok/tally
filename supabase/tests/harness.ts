@@ -17,7 +17,6 @@ export type Row = Record<string, unknown>;
 /** The SQLSTATE codes the schema tests expect, by PostgreSQL's names for them. */
 export const SQLSTATE = {
   InsufficientPrivilege: '42501',
-  NullValueNotAllowed: '22004',
   InvalidParameterValue: '22023',
   ForeignKeyViolation: '23503',
   QueryCanceled: '57014',

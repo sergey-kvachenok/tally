@@ -2,7 +2,10 @@ import {
   applyCommandsAnswerSchema,
   COMMAND_RESULT,
   type CommandOutcome,
-  commandOutcomeSchema,
+  commandOutcomeFieldsSchema,
+  REASON_OF_RESULT,
+  registerDeviceAnswerSchema,
+  REGISTRATION_REFUSED_SQLSTATE,
   SERVER_REFUSAL,
 } from '@tally/shared/wire';
 
@@ -12,17 +15,30 @@ import { sqlLiteral } from './sql-text';
 
 // The answer of apply_commands, rendered from the shared wire contract that the phone parses it
 // with: the refusal codes by the key the SQL names them with (cmd_refusal('InvalidPayload')), one
-// outcome (cmd_outcome) and the whole answer (cmd_answer). SQL never spells an answer key, a
-// result or a refusal code.
+// outcome (cmd_outcome), the whole answer (cmd_answer), register_device's answer
+// (cmd_register_answer) and the SQLSTATE it refuses its arguments with (cmd_registration_refused).
+// SQL never spells an answer key, a result or a refusal code.
 
 export const COMMAND_ANSWER_BLOCK = 'command_answer';
+
+/** The one result whose outcome has, or has not, a refusal reason (REASON_OF_RESULT). */
+const resultWithReason = (has: boolean): string => {
+  const results = Object.values(COMMAND_RESULT).filter(
+    (result) => REASON_OF_RESULT[result].safeParse(null).success !== has,
+  );
+  const [result] = results;
+  if (results.length !== 1 || result === undefined) {
+    throw new Error('a refusal reason does not tell the result of an outcome');
+  }
+  return result;
+};
 
 /** The SQL that gives each key of an outcome, from the parameters of cmd_outcome. */
 const OUTCOME_VALUE: { readonly [K in keyof CommandOutcome]-?: string } = {
   index: 'answer_index',
   commandId: 'command_id',
-  result: `case when refusal_reason is null then ${sqlLiteral(COMMAND_RESULT.Applied)} else ${sqlLiteral(
-    COMMAND_RESULT.Refused,
+  result: `case when refusal_reason is null then ${sqlLiteral(resultWithReason(false))} else ${sqlLiteral(
+    resultWithReason(true),
   )} end`,
   refusalReason: 'refusal_reason',
   duplicate: 'duplicate',
@@ -52,7 +68,7 @@ const refusalSql = (): string =>
   });
 
 const outcomeSql = (): string => {
-  const keys = Object.keys(commandOutcomeSchema.shape) as (keyof CommandOutcome)[];
+  const keys = Object.keys(commandOutcomeFieldsSchema.shape) as (keyof CommandOutcome)[];
   const pairs = keys.map((key) => `${sqlLiteral(key)}, ${OUTCOME_VALUE[key]}`).join(',\n  ');
   return privateFunctionSql({
     name: `${SERVER_SCHEMA}.cmd_outcome`,
@@ -79,5 +95,38 @@ const answerSql = (): string =>
     body: `return pg_catalog.jsonb_build_object(${sqlLiteral(RESULTS_KEY)}, outcomes);`,
   });
 
-/** The refusal codes, the outcome and the answer, as the block holds them. */
-export const commandAnswerSql = (): string => [refusalSql(), outcomeSql(), answerSql()].join('\n');
+/**
+ * The answer of register_device: its one key, read from the shared schema, holding whether the
+ * caller is the open phone. A schema of another shape is refused here, never guessed.
+ */
+const registerAnswerSql = (): string => {
+  const keys = Object.keys(registerDeviceAnswerSchema.shape);
+  const [key] = keys;
+  if (keys.length !== 1 || key === undefined) {
+    throw new Error(`register_device answers one key; the schema has ${keys.join(', ')}`);
+  }
+  return privateFunctionSql({
+    name: `${SERVER_SCHEMA}.cmd_register_answer`,
+    parameters: [['is_open', 'boolean']],
+    returns: 'jsonb',
+    language: 'sql',
+    volatility: 'immutable',
+    body: `return pg_catalog.jsonb_build_object(${sqlLiteral(key)}, is_open);`,
+  });
+};
+
+const registrationRefusedSql = (): string =>
+  privateFunctionSql({
+    name: `${SERVER_SCHEMA}.cmd_registration_refused`,
+    parameters: [],
+    returns: 'text',
+    language: 'sql',
+    volatility: 'immutable',
+    body: `return ${sqlLiteral(REGISTRATION_REFUSED_SQLSTATE)};`,
+  });
+
+/** The refusal codes, the outcome, the answer and the registration's answer and refusal: the block. */
+export const commandAnswerSql = (): string =>
+  [refusalSql(), outcomeSql(), answerSql(), registerAnswerSql(), registrationRefusedSql()].join(
+    '\n',
+  );

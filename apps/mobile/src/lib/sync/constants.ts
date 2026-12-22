@@ -1,4 +1,4 @@
-// Sync tuning: the batch size, the request timeout and the function the outbox is sent to.
+// Sync tuning: the batch size, the request timeout and when a stuck queue head is reported.
 
 /** Commands per apply_commands call. */
 export const OUTBOX_BATCH_SIZE = 50;
@@ -12,7 +12,8 @@ export const OUTBOX_BATCH_BODY_BYTES = 262_144;
 export const REQUEST_TIMEOUT_MS = 30_000;
 
 /**
- * The name the transport calls a batch under. No Edge Function has it: the server's
- * apply_commands is a PostgREST RPC, which step 2c switches the transport to.
+ * Failed sends of the command at the head of the queue before it is reported as stuck (once): one
+ * failure is the network's ordinary weather, several in a row are worth a look. Which failures
+ * count: outcome-class.ts.
  */
-export const APPLY_COMMANDS_FUNCTION = 'apply_commands';
+export const STUCK_HEAD_REPORT_AFTER = 5;

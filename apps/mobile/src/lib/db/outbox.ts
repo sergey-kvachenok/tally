@@ -1,46 +1,52 @@
-import type { Command } from '@tally/shared/commands';
+import { type SentCommand, sentCommandSchema } from '@tally/shared/commands';
 import type { z } from 'zod';
 
 import type { LocalDb, SqlRow, SqlValue } from './local-db';
 import {
   OUTBOX_COLUMN as C,
+  OUTBOX_REPEATED_FIELDS,
   OUTBOX_SEND_ORDER,
   OUTBOX_TABLE,
-  outboxRowSchema,
+  outboxSentSchema,
 } from './schema/local';
 import { chunked, sqlList } from './sql-list';
+import { nextSyncMetaCount, SYNC_META_KEY } from './sync-meta';
 
-// The command outbox: unconfirmed commands in send order (OUTBOX_SEND_ORDER). A command a rule
-// refused is marked refused: it keeps its reason, leaves the send order and stays on the phone
-// until the user decides about it; nothing removes it on a server answer alone.
+// The command outbox: unconfirmed commands as they are sent (envelope and row changes), in send
+// order (OUTBOX_SEND_ORDER: clientTs, then the dispatch sequence `seq`). A command a rule
+// refused is marked refused: it keeps its reason and stays on the phone until the user decides
+// about it; nothing removes it on a server answer alone, and while one is there nothing is sent
+// (decisions/offline.md, "Queue": the queue waits behind it).
 
-/** The one spelling of "this outbox row is refused" (a rule refused it) and its opposite. */
+/** The one spelling of "this outbox row is refused" (a rule refused it). */
 export const REFUSED_SQL = `${C.refusalReason} IS NOT NULL`;
-const SENDABLE_SQL = `${C.refusalReason} IS NULL`;
+/** Sendable: no refused row anywhere in the outbox. */
+const SENDABLE_SQL = `NOT EXISTS (SELECT 1 FROM ${OUTBOX_TABLE} WHERE ${REFUSED_SQL})`;
 
-/** What a send reads of an outbox row: the query, the entry type and its decoding share it. */
-const sentEntrySchema = outboxRowSchema.pick({ commandId: true, kind: true, envelope: true });
-const SENT_FIELDS = Object.keys(sentEntrySchema.shape) as readonly (keyof OutboxEntry)[];
+/** What a send reads of a row, as SQLite gives it: nothing is trusted before decodeEntries. */
+export type OutboxEntry = Readonly<Record<keyof z.infer<typeof outboxSentSchema>, SqlValue>>;
 
-export type OutboxEntry = z.infer<typeof sentEntrySchema>;
+const SENT_FIELDS = Object.keys(outboxSentSchema.shape) as readonly (keyof OutboxEntry)[];
 
-/** Decoded through the row schema: a value of the wrong type is refused, never stringified. */
 const entryOf = (row: SqlRow): OutboxEntry =>
-  sentEntrySchema.parse(Object.fromEntries(SENT_FIELDS.map((field) => [field, row[C[field]]])));
+  Object.fromEntries(SENT_FIELDS.map((field) => [field, row[C[field]] ?? null])) as OutboxEntry;
 
 /** Sendable commands and the refused ones, from one statement. */
 type OutboxCounts = { readonly pending: number; readonly refused: number };
 
 /** What one queued command writes, per column: the insert takes its columns and values from it. */
-const queuedRowOf = (command: Command): Readonly<Record<string, SqlValue>> => ({
-  [C.commandId]: command.commandId,
-  [C.kind]: command.kind,
-  [C.clientTs]: command.clientTs,
+const queuedRowOf = (command: SentCommand, seq: number): Readonly<Record<string, SqlValue>> => ({
+  ...Object.fromEntries(OUTBOX_REPEATED_FIELDS.map((field) => [C[field], command[field]])),
+  [C.seq]: seq,
   [C.envelope]: JSON.stringify(command),
 });
 
-export const enqueueCommand = (db: LocalDb, command: Command): void => {
-  const row = queuedRowOf(command);
+/**
+ * Queues a command as it is sent, with the next dispatch sequence number. Called inside the
+ * dispatch transaction, so a rolled-back gesture takes its number back too.
+ */
+export const enqueueCommand = (db: LocalDb, command: SentCommand): void => {
+  const row = queuedRowOf(command, nextSyncMetaCount(db, SYNC_META_KEY.OutboxSeq));
   const columns = Object.keys(row);
   db.run(
     `INSERT INTO ${OUTBOX_TABLE} (${columns.join(', ')})
@@ -49,7 +55,7 @@ export const enqueueCommand = (db: LocalDb, command: Command): void => {
   );
 };
 
-/** The next `size` sendable entries in send order. */
+/** The next `size` entries in send order; none while a refused command waits. */
 export const readOutboxBatch = (db: LocalDb, size: number): readonly OutboxEntry[] =>
   db
     .all(
@@ -86,3 +92,39 @@ export const countOutbox = (db: LocalDb): OutboxCounts => {
 
 /** Sendable entries; refused ones never count. */
 export const countPending = (db: LocalDb): number => countOutbox(db).pending;
+
+type DecodedEntries =
+  | { readonly ok: true; readonly commands: readonly SentCommand[] }
+  | { readonly ok: false; readonly detail: string };
+
+/**
+ * The commands the entries hold, each checked against the row it is stored in: a column that is
+ * not what its row schema says, an envelope that is not a sent command, or one whose fields are
+ * not the ones its row repeats, is local corruption, which reading again never cures.
+ */
+export const decodeEntries = (entries: readonly OutboxEntry[]): DecodedEntries => {
+  const commands: SentCommand[] = [];
+  for (const stored of entries) {
+    const row = outboxSentSchema.safeParse(stored);
+    if (!row.success) {
+      return { ok: false, detail: `${String(stored.commandId)}: a stored column is not readable` };
+    }
+    const entry = row.data;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(entry.envelope);
+    } catch {
+      return { ok: false, detail: `${entry.commandId}: the stored envelope is not JSON` };
+    }
+    const decoded = sentCommandSchema.safeParse(parsed);
+    if (!decoded.success) {
+      return { ok: false, detail: `${entry.commandId}: the stored envelope is not a sent command` };
+    }
+    const command = decoded.data;
+    if (OUTBOX_REPEATED_FIELDS.some((field) => command[field] !== entry[field])) {
+      return { ok: false, detail: `${entry.commandId}: the stored envelope is another command` };
+    }
+    commands.push(decoded.data);
+  }
+  return { ok: true, commands };
+};
