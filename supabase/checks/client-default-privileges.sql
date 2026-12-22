@@ -15,5 +15,5 @@ from pg_catalog.pg_default_acl d
 cross join pg_catalog.aclexplode(d.defaclacl) a
 where d.defaclrole = 'postgres'::regrole
   and d.defaclnamespace in (0, 'public'::regnamespace)
-  and (a.grantee = 0 or pg_catalog.pg_get_userbyid(a.grantee) in ('anon', 'authenticated'))
+  and (a.grantee = 0 or pg_catalog.pg_get_userbyid(a.grantee) in (:client_roles))
 order by 1, 2, 3, 4;

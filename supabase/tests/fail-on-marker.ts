@@ -23,7 +23,7 @@ type FailingTrigger = {
 /** The statements that make the write of a marker-theme settings row fail when `when` holds. */
 export const failingTrigger = ({ schema, when, code }: FailingTrigger): readonly string[] => [
   `
-  create function ${schema}.zz_fail_on_marker() returns trigger language plpgsql as $$
+  create function ${schema}.zz_fail_on_marker() returns trigger language plpgsql set search_path = '' as $$
   begin
     if new.theme = ${sqlLiteral(FAILING_THEME)} and ${when} then
       raise exception using errcode = ${code},

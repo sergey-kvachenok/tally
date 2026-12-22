@@ -12,7 +12,7 @@ create sequence public.zz_later_probe_seq;
 create function public.zz_later_probe_fn() returns int language sql as 'select 1';
 
 with
-  roles (role) as (values ('anon'), ('authenticated')),
+  roles (role) as (select pg_catalog.unnest(array[:client_roles])),
   grant_options (suffix) as (values (''), (' WITH GRANT OPTION')),
   relations as (
     select c.oid, c.relname::text as name from pg_catalog.pg_class c

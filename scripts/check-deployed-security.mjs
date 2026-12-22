@@ -20,18 +20,19 @@ const CONNECT_TIMEOUT_S = '20';
 const RUN_TIMEOUT_MS = 60_000;
 
 const { module } = await runnerImport(REGISTRY, { configFile: false, logLevel: 'error' });
-const { SECURITY_CHECKS, SECURITY_CHECKS_DIR, checkDifference } = module;
+const { SECURITY_CHECKS, checkDifference, securityCheckSql } = module;
 
-/** The rows the one query of a file answers; throws with what may be printed. */
-const rowsOf = (file) => {
+/** The rows the one query of a check answers; throws with what may be printed. */
+const rowsOf = (check) => {
   const run = spawnSync(
     'psql',
     [
       ...['-X', '-q', '-w', '-A', '-F', SEPARATOR, '-P', 'footer=off'],
       ...['-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=sqlstate'],
-      ...['-f', join(SECURITY_CHECKS_DIR, file)],
+      ...['-f', '-'],
     ],
     {
+      input: securityCheckSql(check),
       encoding: 'utf8',
       timeout: RUN_TIMEOUT_MS,
       env: { PGCONNECT_TIMEOUT: CONNECT_TIMEOUT_S, ...process.env },
@@ -62,7 +63,7 @@ const printRows = (label, rows) => {
 const passes = (check) => {
   let rows;
   try {
-    rows = rowsOf(check.file);
+    rows = rowsOf(check);
   } catch (error) {
     print(`FAILED    ${check.file}: ${error instanceof Error ? error.message : 'unknown'}`);
     return false;

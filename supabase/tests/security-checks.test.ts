@@ -1,13 +1,15 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { CLIENT_ROLES } from '../schema/client-roles';
 import {
   checkDifference,
   type CheckRow,
   SECURITY_CHECKS,
   SECURITY_CHECKS_DIR,
+  securityCheckSql,
 } from '../schema/security-checks';
 import { SchemaDb } from './harness';
 
@@ -30,11 +32,10 @@ describe('the security checks', () => {
   });
   afterEach(async () => db.close());
 
-  const differenceOf = async (file: string) =>
-    checkDifference(
-      checkOf(file),
-      (await db.adminFile(join(SECURITY_CHECKS_DIR, file))) as CheckRow[],
-    );
+  const differenceOf = async (file: string) => {
+    const check = checkOf(file);
+    return checkDifference(check, (await db.adminScript(securityCheckSql(check))) as CheckRow[]);
+  };
 
   it('are every file of the folder, each once', () => {
     expect(SECURITY_CHECKS.map((check) => check.file).sort()).toEqual(
@@ -42,9 +43,20 @@ describe('the security checks', () => {
     );
   });
 
+  it('list no client role of their own', () => {
+    for (const file of readdirSync(SECURITY_CHECKS_DIR)) {
+      const text = readFileSync(join(SECURITY_CHECKS_DIR, file), 'utf8');
+      expect(
+        CLIENT_ROLES.filter((role) => text.includes(`'${role}'`)),
+        file,
+      ).toEqual([]);
+    }
+  });
+
   it('answer the expected rows, every value as text', async () => {
-    for (const { file } of SECURITY_CHECKS) {
-      const rows = await db.adminFile(join(SECURITY_CHECKS_DIR, file));
+    for (const check of SECURITY_CHECKS) {
+      const { file } = check;
+      const rows = await db.adminScript(securityCheckSql(check));
       expect(await differenceOf(file), file).toEqual(NO_DIFFERENCE);
       const values = rows.flatMap((row) => Object.values(row));
       expect(
@@ -98,11 +110,24 @@ describe('the security checks', () => {
     [
       'client-role-attributes.sql',
       'alter role anon bypassrls',
-      { role: 'anon', can_login: 'false', bypasses_rls: 'true' },
+      { role: 'anon', can_login: 'false', bypasses_rls: 'true', is_superuser: 'false' },
+    ],
+    [
+      'client-role-attributes.sql',
+      'alter role authenticated superuser',
+      { role: 'authenticated', can_login: 'false', bypasses_rls: 'false', is_superuser: 'true' },
     ],
   ])('%s sees: %s', async (file, breach, row) => {
     for (const statement of breach.split('; ')) await db.admin(statement);
     expect((await differenceOf(file)).unexpected).toEqual([row]);
+  });
+
+  it('count how often a row comes, whatever its place', () => {
+    const [a, b] = [{ relation: 'a' }, { relation: 'b' }];
+    const check = { file: 'x.sql', title: 'x', expected: [a, b, b] };
+    expect(checkDifference(check, [b, a, b])).toEqual(NO_DIFFERENCE);
+    expect(checkDifference(check, [a, b])).toEqual({ missing: [b], unexpected: [] });
+    expect(checkDifference(check, [a, a, b, b])).toEqual({ missing: [], unexpected: [a] });
   });
 
   it('miss an expected row that is gone', async () => {

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 import type { PGlite, Transaction } from '@electric-sql/pglite';
 import { snakeOf, TABLE_NAME } from '@tally/shared/model';
 
@@ -57,11 +55,11 @@ export class SchemaDb {
     return new SchemaDb(await replayedDatabase());
   }
 
-  /** Runs a SQL file as the migration role; the rows of the one statement in it that returns any. */
-  async adminFile(path: string): Promise<Row[]> {
-    const results = await this.pg.exec(readFileSync(path, 'utf8'));
+  /** Runs a SQL script as the migration role; the rows of its one statement that returns any. */
+  async adminScript(sql: string): Promise<Row[]> {
+    const results = await this.pg.exec(sql);
     const queries = results.filter((result) => result.fields.length > 0);
-    if (queries.length !== 1) throw new Error(`${path} has ${String(queries.length)} queries; one`);
+    if (queries.length !== 1) throw new Error(`${String(queries.length)} queries; one expected`);
     return queries[0]?.rows ?? [];
   }
 

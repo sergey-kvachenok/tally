@@ -3,5 +3,5 @@
 -- runs it is in schema/security-checks.ts.
 select r.rolname::text as role, r.rolinherit::text as inherits
 from pg_catalog.pg_roles r
-where r.rolname in ('anon', 'authenticated')
+where r.rolname in (:client_roles)
 order by 1;
