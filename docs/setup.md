@@ -90,7 +90,7 @@ checks what and the exact rows it must answer have one owner, `supabase/schema/s
 which the schema tests read too. `pnpm db:security` runs them all as `postgres` through `psql`, prints
 their rows and fails on any difference. `deploy-dev` runs it after the migrations of every deployment
 (job `security checks and catalog (dev)`), loads the exercise catalog right after it with the same
-connection (`pnpm db:catalog`, `supabase/seed/README.md`), and the app update waits for both. By hand,
+connection settings (`pnpm db:catalog`, `supabase/seed/README.md`), and the app update waits for both. By hand,
 on a local stack after `supabase db reset` or on any project, give `psql` its connection in the
 environment, the same for both scripts; a hosted project is reached over IPv4 through the session
 pooler (Connect → Session pooler):
