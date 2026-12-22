@@ -51,6 +51,10 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 3.6.0
+      - name: Hide the database host in the public log
+        run: bash scripts/find-pooler-host.sh
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -83,18 +87,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The project's own database host has IPv6 only, which a runner has not; the shared pooler has
-      # IPv4. Its host cannot be derived from the project, so the Management API names it. The log is
-      # public: the host is masked before anything else can print it.
       - name: Find the pooler host
-        shell: bash
-        run: |
-          host="$(curl --silent --show-error --fail --retry 3 --max-time 30 \
-            --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/database/pooler" \
-            | jq --exit-status --raw-output 'map(select(.database_type == "PRIMARY"))[0].db_host')"
-          echo "::add-mask::$host"
-          echo "PGHOST=$host" >> "$GITHUB_ENV"
+        id: pooler
+        run: bash scripts/find-pooler-host.sh
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_DEV }}
@@ -102,6 +97,7 @@ jobs:
       - name: Check what the deployed database lets clients do
         run: pnpm db:security
         env:
+          PGHOST: ${{ steps.pooler.outputs.host }}
           PGPORT: 5432
           PGDATABASE: postgres
           PGUSER: postgres.${{ secrets.SUPABASE_PROJECT_REF_DEV }}
@@ -113,6 +109,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: security
     env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -124,10 +121,25 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      # Without the action's `token`: given one, it prints `eas whoami` to the public log.
       - uses: expo/expo-github-action@v9
         with:
           eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+      # The links EAS prints name the account. Before any other EAS command, every account name the
+      # token can reach (a robot's too) and every e-mail is masked, and nothing of the answer shown.
+      - name: Hide the Expo accounts in the public log
+        shell: bash
+        run: |
+          account="$(eas whoami --json --non-interactive 2> /dev/null)" || account='{}'
+          jq --exit-status '.accounts | length > 0' <<< "$account" > /dev/null 2>&1 || {
+            echo "::error::eas whoami named no account to mask (EXPO_TOKEN). Nothing was published."
+            exit 1
+          }
+          text="$(eas whoami --non-interactive 2> /dev/null)"
+          {
+            jq --raw-output '.accounts[].name, (.actor.displayName | sub(" \\(robot\\)$"; "") | select(. != "robot"))' <<< "$account"
+            grep --only-matching --extended-regexp '[^[:space:]]+@[^[:space:]]+' <<< "$text" || true
+          } | sed -e 's/%/%25/g' -e '/^$/d' -e 's/^/::add-mask::/'
       - run: pnpm install --frozen-lockfile
       - name: Native fingerprint changed since the previous push?
         id: fingerprint
@@ -139,8 +151,12 @@ jobs:
           previous-git-commit: ${{ github.event.before }}
           current-git-commit: ${{ github.sha }}
           saving-db-branch: develop
+      # The app refuses to start without EXPO_PUBLIC_ENV; eas.json gives it to builds, not to updates.
+      # The other EXPO_PUBLIC_* come from the EAS environment.
       - name: Publish JS update
         working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_ENV: ${{ env.APP_ENV }}
         run: eas update --channel "$EAS_UPDATE_CHANNEL" --environment "$EAS_ENVIRONMENT" --auto --non-interactive
       - name: Upload the update's source maps to Sentry (skipped without SENTRY_AUTH_TOKEN)
         if: env.SENTRY_AUTH_TOKEN != ''
@@ -158,7 +174,7 @@ jobs:
         run: |
           eas build --profile preview --platform android --non-interactive --json > "$RUNNER_TEMP/build.json"
           jq --raw-output '.[] | "build \(.id[0:8]): \(.status), version \(.appVersion) (\(.appBuildVersion))"' "$RUNNER_TEMP/build.json"
-          jq --exit-status 'length == 1 and all(.[]; .status == "FINISHED" and (.artifacts.buildUrl // .artifacts.applicationArchiveUrl) != null)' "$RUNNER_TEMP/build.json" > /dev/null || {
+          jq --exit-status 'length == 1 and all(.[]; .status == "FINISHED" and ([.artifacts.buildUrl, .artifacts.applicationArchiveUrl] | any(type == "string" and startswith("https://"))))' "$RUNNER_TEMP/build.json" > /dev/null || {
             echo "::error::The build did not finish with an installable file."
             exit 1
           }
