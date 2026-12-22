@@ -44,102 +44,98 @@ work: the app uses native modules).
 3. Put the id into the environment of every build and CI run: `EAS_PROJECT_ID=<id>`
    (`app.config.ts` reads it; add it to `.env` locally and as an **EAS environment variable**
    plus a GitHub secret).
-4. `eas secret:create --scope project --name EXPO_PUBLIC_SUPABASE_URL --value "https://$SUPABASE_PROJECT_REF_DEV.supabase.co" --type string`
-   and the same for `EXPO_PUBLIC_SUPABASE_ANON_KEY` — per build profile use EAS environments:
-   `development` / `preview` → dev values, `production` → prod values
-   (`https://$SUPABASE_PROJECT_REF_PROD.supabase.co`).
+4. The app's two Supabase values, per EAS environment, in plain text (they ship in the app, and
+   `eas update` cannot read a secret one):
+
+   ```bash
+   eas env:set --name EXPO_PUBLIC_SUPABASE_URL --value "https://$SUPABASE_PROJECT_REF_DEV.supabase.co" --environment development --environment preview --visibility plaintext --non-interactive
+   eas env:set --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value '<anon key of the dev project>' --environment development --environment preview --visibility plaintext --non-interactive
+   ```
+
+   `production` gets the prod project's values when that project exists (§3 step 2).
+
 5. Create a personal access token at expo.dev → `EXPO_TOKEN` (GitHub secret).
-6. First builds, installed on your own phone:
+6. The Android signing key of the dev app, once, before CI builds: in `apps/mobile`,
+   `APP_ENV=dev eas credentials --platform android` → profile `preview` → set up a new keystore,
+   and keep a downloaded copy. An installed app is updated only by a build signed with the same key.
+   Without this step the first non-interactive build makes a key by itself (EAS CLI 18.2 and later).
+7. First builds, installed on your own phone:
    `eas build --profile development --platform android` (dev client, "Tally Dev")
-   `eas build --profile production --platform android` (AAB for Play; a local APK for
+   from step 21, `eas build --profile production --platform android` (AAB for Play; a local APK for
    yourself: `eas build --profile production --platform android --local` after changing
    `buildType` for that run).
 
 ## 3. Supabase
 
 1. `npm i -g supabase`, `supabase login` → an access token: `SUPABASE_ACCESS_TOKEN`.
-2. Two projects exist: dev `$SUPABASE_PROJECT_REF_DEV`, prod `$SUPABASE_PROJECT_REF_PROD`.
-   In each project's settings → Database copy the password: `SUPABASE_DB_PASSWORD_DEV`,
-   `SUPABASE_DB_PASSWORD_PROD`.
-3. Enable anonymous sign-ins (Authentication → Providers) in both projects.
+2. One project exists: dev, `$SUPABASE_PROJECT_REF_DEV`. Prod, `$SUPABASE_PROJECT_REF_PROD`, is
+   created at step 21, and every line about it here waits for that. In a project's settings →
+   Database copy the password: `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`.
+3. Enable anonymous sign-ins (Authentication → Providers) in each project.
 4. Who deploys a hosted project and how: `docs/knowledge-map/decisions/platform.md`,
    "Branches". The migration and Edge Function steps: `.github/workflows/deploy-dev.yml`,
    `deploy-prod.yml`.
-5. Once there is an Edge Function, keep "Verify JWT" on in both projects. How the caller's
+5. Once there is an Edge Function, keep "Verify JWT" on in each project. How the caller's
    identity reaches SQL: `supabase/functions/README.md`.
 
 ### After the first deployment: security checks
 
-Run each check as `postgres`, the migration role, on both projects after the first `db push`
-and again after any migration that creates objects or changes grants. Items 1, 2, 5, 7 and 8
-cannot be verified in the schema test database (it has only test stand-ins for Supabase's roles
-and default grants: `supabase/tests/README.md`): they must be run on Supabase, locally after
-`supabase db reset` and on the hosted projects.
+The schema test database has only test stand-ins for Supabase's roles and default grants
+(`supabase/tests/README.md`), so these are checked on Supabase itself. The numbers are the items other
+documents name.
 
-1. Default privileges: for role `postgres` (schema `public` and global), type `r` gives `anon`
-   and `authenticated` no write privilege (no `a`, `w`, `d`, `D`, `x`, `t` in their entries).
+**Items 1, 2, 3, 4, 6 and 7: automated.** The queries are the files of `supabase/checks/`; which file
+checks what and the exact rows it must answer have one owner, `supabase/schema/security-checks.ts`,
+which the schema tests read too. `pnpm db:security` runs them all as `postgres` through `psql`, prints
+their rows and fails on any difference. `deploy-dev` runs it after the migrations of every deployment
+(job `security checks (dev)`), and the app update waits for it. By hand, on a local stack after
+`supabase db reset` or on any project, give `psql` its connection in the environment; a hosted
+project is reached over IPv4 through the session pooler (Connect → Session pooler):
 
-   ```sql
-   select pg_get_userbyid(defaclrole), defaclnamespace::regnamespace, defaclobjtype, defaclacl
-   from pg_default_acl order by 1, 2, 3;
-   ```
+```sh
+PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGDATABASE=postgres PGPASSWORD=postgres pnpm db:security
+```
 
-2. Client privileges, later objects included: run `supabase/checks/client-privileges.sql` with
-   psql, which stops at the first error and prints the rows of its query before it rolls back.
-   The rows are exactly the client grants `docs/knowledge-map/decisions/data-model.md` names
-   ("One write path", "Function grants are explicit"; the schema tests expect the same:
-   `supabase/tests/client-privileges.test.ts`); no `zz_later_probe` object appears. The check
-   covers schema `public` only, so the project's API settings must expose no schema beyond those
-   `supabase/config.toml` (`[api] schemas`) lists.
+1. Default privileges: clients get nothing on the objects a later migration creates.
+2. Client privileges, those on later objects included: exactly the grants
+   `docs/knowledge-map/decisions/data-model.md` names ("One write path", "Function grants are
+   explicit"). The check covers schema `public` only, so the project's API settings must expose no
+   schema beyond those `supabase/config.toml` (`[api] schemas`) lists: look at them by hand.
+3. `postgres`, the role the default privileges belong to, owns every table and view.
+4. The server runs the major version of `supabase/config.toml` (the composite keys need 15 or
+   later), and every table has row-level security.
+5. A request's identity reaches SQL: below, with item 8.
+6. Every function pins its `search_path`, and only the entry points clients call run with their
+   owner's rights.
+7. The client roles cannot log in or bypass row-level security. Whether they inherit is recorded as
+   Supabase sets it: a change from the last run is looked into.
 
-   ```sh
-   psql -X -v ON_ERROR_STOP=1 "<connection string>" -f supabase/checks/client-privileges.sql
-   ```
+**Items 5 and 8: `pnpm db:live`, by hand** after the first deployment and after a migration that
+changes the write path. It signs up two fresh anonymous accounts through the project's real API and
+removes them, with the failure it injects, on every way out; a run that was killed outright is cleaned
+up by the next one. It takes about half a minute and prints no identifier. It accepts the dev project
+only (`supabase/live/live-target.ts`): in the shell it needs `EXPO_PUBLIC_ENV=dev`,
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` of the dev project,
+`SUPABASE_PROJECT_REF_DEV` and `SUPABASE_ACCESS_TOKEN`. `pnpm db:live --local` runs it on a local stack
+(its URL and anon key: `supabase status`).
 
-3. Every table and view is owned by `postgres` (the role the default privileges belong to): no
-   rows.
+5. A read of `user_settings` signed in as each account returns exactly that account's row, and a
+   signed-out one is refused.
+6. The write path under the deployed roles: the registration creates each account's settings row
+   from the row sent; a batch applies; a resend answers duplicates; a change aimed at the other
+   account's row is refused (`invalid_payload`) and leaves all the server holds of that account as it
+   was; a failure in the middle of a batch answers a SQLSTATE and a fixed message, no SQL detail, and
+   leaves nothing applied. Recorded, not judged: the `statement_timeout` a batch of `authenticated`
+   runs under, and what the REST route answers to larger and larger requests, the representative
+   batch (`OUTBOX_BATCH_SIZE` commands of `cmd_max_envelope_bytes()` each) among them: the server
+   bounds neither the number of commands of a call nor its total size by itself
+   (decisions/offline.md, "Server dispatcher").
 
-   ```sql
-   select relname, pg_get_userbyid(relowner) from pg_class
-   where relnamespace = 'public'::regnamespace and relkind in ('r', 'v')
-     and pg_get_userbyid(relowner) <> 'postgres';
-   ```
+**Item 9: on a phone, by steps** (the rows of these steps in `docs/acceptance.md`):
 
-4. `show server_version;` is 15 or later (the composite keys need it), and every table has RLS
-   on: `supabase/checks/tables-without-rls.sql`, run with psql as in item 2, gives no rows.
-
-5. A request's identity reaches SQL (the schema tests cannot show this:
-   `supabase/tests/README.md`). With two test accounts that each have a known `user_settings`
-   row, a PostgREST read of `user_settings` signed in as each returns exactly that account's row
-   and nothing of the other's.
-
-6. Every function of `public` pins its `search_path`, and only the entry points clients call
-   run with their owner's rights: `supabase/checks/functions-without-pinned-search-path.sql`
-   gives no rows and `supabase/checks/security-definer-functions.sql` exactly the entry points
-   the schema tests expect (`supabase/tests/function-safety.test.ts`), run with psql as in item 2.
-
-7. The client roles cannot log in or bypass RLS: both rows show `rolcanlogin` and `rolbypassrls`
-   false. `rolinherit` is recorded as Supabase sets it; a change from the last run is looked into.
-
-   ```sql
-   select rolname, rolcanlogin, rolinherit, rolbypassrls from pg_roles
-   where rolname in ('anon', 'authenticated') order by 1;
-   ```
-
-8. The write path under the deployed roles (step 2g; the schema tests cannot show this:
-   `supabase/tests/README.md`). With two test accounts, each with a registered phone, call both
-   RPCs through PostgREST as each: `register_device` of a new account creates its settings row
-   from the row sent; `apply_commands` applies one account's batch, answers a resend as
-   duplicates, refuses a change aimed at the other account's row (`invalid_payload`) and leaves
-   that account's settings, registration and log as they were; a batch with a failure raised in
-   the middle answers an error whose JSON carries a SQLSTATE and a fixed message, no SQL detail.
-   Also record, with a representative batch (`OUTBOX_BATCH_SIZE` commands of
-   `cmd_max_envelope_bytes()` each), the request byte ceiling the REST RPC route enforces and the
-   effective `statement_timeout` of `authenticated`: the server bounds neither the number of
-   commands of a call nor its total size by itself (decisions/offline.md, "Server dispatcher").
-
-9. Smoke test on a phone (once the server write path and the pull exist): a fresh install
-   registers its device, the first command applies, a full pull reads every synced table.
+- step 3: a fresh install registers its device and the first settings change applies;
+- step 9: the first workout reaches the server;
+- step 20: a full pull reads every synced table.
 
 ## 4. Sentry: projects, DSN, token, where they go
 
@@ -252,20 +248,20 @@ names no target branch, so Dependabot's pull requests go to the default branch).
 
 - Settings → Secrets and variables → Actions — add:
 
-  | Secret                             | Used by                                                                  |
-  | ---------------------------------- | ------------------------------------------------------------------------ |
-  | `EXPO_TOKEN`                       | deploy-dev, deploy-prod (`eas update`, `eas build`, `eas submit`)        |
-  | `EAS_PROJECT_ID`                   | deploy-dev, deploy-prod (`app.config.ts`)                                |
-  | `SUPABASE_ACCESS_TOKEN`            | deploy-dev, deploy-prod (`supabase link`, `db push`, `functions deploy`) |
-  | `SUPABASE_DB_PASSWORD_DEV`         | deploy-dev                                                               |
-  | `SUPABASE_DB_PASSWORD_PROD`        | deploy-prod                                                              |
-  | `SUPABASE_PROJECT_REF_DEV`         | deploy-dev (see "Identifiers")                                           |
-  | `SUPABASE_PROJECT_REF_PROD`        | deploy-prod (see "Identifiers")                                          |
-  | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`)                                               |
-  | `SEMGREP_APP_TOKEN`                | ci (optional; without it `semgrep ci` runs with the public rule packs)   |
-  | `SENTRY_AUTH_TOKEN`                | deploy-dev, deploy-prod (source maps after `eas update`; optional)       |
-  | `SENTRY_ORG`                       | deploy-dev, deploy-prod (organization slug)                              |
-  | `SENTRY_PROJECT`                   | deploy-dev, deploy-prod (`tally-mobile`)                                 |
+  | Secret                             | Used by                                                                                                                          |
+  | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+  | `EXPO_TOKEN`                       | deploy-dev, deploy-prod (`eas update`, `eas build`, `eas submit`)                                                                |
+  | `EAS_PROJECT_ID`                   | deploy-dev, deploy-prod (`app.config.ts`)                                                                                        |
+  | `SUPABASE_ACCESS_TOKEN`            | deploy-dev, deploy-prod (`supabase link`, `db push`, `functions deploy`); deploy-dev (the pooler's host for the security checks) |
+  | `SUPABASE_DB_PASSWORD_DEV`         | deploy-dev (`supabase link`, `db push`, the security checks)                                                                     |
+  | `SUPABASE_DB_PASSWORD_PROD`        | deploy-prod                                                                                                                      |
+  | `SUPABASE_PROJECT_REF_DEV`         | deploy-dev (see "Identifiers")                                                                                                   |
+  | `SUPABASE_PROJECT_REF_PROD`        | deploy-prod (see "Identifiers")                                                                                                  |
+  | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`)                                                                                                       |
+  | `SEMGREP_APP_TOKEN`                | ci (optional; without it `semgrep ci` runs with the public rule packs)                                                           |
+  | `SENTRY_AUTH_TOKEN`                | deploy-dev, deploy-prod (source maps after `eas update`; optional)                                                               |
+  | `SENTRY_ORG`                       | deploy-dev, deploy-prod (organization slug)                                                                                      |
+  | `SENTRY_PROJECT`                   | deploy-dev, deploy-prod (`tally-mobile`)                                                                                         |
 
   Without its project ref a deploy workflow stops with an error before touching anything:
 
@@ -307,6 +303,10 @@ git push                 # the step branch, never develop: docs/knowledge-map/de
 
 A merge into `develop` ships a JS update to channel `dev` on the next app launch. If the
 native fingerprint changed, CI also builds a new dev APK (download from expo.dev and install).
+`deploy-dev` can also be started by hand (Actions → deploy-dev → Run workflow, branch `develop`). With
+`force_build` it builds the APK whatever the fingerprint and is green only once the installable file
+exists; without it, it builds nothing, since a manual start has no previous push to compare with. The
+first push after a manual start may build once more: only a push records its fingerprint.
 A merge into `main` does the same for `prod` and submits an AAB to the closed track.
 
 Until the first install (`docs/knowledge-map/decisions/platform.md`, "First install") the phone's

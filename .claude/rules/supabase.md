@@ -89,9 +89,14 @@ the write helpers and the log named below are built (`migrations/0004_row_change
   version through `pnpm db:races` (`races/README.md`), its own CI job, with the same stand-ins
   and migrations.
 - **Functions** pin `search_path` (`set search_path = ''`) and qualify every object they use;
-  only the entry points clients call are security definer. Two checks hold this for every
-  function of `public` (`checks/functions-without-pinned-search-path.sql`,
-  `checks/security-definer-functions.sql`; `tests/function-safety.test.ts` and `docs/setup.md`).
+  only the entry points clients call are security definer. Two of the security checks hold this for
+  every function of `public`.
+- **Security checks.** The queries of `checks/` and the rows each must answer
+  (`schema/security-checks.ts`, one owner) are run by the schema tests on the replay and by
+  `deploy-dev` on the deployed project. A migration that gives clients a grant, a table to read or an
+  entry point changes the expected rows there, in the same change. What only real requests show is
+  checked by hand (`live/`, `pnpm db:live`). When and how: `docs/setup.md`, "After the first
+  deployment".
 - **Time.** Timestamps are `timestamptz` in UTC. A stored instant has the precision of
   `timestampSchema` (`packages/shared/src/model/row-fields.ts`), defined once in SQL by the
   generated `public.stored_instant()` (`supabase/schema/stored-instant.ts`): the generated column
