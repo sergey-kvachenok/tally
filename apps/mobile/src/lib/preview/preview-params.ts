@@ -6,14 +6,15 @@ import {
   type ThemeName,
 } from '@tally/shared/model';
 
-import { PREVIEW_QUERY } from './preview-query';
+import { PREVIEW_QUERY, PREVIEW_SYNC, type PreviewSync } from './preview-query';
 
-// Web screen previews (decisions/platform.md): the URL picks the theme and the mode of any
-// screen, e.g. /today?theme=clay&mode=dark. Never read on a phone.
+// Web screen previews (decisions/platform.md): the URL picks the theme, the mode and the
+// state of the sync of any screen, e.g. /today?theme=clay&mode=dark&sync=refused. Never read on a phone.
 
 export type PreviewParams = {
   readonly theme: ThemeName;
   readonly mode: ThemeMode;
+  readonly sync: PreviewSync;
 };
 
 const oneOf = <T extends string>(values: readonly T[], value: string | null, fallback: T): T =>
@@ -25,5 +26,6 @@ export const parsePreviewParams = (search: string): PreviewParams => {
   return {
     theme: oneOf(Object.values(THEME_NAME), params.get(PREVIEW_QUERY.Theme), DEFAULT_THEME),
     mode: oneOf(Object.values(THEME_MODE), params.get(PREVIEW_QUERY.Mode), THEME_MODE.Light),
+    sync: oneOf(Object.values(PREVIEW_SYNC), params.get(PREVIEW_QUERY.Sync), PREVIEW_SYNC.Sent),
   };
 };

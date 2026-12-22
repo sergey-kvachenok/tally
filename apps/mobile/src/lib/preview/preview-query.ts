@@ -2,17 +2,30 @@
 // imports: scripts/screenshots.mjs reads this file directly, so it builds its URLs and checks
 // its pages with the same keys the preview parses and writes.
 
-/** Query keys of a preview URL: the theme and the mode the preview opens in. */
-export const PREVIEW_QUERY = { Theme: 'theme', Mode: 'mode' } as const;
+/** Query keys of a preview URL: the theme, the mode and the state of the sync it opens in. */
+export const PREVIEW_QUERY = { Theme: 'theme', Mode: 'mode', Sync: 'sync' } as const;
 type PreviewQueryKey = (typeof PREVIEW_QUERY)[keyof typeof PREVIEW_QUERY];
 
 /** A preview's selection as the URL carries it: one value per query key. */
 type PreviewSelection = Readonly<Record<PreviewQueryKey, string>>;
 
-/** The selection of a preview in `theme` and `mode`: the one place values meet their keys. */
-export const previewSelection = (theme: string, mode: string): PreviewSelection => ({
+/** What a preview shows of the sync: nothing to say, or a refused change with and without a network. */
+export const PREVIEW_SYNC = {
+  Sent: 'sent',
+  Refused: 'refused',
+  RefusedOffline: 'refused-offline',
+} as const;
+export type PreviewSync = (typeof PREVIEW_SYNC)[keyof typeof PREVIEW_SYNC];
+
+/** The selection of a preview: the one place values meet their keys. */
+export const previewSelection = (
+  theme: string,
+  mode: string,
+  sync: PreviewSync = PREVIEW_SYNC.Sent,
+): PreviewSelection => ({
   [PREVIEW_QUERY.Theme]: theme,
   [PREVIEW_QUERY.Mode]: mode,
+  [PREVIEW_QUERY.Sync]: sync,
 });
 
 /** The query string that opens a preview in `selection`. */

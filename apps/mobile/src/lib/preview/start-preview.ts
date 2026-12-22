@@ -2,23 +2,36 @@ import { createMemoryModel, TEST_ID } from '@tally/shared/testing';
 
 import type { AppState } from '../store/app-state';
 import { appStore } from '../store/app-store';
-import { projectInto } from '../store/store-writes';
-import { previewSeed } from './preview-fixture';
+import { patchSync, projectInto } from '../store/store-writes';
+import { PREVIEW_SYNC_STATUS, previewSeed } from './preview-fixture';
 import type { PreviewParams } from './preview-params';
-import { PREVIEW_QUERY, previewStateAttribute } from './preview-query';
+import {
+  PREVIEW_QUERY,
+  PREVIEW_SYNC,
+  type PreviewSync,
+  previewStateAttribute,
+} from './preview-query';
 
-/** Writes the theme and mode the store holds onto the page root (the screenshot check). */
-const showState = (root: HTMLElement, { settings }: AppState): void => {
+const syncShown = ({ sync }: AppState): PreviewSync => {
+  if (sync.refused === 0) return PREVIEW_SYNC.Sent;
+  return sync.isOnline ? PREVIEW_SYNC.Refused : PREVIEW_SYNC.RefusedOffline;
+};
+
+/** Writes the theme, the mode and the state of the sync the store holds onto the page root (the screenshot check). */
+const showState = (root: HTMLElement, state: AppState): void => {
+  const { settings } = state;
   root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Theme), settings?.theme ?? '');
   root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Mode), settings?.themeMode ?? '');
+  root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Sync), syncShown(state));
 };
 
 /**
  * Web previews only: the store filled from a memory model of the fixture; the page root keeps
- * showing which theme and mode the store holds.
+ * showing what the store holds of the URL's choice.
  */
 export const startPreview = (params: PreviewParams, root: HTMLElement): void => {
   projectInto(appStore, createMemoryModel(previewSeed(params), TEST_ID.User));
+  patchSync(appStore, PREVIEW_SYNC_STATUS[params.sync]);
   showState(root, appStore.getState());
   appStore.subscribe((state) => {
     showState(root, state);

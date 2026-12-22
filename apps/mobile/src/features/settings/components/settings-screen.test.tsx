@@ -269,6 +269,25 @@ describe('the changes that could not be sent', () => {
     expect(isShown('unsent')).toBe(false);
   });
 
+  it('wait for the decision about a refused change, or for what keeps the server away', () => {
+    act(() => {
+      patchSync(appStore, { pending: 2, refused: 1, isStalled: true });
+    });
+    const wait = 'Не отправлено: 2 изменения — отправятся, когда';
+    expect(byTestId('unsent').textContent).toBe(
+      `${wait} решите, что делать с непринятым изменением`,
+    );
+    expect(isShown('refused')).toBe(true);
+    act(() => {
+      patchSync(appStore, { isSessionLost: true });
+    });
+    expect(byTestId('unsent').textContent).toBe(`${wait} войдёте снова`);
+    act(() => {
+      patchSync(appStore, { isOnline: false });
+    });
+    expect(byTestId('unsent').textContent).toBe(`${wait} будет сеть`);
+  });
+
   it('re-renders without the settings rows when the queue changes', () => {
     expect(m.renders.get('ChoiceSetting')).toBeGreaterThan(0);
     m.reset();

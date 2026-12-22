@@ -10,6 +10,7 @@ export { ChoiceChips, type Choice } from './choice-chips';
 export { FoldRow } from './fold-row';
 export { FormScroll } from './form-scroll';
 export { InactiveAction } from './inactive-action';
+export { Notice, type NoticeAction } from './notice';
 export { RowGroup } from './row-group';
 export { Section } from './section';
 export { Stepper } from './stepper';

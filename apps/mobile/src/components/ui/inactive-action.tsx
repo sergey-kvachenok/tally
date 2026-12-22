@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { inactiveLabel } from './inactive-label';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -20,7 +21,7 @@ export const InactiveAction = ({ label, reason, testID }: Props) => {
     <View style={{ gap: outlinedButton.reasonGap }}>
       <TapArea
         testID={testID}
-        accessibilityLabel={`${label}. ${reason}`}
+        accessibilityLabel={inactiveLabel(label, reason)}
         disabled
         style={{
           minHeight: outlinedButton.minHeight,

@@ -82,6 +82,8 @@ export const TYPE_SCALE = {
   outlined: { size: 16, line: 1.3, tracking: 0 },
   body: { size: 15, line: 1.3, tracking: 0 },
   caption: { size: 13, line: 1.3, tracking: 0 },
+  /** The text of a notice and of its small buttons. */
+  notice: { size: 13, line: 1.35, tracking: 0 },
   /** The upper-case name of a section. */
   overline: { size: 12, line: 1.3, tracking: 0.06 },
   tab: { size: 11, line: 1.3, tracking: 0 },
@@ -105,6 +107,21 @@ export const LAYOUT = {
   icon: { size: { alone: 22, value: 16, line: 15 }, stroke: 2 },
   /** Small text that is not in a card: between its paragraphs, between an icon and its line. */
   note: { gap: 10, iconGap: 6 },
+  /**
+   * A raised box that says something is wrong, with small buttons for what to do about it. `top` and
+   * `bottom` are around one that begins a screen; in a section the section's gaps hold.
+   */
+  notice: {
+    top: 8,
+    bottom: 10,
+    side: 12,
+    padding: 10,
+    radius: 12,
+    gap: 8,
+    iconTop: 1,
+    actions: { top: 8, gap: 8, side: 10, padding: 6 },
+    reasonTop: 6,
+  },
   /** A bordered button across the screen; `reasonGap` is above the reason it is inactive. */
   outlinedButton: { minHeight: 52, reasonGap: 8 },
   tabBar: { minHeight: 70, bottom: 4, gap: 4, pill: { width: 52, height: 30 } },

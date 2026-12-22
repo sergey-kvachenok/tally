@@ -11,6 +11,7 @@ export const ICON = {
   Plus: 'plus',
   Fold: 'fold',
   Unfold: 'unfold',
+  Warning: 'warning',
 } as const;
 export type IconName = (typeof ICON)[keyof typeof ICON];
 
@@ -39,4 +40,5 @@ export const ICON_SHAPE: Readonly<Record<IconName, IconShape>> = {
   [ICON.Plus]: { paths: ['M12 5v14M5 12h14'] },
   [ICON.Fold]: { paths: ['M6 15l6-6 6 6'] },
   [ICON.Unfold]: { paths: ['M6 9l6 6 6-6'] },
+  [ICON.Warning]: { paths: ['M12 4l9 16H3z', 'M12 10v4M12 17v.5'] },
 };
