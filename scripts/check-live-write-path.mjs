@@ -3,6 +3,7 @@
 // supabase/live/write-path-check.ts, loaded through Vite's module runner like the generators. What it
 // needs in the environment, and that nothing but the dev project is accepted:
 // supabase/live/live-target.ts and docs/setup.md, "After the first deployment".
+import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,6 +31,8 @@ const isOk = await module.runLiveCheck({
   isLocal: args.length > 0,
   print: (line) => process.stdout.write(`${line}\n`),
   isStopped: () => isStopped,
+  now: Date.now,
+  runId: randomUUID(),
 });
 process.stdout.write(isOk ? 'db:live — ok\n' : 'db:live — FAILED\n');
 process.exit(isOk ? 0 : 1);

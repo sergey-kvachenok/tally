@@ -3,13 +3,14 @@ import { spawn } from 'node:child_process';
 import { z } from 'zod';
 
 import { supabaseCliVersion } from '../schema/project-config';
+import { CheckError } from './check-error';
 
 // SQL as `postgres` on the project the live check runs against, through `supabase db query` of the
 // CLI version the deploy workflow pins: on a hosted project it needs the access token only, no
 // password. One statement per call (a local stack takes no more). The CLI's own text names the
 // project, so of a failed call only the label, the exit status and the SQLSTATE are told.
 
-const CALL_TIMEOUT_MS = 60_000;
+export const SQL_CALL_TIMEOUT_MS = 60_000;
 
 const rowsSchema = z.array(z.record(z.string(), z.unknown()));
 export type SqlRow = z.infer<typeof rowsSchema>[number];
@@ -36,10 +37,10 @@ const cli = (args: readonly string[]): Promise<Ended> =>
     child.stderr.setEncoding('utf8').on('data', (text: string) => err.push(text));
     const timer = setTimeout(() => {
       if (child.pid !== undefined) process.kill(-child.pid);
-    }, CALL_TIMEOUT_MS);
-    child.on('error', (error) => {
+    }, SQL_CALL_TIMEOUT_MS);
+    child.on('error', () => {
       clearTimeout(timer);
-      reject(error);
+      reject(new CheckError('npx did not run'));
     });
     child.on('close', (status) => {
       clearTimeout(timer);
@@ -55,7 +56,7 @@ export const projectSql = (projectRef: string | null): ProjectSql => {
     const ended = await cli(['db', 'query', sql, ...target, ...options]);
     if (ended.status === 0) return ended.stdout;
     const state = /ERROR:\s+([0-9A-Z]{5}):/.exec(ended.stderr)?.[1] ?? 'none shown';
-    throw new Error(`SQL "${label}" failed (exit ${String(ended.status)}, SQLSTATE ${state})`);
+    throw new CheckError(`SQL "${label}" failed (exit ${String(ended.status)}, SQLSTATE ${state})`);
   };
   return {
     run: async (label, sql) => {
@@ -70,7 +71,7 @@ export const projectSql = (projectRef: string | null): ProjectSql => {
         // Not JSON: refused below with the rest of the unreadable answers.
       }
       const rows = rowsSchema.safeParse(answer);
-      if (!rows.success) throw new Error(`SQL "${label}" answered no rows the check can read`);
+      if (!rows.success) throw new CheckError(`SQL "${label}" answered no rows the check can read`);
       return rows.data;
     },
   };

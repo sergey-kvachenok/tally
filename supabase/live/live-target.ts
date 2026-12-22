@@ -1,4 +1,5 @@
 import { APP_ENV, readEnv } from '../../apps/mobile/src/config/env';
+import { CheckError } from './check-error';
 
 // Which project the live check (write-path-check.ts) may touch: the dev project, or a local stack
 // when asked for by name. It makes accounts and injects a failure, so anything else is refused
@@ -17,7 +18,7 @@ const PROJECT_REF = /^[a-z]{20}$/;
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 const refuse = (reason: string): never => {
-  throw new Error(`refused: ${reason}`);
+  throw new CheckError(`refused: ${reason}`);
 };
 
 const devProjectRef = (env: Env, url: URL): string => {
@@ -34,9 +35,17 @@ const devProjectRef = (env: Env, url: URL): string => {
   return ref;
 };
 
+const appVariables = (env: Env): ReturnType<typeof readEnv> => {
+  try {
+    return readEnv(env);
+  } catch {
+    return refuse('an EXPO_PUBLIC_* variable of the app is missing or malformed');
+  }
+};
+
 /** The target the environment names: the app's own variables, held to the dev project's ref. */
 export const resolveLiveTarget = (env: Env, isLocal: boolean): LiveTarget => {
-  const app = readEnv(env);
+  const app = appVariables(env);
   if (app.EXPO_PUBLIC_ENV !== APP_ENV.Dev) return refuse('EXPO_PUBLIC_ENV is not dev');
   const url = new URL(app.EXPO_PUBLIC_SUPABASE_URL);
   const target = { url: url.origin, anonKey: app.EXPO_PUBLIC_SUPABASE_ANON_KEY };

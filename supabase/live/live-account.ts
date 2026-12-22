@@ -1,4 +1,4 @@
-import { registerDeviceAnswerSchema } from '@tally/shared/commands';
+import { type CommandOutcome, registerDeviceAnswerSchema } from '@tally/shared/commands';
 import { uuidSchema } from '@tally/shared/model';
 
 import { SYSTEM_TIMERS } from '../../apps/mobile/src/lib/runtime/system-timers';
@@ -10,15 +10,14 @@ import {
 import { utf8Length } from '../../apps/mobile/src/lib/sync/outbox-batch';
 import { type CallResult, callServer } from '../../apps/mobile/src/lib/sync/server-call';
 import { memoryStorage } from '../../apps/mobile/src/lib/sync/testing/controlled-server';
+import { outcomesOf } from '../tests/write-path';
+import { CheckError, printableCode } from './check-error';
 import type { LiveTarget } from './live-target';
 
 // A test account of the live check and its phone's way to the server: the app's own client
 // (createServerClient) and its one way to call it (callServer), over the real network. Only the
-// session storage is in memory. Every account carries a mark in its user metadata, set by the
-// sign-up itself, so one whose answer was lost is found and removed too (removeEverything,
-// write-path-check.ts).
-
-export const ACCOUNT_MARK = 'tally_live_check';
+// session storage is in memory. The caller records every account on the server (live-run.ts) to have
+// it removed; one whose sign-up got no answer cannot be, and the failure says so.
 
 /** What the network last carried for an account: the sizes and the raw answer. */
 export type Exchange = {
@@ -72,13 +71,18 @@ export const createLiveAccount = async (
   stopIfAsked: () => void,
 ): Promise<LiveAccount> => {
   const { client, lastExchange } = recordedClient(target, stopIfAsked);
-  const { data, error } = await client.auth.signInAnonymously({
-    options: { data: { [ACCOUNT_MARK]: true } },
-  });
-  if (error !== null) {
-    throw new Error(`the sign-up failed (status ${String(error.status)}, ${error.code ?? '-'})`);
+  const { data, error } = await client.auth.signInAnonymously();
+  if (error !== null && lastExchange() !== null) {
+    const { status, code } = error;
+    throw new CheckError(
+      `the sign-up failed (status ${String(status)}, code ${printableCode(code)})`,
+    );
   }
-  const userId = uuidSchema.parse(data.user?.id);
+  const user = uuidSchema.safeParse(data.user?.id);
+  if (!user.success) {
+    throw new CheckError('the sign-up got no answer: an account without a phone may be left');
+  }
+  const userId = user.data;
   const deps = { client, userId, timers: SYSTEM_TIMERS, isActive: () => true };
   const { ApplyCommands, RegisterDevice } = CLIENT_RPC;
   return {
@@ -93,8 +97,20 @@ export const createLiveAccount = async (
         [RegisterDevice.args.deviceId]: deviceId,
         [RegisterDevice.args.settings]: row,
       });
-      if (!call.ok) throw new Error(`the registration failed (${call.failure})`);
+      if (!call.ok) throw new CheckError(`the registration failed (${call.failure})`);
       return registerDeviceAnswerSchema.parse(call.data).open;
     },
   };
+};
+
+/** The outcomes of the server's answer to `commands`, held to the shared answer rules. */
+export const readOutcomes = (
+  commands: readonly unknown[],
+  answer: unknown,
+): readonly CommandOutcome[] => {
+  try {
+    return outcomesOf(commands, answer);
+  } catch {
+    throw new CheckError('expected: an answer the shared rules accept');
+  }
 };

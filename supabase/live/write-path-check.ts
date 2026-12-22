@@ -10,12 +10,23 @@ import { SETTINGS_TABLE, SQLSTATE } from '../tests/harness';
 import {
   aimedAtRowOf,
   FAILED_BATCH_MESSAGE,
-  outcomesOf,
   phoneSettingsRow,
   settingsCommand,
   settingsDifferences,
 } from '../tests/write-path';
-import { ACCOUNT_MARK, createLiveAccount, type LiveAccount, signedOutClient } from './live-account';
+import { CheckError, expect, printableCode, printableReason } from './check-error';
+import { createLiveAccount, type LiveAccount, readOutcomes, signedOutClient } from './live-account';
+import {
+  beginRecord,
+  type LiveRun,
+  PROBE_SCHEMA,
+  proveSameProject,
+  recordAccount,
+  refuseBesideAnother,
+  removeLeftRun,
+  removeRun,
+  RUN_LIMIT_MS,
+} from './live-run';
 import { type LiveTarget, resolveLiveTarget } from './live-target';
 import { type ProjectSql, projectSql } from './project-sql';
 import { probeRequestSize } from './size-probe';
@@ -23,13 +34,10 @@ import { probeRequestSize } from './size-probe';
 // The checks of the write path only a real project can show (docs/setup.md, "After the first
 // deployment", items 5 and 8), run by hand (scripts/check-live-write-path.mjs): two fresh accounts
 // through the project's real API. What it makes, it removes on every way out; what an earlier killed
-// run left, it removes first. It prints no id, address or token.
+// run left, it removes first (live-run.ts). It prints no id, address, token or answer.
 
-/** The schema that holds everything the check injects: dropping it removes the triggers too. */
-const PROBE_SCHEMA = 'zz_live_check';
 /** lock_not_available: a temporary failure (decisions/offline.md, "Refusal mapping"). */
 const INJECTED_SQLSTATE = '55P03';
-const CLEANING_ATTEMPTS = 3;
 
 export type LiveCheckDeps = {
   readonly env: Readonly<Record<string, string | undefined>>;
@@ -37,38 +45,19 @@ export type LiveCheckDeps = {
   readonly print: (line: string) => void;
   /** Whether the run was asked to stop: asked before every call but the cleaning up. */
   readonly isStopped: () => boolean;
+  /** Milliseconds of a clock, for the limits of a run. */
+  readonly now: () => number;
+  /** A fresh uuid, the id of the run. */
+  readonly runId: string;
 };
 
 type Context = {
   readonly target: LiveTarget;
   readonly sql: ProjectSql;
+  readonly run: LiveRun;
+  readonly now: () => number;
   readonly print: (line: string) => void;
   readonly stopIfAsked: () => void;
-};
-
-const MARKED_ACCOUNTS = `auth.users
-  where is_anonymous and raw_user_meta_data ? ${sqlLiteral(ACCOUNT_MARK)}`;
-
-/** One statement, so it is all or nothing; the rows of the accounts go with them. */
-const REMOVE_EVERYTHING = `do $live$ begin
-  drop schema if exists ${PROBE_SCHEMA} cascade;
-  delete from ${MARKED_ACCOUNTS};
-end $live$`;
-
-const removeEverything = async (sql: ProjectSql): Promise<void> => {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      await sql.run('remove what the check made', REMOVE_EVERYTHING);
-      return;
-    } catch (error) {
-      if (attempt === CLEANING_ATTEMPTS) throw error;
-    }
-  }
-};
-
-/** Fails the check, unless `isTrue`, with what was expected. */
-const expect = (isTrue: boolean, expected: string): void => {
-  if (!isTrue) throw new Error(`expected: ${expected}`);
 };
 
 /** Everything the server holds of an account, as text two of which can be compared. */
@@ -85,16 +74,17 @@ const holdings = async (sql: ProjectSql, account: LiveAccount): Promise<string> 
     'what the server holds of an account',
     `select pg_catalog.jsonb_build_array(${tables.map(rowsOf).join(', ')})::text as held`,
   );
-  return z.string().parse(row?.held);
+  const held = z.string().safeParse(row?.held);
+  if (!held.success) throw new CheckError('expected: what the server holds of an account');
+  return held.data;
 };
 
 /** Installs, for the writes of `account` alone, the failure and the record of the time limit. */
 const inject = async (sql: ProjectSql, account: LiveAccount): Promise<void> => {
   const isAccount = `new.user_id = ${sqlLiteral(account.userId)}`;
   const statements = [
-    `create schema ${PROBE_SCHEMA}`,
     `create table ${PROBE_SCHEMA}.seen (statement_timeout text not null)`,
-    `create function ${PROBE_SCHEMA}.record() returns trigger language plpgsql as $$
+    `create function ${PROBE_SCHEMA}.record() returns trigger language plpgsql set search_path = '' as $$
      begin
        insert into ${PROBE_SCHEMA}.seen values (pg_catalog.current_setting('statement_timeout'));
        return new;
@@ -119,15 +109,21 @@ const commandOf = (
 
 const sent = async (account: LiveAccount, commands: readonly unknown[]) => {
   const call = await account.send(commands);
-  if (!call.ok) throw new Error(`expected: an answer to the batch (it failed: ${call.failure})`);
-  return outcomesOf(commands, call.data);
+  if (!call.ok) {
+    throw new CheckError(`expected: an answer to the batch (it failed: ${call.failure})`);
+  }
+  return readOutcomes(commands, call.data);
 };
 
 const readSettings = async (account: LiveAccount, ofUser?: string) => {
   const all = account.client.from(TABLE_NAME.UserSettings).select('*');
   const { data, error } = await (ofUser === undefined ? all : all.eq('user_id', ofUser));
-  if (error !== null) throw new Error(`expected: a readable table (code ${error.code})`);
-  return z.array(z.record(z.string(), z.unknown())).parse(data);
+  if (error !== null) {
+    throw new CheckError(`expected: a readable table (code ${printableCode(error.code)})`);
+  }
+  const rows = z.array(z.record(z.string(), z.unknown())).safeParse(data);
+  if (!rows.success) throw new CheckError('expected: rows of the table');
+  return rows.data;
 };
 
 const checkRegistration = async (
@@ -179,6 +175,15 @@ const checkForeignRow = async ({ sql, print }: Context, a: LiveAccount, b: LiveA
   print("ok        a change aimed at the other account's row is refused and changes nothing there");
 };
 
+/** The body as JSON; null when it is none. */
+const jsonOf = (body: string | undefined): unknown => {
+  try {
+    return JSON.parse(body ?? 'null');
+  } catch {
+    return null;
+  }
+};
+
 /** The whole body of a failed call: nothing of SQL's own text beside the SQLSTATE. */
 const failedBodySchema = z.strictObject({
   code: z.literal(INJECTED_SQLSTATE),
@@ -195,8 +200,10 @@ const checkFailure = async ({ sql, print }: Context, a: LiveAccount) => {
     commandOf(a, 6, { theme: 'chalk' }),
   ]);
   expect(!call.ok && call.failure === 'http', 'the batch fails with an error status');
-  const body: unknown = JSON.parse(a.lastExchange()?.body ?? 'null');
-  expect(failedBodySchema.safeParse(body).success, 'a SQLSTATE and the fixed message, no detail');
+  expect(
+    failedBodySchema.safeParse(jsonOf(a.lastExchange()?.body)).success,
+    'a SQLSTATE and the fixed message, no detail',
+  );
   expect((await holdings(sql, a)) === before, 'a failed batch leaves nothing applied');
   print(
     `ok        a failure in the middle answers ${INJECTED_SQLSTATE} (status ` +
@@ -214,15 +221,23 @@ const recordTimeout = async ({ sql, print }: Context) => {
   print(`recorded  statement_timeout inside a batch of authenticated: ${seen}`);
 };
 
+/** A fresh account of the run: the run knows it at once, the server from its record on. */
+const signUp = async ({ target, run, stopIfAsked }: Context, deviceId: string) => {
+  const account = await createLiveAccount(target, deviceId, stopIfAsked);
+  run.made.push(account.userId);
+  return account;
+};
+
 const check = async (context: Context): Promise<void> => {
-  const { sql, print, stopIfAsked } = context;
-  const a = await createLiveAccount(context.target, testUuid(1), stopIfAsked);
-  const b = await createLiveAccount(context.target, testUuid(2), stopIfAsked);
-  const [marked] = await sql.query(
-    'the accounts just made',
-    `select pg_catalog.count(*)::text as n from ${MARKED_ACCOUNTS}`,
-  );
-  expect(marked?.n === '2', 'the API and the SQL reach one project');
+  const { sql, run, print } = context;
+  await refuseBesideAnother(sql);
+  const a = await signUp(context, testUuid(1));
+  // Until this holds, nothing is removed, recorded or injected.
+  await proveSameProject(sql, a.userId);
+  if (await removeLeftRun(sql, context.now)) print('ok        what an earlier run left is removed');
+  await beginRecord(sql, run, a.userId);
+  const b = await signUp(context, testUuid(2));
+  await recordAccount(sql, b.userId);
   print('ok        two fresh anonymous accounts');
   await checkRegistration(context, [
     [a, phoneSettingsRow(a.userId, { locale: 'pl', theme: 'clay', defaultRestSec: 45 })],
@@ -239,9 +254,9 @@ const check = async (context: Context): Promise<void> => {
 
 /** Runs the check; false when it failed or left something behind. It never rejects. */
 export const runLiveCheck = async (deps: LiveCheckDeps): Promise<boolean> => {
-  const { print } = deps;
+  const { print, now } = deps;
   const failed = (what: string, error: unknown) => {
-    print(`FAILED    ${what}: ${error instanceof Error ? error.message : 'unknown'}`);
+    print(`FAILED    ${what}: ${printableReason(error)}`);
     return false;
   };
   let target: LiveTarget;
@@ -250,8 +265,15 @@ export const runLiveCheck = async (deps: LiveCheckDeps): Promise<boolean> => {
   } catch (error) {
     return failed('target', error);
   }
+  const run: LiveRun = { id: deps.runId, made: [] };
+  const limit = now() + RUN_LIMIT_MS;
+  const stopReason = () => {
+    if (deps.isStopped()) return 'stopped';
+    return now() > limit ? 'took too long' : null;
+  };
   const stopIfAsked = () => {
-    if (deps.isStopped()) throw new Error('stopped');
+    const reason = stopReason();
+    if (reason !== null) throw new CheckError(reason);
   };
   const direct = projectSql(target.projectRef);
   const sql: ProjectSql = {
@@ -266,16 +288,16 @@ export const runLiveCheck = async (deps: LiveCheckDeps): Promise<boolean> => {
   };
   let isOk = true;
   try {
-    await removeEverything(sql);
-    await check({ target, sql, print, stopIfAsked });
+    await check({ target, sql, run, now, print, stopIfAsked });
   } catch (error) {
-    isOk = failed('check', deps.isStopped() ? new Error('stopped') : error);
+    const reason = stopReason();
+    isOk = failed('check', reason === null ? error : new CheckError(reason));
   }
   try {
-    await removeEverything(direct);
-    print('ok        everything the check made is removed');
+    await removeRun(direct, run, now);
+    print('ok        everything the run made is removed');
   } catch (error) {
-    isOk = failed('cleaning up (run the check again: it removes what is left first)', error);
+    isOk = failed('cleaning up (a later run removes what is on its record)', error);
   }
   return isOk;
 };
