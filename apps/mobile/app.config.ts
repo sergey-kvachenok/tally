@@ -106,6 +106,11 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => ({
       { image: ICON, imageWidth: 160, resizeMode: 'contain', backgroundColor: '#FFFFFF' },
     ],
     ['expo-font', { fonts: FONTS }],
+    // Plays a bundled sound only: no microphone and nothing in the background.
+    [
+      'expo-audio',
+      { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false },
+    ],
     ['@sentry/react-native/expo', SENTRY_PLUGIN],
   ],
   // Web is only the screen preview target (scripts/screenshots.mjs): one page, any path.
