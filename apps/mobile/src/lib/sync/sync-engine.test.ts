@@ -126,7 +126,7 @@ describe('the sync engine', () => {
     expect(timers.pending()).toEqual([]);
   });
 
-  it('a hold ends only with a return to the foreground', async () => {
+  it('a hold ends only with a resume', async () => {
     const { engine, timers, pass, started } = setup();
     engine.wake();
     await pass(HELD);

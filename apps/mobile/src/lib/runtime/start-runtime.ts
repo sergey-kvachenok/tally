@@ -61,6 +61,7 @@ const start = (): RuntimeResult => {
     stop: () => {
       stopWatching();
       network.stop();
+      refusal.stop();
       sync.pause();
       registerDispatcher(null);
       registerRefusalActions(null);

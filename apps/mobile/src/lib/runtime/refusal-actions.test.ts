@@ -1,9 +1,16 @@
 import { REFUSAL_REASON } from '@tally/shared/commands';
 import { formatMessage } from '@tally/shared/i18n';
-import { LOCALE, snakeOf, TABLE_NAME, type UserSettings } from '@tally/shared/model';
+import {
+  LOCALE,
+  snakeOf,
+  TABLE_NAME,
+  UNDO_WINDOW_MS,
+  type UserSettings,
+} from '@tally/shared/model';
 import {
   appliedAnswer,
   makeSettings,
+  refusedOutcome,
   TEST_ID,
   TEST_NOW,
   testIsoAt,
@@ -77,6 +84,7 @@ const setup = ({ edits, refused, read, apply }: Setup) => {
   const store = createAppStore();
   const toasts = createToastStore();
   const timers = manualTimers();
+  const app = { active: true };
   let ids = 500;
   let ticks = -1;
   const startApp = () =>
@@ -92,7 +100,7 @@ const setup = ({ edits, refused, read, apply }: Setup) => {
       timers,
       report: (kind) => reported.push(kind),
       nameUser: () => undefined,
-      isActive: () => true,
+      isActive: () => app.active,
     });
   const edit = (patch: Edit): string => {
     const result = runtime.dispatch(settingsInput(patch));
@@ -119,6 +127,23 @@ const setup = ({ edits, refused, read, apply }: Setup) => {
     made,
     edit,
     refusal: runtime.refusal,
+    /** The app's return to the foreground, or its start: the pass runs to its end. */
+    open: async () => {
+      app.active = true;
+      runtime.sync.resume();
+      timers.advance(0);
+      await settle();
+    },
+    leave: () => {
+      app.active = false;
+      runtime.sync.pause();
+    },
+    /** Lets `ms` pass, with what it starts. */
+    pass: async (ms: number) => {
+      timers.advance(ms);
+      timers.advance(0);
+      await settle();
+    },
     /** Runs what is due now to its end. */
     sync: async () => {
       timers.advance(0);
@@ -433,15 +458,103 @@ describe('«Отменить» of a discard', () => {
     expect(phone.shown()).toMatchObject({ weightUnit: 'lb', theme: 'chalk' });
   });
 
-  it('changes nothing and says so once a later value of the same field may have been sent', async () => {
-    // Put back and sent again, the refused theme would win over the later one on the server.
-    const phone = setup({ ...OVERWRITTEN, apply: () => new Promise(() => undefined) });
-    await phone.refusal.discard();
-    await phone.sync();
-    const before = snapshotLocalDb(phone.db);
-    phone.undo();
-    expect(snapshotLocalDb(phone.db)).toEqual(before);
-    expect(phone.toast()).toBe(NOT_UNDONE);
+  describe('when a waiting change wrote the same field', () => {
+    it('nothing is sent while it is offered: it works to the last moment', async () => {
+      const phone = setup(OVERWRITTEN);
+      await phone.open();
+      const before = snapshotLocalDb(phone.db);
+      await phone.refusal.discard();
+      await phone.pass(UNDO_WINDOW_MS - 1);
+      expect(batchesOf(phone.server.requests)).toEqual([]);
+      phone.undo();
+      expect(snapshotLocalDb(phone.db)).toEqual(before);
+      // The refusal holds the queue again, and no timer is left.
+      await phone.pass(UNDO_WINDOW_MS);
+      expect(batchesOf(phone.server.requests)).toEqual([]);
+      expect(phone.timers.pending()).toEqual([]);
+    });
+
+    it('after it, the waiting change is sent with an edit made meanwhile', async () => {
+      const phone = setup(OVERWRITTEN);
+      await phone.open();
+      await phone.refusal.discard();
+      const late = phone.edit({ weightUnit: 'lb' });
+      await phone.pass(UNDO_WINDOW_MS - 1);
+      expect(batchesOf(phone.server.requests)).toEqual([]);
+      await phone.pass(1);
+      expect(sentIds(phone.server.requests)).toEqual([phone.made[1], late]);
+      expect(queuedCommands(phone.db)).toEqual([]);
+      expect(phone.timers.pending()).toEqual([]);
+    });
+
+    it('the return to the foreground sends earlier; then it changes nothing and says so', async () => {
+      const phone = setup({ ...OVERWRITTEN, apply: () => new Promise(() => undefined) });
+      await phone.open();
+      await phone.refusal.discard();
+      phone.leave();
+      await phone.open();
+      expect(batchesOf(phone.server.requests)).toHaveLength(1);
+      // Put back and sent again, the refused theme would win over the later one on the server.
+      const before = snapshotLocalDb(phone.db);
+      phone.undo();
+      expect(snapshotLocalDb(phone.db)).toEqual(before);
+      expect(phone.toast()).toBe(NOT_UNDONE);
+    });
+
+    it('its end in the background sends nothing; the return does', async () => {
+      const phone = setup(OVERWRITTEN);
+      await phone.open();
+      await phone.refusal.discard();
+      phone.leave();
+      await phone.pass(UNDO_WINDOW_MS);
+      expect(batchesOf(phone.server.requests)).toEqual([]);
+      await phone.open();
+      expect(sentIds(phone.server.requests)).toEqual([phone.made[1]]);
+    });
+
+    it('a second decision before its end starts the sending at once, and no other later', async () => {
+      let isRefusing = true;
+      const phone = setup({
+        ...OVERWRITTEN,
+        apply: (request) => {
+          const sent = commandsOf(request);
+          const refusal = refusedOutcome(
+            0,
+            sent[0]?.commandId ?? '',
+            REFUSAL_REASON.InvalidPayload,
+          );
+          return jsonResponse(200, isRefusing ? { results: [refusal] } : appliedAnswer(sent));
+        },
+      });
+      await phone.open();
+      await phone.refusal.discard();
+      // The return sends the waiting change, which is refused in its turn.
+      phone.leave();
+      await phone.open();
+      expect(queuedCommands(phone.db)).toEqual([[phone.made[1], REFUSAL_REASON.InvalidPayload]]);
+      isRefusing = false;
+      phone.refusal.retry();
+      expect(phone.timers.pending()).toEqual([0]);
+      await phone.pass(0);
+      expect(queuedCommands(phone.db)).toEqual([]);
+      expect(phone.timers.pending()).toEqual([]);
+    });
+
+    it('the stop of the runtime drops its timer, also when the discard ends after the stop', async () => {
+      const phone = setup(OVERWRITTEN);
+      await phone.open();
+      await phone.refusal.discard();
+      phone.refusal.stop();
+      expect(phone.timers.pending()).toEqual([]);
+      for (const options of [OVERWRITTEN, REFUSED_THEME]) {
+        const late = setup(options);
+        await late.open();
+        const discarding = late.refusal.discard();
+        late.refusal.stop();
+        await discarding;
+        expect(late.timers.pending()).toEqual([]);
+      }
+    });
   });
 
   it('changes nothing when the phone fails, and a second tap does nothing', async () => {

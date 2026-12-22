@@ -13,7 +13,7 @@ import { RefusedPlaque } from './refused-plaque';
 // «Аккаунт»: settings-screen.test.tsx. What the actions do: refusal-actions.test.ts.
 
 let m: Mounted;
-const actions = { retry: vi.fn(), discard: vi.fn(() => Promise.resolve()) };
+const actions = { retry: vi.fn(), discard: vi.fn(() => Promise.resolve()), stop: vi.fn() };
 
 beforeEach(() => {
   registerRefusalActions(actions);

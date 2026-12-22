@@ -1,4 +1,5 @@
 import { discardedMessage, MESSAGE_KEY, type MessageKey } from '@tally/shared/i18n';
+import { UNDO_WINDOW_MS } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import { readSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
@@ -11,16 +12,21 @@ import { isFailure, reportingOf, type StopClass, SYNC_CLASS } from '../sync/outc
 import { type ReportSyncError, SYNC_ERROR_KIND } from '../sync/report-sync-error';
 import { retryRefused } from '../sync/retry-refused';
 import type { ServerCallDeps } from '../sync/server-call';
+import type { SyncEngine } from '../sync/sync-engine';
 
 // The user's decision about a refused change (decisions/offline.md, "The user decides about a
 // refusal"): what the taps on the plaque and on «Отменить» do around the writes of the sync layer.
-// Each shows what the phone holds now and starts the sending. Nothing here throws or rejects.
+// Each shows what the phone holds now and starts the sending; only a discard whose «Отменить» a
+// sending would spoil leaves the queue held for as long as «Отменить» is offered. Nothing here throws
+// or rejects.
 
 export type RefusalActions = {
   /** «Повторить». */
   readonly retry: () => void;
   /** «Убрать»; settles once the server's copies are written or the failure is said. */
   readonly discard: () => Promise<void>;
+  /** The runtime stops: nothing decided starts a sending any more. */
+  readonly stop: () => void;
 };
 
 type RefusalDeps = {
@@ -34,12 +40,33 @@ type RefusalDeps = {
   /** Projects the phone's rows and the counts of its queue into the store. */
   readonly showRows: () => void;
   /** Starts a pass at once, whatever held the last one. */
-  readonly resumeSync: () => void;
+  readonly resume: SyncEngine['resume'];
 };
 
 export const createRefusalActions = (deps: RefusalDeps): RefusalActions => {
   const { db, store, toasts, report } = deps;
+  const { timers } = deps.call;
   let isDiscarding = false;
+  let isStopped = false;
+  /** The end of the hold for an «Отменить»: one, dropped by whatever is decided before it. */
+  let holdEnd: { readonly handle: unknown } | null = null;
+  const dropHoldEnd = (): void => {
+    if (holdEnd !== null) timers.clear(holdEnd.handle);
+    holdEnd = null;
+  };
+  const resumeSync = (): void => {
+    dropHoldEnd();
+    if (!isStopped) deps.resume();
+  };
+  /**
+   * Nothing is sent while «Отменить» is offered: the pass that found the refusal left the queue held,
+   * and only a resume ends that. The app's return to the foreground is one too.
+   */
+  const holdForUndo = (): void => {
+    dropHoldEnd();
+    if (isStopped) return;
+    holdEnd = { handle: timers.set(resumeSync, UNDO_WINDOW_MS) };
+  };
 
   const say = (id: string, key: MessageKey): void => {
     showToast(toasts, { id, kind: TOAST_KIND.Refusal, message: { key } });
@@ -60,18 +87,18 @@ export const createRefusalActions = (deps: RefusalDeps): RefusalActions => {
       return null;
     }
   };
-  /** The queue moves again: no sending has failed since, and one starts now. */
-  const goOn = (): void => {
+  /** What was decided is shown, no sending has failed since, and `next` says when one starts. */
+  const goOn = (next: () => void = resumeSync): void => {
     try {
       store.batch(() => {
         deps.showRows();
         patchSync(store, { isStalled: false });
       });
     } catch (error) {
-      // What was decided is written; the pass that starts now reads the counts again.
+      // What was decided is written; the next pass reads the counts again.
       report(SYNC_ERROR_KIND.Local, `decided, not shown: ${errorDetail(error)}`);
     }
-    deps.resumeSync();
+    next();
   };
 
   const undoOnce = (undo: () => boolean): (() => void) => {
@@ -82,6 +109,7 @@ export const createRefusalActions = (deps: RefusalDeps): RefusalActions => {
       const done = settle(MESSAGE_KEY.ToastUndoFailed, undo);
       if (done === false) say('refusal-undo', MESSAGE_KEY.ToastUndoFailed);
       if (done === true) goOn();
+      else if (holdEnd !== null) resumeSync();
     };
   };
 
@@ -99,7 +127,7 @@ export const createRefusalActions = (deps: RefusalDeps): RefusalActions => {
       message: discardedMessage(result.count),
       undo: undoOnce(result.undo),
     });
-    goOn();
+    goOn(result.isUndoneBySending ? holdForUndo : resumeSync);
   };
 
   return {
@@ -123,6 +151,10 @@ export const createRefusalActions = (deps: RefusalDeps): RefusalActions => {
       } finally {
         isDiscarding = false;
       }
+    },
+    stop: () => {
+      isStopped = true;
+      dropHoldEnd();
     },
   };
 };

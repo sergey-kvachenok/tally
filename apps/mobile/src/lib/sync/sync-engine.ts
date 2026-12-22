@@ -11,7 +11,10 @@ import type { SyncPassResult } from './sync-pass';
 export type SyncEngine = {
   /** There may be something to send. Runs a pass soon, but never ahead of a backoff or a hold. */
   readonly wake: () => void;
-  /** The app started or came to the foreground: a pass at once, whatever held the last one. */
+  /**
+   * The app started or came to the foreground, or the user decided about a refusal: a pass at once,
+   * whatever held the last one.
+   */
   readonly resume: () => void;
   /** The app left the foreground: nothing starts any more, and a waiting retry is dropped. */
   readonly pause: () => void;

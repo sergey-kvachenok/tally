@@ -36,6 +36,8 @@ export type DiscardResult =
       readonly count: number;
       /** «Отменить»: puts the rows and the refused commands back exactly, or changes nothing (false). */
       readonly undo: () => boolean;
+      /** Whether `undo` works only while nothing is sent: a waiting command wrote the same field. */
+      readonly isUndoneBySending: boolean;
     }
   /** Nothing changed; `cls` is null when the queue moved on during the read. */
   | { readonly ok: false; readonly cls: StopClass | null; readonly detail: string };
@@ -169,24 +171,27 @@ const replace = (deps: DiscardDeps, asked: Refusal, copies: RowsByKey): DiscardR
   removeFromOutbox(db, refusedIds);
   const after = localRows(db, rows);
   const sentBefore = batchesSent();
+  const isUndoneBySending = isOverwritten(refusal);
   const undo = (): boolean =>
     db.transaction(() => {
       // An edit made since would be lost under the rows of before it.
       if (!isSame(localRows(db, rows), after)) return false;
       // Sent again after it, the refused change would win on the server over the later one.
-      if (isOverwritten(refusal) && batchesSent() !== sentBefore) return false;
+      if (isUndoneBySending && batchesSent() !== sentBefore) return false;
       writeRowChanges(db, replacing(rows, before));
       insertOutboxRows(db, commands);
       return true;
     });
-  return { ok: true, count: refusedIds.length, undo };
+  return { ok: true, count: refusedIds.length, undo, isUndoneBySending };
 };
 
 /** Rejects only when the phone's own SQLite fails; nothing has changed then. */
 export const discardRefused = async (deps: DiscardDeps): Promise<DiscardResult> => {
   const asked = readRefusal(deps.db);
   if (!asked.ok) return asked;
-  if (asked.refusal.refusedIds.length === 0) return { ok: true, count: 0, undo: () => false };
+  if (asked.refusal.refusedIds.length === 0) {
+    return { ok: true, count: 0, undo: () => false, isUndoneBySending: false };
+  }
   const copies = await serverRows(deps.call, asked.refusal.rows);
   if (!copies.ok) return copies;
   return deps.db.transaction(() => replace(deps, asked.refusal, copies.rows));

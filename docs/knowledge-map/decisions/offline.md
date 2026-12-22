@@ -57,14 +57,15 @@ with its step (until then an agent keeps the present behaviour working and exten
   is tried again after a backoff that starts at `SYNC_RETRY_BASE_MS`, doubles with each failure
   in a row up to `SYNC_RETRY_MAX_MS` and starts over once a pass got something done. A wake
   from a dispatch never runs ahead of a backoff or of a hold ("One place classes a server
-  answer"); a start, a return to the foreground and the user's decision about a refusal
-  do, and nothing else checks a hold again. The network coming back starts no pass: the phone knows whether there is a network
-  (`apps/mobile/src/lib/network/watch-network.ts`) only for what a screen offers and says, so the
-  longest backoff is about how late the sync notices, in the foreground, that it is back. In the background nothing
-  starts, no retry waits, and a pass still running stops before its next sign-up, registration
-  or batch: after it read the session, right before the request. That is no failure: it is
-  neither reported nor does the backoff grow. supabase-js reads its own session once more after
-  that check, which is not made again. A phone with nothing to do has no timer pending.
+  answer"); a start, a return to the foreground and the user's decision about a refusal do, and
+  nothing else checks a hold again. The network coming back starts no pass: the phone knows
+  whether there is a network (`apps/mobile/src/lib/network/watch-network.ts`) only for what a
+  screen offers and says, so the longest backoff is about how late the sync notices, in the
+  foreground, that it is back. In the background nothing starts, no retry waits, and a pass
+  still running stops before its next sign-up, registration or batch: after it read the session,
+  right before the request. That is no failure: it is neither reported nor does the backoff
+  grow. supabase-js reads its own session once more after that check, which is not made again. A
+  phone with nothing to do has no timer pending.
   `dispatch` only notes the wake: the pass starts later, outside the gesture, whose transaction
   may still roll back.
 - **Send order.** The phone sends in the order the server applies a batch ("Server dispatcher":
@@ -116,12 +117,16 @@ with its step (until then an agent keeps the present behaviour working and exten
   incomplete read. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
-  The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back exactly,
-  in one transaction. It lives in the toast only: a killed app has none. What waited may have been
-  sent meanwhile; it is not sent again. The undo changes nothing and says so when it would lose
-  something: the row was edited after the discard, or a waiting command wrote a field a refused one
-  wrote too and a batch was handed to the server since (sent again, the refused change would win on
-  the server over the later one).
+  The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back
+  exactly, in one transaction. It lives in the toast only: a killed app has none. What waited
+  may have been sent meanwhile; it is not sent again. The undo changes nothing and says so when
+  it would lose something: the row was edited after the discard, or a waiting command wrote a
+  field a refused one wrote too and a batch was handed to the server since (sent again, the
+  refused change would win on the server over the later one). So in that last case the sending
+  waits: the hold the refusal had put on the queue goes on while the undo is offered, and ends
+  with it or at once when the undo is used. The app's return to the foreground still sends
+  earlier; then the undo refuses, as above. After every other discard the sending starts at
+  once.
 - **System writers never dispatch.** Pull (the account load, below), the fetch of rows written
   later, the binding to the account (`account.md`) and the session checks write SQLite and the
   store through the sync layer's own write helpers, never through `dispatch`. The sync-queue
@@ -144,8 +149,8 @@ with its step (until then an agent keeps the present behaviour working and exten
   call fails, never an empty success: with no session of the stored user it is the session's
   loss ("Losing the session": held); with a session that could not be read now it is an
   unreachable server (tried again). A token the server refuses is checked against the session
-  once more (`callServer` and `readRows`, `apps/mobile/src/lib/sync/server-call.ts`); what each result does to
-  the queue: "One place classes a server answer". The Supabase client does not refresh a token
+  once more (`callServer` and `readRows`, `apps/mobile/src/lib/sync/server-call.ts`);
+  what each result does to the queue: "One place classes a server answer". The Supabase client does not refresh a token
   by itself (`apps/mobile/src/lib/sync/create-supabase-client.ts`): an expired one, or one about
   to expire, is refreshed by the read of the session before a call, so an idle phone keeps no
   timer of the client's either. That refresh belongs to the read: a pass still running when the

@@ -114,7 +114,7 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
     report: deps.report,
     batchesSent: sync.batchesSent,
     showRows: parts.show,
-    resumeSync: engine.resume,
+    resume: engine.resume,
   });
   return { dispatch: parts.dispatch, gesture: parts.gesture, sync: engine, refusal, syncOnce };
 };
