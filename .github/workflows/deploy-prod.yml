@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: read
-  actions: write # fingerprint database cache
 
 concurrency:
   group: deploy-prod
@@ -16,6 +15,9 @@ env:
   APP_ENV: prod
   EAS_UPDATE_CHANNEL: prod
   EAS_ENVIRONMENT: production
+  # The build of eas.json that is looked for, and made when there is none.
+  NATIVE_BUILD_PROFILE: production
+  NATIVE_BUILD_PLATFORM: android
 
 jobs:
   database:
@@ -77,15 +79,10 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: pnpm install --frozen-lockfile
-      - name: Native fingerprint changed since the previous push?
-        id: fingerprint
-        uses: expo/expo-github-action/fingerprint@v9
-        with:
-          working-directory: apps/mobile
-          packager: pnpm
-          previous-git-commit: ${{ github.event.before }}
-          current-git-commit: ${{ github.sha }}
-          saving-db-branch: main
+      # A build that exists is not submitted again: docs/setup.md, "Every day".
+      - name: Does EAS have a native build for this runtime version?
+        id: native-build
+        run: pnpm native:check
       - name: Publish JS update
         working-directory: apps/mobile
         run: eas update --channel "$EAS_UPDATE_CHANNEL" --environment "$EAS_ENVIRONMENT" --auto --non-interactive
@@ -94,15 +91,15 @@ jobs:
         working-directory: apps/mobile
         run: npx sentry-expo-upload-sourcemaps dist
       - name: Write Play service account key
-        if: steps.fingerprint.outputs.fingerprint-diff != '[]'
+        if: steps.native-build.outputs.needed == 'true'
         working-directory: apps/mobile
         run: printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" > google-play-service-account.json
         env:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-      - name: Native build and submit to the closed track (only when the fingerprint changed)
-        if: steps.fingerprint.outputs.fingerprint-diff != '[]'
+      - name: Native build and submit to the closed track (only when EAS has none for this runtime version)
+        if: steps.native-build.outputs.needed == 'true'
         working-directory: apps/mobile
-        run: eas build --profile production --platform android --non-interactive --auto-submit
+        run: eas build --profile "$NATIVE_BUILD_PROFILE" --platform "$NATIVE_BUILD_PLATFORM" --non-interactive --auto-submit
       - name: Remove the key file
         if: always()
         run: rm -f apps/mobile/google-play-service-account.json

@@ -8,7 +8,9 @@
   `dev` / `prod`. One Supabase project per environment; its ref comes from the environment,
   never the repository (CLAUDE.md, "Invariants"); keys live in GitHub / EAS Secrets.
 - **Runtime version policy `fingerprint`.** An OTA update never reaches an incompatible
-  native build. CI builds natively only when the fingerprint changed; the profiles and steps
+  native build. CI builds natively only when EAS has no usable build of the profile for the
+  commit's runtime version (`apps/mobile/deploy/native-build.ts`), not when the fingerprint differs
+  from the previous push: that misses a failed run and a build made by hand. The profiles and steps
   are the deploy workflows' (`.github/workflows/deploy-dev.yml`, `deploy-prod.yml`).
 - **pnpm with `nodeLinker: hoisted`.** Metro expects a flat `node_modules`; the workspace
   package `@tally/shared` is consumed from TypeScript sources through its `exports` map.
@@ -52,7 +54,8 @@
   (16 Dec 2026).
 - **Native modules and the fingerprint.** Adding or removing a native module changes the
   fingerprint, so the first merge after it needs a new development build (`eas build
---profile development`) before OTA updates reach phones; CI runs EAS Build on the change.
+--profile development`) before OTA updates reach phones; when CI
+  makes its own build: "Runtime version policy" above.
   `@supabase/supabase-js` and `zustand` are JavaScript only. The Supabase session persists in
   `expo-sqlite/kv-store` (already native), so no AsyncStorage module is added.
 - **Local database.** One `tally.db` opened with expo-sqlite's synchronous API (appliers read

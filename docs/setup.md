@@ -308,14 +308,17 @@ pnpm check               # before every commit
 git push                 # the step branch, never develop: docs/knowledge-map/decisions/platform.md, "Branches"
 ```
 
-A merge into `develop` ships a JS update to channel `dev` on the next app launch. If the
-native fingerprint changed, CI also builds a new dev APK (download from expo.dev and install).
+A merge into `develop` ships a JS update to channel `dev` on the next app launch. If EAS has no
+usable build for the commit's runtime version (`apps/mobile/deploy/native-build.ts` says which builds
+count), CI also builds a new dev APK (download from expo.dev and install).
 `deploy-dev` can also be started by hand (Actions → deploy-dev → Run workflow, branch `develop`).
-With `force_build` it builds the APK whatever the fingerprint and is green only once EAS records the
+With `force_build` it builds the APK whatever EAS already has and is green only once EAS records the
 build as finished and gives the address of its file; whether that file installs is checked on a
-phone. Without it, it builds nothing, since a manual start has no previous push to compare with. The
-first push after a manual start may build once more: only a push records its fingerprint.
-A merge into `main` does the same for `prod` and submits an AAB to the closed track.
+phone. Without it, a manual start builds nothing; a build that is missing is made by the next push.
+A build of the same profile made by hand counts for the pushes after it.
+A merge into `main` does the same for `prod` and submits the AAB it builds to the closed track. When
+the build exists already, nothing is submitted: the update reaches it. If its submission failed, submit
+that build by hand (`eas submit --platform android --profile production --id <build id>`).
 
 Until the first install (`docs/knowledge-map/decisions/platform.md`, "First install") the phone's
 local migration 1 may be rewritten (`.claude/rules/state-model.md`). A phone that ran an earlier
