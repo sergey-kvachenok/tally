@@ -10,6 +10,8 @@ type Props = {
   /** What TalkBack says, when it is more than the label. */
   readonly accessibilityLabel?: string;
   readonly icon?: IconName;
+  /** `warning`: what it does takes something away. */
+  readonly tone?: 'text' | 'warning';
   /** Without it the button is inactive. */
   readonly onPress?: () => void;
   readonly testID: string;
@@ -20,6 +22,7 @@ export const OutlinedButton = ({
   label,
   accessibilityLabel = label,
   icon,
+  tone = 'text',
   onPress,
   testID,
 }: Props) => {
@@ -40,13 +43,18 @@ export const OutlinedButton = ({
         minHeight: outlinedButton.minHeight,
         padding: theme.spacing.sm,
         borderWidth: border,
-        borderColor: theme.colors.text,
+        borderColor: theme.colors[tone],
         borderRadius: theme.radii.button,
         opacity: isInactive ? theme.opacity.inactive : 1,
       }}
     >
-      {icon === undefined ? null : <Icon name={icon} color={theme.colors.text} />}
-      <UiText size="outlined" weight="bold" style={{ flexShrink: 1, textAlign: 'center' }}>
+      {icon === undefined ? null : <Icon name={icon} color={theme.colors[tone]} />}
+      <UiText
+        size="outlined"
+        weight="bold"
+        tone={tone}
+        style={{ flexShrink: 1, textAlign: 'center' }}
+      >
         {label}
       </UiText>
     </TapArea>

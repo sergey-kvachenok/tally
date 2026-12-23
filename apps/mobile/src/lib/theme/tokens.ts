@@ -18,6 +18,8 @@ export type Palette = {
   readonly onAccentSecondary: string;
   readonly success: string;
   readonly warning: string;
+  /** Text on `warning`: the button of an action that cannot be put back. */
+  readonly onWarning: string;
   readonly line: string;
   /** The body figure of a muscle group: the body, its marked part and the edge of that part. */
   readonly figure: string;
@@ -82,6 +84,9 @@ export const SPACING = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 type TextStyleToken = { readonly size: number; readonly line: number; readonly tracking: number };
 export const TYPE_SCALE = {
   title: { size: 26, line: 1.1, tracking: -0.01 },
+  /** The question of a sheet, and what it says under it. */
+  sheetTitle: { size: 18, line: 1.25, tracking: 0 },
+  sheetLine: { size: 15, line: 1.35, tracking: 0 },
   /** The title of a screen opened from another one. */
   innerTitle: { size: 21, line: 1.15, tracking: 0 },
   /** A number the user changes, in its field. */
@@ -230,6 +235,20 @@ export const LAYOUT = {
   },
   /** A bordered button across the screen; `reasonGap` is above the reason it is inactive. */
   outlinedButton: { minHeight: 52, gap: 8, reasonGap: 8 },
+  /**
+   * A sheet over the bottom of the screen: its top corners, the grip, its lines and its two buttons,
+   * which stand under each other when the least width of one does not fit.
+   */
+  sheet: {
+    maxHeight: '88%',
+    radius: 26,
+    top: 8,
+    side: 16,
+    bottom: 20,
+    grip: { width: 40, height: 4, radius: 2, bottom: 12 },
+    lines: { top: 12, gap: 12, bottom: 18, iconGap: 10, iconTop: 1 },
+    buttons: { gap: 8, side: 8, cancel: { share: 1, least: 92 }, action: { share: 2, least: 120 } },
+  },
   tabBar: { minHeight: 70, bottom: 4, gap: 4, pill: { width: 52, height: 30 } },
   toast: {
     side: 14,
