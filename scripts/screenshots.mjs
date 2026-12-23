@@ -4,8 +4,9 @@
 // serves it with a one-page fallback and captures every preview of apps/mobile/src/lib/preview
 // with Playwright (decisions/platform.md). Each capture is checked right before it is written:
 // the screen's own testID is on the page with text in it, and the page root says the store holds
-// the theme, mode and state of the sync the URL asked for; a blank, wrong or default page fails
-// the run. First it checks that the start route ("/") opens the first tab.
+// the theme, mode and state of the sync the URL asked for; the library also shows the chosen type
+// and what the catalog holds for the state, and nothing of another state (libraryStates). A
+// blank, wrong or default page fails the run. First it checks that the start route ("/") opens the first tab.
 //
 //   node scripts/screenshots.mjs [--skip-export] [--dist <dir>] [--out <dir>] [--locale ru-RU]
 //                                [--tabs today,library] [--themes chalk] [--modes light]
@@ -26,6 +27,7 @@ import {
   APP_ROUTES,
   FIRST_TAB,
   LIBRARY_TEST_ID,
+  LIBRARY_TEST_ID_PREFIX,
   SYNC_TEST_ID,
   TAB,
   TABS,
@@ -34,7 +36,7 @@ import {
 // eslint-disable-next-line no-restricted-imports -- see above
 import { EXERCISE_TYPE, MUSCLE_GROUP } from '../packages/shared/src/model/exercise-constants.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
-import { THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
+import { LOCALE, THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
 import {
   PREVIEW_QUERY,
   PREVIEW_SYNC,
@@ -52,30 +54,77 @@ const byTestId = (testId) => `[data-testid="${testId}"]`;
 const tap = (testId) => (page) => page.click(byTestId(testId));
 const type = (text) => (page) => page.fill(byTestId(LIBRARY_TEST_ID.Search), text);
 
+/** Per language, a search that finds an exercise by a synonym, and that synonym in the catalog. */
+const FOUND_BY_SYNONYM = {
+  [LOCALE.Ru]: { query: 'становая', exercise: 'rack-pull', synonym: 'частичная становая' },
+  [LOCALE.En]: { query: 'rdl', exercise: 'romanian-deadlift', synonym: 'rdl' },
+  [LOCALE.Pl]: { query: 'rdl', exercise: 'romanian-deadlift', synonym: 'rdl' },
+};
+
+const { Type, Group, Exercise } = LIBRARY_TEST_ID_PREFIX;
+const { type: typeId, group: groupId, exercise: exerciseId } = LIBRARY_TEST_ID;
+
 /**
- * What the library shows after the user did something: the name of the capture, what is done, and the
- * element that must show text then. The searches are in Russian, the default locale of the run: one
- * that finds exercises by their names and by a synonym, one that finds nothing.
+ * The states of the library: the name of the capture, what the user does, and what tells the state from
+ * the others: the chosen type (null: «Все»; absent: no row of types), the elements that show text
+ * (`text`: this one too), and the beginnings of testIDs nothing on the page has.
  */
-const LIBRARY_STATES = [
-  { state: 'bodyweight', act: tap(LIBRARY_TEST_ID.type(EXERCISE_TYPE.Bodyweight)) },
-  { state: 'cardio', act: tap(LIBRARY_TEST_ID.type(EXERCISE_TYPE.Cardio)) },
-  { state: 'search', act: type('становая') },
-  { state: 'nothing-found', act: type('йога'), shows: LIBRARY_TEST_ID.NothingFound },
+const libraryStates = ({ query, exercise, synonym }) => [
+  { state: null, chosen: null, shows: [groupId(MUSCLE_GROUP.Biceps)], hides: [Exercise] },
+  {
+    state: 'bodyweight',
+    act: tap(typeId(EXERCISE_TYPE.Bodyweight)),
+    chosen: EXERCISE_TYPE.Bodyweight,
+    shows: [groupId(MUSCLE_GROUP.Chest)],
+    // No exercise for the biceps is done with the body's own weight.
+    hides: [Exercise, groupId(MUSCLE_GROUP.Biceps)],
+  },
+  {
+    state: 'cardio',
+    act: tap(typeId(EXERCISE_TYPE.Cardio)),
+    chosen: EXERCISE_TYPE.Cardio,
+    shows: [exerciseId('running')],
+    hides: [Group],
+  },
+  {
+    state: 'search',
+    act: type(query),
+    shows: [exerciseId(exercise)],
+    text: synonym,
+    hides: [Type, Group, LIBRARY_TEST_ID.NothingFound],
+  },
+  {
+    state: 'nothing-found',
+    act: type('йога'),
+    shows: [LIBRARY_TEST_ID.NothingFound],
+    hides: [Type, Group, Exercise],
+  },
   {
     state: 'group',
-    act: tap(LIBRARY_TEST_ID.group(MUSCLE_GROUP.Shoulders)),
-    shows: LIBRARY_TEST_ID.GroupScreen,
+    act: tap(groupId(MUSCLE_GROUP.Shoulders)),
+    chosen: null,
+    shows: [LIBRARY_TEST_ID.GroupScreen, exerciseId('arnold-press')],
+    hides: [Group],
   },
 ];
 
-/** What is captured: every tab as it opens, the tabs that say something of the sync, the states of the library. */
-const SCENES = [
-  ...TABS.map((tab) => ({ tab, sync: PREVIEW_SYNC.Sent, state: null })),
+/** What is captured: every tab as it opens, the tabs that say something of the sync, the library. */
+const scenesIn = (language) => [
+  ...TABS.filter((tab) => tab !== TAB.Library).map((tab) => ({
+    tab,
+    sync: PREVIEW_SYNC.Sent,
+    state: null,
+  })),
   ...[PREVIEW_SYNC.Refused, PREVIEW_SYNC.RefusedOffline].flatMap((sync) =>
     [TAB.Today, TAB.Settings].map((tab) => ({ tab, sync, state: sync })),
   ),
-  ...LIBRARY_STATES.map((scene) => ({ tab: TAB.Library, sync: PREVIEW_SYNC.Sent, ...scene })),
+  ...libraryStates(FOUND_BY_SYNONYM[language]).map((library) => ({
+    tab: TAB.Library,
+    sync: PREVIEW_SYNC.Sent,
+    state: library.state,
+    act: library.act,
+    library,
+  })),
 ];
 const VIEWPORT = { width: 390, height: 844 };
 const SETTLE_MS = 600;
@@ -96,6 +145,10 @@ const list = (name, all) => arg(name, null)?.split(',') ?? all;
 const dist = resolve(arg('dist', join(MOBILE, 'dist', 'web')));
 const out = resolve(arg('out', join(ROOT, 'docs', 'screenshots', 'previews')));
 const locale = arg('locale', 'ru-RU');
+const [language] = locale.split('-');
+if (!(language in FOUND_BY_SYNONYM)) {
+  throw new Error(`--locale ${locale}: the app speaks ${Object.keys(FOUND_BY_SYNONYM).join(', ')}`);
+}
 
 const exportWeb = () => {
   const run = spawnSync('npx', ['expo', 'export', '-p', 'web', '--output-dir', dist], {
@@ -137,6 +190,24 @@ const expectSelection = async (page, selection, what) => {
   }
 };
 
+/** Throws unless the library is in the state the scene names, and in no other. */
+const expectLibrary = async (page, { chosen, shows, text, hides }, what) => {
+  if (chosen !== undefined) {
+    const segment = page.locator(`${byTestId(typeId(chosen))}[aria-selected="true"]:visible`);
+    await segment.waitFor({ state: 'visible' });
+  }
+  for (const testId of shows) {
+    const shown = await expectText(page, testId, what);
+    if (text !== undefined && !shown.includes(text)) {
+      throw new Error(`${what}: ${testId} does not show «${text}»`);
+    }
+  }
+  for (const start of hides) {
+    const others = await page.locator(`[data-testid^="${start}"]:visible`).count();
+    if (others > 0) throw new Error(`${what}: ${start} is on the page`);
+  }
+};
+
 const capture = async (page, base, shot) => {
   const selection = previewSelection(shot.theme, shot.mode, shot.sync);
   const search = previewSearch(selection);
@@ -146,7 +217,8 @@ const capture = async (page, base, shot) => {
   await shot.act?.(page);
   await page.waitForTimeout(SETTLE_MS);
   // Checked last, right before the capture: what the screenshot shows is what is checked.
-  await expectText(page, shot.shows ?? tabScreenTestId(shot.tab), what);
+  if (shot.library === undefined) await expectText(page, tabScreenTestId(shot.tab), what);
+  else await expectLibrary(page, shot.library, what);
   await expectSelection(page, selection, what);
   if (shot.sync !== PREVIEW_SYNC.Sent) {
     await expectText(page, SYNC_TEST_ID.Refused, what);
@@ -182,7 +254,7 @@ const main = async () => {
       for (const mode of list('modes', MODES)) {
         const context = await browser.newContext({ viewport: VIEWPORT, locale, colorScheme: mode });
         const shown = list('tabs', TABS);
-        for (const scene of SCENES.filter(({ tab }) => shown.includes(tab))) {
+        for (const scene of scenesIn(language).filter(({ tab }) => shown.includes(tab))) {
           const page = await context.newPage();
           process.stdout.write(`${await capture(page, base, { ...scene, theme, mode })}\n`);
           await page.close();
