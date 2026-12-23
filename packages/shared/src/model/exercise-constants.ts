@@ -55,6 +55,10 @@ export const EQUIPMENT_NAME_MAX_LENGTH = 24;
 export const REPS_MIN = 1;
 export const SET_TIME_MIN_SEC = 5;
 
+/** One tap of − or + on them (requirements 4.6 «Шаги кнопок»); a weight's is the weight step. */
+export const REPS_STEP = 1;
+export const SET_TIME_STEP_SEC = 5;
+
 /** The decimals of a stored weight and of a weight step. */
 export const WEIGHT_SCALE = 2;
 

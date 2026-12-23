@@ -5,6 +5,8 @@ import {
   resolveSettings,
   withEquipment,
   withOwnEquipment,
+  withoutOwnEquipment,
+  withoutOwnWeightStep,
   withOwnWeightStep,
   withWeightStep,
 } from './exercise-settings';
@@ -61,5 +63,23 @@ describe('the settings of an exercise', () => {
     expect(machine).toMatchObject({ ownEquipment: 'Смит', usesOwnEquipment: false });
     expect(stepOf(machine, KG)).toBe(5);
     expect(withEquipment(machine, null).equipment).toBeNull();
+  });
+
+  // Requirements 4.6 «Ввод с клавиатуры»: an emptied field is an empty value.
+  it('an emptied own step or equipment is no more; another one that is chosen stays', () => {
+    const own = withOwnWeightStep(EMPTY, 7.5, 'kg');
+    expect(resolveSettings(withoutOwnWeightStep(own), KG)).toMatchObject({
+      weightStep: 2.5,
+      ownWeightStep: null,
+    });
+    expect(stepOf(withoutOwnWeightStep(withWeightStep(own, 1, 'kg')), KG)).toBe(1);
+    const smith = withOwnEquipment(EMPTY, 'Смит');
+    expect(withoutOwnEquipment(smith)).toMatchObject(EMPTY);
+    const machine = withWeightStep(withEquipment(smith, 'machine'), 1, 'kg');
+    expect(withoutOwnEquipment(machine)).toMatchObject({
+      equipment: 'machine',
+      ownEquipment: null,
+      weightStep: 1,
+    });
   });
 });

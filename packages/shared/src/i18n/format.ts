@@ -35,8 +35,12 @@ const numberFormatOf = (locale: Locale): Intl.NumberFormat => {
   return format;
 };
 
+/** A number as the language writes it: «102,5» or «102.5». */
+export const formatNumber = (locale: Locale, value: number): string =>
+  numberFormatOf(locale).format(value);
+
 const formatParam = (locale: Locale, param: MessageParam): string => {
-  if (typeof param === 'number') return numberFormatOf(locale).format(param);
+  if (typeof param === 'number') return formatNumber(locale, param);
   if (typeof param === 'string') return param;
   if ('word' in param) return MESSAGES[locale][countedWordKey(locale, param.count, param.word)];
   return formatMessage(locale, param);
