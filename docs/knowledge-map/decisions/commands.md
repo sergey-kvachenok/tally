@@ -45,11 +45,11 @@ command adds its rules here. History lives in git log, never here. The server si
 - **The form of an own exercise is one command.** `CreateExercise` and `SaveExercise` carry the
   whole form with its sets in their order (`exerciseFormPayloadSchema`); a set's place is its place
   in the list, a set the form has no more is deleted. Both write the exercise and every set as whole
-  rows, changed or not, so a save leaves the same rows whether the server took the changes before it
-  or not (`offline.md`, "The user decides about a refusal"). Neither has an inverse: the
-  requirements give them no «Отменить» (4.6, 4.7). What a set of each type records and which type
-  has equipment is the payload's rule (`packages/shared/src/exercise/exercise-type.ts`), not the
-  tables'.
+  rows, changed or not, so the rows a save writes are the same whether the server took the changes
+  before it or not; a set that only a refused save had deleted is not among them (`offline.md`, "The
+  user decides about a refusal"). Neither has an inverse: the requirements give them no «Отменить»
+  (4.6, 4.7). What a set of each type records and which type has equipment is the payload's rule
+  (`packages/shared/src/exercise/exercise-type.ts`), not the tables'.
 - **The form of a catalog exercise is saved as its edits.** The form and its save are those of an
   own exercise; `SaveCatalogExercise` then carries every edit of the exercise and, when they are
   edited, every set, again whole (`catalogEditsOf`: `data-model.md`, "The catalog and the edits are
