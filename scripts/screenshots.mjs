@@ -4,8 +4,9 @@
 // serves it with a one-page fallback and captures every preview of apps/mobile/src/lib/preview
 // with Playwright (decisions/platform.md). Each capture is checked right before it is written:
 // the screen's own testID is on the page with text in it, and the page root says the store holds
-// the theme, mode and state of the sync the URL asked for; the library also shows the chosen type
-// and what the catalog holds for the state, and nothing of another state (libraryStates). A
+// the theme, mode and state of the sync the URL asked for; the library and the form of an exercise
+// also show what is chosen and what the state holds, and nothing of another state (libraryStates,
+// formStates). A
 // blank, wrong or default page fails the run. First it checks that the start route ("/") opens the first tab.
 //
 //   node scripts/screenshots.mjs [--skip-export] [--dist <dir>] [--out <dir>] [--locale ru-RU]
@@ -25,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 // eslint-disable-next-line no-restricted-imports -- see above
 import {
   APP_ROUTES,
+  EXERCISE_TEST_ID,
   FIRST_TAB,
   LIBRARY_TEST_ID,
   LIBRARY_TEST_ID_PREFIX,
@@ -37,7 +39,9 @@ import {
 import { EXERCISE_TYPE, MUSCLE_GROUP } from '../packages/shared/src/model/exercise-constants.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
 import { LOCALE, LOCALES, THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
+import { PART_TEST_ID } from '../apps/mobile/src/components/ui/part-test-ids.ts';
 import {
+  PREVIEW_EXERCISE,
   PREVIEW_QUERY,
   PREVIEW_SYNC,
   previewSearch,
@@ -52,7 +56,14 @@ const THEMES = Object.values(THEME_NAME);
 const MODES = [THEME_MODE.Light, THEME_MODE.Dark];
 const byTestId = (testId) => `[data-testid="${testId}"]`;
 const tap = (testId) => (page) => page.click(byTestId(testId));
-const type = (text) => (page) => page.fill(byTestId(LIBRARY_TEST_ID.Search), text);
+const fill = (testId, text) => (page) => page.fill(byTestId(testId), text);
+const type = (text) => fill(LIBRARY_TEST_ID.Search, text);
+/** Several gestures, one after another. */
+const inOrder =
+  (...acts) =>
+  async (page) => {
+    for (const act of acts) await act(page);
+  };
 
 /** Per language, a search that finds an exercise by a synonym, and that synonym in the catalog. */
 const FOUND_BY_SYNONYM = {
@@ -66,23 +77,28 @@ const { type: typeId, group: groupId, exercise: exerciseId } = LIBRARY_TEST_ID;
 
 /**
  * The states of the library: the name of the capture, what the user does, and what tells the state from
- * the others: the chosen type (null: «Все»; absent: no row of types), the elements that show text
- * (`text`: this one too), and the beginnings of testIDs nothing on the page has.
+ * the others: the testID of what is chosen (absent: there is no such choice), the elements that show
+ * text (`text`: this one too), and the beginnings of testIDs nothing on the page has.
  */
 const libraryStates = ({ query, exercise, synonym }) => [
-  { state: null, chosen: null, shows: [groupId(MUSCLE_GROUP.Biceps)], hides: [Exercise] },
+  {
+    state: null,
+    chosen: typeId(null),
+    shows: [groupId(MUSCLE_GROUP.Biceps), LIBRARY_TEST_ID.WithoutGroup],
+    hides: [Exercise],
+  },
   {
     state: 'bodyweight',
     act: tap(typeId(EXERCISE_TYPE.Bodyweight)),
-    chosen: EXERCISE_TYPE.Bodyweight,
+    chosen: typeId(EXERCISE_TYPE.Bodyweight),
     shows: [groupId(MUSCLE_GROUP.Chest)],
-    // No exercise for the biceps is done with the body's own weight.
-    hides: [Exercise, groupId(MUSCLE_GROUP.Biceps)],
+    // No exercise for the biceps, and none without a group, is done with the body's own weight.
+    hides: [Exercise, groupId(MUSCLE_GROUP.Biceps), LIBRARY_TEST_ID.WithoutGroup],
   },
   {
     state: 'cardio',
     act: tap(typeId(EXERCISE_TYPE.Cardio)),
-    chosen: EXERCISE_TYPE.Cardio,
+    chosen: typeId(EXERCISE_TYPE.Cardio),
     shows: [exerciseId('running')],
     hides: [Group],
   },
@@ -96,15 +112,79 @@ const libraryStates = ({ query, exercise, synonym }) => [
   {
     state: 'nothing-found',
     act: type('йога'),
-    shows: [LIBRARY_TEST_ID.NothingFound],
+    shows: [LIBRARY_TEST_ID.NothingFound, LIBRARY_TEST_ID.Create],
     hides: [Type, Group, Exercise],
   },
   {
     state: 'group',
     act: tap(groupId(MUSCLE_GROUP.Shoulders)),
-    chosen: null,
+    chosen: typeId(null),
     shows: [LIBRARY_TEST_ID.GroupScreen, exerciseId('arnold-press')],
     hides: [Group],
+  },
+  {
+    state: 'without-group',
+    act: tap(LIBRARY_TEST_ID.WithoutGroup),
+    shows: [LIBRARY_TEST_ID.GroupScreen, exerciseId(PREVIEW_EXERCISE.WithoutGroup)],
+    hides: [Group, Type],
+  },
+];
+
+const { Sets, Units, WeightStep, Equipment, Note, type: formTypeId } = EXERCISE_TEST_ID;
+/** The user's own choice of an open fold; a folded one has none. */
+const ownOf = (fold) => `${fold}-own`;
+
+/** The form of a new exercise, opened from the group «Плечи»; its name is typed. */
+const openForm = inOrder(
+  tap(groupId(MUSCLE_GROUP.Shoulders)),
+  tap(PART_TEST_ID.action(LIBRARY_TEST_ID.GroupScreen)),
+  fill(EXERCISE_TEST_ID.Name, 'Жим в Смите'),
+);
+
+/** The states of the form of an exercise, as `libraryStates`; `scrollTo` is brought into view. */
+const formStates = [
+  {
+    state: 'form',
+    act: inOrder(openForm, tap(`${Sets}-add`)),
+    chosen: formTypeId(EXERCISE_TYPE.WeightReps),
+    shows: [`${Sets}-0`, `${Sets}-open-delete`, WeightStep, Equipment],
+    hides: [ownOf(WeightStep), ownOf(Equipment)],
+  },
+  {
+    state: 'form-bodyweight',
+    act: inOrder(openForm, tap(formTypeId(EXERCISE_TYPE.Bodyweight))),
+    chosen: formTypeId(EXERCISE_TYPE.Bodyweight),
+    shows: [Units, `${Sets}-open-weight`, WeightStep],
+    hides: [Equipment],
+  },
+  {
+    state: 'form-time',
+    act: inOrder(openForm, tap(formTypeId(EXERCISE_TYPE.Time))),
+    chosen: formTypeId(EXERCISE_TYPE.Time),
+    shows: [`${Sets}-open-timeSec`],
+    hides: [Units, WeightStep, Equipment],
+  },
+  {
+    state: 'form-weight-step',
+    act: inOrder(openForm, tap(`${WeightStep}-toggle`)),
+    shows: [ownOf(WeightStep)],
+    hides: [ownOf(Equipment)],
+    scrollTo: Equipment,
+  },
+  {
+    state: 'form-equipment',
+    act: inOrder(openForm, tap(`${Equipment}-toggle`)),
+    shows: [ownOf(Equipment)],
+    hides: [ownOf(WeightStep)],
+    scrollTo: Note,
+  },
+  {
+    state: 'form-own',
+    act: inOrder(tap(groupId(MUSCLE_GROUP.UpperBack)), tap(exerciseId(PREVIEW_EXERCISE.InGroup))),
+    chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.UpperBack),
+    // Three stored sets: the first is open.
+    shows: [`${Sets}-1`, `${Sets}-2`, Equipment],
+    hides: [`${Sets}-0`, ownOf(Equipment)],
   },
 ];
 
@@ -118,7 +198,7 @@ const scenesIn = (language) => [
   ...[PREVIEW_SYNC.Refused, PREVIEW_SYNC.RefusedOffline].flatMap((sync) =>
     [TAB.Today, TAB.Settings].map((tab) => ({ tab, sync, state: sync })),
   ),
-  ...libraryStates(FOUND_BY_SYNONYM[language]).map((library) => ({
+  ...[...libraryStates(FOUND_BY_SYNONYM[language]), ...formStates].map((library) => ({
     tab: TAB.Library,
     sync: PREVIEW_SYNC.Sent,
     state: library.state,
@@ -193,11 +273,11 @@ const expectSelection = async (page, selection, what) => {
   }
 };
 
-/** Throws unless the library is in the state the scene names, and in no other. */
-const expectLibrary = async (page, { chosen, shows, text, hides }, what) => {
+/** Throws unless the library, or the form over it, is in the state the scene names, and in no other. */
+const expectLibrary = async (page, { chosen, shows, text, hides, scrollTo }, what) => {
   if (chosen !== undefined) {
-    const segment = page.locator(`${byTestId(typeId(chosen))}[aria-selected="true"]:visible`);
-    await segment.waitFor({ state: 'visible' });
+    const choice = page.locator(`${byTestId(chosen)}[aria-selected="true"]:visible`);
+    await choice.waitFor({ state: 'visible' });
   }
   for (const testId of shows) {
     const shown = await expectText(page, testId, what);
@@ -209,6 +289,7 @@ const expectLibrary = async (page, { chosen, shows, text, hides }, what) => {
     const others = await page.locator(`[data-testid^="${start}"]:visible`).count();
     if (others > 0) throw new Error(`${what}: ${start} is on the page`);
   }
+  if (scrollTo !== undefined) await page.locator(byTestId(scrollTo)).scrollIntoViewIfNeeded();
 };
 
 const capture = async (page, base, shot) => {
