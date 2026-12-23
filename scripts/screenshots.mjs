@@ -36,7 +36,12 @@ import {
   tabScreenTestId,
 } from '../packages/shared/src/model/app-routes.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
-import { EXERCISE_TYPE, MUSCLE_GROUP } from '../packages/shared/src/model/exercise-constants.ts';
+import {
+  CARDIO_FIELD,
+  EXERCISE_TYPE,
+  MUSCLE_GROUP,
+  SET_TIMER_MODE,
+} from '../packages/shared/src/model/exercise-constants.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
 import { LOCALE, LOCALES, THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
 import { PART_TEST_ID } from '../apps/mobile/src/components/ui/part-test-ids.ts';
@@ -78,7 +83,7 @@ const { type: typeId, group: groupId, exercise: exerciseId } = LIBRARY_TEST_ID;
 /**
  * The states of the library: the name of the capture, what the user does, and what tells the state from
  * the others: the testID of what is chosen (absent: there is no such choice), the elements that show
- * text (`text`: this one too), and the beginnings of testIDs nothing on the page has.
+ * text (`text`, a pattern: this one too), and the beginnings of testIDs nothing on the page has.
  */
 const libraryStates = ({ query, exercise, synonym }) => [
   {
@@ -123,6 +128,18 @@ const libraryStates = ({ query, exercise, synonym }) => [
     hides: [Group],
   },
   {
+    // Its form is saved: the list of cardio opens with the row marked, which says its name twice.
+    state: 'cardio-saved',
+    act: inOrder(
+      tap(typeId(EXERCISE_TYPE.Cardio)),
+      tap(exerciseId(PREVIEW_EXERCISE.Cardio)),
+      tap(EXERCISE_TEST_ID.Save),
+    ),
+    shows: [exerciseId(PREVIEW_EXERCISE.Cardio)],
+    text: /^(.+)\s+\1$/,
+    hides: [Group, Type],
+  },
+  {
     state: 'without-group',
     act: tap(LIBRARY_TEST_ID.WithoutGroup),
     shows: [LIBRARY_TEST_ID.GroupScreen, exerciseId(PREVIEW_EXERCISE.WithoutGroup)],
@@ -130,7 +147,20 @@ const libraryStates = ({ query, exercise, synonym }) => [
   },
 ];
 
-const { Sets, Units, WeightStep, Equipment, Note, type: formTypeId } = EXERCISE_TEST_ID;
+const {
+  Sets,
+  Units,
+  Fields,
+  WeightStep,
+  Equipment,
+  Note,
+  type: formTypeId,
+  timer: timerId,
+} = EXERCISE_TEST_ID;
+/** How the testIDs of every timer card and of every muscle group of the form begin. */
+const TIMER = timerId('');
+const TIMER_PLANNED = timerId(SET_TIMER_MODE.Planned);
+const FORM_GROUP = EXERCISE_TEST_ID.group('');
 /** The user's own choice of an open fold; a folded one has none. */
 const ownOf = (fold) => `${fold}-own`;
 
@@ -140,6 +170,14 @@ const openForm = inOrder(
   tap(PART_TEST_ID.action(LIBRARY_TEST_ID.GroupScreen)),
   fill(EXERCISE_TEST_ID.Name, 'Жим в Смите'),
 );
+
+/** The same form of cardio, after a tap on each of `fields`; a new one has the distance and the time. */
+const openCardioForm = (...fields) =>
+  inOrder(
+    openForm,
+    tap(formTypeId(EXERCISE_TYPE.Cardio)),
+    ...fields.map((field) => tap(`${Fields}-${field}`)),
+  );
 
 /** The states of the form of an exercise, as `libraryStates`; `scrollTo` is brought into view. */
 const formStates = [
@@ -163,6 +201,43 @@ const formStates = [
     chosen: formTypeId(EXERCISE_TYPE.Time),
     shows: [`${Sets}-open-timeSec`],
     hides: [Units, WeightStep, Equipment],
+  },
+  {
+    state: 'form-timer',
+    act: inOrder(
+      openForm,
+      tap(formTypeId(EXERCISE_TYPE.Time)),
+      fill(`${Sets}-open-timeSec-field`, '1:30'),
+      tap(timerId(SET_TIMER_MODE.UntilStopped)),
+    ),
+    chosen: timerId(SET_TIMER_MODE.UntilStopped),
+    // The time of the first set and 36 seconds more.
+    shows: [timerId(SET_TIMER_MODE.UntilStopped)],
+    text: /2:06/,
+    hides: [Units, WeightStep, Equipment],
+    scrollTo: Note,
+  },
+  {
+    state: 'form-cardio',
+    act: openCardioForm(),
+    chosen: formTypeId(EXERCISE_TYPE.Cardio),
+    shows: [Units, `${Sets}-open-distance`, `${Sets}-open-timeSec`, TIMER_PLANNED],
+    hides: [`${Sets}-open-reps`, WeightStep, Equipment, FORM_GROUP],
+  },
+  {
+    state: 'form-cardio-time-reps',
+    act: openCardioForm(CARDIO_FIELD.Reps, CARDIO_FIELD.Distance),
+    chosen: TIMER_PLANNED,
+    shows: [`${Sets}-open-timeSec`, `${Sets}-open-reps`],
+    hides: [Units, `${Sets}-open-distance`, FORM_GROUP],
+    scrollTo: Note,
+  },
+  {
+    state: 'form-cardio-distance',
+    act: openCardioForm(CARDIO_FIELD.Time),
+    chosen: formTypeId(EXERCISE_TYPE.Cardio),
+    shows: [Units, `${Sets}-open-distance`],
+    hides: [`${Sets}-open-timeSec`, `${Sets}-open-reps`, TIMER, FORM_GROUP],
   },
   {
     state: 'form-weight-step',
@@ -281,8 +356,8 @@ const expectLibrary = async (page, { chosen, shows, text, hides, scrollTo }, wha
   }
   for (const testId of shows) {
     const shown = await expectText(page, testId, what);
-    if (text !== undefined && !shown.includes(text)) {
-      throw new Error(`${what}: ${testId} does not show «${text}»`);
+    if (text !== undefined && shown.search(text) < 0) {
+      throw new Error(`${what}: ${testId} does not show «${String(text)}»`);
     }
   }
   for (const start of hides) {
@@ -336,7 +411,13 @@ const main = async () => {
     await checkStart(browser, base);
     for (const theme of list('themes', THEMES)) {
       for (const mode of list('modes', MODES)) {
-        const context = await browser.newContext({ viewport: VIEWPORT, locale, colorScheme: mode });
+        const context = await browser.newContext({
+          viewport: VIEWPORT,
+          locale,
+          colorScheme: mode,
+          // Nothing is captured half way: a mark is either there or gone.
+          reducedMotion: 'reduce',
+        });
         const shown = list('tabs', TABS);
         for (const scene of scenesIn(language).filter(({ tab }) => shown.includes(tab))) {
           const page = await context.newPage();

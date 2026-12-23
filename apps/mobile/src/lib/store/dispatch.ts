@@ -1,14 +1,10 @@
 import {
   type Command,
   describeCommand,
-  type ImplementedKind,
   type InverseCommand,
-  type ParseResult,
   type ReadModel,
   type RowChange,
-  parseCommand,
   toSentCommand,
-  withEnvelope,
 } from '@tally/shared/commands';
 import type { MessageRef } from '@tally/shared/i18n';
 
@@ -22,11 +18,11 @@ import {
   type ReportSyncError,
   SYNC_ERROR_KIND,
 } from '../sync/report-sync-error';
+import { buildCommand } from './build-command';
 import {
   type Dispatch,
   DISPATCH_FAILURE,
   type DispatchDeps,
-  type DispatchInput,
   type DispatchResult,
 } from './dispatch-types';
 import { applyTouchedRows, patchSync } from './store-writes';
@@ -34,23 +30,6 @@ import { showToast, TOAST_KIND } from './toast-store';
 
 // dispatch: the single mutation point (state-model.md). Envelope → Zod → describe → apply on
 // SQLite → outbox in one transaction → store projection → "Undo" toast.
-
-const buildCommand = <K extends ImplementedKind>(
-  deps: DispatchDeps,
-  input: DispatchInput<K>,
-): ParseResult => {
-  const now = deps.clock().toISOString();
-  const payload =
-    typeof input.payload === 'function' ? input.payload({ newId: deps.newId, now }) : input.payload;
-  const envelope = {
-    commandId: deps.newId(),
-    clientTs: now,
-    deviceId: deps.deviceId,
-    source: input.source,
-  };
-  // kind + payload are re-validated by parseCommand; TypeScript cannot pair them through K.
-  return parseCommand(withEnvelope({ kind: input.kind, payload } as InverseCommand, envelope));
-};
 
 /** Store projection, pending counts and the toast after a committed apply. */
 const showApplied = (
