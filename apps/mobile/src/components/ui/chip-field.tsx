@@ -40,7 +40,7 @@ export const ChipField = ({
   const { chip, chipField, border } = theme.layout;
   const scale = Math.max(fontScale, 1);
   // As high as its touch zone; the margins give back what the chips beside it do not take.
-  const extra = Math.min(chip.gap / 2, (theme.touch.minDp - chip.height) / 2);
+  const extra = Math.min(chip.row.gap / 2, (theme.touch.minDp - chip.row.height) / 2);
   return (
     <TextInput
       ref={input}
@@ -60,9 +60,9 @@ export const ChipField = ({
       style={{
         width: chipField[width] * scale,
         maxWidth: '100%',
-        height: chip.height * scale,
+        height: chip.row.height * scale,
         paddingVertical: 0,
-        paddingHorizontal: chip.side,
+        paddingHorizontal: chip.row.side,
         borderWidth: border,
         borderColor: theme.colors.text,
         borderRadius: theme.radii.chip,

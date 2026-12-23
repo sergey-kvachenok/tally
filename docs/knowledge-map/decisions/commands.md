@@ -53,8 +53,9 @@ command adds its rules here. History lives in git log, never here. The server si
 - **What the form shows is not what it saves.** A weight stored in the other unit is shown converted and
   rounded, so the form takes the stored sets through `openedSets` and gives them to the command through
   `savedSets` (`packages/shared/src/exercise/exercise-form.ts`): a weight that is still the one it
-  opened with keeps its stored number and unit. The settings go through the form as they are stored; a
-  step of the other unit is only not used (`resolveSettings`).
+  opened with keeps its stored number and unit, unless the exercise now has another type. The settings
+  go through the form as they are stored; a step of the other unit is only not used
+  (`resolveSettings`).
 - **One set editor.** What a gesture makes of a list of planned sets, and the conversion of a weight,
   are pure functions of `packages/shared/src/exercise`, over the shape every planned set shares
   (`plannedSetShape`). The list itself is `SetEditor` (`apps/mobile/src/features/exercise`): it takes

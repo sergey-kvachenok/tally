@@ -1,6 +1,7 @@
+import { cardioFlagsOf } from './cardio-fields';
 import type { CatalogSeed } from './catalog-seed';
 import { LOCALES } from './constants';
-import { CARDIO_FIELD, EXERCISE_TYPE } from './exercise-constants';
+import { EXERCISE_TYPE } from './exercise-constants';
 import { CATALOG_TABLE, type CatalogRows } from './table-shape/catalog-tables';
 
 /**
@@ -8,20 +9,15 @@ import { CATALOG_TABLE, type CatalogRows } from './table-shape/catalog-tables';
  * loader compares its tables with, and what the phone stores of the copy it ships with.
  */
 export const catalogRowsOf = ({ catalogVersion, exercises }: CatalogSeed): CatalogRows => ({
-  [CATALOG_TABLE.Exercises]: exercises.map((entry) => {
-    const recorded = entry.type === EXERCISE_TYPE.Cardio ? entry.cardioFields : [];
-    return {
-      slug: entry.slug,
-      type: entry.type,
-      equipment: 'equipment' in entry ? entry.equipment : null,
-      muscleGroup: entry.type === EXERCISE_TYPE.Cardio ? null : entry.muscleGroup,
-      recordsDistance: recorded.includes(CARDIO_FIELD.Distance),
-      recordsTime: recorded.includes(CARDIO_FIELD.Time),
-      recordsReps: recorded.includes(CARDIO_FIELD.Reps),
-      isRetired: false,
-      catalogVersion,
-    };
-  }),
+  [CATALOG_TABLE.Exercises]: exercises.map((entry) => ({
+    slug: entry.slug,
+    type: entry.type,
+    equipment: 'equipment' in entry ? entry.equipment : null,
+    muscleGroup: entry.type === EXERCISE_TYPE.Cardio ? null : entry.muscleGroup,
+    ...cardioFlagsOf(entry.type === EXERCISE_TYPE.Cardio ? entry.cardioFields : []),
+    isRetired: false,
+    catalogVersion,
+  })),
   [CATALOG_TABLE.Names]: exercises.flatMap(({ slug, names }) =>
     LOCALES.map((locale) => ({ exerciseSlug: slug, locale, name: names[locale] })),
   ),

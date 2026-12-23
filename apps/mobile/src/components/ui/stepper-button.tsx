@@ -9,39 +9,27 @@ type Props = {
   readonly icon: IconName;
   readonly accessibilityLabel: string;
   readonly testID: string;
-  /** Each step: on press and on every repeat while held (the caller keeps the number). */
+  /** Each step: of a tap, and of every repeat while held (the caller keeps the number). */
   readonly onStep: () => void;
-  /** The finger went up, or the system took the touch: the gesture is complete. */
+  /** The finger went up, or the system took the touch, after a step: the gesture is complete. */
   readonly onRelease: () => void;
 };
 
 const ACTIVATE = 'activate';
 
-/** A ± of the stepper: acts on press and repeats faster while held (one gesture until release). */
+/** A ± of the stepper: one step for a tap, faster and faster ones while held; one gesture until release. */
 export const StepperButton = ({ icon, accessibilityLabel, testID, onStep, onRelease }: Props) => {
   const { theme } = useTheme();
-  const press = useRepeatPress(onStep);
+  const { touch, stepOnce } = useRepeatPress({ onStep, onRelease });
   const { button } = theme.layout.stepper;
-  const endGesture = () => {
-    press.onPressOut();
-    onRelease();
-  };
   return (
     <TapArea
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       // A screen reader's double tap sends no press in and out: it is one step.
       accessibilityActions={[{ name: ACTIVATE, label: accessibilityLabel }]}
-      onAccessibilityAction={() => {
-        onStep();
-        onRelease();
-      }}
-      onPressIn={press.onPressIn}
-      // A press also ends when the finger slides off the button, and starts again when it slides
-      // back: the repetition pauses there. The gesture ends with the touch itself.
-      onPressOut={press.onPressOut}
-      onTouchEnd={endGesture}
-      onTouchCancel={endGesture}
+      onAccessibilityAction={stepOnce}
+      {...touch}
       drawnHeight={button}
       touchDp={theme.touch.actionDp}
       pressedStyle={{ backgroundColor: theme.colors.surface }}

@@ -1,5 +1,5 @@
 // Held ± repeats with acceleration (UI principles: one mechanic for every number). The first
-// repeat waits delayMs, then each one comes sooner down to minMs.
+// step waits delayMs, then each one comes sooner down to minMs.
 
 export const STEPPER_REPEAT = {
   delayMs: 400,
@@ -8,7 +8,7 @@ export const STEPPER_REPEAT = {
   acceleration: 0.85,
 } as const;
 
-/** Delay before the n-th automatic repeat (n from 0). */
+/** Delay before the n-th step while held (n from 0). */
 export const repeatDelayMs = (n: number): number =>
   n === 0
     ? STEPPER_REPEAT.delayMs

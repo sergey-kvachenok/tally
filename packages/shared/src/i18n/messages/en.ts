@@ -50,6 +50,9 @@ export const en: Messages = {
   [MESSAGE_KEY.TypeWeightRepsExample]: 'barbell, dumbbells, machine',
   [MESSAGE_KEY.TypeBodyweightExample]: 'pull-ups, dips',
   [MESSAGE_KEY.TypeTimeExample]: 'plank, dead hang',
+  [MESSAGE_KEY.TypeCardioExample]: 'running, cycling, jump rope',
+  [MESSAGE_KEY.ExerciseWhatRecorded]: 'What to record',
+  [MESSAGE_KEY.FieldDistance]: 'Distance',
   [MESSAGE_KEY.ExerciseDefaults]: 'By default',
   [MESSAGE_KEY.Units]: 'Units',
   [MESSAGE_KEY.ExerciseHintAddedWeight]:
@@ -64,7 +67,8 @@ export const en: Messages = {
   [MESSAGE_KEY.SetAddedWeight]: 'Added weight, {unit}',
   [MESSAGE_KEY.SetReps]: 'Reps',
   [MESSAGE_KEY.SetTime]: 'Time',
-  [MESSAGE_KEY.SetWeightColumn]: '{unit}',
+  [MESSAGE_KEY.SetDistance]: 'Distance, {unit}',
+  [MESSAGE_KEY.SetUnitColumn]: '{unit}',
   [MESSAGE_KEY.SetAddedWeightColumn]: '± {unit}',
   [MESSAGE_KEY.SetRepsColumn]: 'reps',
   [MESSAGE_KEY.SetTimeColumn]: 'min:sec',
@@ -74,6 +78,14 @@ export const en: Messages = {
   [MESSAGE_KEY.WeightStepOwn]: 'Own weight step',
   [MESSAGE_KEY.WeightStepPlaceholder]: 'step',
   [MESSAGE_KEY.Own]: 'own',
+  [MESSAGE_KEY.SetTimer]: 'Set timer',
+  [MESSAGE_KEY.TimerPlanned]: 'By the timer',
+  [MESSAGE_KEY.TimerPlannedExample]:
+    'Exactly {time}, then the rest and the next set start by themselves',
+  [MESSAGE_KEY.TimerUntilStopped]: 'Until stopped',
+  [MESSAGE_KEY.TimerUntilStoppedExample]: 'After 0 it keeps counting: {time} will be recorded',
+  [MESSAGE_KEY.TimerHint]:
+    'Signals: three short ones before the start, a long one at the start, one at the end. Vibration by default, sound is in Settings.',
   [MESSAGE_KEY.Equipment]: 'Equipment',
   [MESSAGE_KEY.EquipmentNone]: 'not chosen',
   [MESSAGE_KEY.EquipmentOwn]: 'Own equipment',
@@ -162,6 +174,7 @@ export const en: Messages = {
   [MESSAGE_KEY.ToastWrongWhole]: 'Enter a whole number',
   [MESSAGE_KEY.ToastWrongAddedWeight]: 'Enter a number, for example +10 or −10',
   [MESSAGE_KEY.ToastTooLarge]: 'No more than {max}',
+  [MESSAGE_KEY.ToastLastField]: 'At least one field',
   [MESSAGE_KEY.ToastExerciseCreated]: 'Created: {name}',
   [MESSAGE_KEY.ToastExerciseSaved]: 'Saved: {name}',
 };

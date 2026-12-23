@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 import { exerciseNameSchema } from './catalog';
-import { WEIGHT_UNIT } from './constants';
+import { cardioFlagsOf, cardioFlagsShape } from './cardio-fields';
+import { DISTANCE_UNIT, WEIGHT_UNIT } from './constants';
 import {
   EQUIPMENT,
   EQUIPMENT_NAME_MAX_LENGTH,
@@ -13,10 +14,17 @@ import {
   REPS_MIN,
   SET_TIME_MAX_SEC,
   SET_TIME_MIN_SEC,
-  WEIGHT_MAX,
-  WEIGHT_SCALE,
+  SET_TIMER_MODE,
+  MEASURE_SCALE,
   WEIGHT_STEP_MIN,
 } from './exercise-constants';
+import {
+  ADDED_WEIGHT_MAX,
+  DISTANCE_MAX,
+  mostInAnyUnit,
+  WEIGHT_MAX,
+  WEIGHT_STEP_MAX,
+} from './measure-bounds';
 import { restSecondsSchema, uuidSchema } from './row-fields';
 import type { RowRule } from './table-shape/row-rules';
 import {
@@ -26,13 +34,15 @@ import {
 } from './table-shape/scalar-domain';
 
 // The user's own exercise and its sets as they are stored (requirements 2.3). An empty value is
-// null. What a set of each type records, and which types have equipment, is the commands' rule
-// (exercise/exercise-type.ts).
+// null. What an exercise of each type records and has (exercise/recorded-form.ts), and the bound of a
+// number in its own unit (exercise/exercise-type.ts), are the commands' rules: a field alone holds the
+// most of any unit.
 
 const WRONG_VALUE_MESSAGE = {
   EquipmentName: 'wrong_equipment_name',
   Note: 'wrong_note',
   Weight: 'wrong_weight',
+  Distance: 'wrong_distance',
   WeightStep: 'wrong_weight_step',
   Reps: 'wrong_reps',
   Time: 'wrong_time',
@@ -43,16 +53,18 @@ const WRONG_VALUE_MESSAGE = {
 const INT32_MAX = 2_147_483_647;
 
 const weightStepSchema = decimalBetweenSchema(
-  { min: WEIGHT_STEP_MIN, max: WEIGHT_MAX, scale: WEIGHT_SCALE },
+  { min: WEIGHT_STEP_MIN, max: mostInAnyUnit(WEIGHT_STEP_MAX), scale: MEASURE_SCALE },
   WRONG_VALUE_MESSAGE.WeightStep,
 );
 
 /**
  * The settings of an exercise in the library: its own values over what applies without them (an empty
- * unit or rest follows the app's settings, an empty step the equipment:
- * exercise/exercise-settings.ts). The edits of a catalog exercise reuse this shape.
+ * unit or rest follows the app's settings, an empty step the equipment, an empty timer mode is the
+ * planned one: exercise/exercise-settings.ts). The edits of a catalog exercise reuse this shape.
  */
 export const exerciseSettingsShape = {
+  /** What a cardio exercise records; none of them: nothing of its own. */
+  ...cardioFlagsShape,
   /** The chosen equipment; empty when none is, or when the own one is (usesOwnEquipment). */
   equipment: z.enum(EQUIPMENT).nullable(),
   /** The own equipment's name; kept while another one is chosen. */
@@ -69,6 +81,8 @@ export const exerciseSettingsShape = {
   usesOwnWeightStep: z.boolean(),
   /** The unit both steps are in: they say nothing in the other one. */
   weightStepUnit: z.enum(WEIGHT_UNIT).nullable(),
+  distanceUnit: z.enum(DISTANCE_UNIT).nullable(),
+  timerMode: z.enum(SET_TIMER_MODE).nullable(),
   restSec: restSecondsSchema.nullable(),
   note: filledTextSchema(
     { maxLength: EXERCISE_NOTE_MAX_LENGTH },
@@ -88,6 +102,7 @@ export const EXERCISE_SETTINGS_RULES: readonly RowRule<keyof ExerciseSettings>[]
 
 /** The settings of an exercise nobody set (requirements 2.3 «Новое упражнение без настроек»). */
 export const EMPTY_EXERCISE_SETTINGS: ExerciseSettings = {
+  ...cardioFlagsOf([]),
   equipment: null,
   ownEquipment: null,
   usesOwnEquipment: false,
@@ -96,18 +111,29 @@ export const EMPTY_EXERCISE_SETTINGS: ExerciseSettings = {
   ownWeightStep: null,
   usesOwnWeightStep: false,
   weightStepUnit: null,
+  distanceUnit: null,
+  timerMode: null,
   restSec: null,
   note: null,
 };
 
-/** The numbers of a planned set; a weight keeps the unit it was entered in (requirements 3.2). */
+/** The numbers of a planned set; a weight and a distance keep the unit they were entered in (requirements 3.2). */
 export const setValuesShape = {
   /** The weight, or the added weight of a bodyweight set, which may be below 0. */
   weight: decimalBetweenSchema(
-    { min: -WEIGHT_MAX, max: WEIGHT_MAX, scale: WEIGHT_SCALE },
+    {
+      min: -mostInAnyUnit(ADDED_WEIGHT_MAX),
+      max: mostInAnyUnit(WEIGHT_MAX),
+      scale: MEASURE_SCALE,
+    },
     WRONG_VALUE_MESSAGE.Weight,
   ).nullable(),
   weightUnit: z.enum(WEIGHT_UNIT).nullable(),
+  distance: decimalBetweenSchema(
+    { min: 0, max: mostInAnyUnit(DISTANCE_MAX), scale: MEASURE_SCALE },
+    WRONG_VALUE_MESSAGE.Distance,
+  ).nullable(),
+  distanceUnit: z.enum(DISTANCE_UNIT).nullable(),
   reps: wholeBetweenSchema({ min: REPS_MIN, max: REPS_MAX }, WRONG_VALUE_MESSAGE.Reps).nullable(),
   timeSec: wholeBetweenSchema(
     { min: SET_TIME_MIN_SEC, max: SET_TIME_MAX_SEC },
@@ -128,17 +154,15 @@ export type PlannedSet = z.infer<z.ZodObject<typeof plannedSetShape>>;
 export const PLANNED_SET_RULES: readonly RowRule<keyof PlannedSet>[] = [
   { when: 'weight', field: 'weightUnit', must: 'set' },
   { when: 'weightUnit', field: 'weight', must: 'set' },
+  { when: 'distance', field: 'distanceUnit', must: 'set' },
+  { when: 'distanceUnit', field: 'distance', must: 'set' },
 ];
-
-/** The types an own exercise may have; cardio joins with its fields. */
-export const ownExerciseTypeSchema = z.enum(EXERCISE_TYPE).exclude(['Cardio']);
-export type OwnExerciseType = z.infer<typeof ownExerciseTypeSchema>;
 
 export const exerciseSchema = z.object({
   id: uuidSchema,
   userId: uuidSchema,
   name: exerciseNameSchema,
-  type: ownExerciseTypeSchema,
+  type: z.enum(EXERCISE_TYPE),
   muscleGroup: z.enum(MUSCLE_GROUP).nullable(),
   ...exerciseSettingsShape,
   /** The finished workouts that had it (requirements 3.2); known without a network. */

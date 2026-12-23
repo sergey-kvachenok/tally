@@ -128,14 +128,20 @@ export const LAYOUT = {
   /** Between two cards of a section, and what a hint under them keeps free below it. */
   card: { gap: 10, hintBottom: 13 },
   row: { minHeight: 64, gap: 8, openPadding: 12 },
-  chip: { height: 36, side: 10, gap: 4, iconGap: 4 },
+  /** A chip in a row of a card, and one that stands in a section by itself. */
+  chip: {
+    iconGap: 4,
+    row: { height: 36, side: 10, gap: 4 },
+    section: { height: 40, side: 14, gap: 6 },
+  },
   /** The field a chip turns into, for a number and for a name. */
   chipField: { narrow: 72, wide: 140 },
   /** A switch of a few short names beside a section's name. */
   switch: { padding: 2, radius: 12, option: { height: 36, minWidth: 42, side: 8, radius: 9 } },
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
-  stepper: { button: 46, field: 86, gap: 8 },
+  /** `labelLeast`: a longer label is broken into lines beside the buttons, down to this width. */
+  stepper: { button: 46, field: 86, gap: 8, labelLeast: 88 },
   /** An icon that acts alone, one in a box, one that ends a row, one beside a value, one that begins a line of small text, one in a chip. */
   icon: { size: { alone: 22, boxed: 20, end: 18, value: 16, line: 15, chip: 14 }, stroke: 2 },
   /** A round button that is an icon alone, on a screen and inside a field, where it is its whole touch zone. */

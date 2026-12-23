@@ -1,53 +1,98 @@
-import { leastWeightOf, type SetField, setFieldsOf } from '@tally/shared/exercise';
+import {
+  distanceIn,
+  isCardio,
+  isWeightAdded,
+  type Recording,
+  type SetField,
+  setFieldsOf,
+  weightBoundsOf,
+  weightIn,
+} from '@tally/shared/exercise';
 import { MESSAGE_KEY, type MessageKey } from '@tally/shared/i18n';
 import {
+  CARDIO_TIME_STEP_SEC,
+  DISTANCE_MAX,
+  DISTANCE_STEP,
+  type DistanceUnit,
   exerciseSettingsShape,
-  type OwnExerciseType,
   REPS_MAX,
   REPS_MIN,
   REPS_STEP,
   SET_TIME_MAX_SEC,
   SET_TIME_MIN_SEC,
   SET_TIME_STEP_SEC,
+  type SetValues,
   setValuesShape,
-  WEIGHT_MAX,
+  WEIGHT_STEP_MAX,
   WEIGHT_STEP_MIN,
+  type WeightUnit,
 } from '@tally/shared/model';
 
+import { DISTANCE_UNIT_LABEL, WEIGHT_UNIT_LABEL } from '@/lib/i18n/unit-labels';
 import { NUMBER_KIND } from '@/lib/number-entry/number-kind';
 import type { NumberRules } from '@/lib/number-entry/number-rules';
 
 // How the numbers of a planned set and an own weight step are shown and entered (requirements 4.6).
 
-export type SetFieldLook = {
-  readonly field: SetField;
-  /** The name in the open set, and over the column; both take the `unit`. */
-  readonly label: MessageKey;
-  readonly column: MessageKey;
-  readonly rules: NumberRules;
+/** The units the numbers are shown in, and the step of a weight in its unit. */
+export type SetUnits = {
+  readonly weightUnit: WeightUnit;
+  readonly weightStep: number;
+  readonly distanceUnit: DistanceUnit;
 };
 
-const weightLook = (least: number, step: number): SetFieldLook => {
-  // A weight that may be below 0 is an added one.
-  const isAdded = least < 0;
+export type SetFieldLook = {
+  readonly field: SetField;
+  /** The name in the open set, and over the column; both may take the `unit`. */
+  readonly label: MessageKey;
+  readonly column: MessageKey;
+  /** The name of its unit; null: it has none. */
+  readonly unit: MessageKey | null;
+  readonly rules: NumberRules;
+  /** The fields of a set that has `value` here. */
+  readonly valuesOf: (value: number | null) => Partial<SetValues>;
+};
+
+const weightLook = (
+  exercise: Recording,
+  { weightUnit: unit, weightStep: step }: SetUnits,
+): SetFieldLook => {
+  const isAdded = isWeightAdded(exercise);
   return {
     field: 'weight',
     label: isAdded ? MESSAGE_KEY.SetAddedWeight : MESSAGE_KEY.SetWeight,
-    column: isAdded ? MESSAGE_KEY.SetAddedWeightColumn : MESSAGE_KEY.SetWeightColumn,
+    column: isAdded ? MESSAGE_KEY.SetAddedWeightColumn : MESSAGE_KEY.SetUnitColumn,
+    unit: WEIGHT_UNIT_LABEL[unit],
     rules: {
       kind: isAdded ? NUMBER_KIND.Signed : NUMBER_KIND.Decimal,
       step,
-      least,
-      most: WEIGHT_MAX,
+      ...weightBoundsOf(exercise, unit),
       schema: setValuesShape.weight,
     },
+    valuesOf: (weight) => weightIn(weight, unit),
   };
 };
+
+const distanceLook = ({ distanceUnit: unit }: SetUnits): SetFieldLook => ({
+  field: 'distance',
+  label: MESSAGE_KEY.SetDistance,
+  column: MESSAGE_KEY.SetUnitColumn,
+  unit: DISTANCE_UNIT_LABEL[unit],
+  rules: {
+    kind: NUMBER_KIND.Decimal,
+    step: DISTANCE_STEP,
+    least: 0,
+    most: DISTANCE_MAX[unit],
+    schema: setValuesShape.distance,
+  },
+  valuesOf: (distance) => distanceIn(distance, unit),
+});
 
 const REPS_LOOK: SetFieldLook = {
   field: 'reps',
   label: MESSAGE_KEY.SetReps,
   column: MESSAGE_KEY.SetRepsColumn,
+  unit: null,
   rules: {
     kind: NUMBER_KIND.Whole,
     step: REPS_STEP,
@@ -55,38 +100,39 @@ const REPS_LOOK: SetFieldLook = {
     most: REPS_MAX,
     schema: setValuesShape.reps,
   },
+  valuesOf: (reps) => ({ reps }),
 };
 
-const TIME_LOOK: SetFieldLook = {
+const timeLook = (exercise: Recording): SetFieldLook => ({
   field: 'timeSec',
   label: MESSAGE_KEY.SetTime,
   column: MESSAGE_KEY.SetTimeColumn,
+  unit: null,
   rules: {
     kind: NUMBER_KIND.Time,
-    step: SET_TIME_STEP_SEC,
+    step: isCardio(exercise) ? CARDIO_TIME_STEP_SEC : SET_TIME_STEP_SEC,
     least: SET_TIME_MIN_SEC,
     most: SET_TIME_MAX_SEC,
     schema: setValuesShape.timeSec,
   },
-};
+  valuesOf: (timeSec) => ({ timeSec }),
+});
 
-/** The numbers of a set of the type, in the order of its columns. */
-export const setFieldLooks = (
-  type: OwnExerciseType,
-  weightStep: number,
-): readonly SetFieldLook[] => {
+/** The numbers of a set of the exercise, in the order of its columns. */
+export const setFieldLooks = (exercise: Recording, units: SetUnits): readonly SetFieldLook[] => {
   const looks: Readonly<Record<SetField, SetFieldLook>> = {
-    weight: weightLook(leastWeightOf(type), weightStep),
+    weight: weightLook(exercise, units),
+    distance: distanceLook(units),
     reps: REPS_LOOK,
-    timeSec: TIME_LOOK,
+    timeSec: timeLook(exercise),
   };
-  return setFieldsOf(type).map((field) => looks[field]);
+  return setFieldsOf(exercise).map((field) => looks[field]);
 };
 
-/** An own weight step, which is only typed. */
-export const OWN_STEP_RULES: Omit<NumberRules, 'step'> = {
+/** An own weight step in `unit`, which is only typed. */
+export const ownStepRules = (unit: WeightUnit): Omit<NumberRules, 'step'> => ({
   kind: NUMBER_KIND.Decimal,
   least: WEIGHT_STEP_MIN,
-  most: WEIGHT_MAX,
+  most: WEIGHT_STEP_MAX[unit],
   schema: exerciseSettingsShape.ownWeightStep,
-};
+});

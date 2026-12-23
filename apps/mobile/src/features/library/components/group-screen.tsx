@@ -1,5 +1,5 @@
 import { exerciseCountMessage, MESSAGE_KEY } from '@tally/shared/i18n';
-import { APP_ROUTES, LIBRARY_TEST_ID, type LibraryGroup, WITHOUT_GROUP } from '@tally/shared/model';
+import { APP_ROUTES, LIBRARY_TEST_ID, type LibraryGroup } from '@tally/shared/model';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
@@ -11,6 +11,7 @@ import { GROUP_LABEL } from '../constants';
 import { chooseType, unmarkExercise, useTypeFilter } from '../hooks/library-ui-store';
 import { useLibrary } from '../hooks/use-library';
 import { inGroup, ofType, typesAmong } from '../lib/filter';
+import { isMuscleGroup } from '../lib/groups';
 import { ExercisesOfType } from './exercises-of-type';
 import { GroupHead } from './group-head';
 import { TypeRow } from './type-row';
@@ -19,7 +20,7 @@ const goBack = (): void => {
   router.back();
 };
 
-/** A group (requirements 4.4): its figure, its types and its exercises; or those without one. */
+/** A group (requirements 4.4): its figure, its types and its exercises; cardio, or those without one. */
 export const GroupScreen = ({ group }: { readonly group: LibraryGroup }) => {
   const t = useMessages();
   const format = useFormatMessage();
@@ -49,7 +50,7 @@ export const GroupScreen = ({ group }: { readonly group: LibraryGroup }) => {
       action={{
         label: t(MESSAGE_KEY.LibraryCreateInGroup),
         onPress: () => {
-          router.push(APP_ROUTES.newExercise(group === WITHOUT_GROUP ? {} : { group }));
+          router.push(APP_ROUTES.newExercise(isMuscleGroup(group) ? { group } : {}));
         },
       }}
     >

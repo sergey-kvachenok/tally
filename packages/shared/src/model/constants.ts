@@ -20,6 +20,7 @@ export type ColorScheme = (typeof COLOR_SCHEME)[keyof typeof COLOR_SCHEME];
 export const WEIGHT_UNIT = { Kg: 'kg', Lb: 'lb' } as const;
 export type WeightUnit = (typeof WEIGHT_UNIT)[keyof typeof WEIGHT_UNIT];
 export const DISTANCE_UNIT = { Km: 'km', Mi: 'mi' } as const;
+export type DistanceUnit = (typeof DISTANCE_UNIT)[keyof typeof DISTANCE_UNIT];
 
 /** How the timers signal (requirements 8, «Сигнал таймера»): one of the two. */
 export const TIMER_SIGNAL = { Vibration: 'vibration', Sound: 'sound' } as const;

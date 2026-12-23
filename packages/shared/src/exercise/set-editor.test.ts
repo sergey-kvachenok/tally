@@ -2,15 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { PlannedSet } from '../model/exercise';
 import { testUuid } from '../testing';
-import {
-  addSet,
-  editSet,
-  emptiedSets,
-  newSet,
-  removeSet,
-  setsInUnit,
-  weightIn,
-} from './set-editor';
+import { addSet, editSet, emptiedSets, newSet, removeSet, setsRead, weightIn } from './set-editor';
 
 const set = (n: number, reps: number | null, isCustomized = false): PlannedSet => ({
   ...newSet(testUuid(n)),
@@ -66,12 +58,15 @@ describe('the set editor', () => {
       { ...set(2, 5), ...weightIn(47, 'lb') },
       set(3, 5),
     ];
-    expect(setsInUnit(sets, 'lb', 5).map(({ weight, weightUnit }) => [weight, weightUnit])).toEqual(
-      [
-        [225, 'lb'],
-        [47, 'lb'],
-        [null, null],
-      ],
-    );
+    expect(
+      setsRead(sets, {
+        weight: { unit: 'lb', step: 5, most: 2205 },
+        distance: { unit: 'mi', step: 0.1, most: 621.4 },
+      }).map(({ weight, weightUnit }) => [weight, weightUnit]),
+    ).toEqual([
+      [225, 'lb'],
+      [47, 'lb'],
+      [null, null],
+    ]);
   });
 });

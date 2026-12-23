@@ -12,7 +12,6 @@ import {
   SET_TIME_MAX_SEC,
   SET_TIME_MIN_SEC,
   TABLE_NAME,
-  WEIGHT_MAX,
   WEIGHT_STEP_MIN,
 } from '@tally/shared/model';
 import { makeExercise, makeExerciseSet, TEST_ID, TEST_NOW } from '@tally/shared/testing';
@@ -21,7 +20,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SchemaDb, tableOf } from './harness';
 
 // The row-local domains of an own exercise and its sets refuse in Postgres exactly what the row
-// schemas refuse: independent examples, run in both runtimes. The rules between two fields run on
+// schemas refuse: independent examples, run in both runtimes. A column holds the most of any unit;
+// the bound of its own unit is the payload's. The rules between two fields run on
 // the phone in the payload (packages/shared/src/commands/payloads), here in the table.
 
 const CLOCKS = { clientTs: TEST_NOW, updatedAt: TEST_NOW };
@@ -42,7 +42,14 @@ describe('the tables of the own exercises', () => {
     ['name', '', false],
     ['name', ' \u00a0\n', false],
     ['type', 'time', true],
-    ['type', 'cardio', false],
+    ['type', 'cardio', true],
+    ['type', 'swim', false],
+    ['recordsTime', true, true],
+    ['distanceUnit', 'mi', true],
+    ['distanceUnit', 'm', false],
+    ['distanceUnit', null, true],
+    ['timerMode', 'until_stopped', true],
+    ['timerMode', 'forever', false],
     ['muscleGroup', 'lats', true],
     ['muscleGroup', 'neck', false],
     ['muscleGroup', null, true],
@@ -65,8 +72,8 @@ describe('the tables of the own exercises', () => {
     ['weightStep', 0, false],
     ['ownWeightStep', WEIGHT_STEP_MIN, true],
     ['ownWeightStep', WEIGHT_STEP_MIN / 10, false],
-    ['ownWeightStep', WEIGHT_MAX, true],
-    ['ownWeightStep', WEIGHT_MAX + 1, false],
+    ['ownWeightStep', 110, true],
+    ['ownWeightStep', 110.01, false],
   ] as const)('a step in a unit, %s = %s: accepted %s by both', async (field, value, ok) => {
     expect(exerciseSchema.shape[field].safeParse(value).success).toBe(ok);
     const row = { ...makeExercise({ weightStepUnit: 'kg' }), ...CLOCKS, [field]: value };
@@ -77,8 +84,16 @@ describe('the tables of the own exercises', () => {
     ['weight', 102.5, true],
     ['weight', -10, true],
     ['weight', 0.1 + 0.2, false],
-    ['weight', -WEIGHT_MAX, true],
-    ['weight', WEIGHT_MAX + 1, false],
+    ['weight', 2205, true],
+    ['weight', -660, true],
+    ['weight', -660.01, false],
+    ['weight', 2205.01, false],
+    ['distance', 0, true],
+    ['distance', 42.19, true],
+    ['distance', 1000, true],
+    ['distance', 1000.01, false],
+    ['distance', -0.1, false],
+    ['distance', 42.195, false],
     ['reps', REPS_MIN, true],
     ['reps', REPS_MIN - 1, false],
     ['reps', REPS_MAX + 1, false],
@@ -91,7 +106,12 @@ describe('the tables of the own exercises', () => {
     expect(exerciseSetSchema.shape[field].safeParse(value).success).toBe(ok);
     await db.admin(`delete from ${tableOf(TABLE_NAME.Exercises)}`);
     await db.insert(tableOf(TABLE_NAME.Exercises), { ...makeExercise(), ...CLOCKS });
-    const unit = field === 'weight' ? { weightUnit: 'kg' } : {};
+    const unit =
+      field === 'weight'
+        ? { weightUnit: 'kg' }
+        : field === 'distance'
+          ? { distanceUnit: 'km' }
+          : {};
     const row = { ...makeExerciseSet(), ...unit, ...CLOCKS, [field]: value };
     expect(await db.accepts(tableOf(TABLE_NAME.ExerciseSets), row)).toBe(ok);
   });
@@ -107,5 +127,15 @@ describe('the tables of the own exercises', () => {
   ])('no exercise in which %s', async (_name, fields) => {
     const row = { ...makeExercise(), ...CLOCKS, ...fields };
     expect(await db.accepts(tableOf(TABLE_NAME.Exercises), row)).toBe(false);
+  });
+
+  it.each([
+    ['a weight has no unit', { weight: 5 }],
+    ['a unit has no weight', { weightUnit: 'kg' }],
+    ['a distance has no unit', { distance: 5 }],
+    ['a unit has no distance', { distanceUnit: 'km' }],
+  ])('no set in which %s', async (_name, fields) => {
+    const row = { ...makeExerciseSet(), ...CLOCKS, ...fields };
+    expect(await db.accepts(tableOf(TABLE_NAME.ExerciseSets), row)).toBe(false);
   });
 });

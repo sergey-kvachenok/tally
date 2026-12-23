@@ -299,6 +299,13 @@ const HANG = makeExercise({
   muscleGroup: null,
 });
 
+const RUN = makeExercise({
+  id: testUuid(703),
+  name: 'Бег в парке',
+  type: 'cardio',
+  recordsTime: true,
+});
+
 // Requirements 4.1–4.6: the user's own exercises are in the library like those of the catalog.
 describe('own exercises', () => {
   it('are counted, listed by name among the others and add their type to a group', () => {
@@ -358,6 +365,29 @@ describe('own exercises', () => {
     expect(labels(ROW)).toEqual(['Вис на полотенце, Время']);
   });
 
+  it('of cardio stand in its list, in its type and in the search, never without a group', () => {
+    own(RUN);
+    m = mount(<LibraryScreen />);
+    expect(find(LIBRARY_TEST_ID.WithoutGroup)).toBeNull();
+    tap(LIBRARY_TEST_ID.type('cardio'));
+    expect(labels(ROW)).toContain('Бег в парке, Кардио');
+    expect(find(LIBRARY_TEST_ID.WithoutGroup)).toBeNull();
+    type('в парке');
+    expect(labels(ROW)).toEqual(['Бег в парке, Кардио']);
+    m.unmount();
+    act(() => {
+      markExercise(RUN.id);
+    });
+    m = mount(<GroupScreen group="cardio" />);
+    const screen = byTestId(LIBRARY_TEST_ID.GroupScreen);
+    expect(screen.textContent).toContain('Кардио');
+    expect(all(TYPE)).toEqual([]);
+    // The row and the mark over it.
+    expect(byTestId(LIBRARY_TEST_ID.exercise(RUN.id)).textContent).toBe('Бег в паркеБег в парке');
+    tap(LIBRARY_TEST_ID.exercise(RUN.id));
+    expect(router.push).toHaveBeenLastCalledWith(`/exercise/${RUN.id}`);
+  });
+
   it('open their form by a tap; a row of the catalog is only read', () => {
     own(INCLINE);
     m = mount(<GroupScreen group="chest" />);
@@ -393,14 +423,19 @@ describe('the ways to the form', () => {
     expect(router.push).toHaveBeenCalledWith('/exercise/new');
   });
 
-  it('«+» in a group opens the form with that group; in the list without one, with none', () => {
+  it('«+» in a group opens the form with that group; in the list without one and of cardio, with none', () => {
     m = mount(<GroupScreen group="upper_back" />);
     tap(action(LIBRARY_TEST_ID.GroupScreen));
     expect(router.push).toHaveBeenLastCalledWith('/exercise/new?group=upper_back');
     m.unmount();
-    m = mount(<GroupScreen group="none" />);
-    tap(action(LIBRARY_TEST_ID.GroupScreen));
-    expect(router.push).toHaveBeenLastCalledWith('/exercise/new');
+    for (const group of ['none', 'cardio'] as const) {
+      vi.mocked(router.push).mockReset();
+      m = mount(<GroupScreen group={group} />);
+      tap(action(LIBRARY_TEST_ID.GroupScreen));
+      expect(router.push).toHaveBeenLastCalledWith('/exercise/new');
+      m.unmount();
+    }
+    m = mount(<GroupScreen group="cardio" />);
   });
 
   it('«Создать «…»» takes the typed text, under what is found and when nothing is', () => {

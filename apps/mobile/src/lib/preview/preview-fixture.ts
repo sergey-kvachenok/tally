@@ -1,4 +1,6 @@
+import { distanceIn } from '@tally/shared/exercise';
 import {
+  DISTANCE_UNIT,
   type ExerciseSet,
   EXERCISE_TYPE,
   MUSCLE_GROUP,
@@ -34,6 +36,13 @@ const HANG = makeExercise({
   type: EXERCISE_TYPE.Time,
   muscleGroup: null,
 });
+const RUN = makeExercise({
+  id: PREVIEW_EXERCISE.Cardio,
+  name: 'Бег в парке',
+  type: EXERCISE_TYPE.Cardio,
+  recordsDistance: true,
+  recordsTime: true,
+});
 const kg = (weight: number) => ({ weight, weightUnit: WEIGHT_UNIT.Kg }) as const;
 const setsOf = (
   exerciseId: string,
@@ -44,12 +53,12 @@ const setsOf = (
     makeExerciseSet({ ...values, id: testUuid(firstId + position), exerciseId, position }),
   );
 
-/** The rows a preview starts from: two own exercises, and the settings row that picks its theme and mode; the language is the browser's. */
+/** The rows a preview starts from: three own exercises, and the settings row that picks its theme and mode; the language is the browser's. */
 export const previewSeed = (params: PreviewParams): MemorySeed => ({
   [TABLE_NAME.UserSettings]: [
     makeSettings({ theme: params.theme, themeMode: params.mode, locale: detectLocale() }),
   ],
-  [TABLE_NAME.Exercises]: [ROW, HANG],
+  [TABLE_NAME.Exercises]: [ROW, HANG, RUN],
   [TABLE_NAME.ExerciseSets]: [
     ...setsOf(
       ROW.id,
@@ -59,6 +68,7 @@ export const previewSeed = (params: PreviewParams): MemorySeed => ({
       { ...kg(70), reps: 6, isCustomized: true },
     ),
     ...setsOf(HANG.id, 210, { timeSec: 60 }),
+    ...setsOf(RUN.id, 220, { ...distanceIn(5, DISTANCE_UNIT.Km), timeSec: 1800 }),
   ],
 });
 

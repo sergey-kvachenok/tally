@@ -1,17 +1,22 @@
-import type { WeightUnit } from '../model/constants';
-import type { ExerciseSettings, OwnExerciseType, PlannedSet } from '../model/exercise';
+import { cardioFieldsOf, cardioFlagsOf } from '../model/cardio-fields';
+import type { DistanceUnit, WeightUnit } from '../model/constants';
+import type { ExerciseSettings, PlannedSet, SetValues } from '../model/exercise';
+import { DISTANCE_PRECISION, type ExerciseType } from '../model/exercise-constants';
+import { DISTANCE_MAX } from '../model/measure-bounds';
 import {
   NO_EQUIPMENT,
   NO_WEIGHT_STEP,
   resolveSettings,
   type SettingDefaults,
 } from './exercise-settings';
-import { hasEquipment, mayRecord, type SetField } from './exercise-type';
-import { emptiedSets, newSet, setsInUnit } from './set-editor';
+import { DEFAULT_CARDIO_FIELDS, hasEquipment, isCardio, weightBoundsOf } from './exercise-type';
+import { allowedSets } from './recorded-form';
+import { emptiedSets, newSet, setsRead } from './set-editor';
 
 // The changes of an exercise that reach both its settings and its sets (requirements 4.6).
 
-type WithSets = ExerciseSettings & { readonly sets: readonly PlannedSet[] };
+type OfType = { readonly type: ExerciseType };
+type WithSets = ExerciseSettings & OfType & { readonly sets: readonly PlannedSet[] };
 
 /** «Новое упражнение без настроек» has one set (requirements 2.3). */
 const NEW_SETS_COUNT = 1;
@@ -19,6 +24,23 @@ const NEW_SETS_COUNT = 1;
 /** The sets a new exercise begins with. */
 export const newExerciseSets = (newId: () => string): readonly PlannedSet[] =>
   Array.from({ length: NEW_SETS_COUNT }, () => newSet(newId()));
+
+/**
+ * The sets read in the exercise's units and within its bounds: a weight by its step, a distance by
+ * DISTANCE_PRECISION.
+ */
+const readSets = (
+  exercise: ExerciseSettings & OfType,
+  sets: readonly PlannedSet[],
+  defaults: SettingDefaults,
+): readonly PlannedSet[] => {
+  const { weightUnit, weightStep, distanceUnit } = resolveSettings(exercise, defaults);
+  const { most } = weightBoundsOf(exercise, weightUnit);
+  return setsRead(sets, {
+    weight: { unit: weightUnit, step: weightStep, most },
+    distance: { unit: distanceUnit, step: DISTANCE_PRECISION, most: DISTANCE_MAX[distanceUnit] },
+  });
+};
 
 /**
  * Another unit is chosen: the steps go, and every weight is read in it, rounded to the step the
@@ -32,74 +54,85 @@ export const switchWeightUnit = <E extends WithSets>(
 ): E => {
   if (resolveSettings(exercise, defaults).weightUnit === unit) return exercise;
   const switched = { ...exercise, ...NO_WEIGHT_STEP, weightUnit: unit };
-  const { weightStep } = resolveSettings(switched, defaults);
-  return { ...switched, sets: setsInUnit(exercise.sets, unit, weightStep) };
+  return { ...switched, sets: readSets(switched, exercise.sets, defaults) };
 };
 
-type OfType = { readonly type: OwnExerciseType };
+/** Another unit of the distance is chosen: every distance is read in it; as with a weight's. */
+export const switchDistanceUnit = <E extends WithSets>(
+  exercise: E,
+  unit: DistanceUnit,
+  defaults: SettingDefaults,
+): E => {
+  if (resolveSettings(exercise, defaults).distanceUnit === unit) return exercise;
+  const switched = { ...exercise, distanceUnit: unit };
+  return { ...switched, sets: readSets(switched, exercise.sets, defaults) };
+};
 
 /**
- * The stored sets with only what the type records. A set may hold more once «Убрать» brought it back
- * under another type (decisions/offline.md, "The user decides about a refusal"), and such a form could
- * not be saved.
+ * What the form edits of the stored sets, given in their order: the numbers in the exercise's units,
+ * and only what it may hold. A set may hold more once «Убрать» brought it back under another type
+ * (decisions/offline.md, "The user decides about a refusal"), and such a form could not be saved.
  */
-const recordedSets = ({ type }: OfType, stored: readonly PlannedSet[]): readonly PlannedSet[] =>
-  stored.map((set) => {
-    const recorded = (field: SetField) => (mayRecord(type, field, set[field]) ? set[field] : null);
-    const weight = recorded('weight');
-    return {
-      id: set.id,
-      weight,
-      weightUnit: weight === null ? null : set.weightUnit,
-      reps: recorded('reps'),
-      timeSec: recorded('timeSec'),
-      isCustomized: set.isCustomized,
-    };
-  });
-
-/** What the form edits of the stored sets, given in their order: every weight in the exercise's unit. */
 export const openedSets = (
   exercise: ExerciseSettings & OfType,
   stored: readonly PlannedSet[],
   defaults: SettingDefaults,
-): readonly PlannedSet[] => {
-  const { weightUnit, weightStep } = resolveSettings(exercise, defaults);
-  return setsInUnit(recordedSets(exercise, stored), weightUnit, weightStep);
+): readonly PlannedSet[] => readSets(exercise, allowedSets(exercise, stored), defaults);
+
+type Versions = {
+  readonly now: PlannedSet;
+  /** As the form opened with it, and as it is stored. */
+  readonly shown: PlannedSet;
+  readonly kept: PlannedSet;
 };
 
+/** The stored fields of a set when they are still as the form showed them, else the changed ones. */
+const keptWhileUntouched = <F extends keyof SetValues>(
+  { now, shown, kept }: Versions,
+  ...fields: readonly F[]
+): Pick<SetValues, F> => (fields.every((field) => now[field] === shown[field]) ? kept : now);
+
 /**
- * What a save writes of the form's `sets`; the rest is what `openedSets` was given. The form shows a
- * weight of another unit rounded, which is only how it is read (requirements 3.2 «Единицы»), so a
- * weight that is still the one the form opened with keeps its stored number and unit.
+ * What a save writes of the sets of `form`; the rest is what `openedSets` was given. The form shows a
+ * number of another unit converted, which is only how it is read (requirements 3.2 «Единицы»), so a
+ * weight or a distance that is still the one the form opened with keeps its stored number and unit.
+ * Under another type than the form opened with every number was entered anew, and means another thing.
  */
 export const savedSets = (
   exercise: ExerciseSettings & OfType,
   stored: readonly PlannedSet[],
   defaults: SettingDefaults,
-  sets: readonly PlannedSet[],
+  form: OfType & { readonly sets: readonly PlannedSet[] },
 ): readonly PlannedSet[] => {
-  const recorded = recordedSets(exercise, stored);
+  if (form.type !== exercise.type) return form.sets;
+  const allowed = allowedSets(exercise, stored);
   const opened = openedSets(exercise, stored, defaults);
-  return sets.map((set) => {
-    const at = opened.findIndex(({ id }) => id === set.id);
-    const [shown, kept] = [opened[at], recorded[at]];
-    if (shown === undefined || kept === undefined) return set;
-    const isUntouched = set.weight === shown.weight && set.weightUnit === shown.weightUnit;
-    return isUntouched ? { ...set, weight: kept.weight, weightUnit: kept.weightUnit } : set;
+  return form.sets.map((now) => {
+    const at = opened.findIndex(({ id }) => id === now.id);
+    const [shown, kept] = [opened[at], allowed[at]];
+    if (shown === undefined || kept === undefined) return now;
+    const versions = { now, shown, kept };
+    const { weight, weightUnit } = keptWhileUntouched(versions, 'weight', 'weightUnit');
+    const { distance, distanceUnit } = keptWhileUntouched(versions, 'distance', 'distanceUnit');
+    return { ...now, weight, weightUnit, distance, distanceUnit };
   });
 };
 
 /**
  * Another type: the values go, and the sets stay as many as they are once the user changed how many
- * (`keepsSetCount`); equipment goes with a type that has none, its own name stays.
+ * (`keepsSetCount`); equipment goes with a type that has none, its own name stays. Cardio records what
+ * was chosen for it, and at first the default fields.
  */
-export const switchType = <E extends WithSets & { readonly type: OwnExerciseType }>(
+export const switchType = <E extends WithSets>(
   exercise: E,
-  type: OwnExerciseType,
+  type: ExerciseType,
   keepsSetCount: boolean,
 ): E => ({
   ...exercise,
-  ...(hasEquipment(type) ? {} : NO_EQUIPMENT),
+  ...(hasEquipment({ type }) ? {} : NO_EQUIPMENT),
+  ...(isCardio({ type }) && cardioFieldsOf(exercise).length === 0
+    ? cardioFlagsOf(DEFAULT_CARDIO_FIELDS)
+    : {}),
   type,
   sets: emptiedSets(exercise.sets, keepsSetCount ? exercise.sets.length : NEW_SETS_COUNT),
 });

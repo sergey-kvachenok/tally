@@ -1,14 +1,14 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import type { PlannedSet, WeightUnit } from '@tally/shared/model';
+import type { PlannedSet } from '@tally/shared/model';
 import { memo } from 'react';
 
 import { FittedNumber, NO_NUMBER, TapArea, UiText } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
-import { useLocale, useMessages } from '@/lib/i18n/use-messages';
-import { WEIGHT_UNIT_LABEL } from '@/lib/i18n/unit-labels';
+import { useLocale } from '@/lib/i18n/use-messages';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { useNameInUnit } from '../hooks/use-name-in-unit';
 import type { SetFieldLook } from '../lib/set-fields';
 import { SetColumns } from './set-columns';
 
@@ -16,30 +16,22 @@ type Props = {
   readonly set: PlannedSet;
   readonly index: number;
   readonly looks: readonly SetFieldLook[];
-  readonly weightUnit: WeightUnit;
   readonly onOpen: (index: number) => void;
   readonly testID: string;
 };
 
 /** A set of the list that is not open: its number and its numbers. A tap opens it. */
-export const SetRow = memo(function SetRow({
-  set,
-  index,
-  looks,
-  weightUnit,
-  onOpen,
-  testID,
-}: Props) {
+export const SetRow = memo(function SetRow({ set, index, looks, onOpen, testID }: Props) {
   useRenderProbe('SetRow');
-  const t = useMessages();
   const format = useFormatMessage();
+  const nameIn = useNameInUnit();
   const locale = useLocale();
   const { theme } = useTheme();
   const { setList, hairline } = theme.layout;
-  const values = looks.map(({ field, label, rules }) => {
+  const values = looks.map(({ field, label, unit, rules }) => {
     const value = set[field];
     return {
-      name: format({ key: label, params: { unit: t(WEIGHT_UNIT_LABEL[weightUnit]) } }),
+      name: nameIn(label, unit),
       text: value === null ? null : rules.kind.format(locale, value),
     };
   });

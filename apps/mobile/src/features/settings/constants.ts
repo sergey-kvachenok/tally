@@ -1,6 +1,5 @@
 import { LOCALE_NAMES, MESSAGE_KEY, type MessageKey } from '@tally/shared/i18n';
 import {
-  DISTANCE_UNIT,
   THEME_MODE,
   THEME_NAME,
   type ThemeMode,
@@ -21,7 +20,6 @@ export const REST_TIMERS = Object.values(REST_TIMER);
 export const THEME_NAMES = Object.values(THEME_NAME);
 export const THEME_MODES = Object.values(THEME_MODE);
 export const TIMER_SIGNALS = Object.values(TIMER_SIGNAL);
-export const DISTANCE_UNITS = Object.values(DISTANCE_UNIT);
 export const LOCALE_CHOICES = LOCALE_NAMES.map(({ locale, name }) => ({
   value: locale,
   label: name,
@@ -45,11 +43,6 @@ export const THEME_MODE_LABEL: Labels<ThemeMode> = {
 export const TIMER_SIGNAL_LABEL: Labels<UserSettings['timerSignal']> = {
   [TIMER_SIGNAL.Vibration]: MESSAGE_KEY.SignalVibration,
   [TIMER_SIGNAL.Sound]: MESSAGE_KEY.SignalSound,
-};
-
-export const DISTANCE_UNIT_LABEL: Labels<UserSettings['distanceUnit']> = {
-  [DISTANCE_UNIT.Km]: MESSAGE_KEY.UnitKm,
-  [DISTANCE_UNIT.Mi]: MESSAGE_KEY.UnitMi,
 };
 
 export const REST_TIMER_LABEL: Labels<RestTimer> = {

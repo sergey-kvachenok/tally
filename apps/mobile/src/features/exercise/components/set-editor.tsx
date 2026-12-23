@@ -1,31 +1,23 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import {
-  EXERCISE_SETS_MAX,
-  type OwnExerciseType,
-  type PlannedSet,
-  type SetValues,
-  type WeightUnit,
-} from '@tally/shared/model';
-import { useCallback, useMemo } from 'react';
+import { EXERCISE_SETS_MAX, type PlannedSet, type SetValues } from '@tally/shared/model';
+import { useCallback } from 'react';
 import { View } from 'react-native';
 
 import { AddButton, takeFocusedField, UiText } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
-import { WEIGHT_UNIT_LABEL } from '@/lib/i18n/unit-labels';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { setFieldLooks } from '../lib/set-fields';
+import type { SetFieldLook } from '../lib/set-fields';
+import { useNameInUnit } from '../hooks/use-name-in-unit';
 import { OpenSet } from './open-set';
 import { SetColumns } from './set-columns';
 import { SetRow } from './set-row';
 
 type Props = {
   readonly sets: readonly PlannedSet[];
-  readonly type: OwnExerciseType;
-  /** Of the weights, and of their step. */
-  readonly weightUnit: WeightUnit;
-  readonly weightStep: number;
+  /** The numbers of each set, in the order of the columns. */
+  readonly looks: readonly SetFieldLook[];
   /** The index of the open set. */
   readonly open: number;
   readonly onOpen: (index: number) => void;
@@ -41,9 +33,7 @@ type Props = {
  */
 export const SetEditor = ({
   sets,
-  type,
-  weightUnit,
-  weightStep,
+  looks,
   open,
   onOpen,
   onChange,
@@ -53,8 +43,8 @@ export const SetEditor = ({
 }: Props) => {
   const t = useMessages();
   const format = useFormatMessage();
+  const nameIn = useNameInUnit();
   const { setList } = useTheme().theme.layout;
-  const looks = useMemo(() => setFieldLooks(type, weightStep), [type, weightStep]);
   const openRow = useCallback(
     (index: number) => {
       if (takeFocusedField()) onOpen(index);
@@ -75,9 +65,7 @@ export const SetEditor = ({
       <SetColumns
         minHeight={setList.headMinHeight}
         first={columnName('#')}
-        cells={looks.map(({ column }) =>
-          columnName(format({ key: column, params: { unit: t(WEIGHT_UNIT_LABEL[weightUnit]) } })),
-        )}
+        cells={looks.map(({ column, unit }) => columnName(nameIn(column, unit)))}
       />
       {sets.map((set, index) =>
         index === open ? (
@@ -87,7 +75,6 @@ export const SetEditor = ({
             set={set}
             index={index}
             looks={looks}
-            weightUnit={weightUnit}
             onChange={onChange}
             onRemove={
               sets.length === 1
@@ -104,7 +91,6 @@ export const SetEditor = ({
             set={set}
             index={index}
             looks={looks}
-            weightUnit={weightUnit}
             onOpen={openRow}
           />
         ),

@@ -1,4 +1,4 @@
-import { EXERCISE_TYPE } from '@tally/shared/model';
+import { hasMuscleGroup } from '@tally/shared/exercise';
 
 import { useLibrary } from '../hooks/use-library';
 import type { TypeFilter } from '../lib/filter';
@@ -15,7 +15,7 @@ export const LibraryBody = ({ query, filter }: Props) => {
   if (library === null) return null;
   const { exercises } = library;
   if (isSearch(query)) return <SearchResults exercises={exercises} query={query} />;
-  if (filter === EXERCISE_TYPE.Cardio) {
+  if (filter !== null && !hasMuscleGroup({ type: filter })) {
     return <ExercisesOfType exercises={exercises} filter={filter} />;
   }
   return <GroupTiles exercises={exercises} filter={filter} />;

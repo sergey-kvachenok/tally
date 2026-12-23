@@ -1,12 +1,21 @@
-import { hasEquipment } from '@tally/shared/exercise';
+import {
+  hasEquipment,
+  hasMuscleGroup,
+  hasTime,
+  isCardio,
+  resolveSettings,
+  withTimerMode,
+} from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import {
   APP_ROUTES,
+  type CardioField,
   EXERCISE_NAME_MAX_LENGTH,
   EXERCISE_NOTE_MAX_LENGTH,
   EXERCISE_TEST_ID,
+  type ExerciseType,
   type MuscleGroup,
-  type OwnExerciseType,
+  type SetTimerMode,
   TAB,
 } from '@tally/shared/model';
 import { router } from 'expo-router';
@@ -32,7 +41,9 @@ import { useExerciseForm } from '../hooks/use-exercise-form';
 import { isNamed, type OpenedForm } from '../lib/exercise-draft';
 import { DefaultsSection } from './defaults-section';
 import { EquipmentRow } from './equipment-row';
+import { FieldsSection } from './fields-section';
 import { GroupSection } from './group-section';
+import { TimerSection } from './timer-section';
 import { TypeSection } from './type-section';
 
 /** Back to where the form was opened from; nothing is saved. */
@@ -58,8 +69,14 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
     if (wasOpen) fold.fold();
     else fold.toggle(row);
   };
-  const chooseType = (type: OwnExerciseType) => {
+  const chooseType = (type: ExerciseType) => {
     if (takeFocusedField()) form.chooseType(type);
+  };
+  const toggleField = (field: CardioField) => {
+    if (takeFocusedField()) form.toggleField(field);
+  };
+  const chooseTimer = (mode: SetTimerMode) => {
+    if (takeFocusedField()) edit((now) => withTimerMode(now, mode, form.defaults));
   };
   const chooseGroup = (group: MuscleGroup) => {
     if (!takeFocusedField()) return;
@@ -102,8 +119,16 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
           autoFocus={opened.draft.name === ''}
         />
         <TypeSection selected={draft.type} onChoose={chooseType} />
+        {isCardio(draft) ? <FieldsSection recorded={draft} onToggle={toggleField} /> : null}
         <DefaultsSection form={form} fold={fold} onToggle={toggle} />
-        {hasEquipment(draft.type) ? (
+        {hasTime(draft) ? (
+          <TimerSection
+            selected={resolveSettings(draft, form.defaults).timerMode}
+            plannedSec={draft.sets[0]?.timeSec ?? null}
+            onChoose={chooseTimer}
+          />
+        ) : null}
+        {hasEquipment(draft) ? (
           <Card>
             <EquipmentRow
               testID={EXERCISE_TEST_ID.Equipment}
@@ -119,7 +144,9 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
             />
           </Card>
         ) : null}
-        <GroupSection selected={draft.muscleGroup} onChoose={chooseGroup} />
+        {hasMuscleGroup(draft) ? (
+          <GroupSection selected={draft.muscleGroup} onChoose={chooseGroup} />
+        ) : null}
         <Section title={t(MESSAGE_KEY.Note)}>
           <TextField
             testID={EXERCISE_TEST_ID.Note}

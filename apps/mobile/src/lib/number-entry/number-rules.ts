@@ -1,5 +1,5 @@
 import { MESSAGE_KEY, type MessageRef } from '@tally/shared/i18n';
-import { type Locale, WEIGHT_SCALE } from '@tally/shared/model';
+import { type Locale, MEASURE_SCALE } from '@tally/shared/model';
 import type { z } from 'zod';
 
 import type { NumberKind } from './number-kind';
@@ -28,7 +28,7 @@ export const nextNumber = (
   direction: StepDirection,
 ): number | null => {
   // A sum of decimal steps has a binary tail; a stored number has none.
-  const next = Number(((value ?? 0) + direction * step).toFixed(WEIGHT_SCALE));
+  const next = Number(((value ?? 0) + direction * step).toFixed(MEASURE_SCALE));
   if (most !== undefined && next > most) return value;
   return next < least ? (none ?? least) : next;
 };

@@ -3,8 +3,10 @@ import { createMemoryModel, TEST_ID } from '@tally/shared/testing';
 import { shippedCatalogView } from '../db/shipped-catalog';
 import type { AppState } from '../store/app-state';
 import { appStore } from '../store/app-store';
+import { registerDispatcher } from '../store/dispatcher-registry';
 import { showCatalog, shownCatalogStore } from '../store/shown-catalog-store';
 import { patchSync, projectInto } from '../store/store-writes';
+import { createPreviewDispatcher } from './preview-dispatcher';
 import { PREVIEW_SYNC_STATUS, previewSeed } from './preview-fixture';
 import type { PreviewParams } from './preview-params';
 import {
@@ -29,10 +31,12 @@ const showState = (root: HTMLElement, state: AppState): void => {
 
 /**
  * Web previews only: the store filled from a memory model of the fixture, the catalog from the copy
- * the app ships with; the page root keeps showing what the store holds of the URL's choice.
+ * the app ships with, and a dispatcher over that model; the page root keeps showing what the store holds of the URL's choice.
  */
 export const startPreview = (params: PreviewParams, root: HTMLElement): void => {
-  projectInto(appStore, createMemoryModel(previewSeed(params), TEST_ID.User));
+  const model = createMemoryModel(previewSeed(params), TEST_ID.User);
+  projectInto(appStore, model);
+  registerDispatcher(createPreviewDispatcher(model, appStore));
   patchSync(appStore, PREVIEW_SYNC_STATUS[params.sync]);
   showCatalog(shownCatalogStore, shippedCatalogView());
   showState(root, appStore.getState());

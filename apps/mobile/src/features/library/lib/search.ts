@@ -1,4 +1,6 @@
-import { LIST_GROUPS, type ListGroup, listGroupOf } from './groups';
+import type { LibraryGroup } from '@tally/shared/model';
+
+import { LIST_GROUPS, listGroupOf } from './groups';
 import type { LibraryExercise } from './library';
 
 // The search of the library (requirements 4.3), in the names and synonyms of one language.
@@ -8,7 +10,7 @@ export type FoundExercise = {
   /** The synonym that matched when the name did not. */
   readonly synonym: string | null;
 };
-export type FoundGroup = { readonly group: ListGroup; readonly found: readonly FoundExercise[] };
+export type FoundGroup = { readonly group: LibraryGroup; readonly found: readonly FoundExercise[] };
 
 const normalized = (text: string): string => text.toLowerCase().replaceAll('ё', 'е');
 const wordsOf = (query: string): readonly string[] =>
@@ -43,8 +45,8 @@ export const search = (
 ): readonly FoundGroup[] => {
   const words = wordsOf(query);
   const typed = words.join(' ');
-  const exact = new Map<ListGroup, FoundExercise[]>();
-  const others = new Map<ListGroup, FoundExercise[]>();
+  const exact = new Map<LibraryGroup, FoundExercise[]>();
+  const others = new Map<LibraryGroup, FoundExercise[]>();
   for (const exercise of exercises) {
     const found = match(exercise, words);
     if (found === null) continue;

@@ -16,7 +16,7 @@ import { WEIGHT_UNIT_LABEL } from '@/lib/i18n/unit-labels';
 import { readNumber } from '@/lib/number-entry/number-rules';
 import { showRefused } from '@/lib/store/show-message';
 
-import { OWN_STEP_RULES } from '../lib/set-fields';
+import { ownStepRules } from '../lib/set-fields';
 
 type Props = {
   readonly settings: ExerciseSettings;
@@ -45,7 +45,8 @@ export const WeightStepRow = ({
   const locale = useLocale();
   const { weightUnit, weightStep, ownWeightStep } = resolveSettings(settings, defaults);
   const unit = t(WEIGHT_UNIT_LABEL[weightUnit]);
-  const write = (step: number) => OWN_STEP_RULES.kind.format(locale, step);
+  const rules = ownStepRules(weightUnit);
+  const write = (step: number) => rules.kind.format(locale, step);
   const usesOwn = settings.usesOwnWeightStep && ownWeightStep !== null;
   const chooseOwn = (step: number) => {
     onChange((now) => withOwnWeightStep(now, step, weightUnit), true);
@@ -81,14 +82,14 @@ export const WeightStepRow = ({
           emptyLabel={t(MESSAGE_KEY.Own)}
           label={t(MESSAGE_KEY.WeightStepOwn)}
           placeholder={t(MESSAGE_KEY.WeightStepPlaceholder)}
-          keyboardType={OWN_STEP_RULES.kind.keyboardType}
+          keyboardType={rules.kind.keyboardType}
           width="narrow"
           selected={usesOwn}
           onChoose={() => {
             if (ownWeightStep !== null) chooseOwn(ownWeightStep);
           }}
           onTyped={(text) => {
-            const typed = readNumber(OWN_STEP_RULES, text, locale);
+            const typed = readNumber(rules, text, locale);
             if (!typed.ok) {
               showRefused(typed.message);
               return false;

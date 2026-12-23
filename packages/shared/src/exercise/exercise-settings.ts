@@ -1,6 +1,6 @@
-import type { WeightUnit } from '../model/constants';
+import type { DistanceUnit, WeightUnit } from '../model/constants';
 import type { ExerciseSettings } from '../model/exercise';
-import type { Equipment } from '../model/exercise-constants';
+import { type Equipment, SET_TIMER_MODE, type SetTimerMode } from '../model/exercise-constants';
 import type { UserSettings } from '../model/user';
 import { defaultWeightStep } from './weight-step';
 
@@ -8,7 +8,10 @@ import { defaultWeightStep } from './weight-step';
 // choice changes them (requirements 2.3, 4.6; the stored shape: model/exercise.ts).
 
 /** The app's settings that apply to an exercise without its own (requirements 8). */
-export type SettingDefaults = Pick<UserSettings, 'weightUnit' | 'defaultRestSec'>;
+export type SettingDefaults = Pick<UserSettings, 'weightUnit' | 'distanceUnit' | 'defaultRestSec'>;
+
+/** What a set timer does while the user chose nothing (requirements 2.3 «Таймер подхода»). */
+const DEFAULT_SET_TIMER_MODE = SET_TIMER_MODE.Planned;
 
 export type ResolvedSettings = {
   readonly weightUnit: WeightUnit;
@@ -16,7 +19,9 @@ export type ResolvedSettings = {
   readonly weightStep: number;
   /** The own step to offer in `weightUnit`, null when there is none. */
   readonly ownWeightStep: number | null;
+  readonly distanceUnit: DistanceUnit;
   readonly restSec: number;
+  readonly timerMode: SetTimerMode;
 };
 
 /** No step is chosen and none is offered: what a change of the unit leaves. */
@@ -45,7 +50,9 @@ export const resolveSettings = (
       (usesOwnWeightStep ? ownWeightStep : weightStep) ??
       defaultWeightStep(settings.equipment, weightUnit),
     ownWeightStep,
+    distanceUnit: settings.distanceUnit ?? defaults.distanceUnit,
     restSec: settings.restSec ?? defaults.defaultRestSec,
+    timerMode: settings.timerMode ?? DEFAULT_SET_TIMER_MODE,
   };
 };
 
@@ -112,3 +119,13 @@ export const withoutOwnEquipment = <S extends ExerciseSettings>(settings: S): S 
   ...(settings.usesOwnEquipment ? { ...STEP_OF_EQUIPMENT, ...NO_EQUIPMENT } : {}),
   ownEquipment: null,
 });
+
+/** The set timer does `mode`; the one it already does changes nothing. */
+export const withTimerMode = <S extends ExerciseSettings>(
+  settings: S,
+  mode: SetTimerMode,
+  defaults: SettingDefaults,
+): S =>
+  resolveSettings(settings, defaults).timerMode === mode
+    ? settings
+    : { ...settings, timerMode: mode };

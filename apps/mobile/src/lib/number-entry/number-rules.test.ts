@@ -2,7 +2,6 @@ import {
   exerciseSettingsShape,
   setValuesShape,
   SET_TIME_MAX_SEC,
-  WEIGHT_MAX,
   WEIGHT_STEP_MIN,
 } from '@tally/shared/model';
 import { describe, expect, it } from 'vitest';
@@ -16,10 +15,10 @@ const WEIGHT: NumberRules = {
   kind: NUMBER_KIND.Decimal,
   step: 2.5,
   least: 0,
-  most: WEIGHT_MAX,
+  most: 1_000,
   schema: setValuesShape.weight,
 };
-const ADDED: NumberRules = { ...WEIGHT, kind: NUMBER_KIND.Signed, least: -WEIGHT_MAX };
+const ADDED: NumberRules = { ...WEIGHT, kind: NUMBER_KIND.Signed, least: -300, most: 300 };
 const REPS: NumberRules = {
   kind: NUMBER_KIND.Whole,
   step: 1,
@@ -93,15 +92,15 @@ describe('a number of a set', () => {
     ['a weight', WEIGHT, '102.5', 102.5],
     ['a weight', WEIGHT, '', null],
     ['a weight', WEIGHT, '0', 0],
-    ['a weight', WEIGHT, '9999,99', 9999.99],
-    ['a weight', WEIGHT, '10000', 'toast.tooLarge 9999,99'],
+    ['a weight', WEIGHT, '999,99', 999.99],
+    ['a weight', WEIGHT, '1000,01', 'toast.tooLarge 1000'],
     ['a weight', WEIGHT, '-5', 'toast.wrongNumber'],
     ['a weight', WEIGHT, '1,234', 'toast.wrongNumber'],
     ['an added weight', ADDED, '+10', 10],
     ['an added weight', ADDED, '-20,5', -20.5],
     ['an added weight', ADDED, '−20', -20],
-    ['an added weight', ADDED, '-10000', 'toast.tooSmall −9999,99'],
-    ['an added weight', ADDED, '10000', 'toast.tooLarge +9999,99'],
+    ['an added weight', ADDED, '-300,5', 'toast.tooSmall −300'],
+    ['an added weight', ADDED, '300,5', 'toast.tooLarge +300'],
     ['an added weight', ADDED, '+', 'toast.wrongAddedWeight'],
     ['repetitions', REPS, '8', 8],
     ['repetitions', REPS, '0', 'toast.tooSmall 1'],
@@ -120,7 +119,7 @@ describe('a number of a set', () => {
     ['a weight adds without a binary tail', { ...WEIGHT, step: 0.1 }, 0.2, 1, 0.3],
     ['an empty weight', WEIGHT, null, 1, 2.5],
     ['a weight stops at its least', WEIGHT, 1, -1, 0],
-    ['a weight above the most does not change', WEIGHT, 9999, 1, 9999],
+    ['a weight above the most does not change', WEIGHT, 999, 1, 999],
     ['an added weight goes below 0', ADDED, 0, -1, -2.5],
     ['empty repetitions', REPS, null, -1, 1],
     ['an empty time', TIME, null, 1, 5],

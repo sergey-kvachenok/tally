@@ -1,3 +1,4 @@
+import type { LibraryGroup } from '@tally/shared/model';
 import { type ReactElement, useCallback } from 'react';
 import { SectionList, View } from 'react-native';
 
@@ -8,17 +9,16 @@ import { useTheme } from '@/lib/theme/use-theme';
 import { GROUP_LABEL } from '../constants';
 import { useMarkedId } from '../hooks/library-ui-store';
 import { useMarkedInSight } from '../hooks/use-marked-in-sight';
-import type { ListGroup } from '../lib/groups';
 import type { FoundExercise } from '../lib/search';
 import { ExerciseRow } from './exercise-row';
 
 /** A part of the list; without a group it has no name over it. */
 export type ExerciseSection = {
-  readonly group: ListGroup | null;
+  readonly group: LibraryGroup | null;
   readonly data: readonly FoundExercise[];
 };
 
-const GroupTitle = ({ group }: { readonly group: ListGroup }) => {
+const GroupTitle = ({ group }: { readonly group: LibraryGroup }) => {
   const t = useMessages();
   const { titleTop, titleBottom } = useTheme().theme.layout.listSection;
   return (
