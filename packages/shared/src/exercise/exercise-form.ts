@@ -3,19 +3,9 @@ import type { DistanceUnit, WeightUnit } from '../model/constants';
 import type { ExerciseSettings, PlannedSet, SetValues } from '../model/exercise';
 import { DISTANCE_PRECISION, type ExerciseType } from '../model/exercise-constants';
 import { DISTANCE_MAX } from '../model/measure-bounds';
-import {
-  NO_EQUIPMENT,
-  NO_WEIGHT_STEP,
-  resolveSettings,
-  type SettingDefaults,
-} from './exercise-settings';
-import {
-  DEFAULT_CARDIO_FIELDS,
-  hasEquipment,
-  isCardio,
-  SET_FIELDS,
-  weightBoundsOf,
-} from './exercise-type';
+import { NO_WEIGHT_STEP, resolveSettings, type SettingDefaults } from './exercise-settings';
+import { DEFAULT_CARDIO_FIELDS, isCardio, SET_FIELDS, weightBoundsOf } from './exercise-type';
+import { withEquipmentOfType } from './exercise-parts';
 import { allowedSets } from './recorded-form';
 import { emptiedSets, newSet, setsRead } from './set-editor';
 
@@ -139,11 +129,9 @@ export const switchType = <E extends WithSets>(
   type: ExerciseType,
   keepsSetCount: boolean,
 ): E => ({
-  ...exercise,
-  ...(hasEquipment({ type }) ? {} : NO_EQUIPMENT),
+  ...withEquipmentOfType({ ...exercise, type }),
   ...(isCardio({ type }) && cardioFieldsOf(exercise).length === 0
     ? cardioFlagsOf(DEFAULT_CARDIO_FIELDS)
     : {}),
-  type,
   sets: emptiedSets(exercise.sets, keepsSetCount ? exercise.sets.length : NEW_SETS_COUNT),
 });

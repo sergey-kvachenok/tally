@@ -1,48 +1,21 @@
-import { cardioFlagsOf } from '../model/cardio-fields';
-import type { ExerciseSettings, PlannedSet } from '../model/exercise';
-import type { ExerciseType, MuscleGroup } from '../model/exercise-constants';
-import { NO_EQUIPMENT, NO_WEIGHT_STEP } from './exercise-settings';
-import {
-  hasDistance,
-  hasEquipment,
-  hasMuscleGroup,
-  hasTime,
-  hasWeight,
-  isCardio,
-  mayRecord,
-  type Recording,
-  type SetField,
-  setFieldsOf,
-} from './exercise-type';
+import { EMPTY_EXERCISE_SETTINGS, type PlannedSet } from '../model/exercise';
+import type { ExerciseType } from '../model/exercise-constants';
+import { EXERCISE_PART, type ExercisePart, type PartFields, picked } from './exercise-parts';
+import { mayRecord, type Recording, type SetField, setFieldsOf } from './exercise-type';
 import { distanceIn, weightIn } from './set-editor';
 
 // A saved exercise holds only what its type and its chosen fields record (requirements 2.1, 2.3). The
 // open form may hold more, so that a choice taken back finds the values that were there.
 
-type Fields = ExerciseSettings & {
-  readonly type: ExerciseType;
-  readonly muscleGroup: MuscleGroup | null;
-};
+type Fields = PartFields & { readonly type: ExerciseType };
 
-type Part = {
-  readonly isOf: (exercise: Recording) => boolean;
-  /** Its fields, as an exercise without the part holds them. */
-  readonly without: Partial<Fields>;
-};
+/** What a field holds when the exercise does not have it. */
+const NONE: PartFields = { ...EMPTY_EXERCISE_SETTINGS, muscleGroup: null };
 
-/** The fields that only some exercises have. */
-const PARTS: readonly Part[] = [
-  { isOf: hasMuscleGroup, without: { muscleGroup: null } },
-  { isOf: isCardio, without: cardioFlagsOf([]) },
-  { isOf: hasEquipment, without: { ...NO_EQUIPMENT, ownEquipment: null } },
-  { isOf: hasWeight, without: { ...NO_WEIGHT_STEP, weightUnit: null } },
-  { isOf: hasDistance, without: { distanceUnit: null } },
-  { isOf: hasTime, without: { timerMode: null } },
-];
-
-const absentFrom = (exercise: Recording): Partial<Fields> =>
-  PARTS.reduce<Partial<Fields>>(
-    (absent, { isOf, without }) => (isOf(exercise) ? absent : { ...absent, ...without }),
+const absentFrom = (exercise: Recording): Partial<PartFields> =>
+  Object.values<ExercisePart>(EXERCISE_PART).reduce<Partial<PartFields>>(
+    (absent, { isOf, fields }) =>
+      isOf(exercise) ? absent : { ...absent, ...picked(NONE, fields) },
     {},
   );
 

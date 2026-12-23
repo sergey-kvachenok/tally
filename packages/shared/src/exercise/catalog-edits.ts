@@ -1,4 +1,4 @@
-import { CARDIO_FLAG, cardioFieldsOf, cardioFlagsOf } from '../model/cardio-fields';
+import { cardioFieldsOf, cardioFlagsOf } from '../model/cardio-fields';
 import type { Locale } from '../model/constants';
 import {
   EMPTY_EXERCISE_SETTINGS,
@@ -7,11 +7,10 @@ import {
   type PlannedSet,
 } from '../model/exercise';
 import { type CatalogEdits, NO_CATALOG_EDITS } from '../model/exercise-edits';
-import type { ExerciseType } from '../model/exercise-constants';
 import type { CatalogEntry } from '../model/table-shape/catalog-tables';
 import { areNewSets } from './exercise-form';
-import { DEFAULT_SET_TIMER_MODE, NO_EQUIPMENT, NO_WEIGHT_STEP } from './exercise-settings';
-import { hasEquipment, hasMuscleGroup, isCardio } from './exercise-type';
+import { EXERCISE_PART, type ExercisePart, picked, withEquipmentOfType } from './exercise-parts';
+import { DEFAULT_SET_TIMER_MODE, NO_WEIGHT_STEP } from './exercise-settings';
 import { recordedExercise } from './recorded-form';
 
 // A catalog exercise as the user has it: what the catalog says, under the user's edits of it
@@ -31,23 +30,18 @@ export const catalogFields = (
   ...cardioFlagsOf(cardioFieldsOf(flags)),
 });
 
-type Part = {
+type EditedPart = {
   /** The flag that says the part is edited. */
   readonly flag: 'changesMuscleGroup' | 'changesEquipment' | 'changesCardioFields';
-  readonly fields: readonly (keyof ExerciseFields)[];
-  /** The types that have it. */
-  readonly isOf: (exercise: { readonly type: ExerciseType }) => boolean;
+  readonly part: ExercisePart;
 };
 
 /** What the catalog says besides the name and the type, and the user can take away. */
-const PARTS: readonly Part[] = [
-  { flag: 'changesMuscleGroup', fields: ['muscleGroup'], isOf: hasMuscleGroup },
-  { flag: 'changesEquipment', fields: ['equipment', 'usesOwnEquipment'], isOf: hasEquipment },
-  { flag: 'changesCardioFields', fields: Object.values(CARDIO_FLAG), isOf: isCardio },
+const EDITED_PARTS: readonly EditedPart[] = [
+  { flag: 'changesMuscleGroup', part: EXERCISE_PART.MuscleGroup },
+  { flag: 'changesEquipment', part: EXERCISE_PART.Equipment },
+  { flag: 'changesCardioFields', part: EXERCISE_PART.CardioFields },
 ];
-
-const picked = <T extends object>(from: T, fields: readonly (keyof T)[]): Partial<T> =>
-  Object.fromEntries(fields.map((field) => [field, from[field]])) as Partial<T>;
 
 /** The settings among the fields of an exercise, or of a stored row. */
 const settingsOf = (from: ExerciseSettings): ExerciseSettings => ({
@@ -57,8 +51,8 @@ const settingsOf = (from: ExerciseSettings): ExerciseSettings => ({
 
 /** The edits over what the catalog says, with what the type does not have too. */
 const joined = (catalog: ExerciseFields, edits: CatalogEdits): ExerciseFields =>
-  PARTS.reduce<ExerciseFields>(
-    (made, { flag, fields }) => (edits[flag] ? made : { ...made, ...picked(catalog, fields) }),
+  EDITED_PARTS.reduce<ExerciseFields>(
+    (made, { flag, part }) => (edits[flag] ? made : { ...made, ...picked(catalog, part.fields) }),
     {
       ...settingsOf(edits),
       name: edits.name ?? catalog.name,
@@ -81,10 +75,7 @@ export const exerciseAsEdited = (
 export const openedAsEdited = (
   catalog: ExerciseFields,
   edits: CatalogEdits = NO_CATALOG_EDITS,
-): ExerciseFields => {
-  const exercise = joined(catalog, edits);
-  return hasEquipment(exercise) ? exercise : { ...exercise, ...NO_EQUIPMENT };
-};
+): ExerciseFields => withEquipmentOfType(joined(catalog, edits));
 
 const isSame = (
   a: ExerciseFields,
@@ -111,7 +102,7 @@ const editedField = <F extends 'name' | 'type'>(
 
 const editedPart = (
   { catalog, before, opened, form }: Versions,
-  { flag, fields, isOf }: Part,
+  { flag, part: { isOf, fields } }: EditedPart,
 ): Partial<CatalogEdits> => {
   const isUntouched = isOf(opened) && isSame(form, opened, fields);
   if (isOf(form) && isUntouched) return picked<CatalogEdits>(before, [flag, ...fields]);
@@ -146,7 +137,7 @@ export const catalogEditsOf = <S extends PlannedSet>(
     opened: exerciseAsEdited(catalog, before),
     form,
   };
-  return PARTS.reduce((edits, part) => ({ ...edits, ...editedPart(versions, part) }), {
+  return EDITED_PARTS.reduce((edits, part) => ({ ...edits, ...editedPart(versions, part) }), {
     ...NO_CATALOG_EDITS,
     ...chosenSettings(form),
     name: editedField(versions, 'name'),
