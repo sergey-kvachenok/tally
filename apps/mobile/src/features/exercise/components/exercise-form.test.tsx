@@ -476,6 +476,20 @@ describe('the unit', () => {
     expect(stored().exercises[0]).toMatchObject({ weightUnit: 'lb', weightStep: null });
     expect(stored().sets[0]).toMatchObject({ weight: 225, weightUnit: 'lb' });
   });
+
+  it('that is already shown is not chosen by a tap: the exercise goes on following the settings', () => {
+    openNew({ name: 'Жим' });
+    enter(WEIGHT, '100');
+    tap(`${Units}-kg`);
+    tap(Save);
+    const [exercise] = stored().exercises;
+    expect(exercise).toMatchObject({ weightUnit: null });
+    m.unmount();
+    seed({ [TABLE_NAME.UserSettings]: [makeSettings({ weightUnit: 'lb' })] });
+    m = mount(<OwnExercise id={exercise?.id ?? ''} />);
+    expect(isChosen(`${Units}-lb`)).toBe(true);
+    expect(list()).toEqual(['220 —']);
+  });
 });
 
 describe('the folded choices', () => {

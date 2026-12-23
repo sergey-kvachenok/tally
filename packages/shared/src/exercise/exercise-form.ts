@@ -17,16 +17,17 @@ type WithSets = ExerciseSettings & { readonly sets: readonly PlannedSet[] };
 const NEW_SETS_COUNT = 1;
 
 /**
- * The unit is chosen. In another one than now the steps go, and every weight is read in it, rounded
- * to the step the exercise now has.
+ * Another unit is chosen: the steps go, and every weight is read in it, rounded to the step the
+ * exercise now has. The unit it already reads in changes nothing: an exercise without one of its own
+ * goes on following the app's.
  */
 export const switchWeightUnit = <E extends WithSets>(
   exercise: E,
   unit: WeightUnit,
   defaults: SettingDefaults,
 ): E => {
-  const isAnother = resolveSettings(exercise, defaults).weightUnit !== unit;
-  const switched = { ...exercise, ...(isAnother ? NO_WEIGHT_STEP : {}), weightUnit: unit };
+  if (resolveSettings(exercise, defaults).weightUnit === unit) return exercise;
+  const switched = { ...exercise, ...NO_WEIGHT_STEP, weightUnit: unit };
   const { weightStep } = resolveSettings(switched, defaults);
   return { ...switched, sets: setsInUnit(exercise.sets, unit, weightStep) };
 };
