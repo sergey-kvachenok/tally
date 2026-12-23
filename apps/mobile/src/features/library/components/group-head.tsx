@@ -42,7 +42,7 @@ export const GroupHead = ({ group, count }: Props) => {
         ) : (
           <Icon
             name={group === EXERCISE_TYPE.Cardio ? TYPE_ICON[group] : ICON.Squares}
-            color={theme.colors.text}
+            color={theme.colors.textSecondary}
           />
         )}
       </View>

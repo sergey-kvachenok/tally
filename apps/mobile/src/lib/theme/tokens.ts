@@ -140,7 +140,8 @@ export const LAYOUT = {
   switch: { padding: 2, radius: 12, option: { height: 36, minWidth: 42, side: 8, radius: 9 } },
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
-  stepper: { button: 46, field: 86, gap: 8 },
+  /** `labelLeast`: a longer label is broken into lines beside the buttons, down to this width. */
+  stepper: { button: 46, field: 86, gap: 8, labelLeast: 88 },
   /** An icon that acts alone, one in a box, one that ends a row, one beside a value, one that begins a line of small text, one in a chip. */
   icon: { size: { alone: 22, boxed: 20, end: 18, value: 16, line: 15, chip: 14 }, stroke: 2 },
   /** A round button that is an icon alone, on a screen and inside a field, where it is its whole touch zone. */

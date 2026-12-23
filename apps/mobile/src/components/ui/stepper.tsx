@@ -40,6 +40,7 @@ export const Stepper = ({
     <LabelRow
       testID={testID}
       label={label}
+      labelLeast={stepper.labelLeast}
       style={{ borderBottomWidth: isLast ? 0 : hairline, borderBottomColor: theme.colors.line }}
     >
       <View
