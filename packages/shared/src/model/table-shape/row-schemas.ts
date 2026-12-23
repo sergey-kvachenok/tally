@@ -6,6 +6,7 @@ import {
   exerciseSetSchema,
   PLANNED_SET_RULES,
 } from '../exercise';
+import { CATALOG_EDITS_RULES, exerciseEditSetSchema, exerciseEditsSchema } from '../exercise-edits';
 import type { TableName } from '../row-change-tables';
 import { rowClockShape } from '../row-fields';
 import { userSettingsSchema } from '../user';
@@ -25,10 +26,14 @@ export const ROW_SCHEMAS = {
   user_settings: userSettingsSchema.extend(rowClockShape),
   exercises: exerciseSchema.extend(rowClockShape),
   exercise_sets: exerciseSetSchema.extend(rowClockShape),
+  exercise_edits: exerciseEditsSchema.extend(rowClockShape),
+  exercise_edit_sets: exerciseEditSetSchema.extend(rowClockShape),
 } as const satisfies AllowlistedHaveRowSchemas;
 
 /** The rules between the fields of a row, for the tables that have any. */
 export const ROW_RULES: { readonly [T in keyof typeof ROW_SCHEMAS]?: readonly RowRule[] } = {
   exercises: EXERCISE_SETTINGS_RULES,
   exercise_sets: PLANNED_SET_RULES,
+  exercise_edits: CATALOG_EDITS_RULES,
+  exercise_edit_sets: PLANNED_SET_RULES,
 };

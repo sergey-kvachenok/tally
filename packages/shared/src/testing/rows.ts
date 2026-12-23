@@ -1,8 +1,14 @@
 import { newSet } from '../exercise/set-editor';
 import { LOCALE } from '../model/constants';
 import { EMPTY_EXERCISE_SETTINGS, type Exercise, type ExerciseSet } from '../model/exercise';
+import {
+  type ExerciseEdits,
+  type ExerciseEditSet,
+  NO_CATALOG_EDITS,
+} from '../model/exercise-edits';
 import { EXERCISE_TYPE } from '../model/exercise-constants';
 import { initialSettings, type UserSettings } from '../model/user';
+import { SQUAT } from './catalog';
 import { TEST_ID } from './ids';
 
 // Row factories: a valid row of each table with deterministic ids; a test overrides only
@@ -30,6 +36,25 @@ export const makeExerciseSet = (overrides: Partial<ExerciseSet> = {}): ExerciseS
   ...newSet(TEST_ID.ExerciseSet),
   userId: TEST_ID.User,
   exerciseId: TEST_ID.Exercise,
+  position: 0,
+  ...overrides,
+});
+
+/** The row of a catalog exercise in which nothing is edited: «Присед». */
+export const makeExerciseEdits = (overrides: Partial<ExerciseEdits> = {}): ExerciseEdits => ({
+  id: TEST_ID.ExerciseEdits,
+  userId: TEST_ID.User,
+  exerciseSlug: SQUAT.slug,
+  ...NO_CATALOG_EDITS,
+  workoutCount: 0,
+  ...overrides,
+});
+
+/** The first set the user gave that exercise, with nothing entered. */
+export const makeExerciseEditSet = (overrides: Partial<ExerciseEditSet> = {}): ExerciseEditSet => ({
+  ...newSet(TEST_ID.ExerciseEditSet),
+  userId: TEST_ID.User,
+  editsId: TEST_ID.ExerciseEdits,
   position: 0,
   ...overrides,
 });
