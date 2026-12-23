@@ -89,24 +89,23 @@ and policy helper named below is the target of the step that builds it.
 
 ## Entities
 
-- **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is
-  reference data, versioned: a load stamps an exercise whose own fields, names or synonyms changed
-  with the JSON `catalogVersion`; a phone pulls the
-  exercises with `catalog_version > local`, each with its names and synonyms. A copy ships inside
-  the app (`offline.md`, "The catalog on the phone"). Own exercises are user rows that no catalog
-  update touches.
+- **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is reference
+  data, versioned: a load stamps an exercise whose own fields, names or synonyms changed with the
+  JSON `catalogVersion`; a phone pulls the exercises with `catalog_version > local`, each with its
+  names and synonyms. A copy ships inside the app (`offline.md`, "The catalog on the phone"). Own
+  exercises are user rows that no catalog update touches.
 - **The catalog's source owns retirement** (owner, 23 Dec 2026). A retired entry stays in
-  `supabase/seed/catalog.json`, marked, with its names: a database built anew, the server and the copy in
-  the app all know it from there, so what the user recorded under it keeps its name on any phone. The
-  loader refuses a source without an entry that was loaded before.
+  `supabase/seed/catalog.json`, marked, with its names: a database built anew, the server and the
+  copy in the app all know it from there, so what the user recorded under it keeps its name on any
+  phone. The loader refuses a source without an entry that was loaded before.
 - **A save writes only what its form edits.** A command that saves a form never sends again a column
   the form does not edit (the archive mark, for one): it would write back an old copy of a fact that
   has another writer.
-- **A published catalog entry keeps its type and its cardio fields**, from the first install on
-  (`platform.md`, "First install"). They say what a set records, so under others the sets the user gave
-  the exercise would lose numbers at the next save. An exercise that is to record something else is a new
-  entry, and the old one is retired. This is a rule for whoever edits `supabase/seed/catalog.json`; no
-  code checks it.
+- **A published catalog entry keeps its type and its cardio fields**, a retired one too. They say
+  what a set records, so under others the sets the user gave the exercise would lose numbers at the
+  next save. An exercise that is to record something else is a new entry, and the old one is
+  retired. The loader refuses another type or other cardio fields for an entry the database holds.
+  Before the first install (`platform.md`) the dev database can be emptied and loaded anew instead.
 - **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A set and a program
   workout name a catalog exercise by its catalog entry and an own exercise by its own row
   (requirements 3.2). The user's edits of a catalog exercise are one separate user row, which

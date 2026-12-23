@@ -174,6 +174,23 @@ describe('the load of the catalog', () => {
     ]);
   });
 
+  it.each([
+    ['another type', PLANK, { ...PLANK, type: 'bodyweight' }],
+    ['another type, once retired', RETIRED_PLANK, { ...RETIRED_PLANK, type: 'bodyweight' }],
+    ['another type as it is retired', PLANK, { ...RETIRED_PLANK, type: 'bodyweight' }],
+    ['one cardio field fewer', JUMP_ROPE, { ...JUMP_ROPE, cardioFields: ['time'] }],
+    ['a cardio field more', CYCLING, { ...CYCLING, cardioFields: ['distance', 'reps'] }],
+    ['another cardio field', CYCLING, { ...CYCLING, cardioFields: ['time'] }],
+  ])('refuses an exercise loaded before with %s', async (_, loaded, redefined) => {
+    await load(makeCatalog(1, SQUAT, loaded));
+    const before = await everything();
+    expect(await refusalOf(makeCatalog(2, SQUAT, redefined))).toBe(
+      CATALOG_LOAD_REFUSAL.Redefined.sqlState,
+    );
+    expect(await everything()).toEqual(before);
+    expect(await db.admin('select version from public.catalog_versions')).toEqual([{ version: 1 }]);
+  });
+
   it('refuses a changed content under a loaded version, and an older version', async () => {
     await load(makeCatalog(1, SQUAT, PLANK));
     // A version that changed no exercise counts as loaded: a phone may hold it.
