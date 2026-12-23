@@ -3,7 +3,7 @@ import {
   CATALOG_TABLES,
   type CatalogEntry,
   catalogEntrySchema,
-  type CatalogRows,
+  catalogExerciseRowSchema,
   type Locale,
   LOCALES,
 } from '@tally/shared/model';
@@ -19,16 +19,15 @@ export type Catalog = readonly CatalogExercise[];
 
 /** Per table, the fields a catalog in memory is made from. */
 export const CATALOG_VIEW_SCHEMAS = {
-  [CATALOG_TABLE.Exercises]: catalogEntrySchema,
+  [CATALOG_TABLE.Exercises]: catalogExerciseRowSchema.omit({ catalogVersion: true }),
   [CATALOG_TABLE.Names]: CATALOG_TABLES[CATALOG_TABLE.Names].schema,
   [CATALOG_TABLE.Synonyms]: CATALOG_TABLES[CATALOG_TABLE.Synonyms].schema,
 } as const;
 
-type CatalogViewRows = Pick<
-  CatalogRows,
-  typeof CATALOG_TABLE.Names | typeof CATALOG_TABLE.Synonyms
-> & {
-  readonly [CATALOG_TABLE.Exercises]: readonly z.infer<typeof catalogEntrySchema>[];
+type CatalogViewRows = {
+  readonly [T in keyof typeof CATALOG_VIEW_SCHEMAS]: readonly z.infer<
+    (typeof CATALOG_VIEW_SCHEMAS)[T]
+  >[];
 };
 
 /** The texts of one table: exercise → language → texts. */
@@ -66,3 +65,10 @@ export const catalogOf = (rows: CatalogViewRows): Catalog => {
     synonyms: inEveryLocale((locale) => synonyms.get(exercise.slug)?.get(locale) ?? []),
   }));
 };
+
+/** The catalog the screens show: a retired exercise is not in it. */
+export const shownCatalogOf = (rows: CatalogViewRows): Catalog =>
+  catalogOf({
+    ...rows,
+    [CATALOG_TABLE.Exercises]: rows[CATALOG_TABLE.Exercises].filter(({ isRetired }) => !isRetired),
+  });

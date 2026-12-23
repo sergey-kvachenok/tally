@@ -38,7 +38,8 @@ with its step (until then an agent keeps the present behaviour working and exten
   works offline; pictures or videos, if they ever come, are network only.
 - **The catalog on the phone.** The app ships `supabase/seed/catalog.json` itself, and a start stores
   it when it is newer than the stored catalog (`storeShippedCatalog`,
-  `apps/mobile/src/lib/db/catalog-store.ts`); otherwise the start only reads the stored version. The
+  `apps/mobile/src/lib/db/catalog-store.ts`), retired exercises included (`data-model.md`, "The catalog's
+  source owns retirement"); otherwise the start only reads the stored version. The
   stored version is the newest stamp of the stored exercises, so it moves only in the transaction that
   writes them. What the server changed since is fetched without an app update (`fetchCatalog`,
   `apps/mobile/src/lib/sync/catalog-fetch.ts`): the exercises stamped above the stored version, each

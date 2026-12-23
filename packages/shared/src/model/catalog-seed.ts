@@ -25,6 +25,8 @@ const inEveryLocale = <S extends z.ZodType>(value: S) =>
 
 const commonShape = {
   slug: catalogSlugSchema,
+  /** Taken out of the catalog; the entry stays, since what the user recorded names it. */
+  isRetired: z.literal(true).optional(),
   names: inEveryLocale(exerciseNameSchema),
   /** What the search finds the exercise by besides its name; their order says nothing. */
   synonyms: inEveryLocale(
@@ -61,7 +63,6 @@ const catalogEntrySchema = z.discriminatedUnion('type', [
 
 export const catalogSeedSchema = z.strictObject({
   catalogVersion: z.int32().positive(),
-  /** Never empty: a catalog without entries would retire every exercise. */
   exercises: z
     .array(catalogEntrySchema)
     .min(1)

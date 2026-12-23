@@ -91,10 +91,14 @@ and policy helper named below is the target of the step that builds it.
 
 - **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is
   reference data, versioned: a load stamps an exercise whose own fields, names or synonyms changed
-  with the JSON `catalogVersion`; removed entries are retired, never deleted; a phone pulls the
+  with the JSON `catalogVersion`; a phone pulls the
   exercises with `catalog_version > local`, each with its names and synonyms. A copy ships inside
   the app (`offline.md`, "The catalog on the phone"). Own exercises are user rows that no catalog
   update touches.
+- **The catalog's source owns retirement** (owner, 23 Dec 2026). A retired entry stays in
+  `supabase/seed/catalog.json`, marked, with its names: a database built anew, the server and the copy in
+  the app all know it from there, so what the user recorded under it keeps its name on any phone. The
+  loader refuses a source without an entry that was loaded before.
 - **A save writes only what its form edits.** A command that saves a form never sends again a column
   the form does not edit (the archive mark, for one): it would write back an old copy of a fact that
   has another writer.

@@ -12,7 +12,7 @@ import {
 } from '@tally/shared/model';
 import type { z } from 'zod';
 
-import { type Catalog, catalogOf, CATALOG_VIEW_SCHEMAS } from './catalog-view';
+import { type Catalog, catalogOf, CATALOG_VIEW_SCHEMAS, shownCatalogOf } from './catalog-view';
 import type { LocalDb, SqlValue } from './local-db';
 import { toSqlRow, withBooleans } from './row-mapper';
 import { chunked, sqlList } from './sql-list';
@@ -71,8 +71,8 @@ const viewRows = <T extends CatalogTableName>(
 
 /** The stored catalog without its retired exercises, whole: one statement per table. */
 export const readCatalog = (db: LocalDb): Catalog =>
-  catalogOf({
-    [EXERCISES]: viewRows(db, EXERCISES, `WHERE ${E.isRetired} = 0`),
+  shownCatalogOf({
+    [EXERCISES]: viewRows(db, EXERCISES),
     [CATALOG_TABLE.Names]: viewRows(db, CATALOG_TABLE.Names),
     [CATALOG_TABLE.Synonyms]: viewRows(db, CATALOG_TABLE.Synonyms),
   });
@@ -93,17 +93,10 @@ export const readCatalogEntry = (db: LocalDb, slug: string): CatalogEntry | null
 export type ShippedCatalog = { readonly catalogVersion: number };
 
 /**
- * Stores the copy the app ships with when it is newer than the stored one, whole: an exercise it has
- * no more is retired. Otherwise it only reads the stored version.
+ * Stores the copy the app ships with when it is newer than the stored one, whole, its retired exercises
+ * included. Otherwise it only reads the stored version.
  */
 export const storeShippedCatalog = (db: LocalDb, shipped: ShippedCatalog): void => {
   if (shipped.catalogVersion <= storedCatalogVersion(db)) return;
-  const rows = catalogRowsOf(catalogSeedSchema.parse(shipped));
-  db.transaction(() => {
-    writeCatalogRows(db, rows);
-    // Every row of the copy carries its version, so an older stamp is an exercise it has not.
-    db.run(`UPDATE ${EXERCISES} SET ${E.isRetired} = 1 WHERE ${E.catalogVersion} < ?`, [
-      shipped.catalogVersion,
-    ]);
-  });
+  writeCatalogRows(db, catalogRowsOf(catalogSeedSchema.parse(shipped)));
 };

@@ -10,6 +10,16 @@ import { type Row, SchemaDb, sqlStateOf } from './harness';
 
 const TABLES = ['catalog_exercises', 'catalog_exercise_names', 'catalog_exercise_synonyms'];
 
+const RETIRED_PLANK = { ...PLANK, isRetired: true };
+const PLANK_NAMES = [
+  { locale: 'en', name: 'Plank' },
+  { locale: 'pl', name: 'Deska' },
+  { locale: 'ru', name: 'Планка' },
+];
+const plankNames = (of: SchemaDb) =>
+  of.admin(`select locale, name from public.catalog_exercise_names
+    where exercise_slug = 'plank' order by locale`);
+
 describe('the load of the catalog', () => {
   let db: SchemaDb;
   beforeEach(async () => {
@@ -130,17 +140,38 @@ describe('the load of the catalog', () => {
     await fresh.close();
   });
 
-  it('retires a removed entry with its names, once, and brings a returned one back', async () => {
+  it('retires a marked entry with its names, once, and brings it back without the mark', async () => {
     await load(makeCatalog(1, SQUAT, PLANK));
-    await load(makeCatalog(2, SQUAT));
+    expect(await load(makeCatalog(2, SQUAT, RETIRED_PLANK))).toMatchObject({ version: 2 });
     expect(await stamps()).toEqual({ squat: [1, false], plank: [2, true] });
-    const names = `select count(*)::int as n from public.catalog_exercise_names
-      where exercise_slug = 'plank'`;
-    expect(await db.admin(names)).toEqual([{ n: 3 }]);
-    await load(makeCatalog(3, SQUAT));
+    expect(await plankNames(db)).toEqual(PLANK_NAMES);
+    await load(makeCatalog(3, SQUAT, RETIRED_PLANK));
     expect(await stamps()).toEqual({ squat: [1, false], plank: [2, true] });
     await load(makeCatalog(4, SQUAT, PLANK));
     expect(await stamps()).toEqual({ squat: [1, false], plank: [4, false] });
+  });
+
+  it('gives a rebuilt database the retired exercises too, with their names', async () => {
+    const loaded = await load(makeCatalog(2, SQUAT, RETIRED_PLANK));
+    expect([Number(loaded?.exercises), Number(loaded?.changed)]).toEqual([1, 2]);
+    expect(await stamps()).toEqual({ squat: [2, false], plank: [2, true] });
+    expect(await plankNames(db)).toEqual(PLANK_NAMES);
+  });
+
+  it('refuses a source without an exercise loaded before, a retired one too', async () => {
+    await load(makeCatalog(1, SQUAT, PLANK));
+    const live = await everything();
+    expect(await refusalOf(makeCatalog(2, SQUAT))).toBe(CATALOG_LOAD_REFUSAL.Missing.sqlState);
+    expect(await refusalOf(makeCatalog(1, SQUAT))).toBe(CATALOG_LOAD_REFUSAL.Missing.sqlState);
+    expect(await everything()).toEqual(live);
+    await load(makeCatalog(2, SQUAT, RETIRED_PLANK));
+    const retired = await everything();
+    expect(await refusalOf(makeCatalog(3, SQUAT))).toBe(CATALOG_LOAD_REFUSAL.Missing.sqlState);
+    expect(await everything()).toEqual(retired);
+    expect(await db.admin('select version from public.catalog_versions order by 1')).toEqual([
+      { version: 1 },
+      { version: 2 },
+    ]);
   });
 
   it('refuses a changed content under a loaded version, and an older version', async () => {
@@ -152,7 +183,9 @@ describe('the load of the catalog', () => {
     expect(await refusalOf(makeCatalog(3, renamed, PLANK))).toBe(
       CATALOG_LOAD_REFUSAL.NotRaised.sqlState,
     );
-    expect(await refusalOf(makeCatalog(3, SQUAT))).toBe(CATALOG_LOAD_REFUSAL.NotRaised.sqlState);
+    expect(await refusalOf(makeCatalog(3, SQUAT, RETIRED_PLANK))).toBe(
+      CATALOG_LOAD_REFUSAL.NotRaised.sqlState,
+    );
     expect(await refusalOf(makeCatalog(2, SQUAT, PLANK))).toBe(CATALOG_LOAD_REFUSAL.Older.sqlState);
     expect(await everything()).toEqual(before);
     await load(makeCatalog(4, renamed, PLANK));
