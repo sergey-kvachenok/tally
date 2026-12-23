@@ -48,6 +48,7 @@ import { PART_TEST_ID, TOAST_TEST_ID } from '../apps/mobile/src/components/ui/pa
 import {
   PREVIEW_CATALOG,
   PREVIEW_EXERCISE,
+  PREVIEW_NAME,
   PREVIEW_QUERY,
   PREVIEW_SYNC,
   previewSearch,
@@ -78,11 +79,11 @@ const FOUND_BY_SYNONYM = {
   [LOCALE.Pl]: { query: 'rdl', exercise: 'romanian-deadlift', synonym: 'rdl' },
 };
 
-/** Per language, the catalog's name of the exercise the preview's user renamed. */
+/** Per language, the catalog's names of the exercises of PREVIEW_CATALOG. */
 const CATALOG_NAME = {
-  [LOCALE.Ru]: 'Жим штанги лёжа',
-  [LOCALE.En]: 'Barbell bench press',
-  [LOCALE.Pl]: 'Wyciskanie sztangi leżąc',
+  [LOCALE.Ru]: { edited: 'Жим штанги лёжа', untouched: 'Становая тяга' },
+  [LOCALE.En]: { edited: 'Barbell bench press', untouched: 'Deadlift' },
+  [LOCALE.Pl]: { edited: 'Wyciskanie sztangi leżąc', untouched: 'Martwy ciąg' },
 };
 
 const { Type, Group, Exercise } = LIBRARY_TEST_ID_PREFIX;
@@ -94,12 +95,26 @@ const openEdited = inOrder(
   tap(exerciseId(PREVIEW_CATALOG.Edited)),
 );
 
+/** The form of the user's own exercise of a group. */
+const openOwn = inOrder(
+  tap(groupId(MUSCLE_GROUP.UpperBack)),
+  tap(exerciseId(PREVIEW_EXERCISE.InGroup)),
+);
+/** The form of an exercise as the catalog has it. */
+const openUntouched = inOrder(
+  tap(groupId(MUSCLE_GROUP.Hamstrings)),
+  tap(exerciseId(PREVIEW_CATALOG.Untouched)),
+);
+
 /**
  * The states of the library: the name of the capture, what the user does, and what tells the state from
  * the others: the testID of what is chosen (absent: there is no such choice), the elements that show
  * text (`text`, a pattern: this one too), and the beginnings of testIDs nothing on the page has.
  */
-const libraryStates = ({ query, exercise, synonym }, catalogName) => [
+const libraryStates = (
+  { query, exercise, synonym },
+  { edited: catalogName, untouched: untouchedName },
+) => [
   {
     state: null,
     chosen: typeId(null),
@@ -144,6 +159,27 @@ const libraryStates = ({ query, exercise, synonym }, catalogName) => [
     shows: [LIBRARY_TEST_ID.GroupScreen, exerciseId(PREVIEW_CATALOG.Edited), TOAST_TEST_ID],
     text: catalogName,
     hides: [Group, EXERCISE_TEST_ID.Screen],
+  },
+  {
+    // The group is without the exercise, and the toast names it.
+    state: 'exercise-deleted',
+    act: inOrder(
+      openOwn,
+      tap(EXERCISE_TEST_ID.Delete),
+      tap(PART_TEST_ID.action(EXERCISE_TEST_ID.DeleteSheet)),
+    ),
+    chosen: typeId(null),
+    shows: [TOAST_TEST_ID],
+    text: PREVIEW_NAME.InGroup,
+    hides: [Group, exerciseId(PREVIEW_EXERCISE.InGroup), EXERCISE_TEST_ID.Screen],
+  },
+  {
+    state: 'exercise-archived',
+    act: inOrder(openUntouched, tap(EXERCISE_TEST_ID.Archive)),
+    chosen: typeId(null),
+    shows: [TOAST_TEST_ID],
+    text: untouchedName,
+    hides: [Group, exerciseId(PREVIEW_CATALOG.Untouched), EXERCISE_TEST_ID.Screen],
   },
   {
     state: 'nothing-found',
@@ -218,7 +254,16 @@ const formStates = [
     act: inOrder(openForm, tap(`${Sets}-add`)),
     chosen: formTypeId(EXERCISE_TYPE.WeightReps),
     shows: [`${Sets}-0`, `${Sets}-open-delete`, WeightStep, Equipment],
-    hides: [ownOf(WeightStep), ownOf(Equipment)],
+    hides: [ownOf(WeightStep), ownOf(Equipment), LIBRARY_TEST_ID.Lookalike],
+  },
+  {
+    // «е» for «ё» and one letter wrong.
+    state: 'form-lookalike',
+    act: inOrder(openForm, fill(EXERCISE_TEST_ID.Name, 'Жим лежа с паузай')),
+    chosen: formTypeId(EXERCISE_TYPE.WeightReps),
+    shows: [LIBRARY_TEST_ID.Lookalike],
+    text: PREVIEW_NAME.Edited,
+    hides: [EXERCISE_TEST_ID.Delete, EXERCISE_TEST_ID.Archive],
   },
   {
     state: 'form-bodyweight',
@@ -287,19 +332,40 @@ const formStates = [
   },
   {
     state: 'form-own',
-    act: inOrder(tap(groupId(MUSCLE_GROUP.UpperBack)), tap(exerciseId(PREVIEW_EXERCISE.InGroup))),
+    act: openOwn,
     chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.UpperBack),
     // Three stored sets: the first is open.
     shows: [`${Sets}-1`, `${Sets}-2`, Equipment],
     hides: [`${Sets}-0`, ownOf(Equipment), Reset],
   },
   {
+    state: 'form-own-delete',
+    act: openOwn,
+    shows: [EXERCISE_TEST_ID.Delete],
+    hides: [EXERCISE_TEST_ID.Archive, Reset, EXERCISE_TEST_ID.DeleteSheet],
+    scrollTo: EXERCISE_TEST_ID.Delete,
+  },
+  {
+    state: 'form-own-delete-sheet',
+    act: inOrder(openOwn, tap(EXERCISE_TEST_ID.Delete)),
+    shows: [EXERCISE_TEST_ID.DeleteSheet],
+    text: PREVIEW_NAME.InGroup,
+    hides: [EXERCISE_TEST_ID.Archive, TOAST_TEST_ID],
+  },
+  {
     // One empty set, and what the catalog says.
     state: 'form-catalog',
-    act: inOrder(tap(groupId(MUSCLE_GROUP.Hamstrings)), tap(exerciseId(PREVIEW_CATALOG.Untouched))),
+    act: openUntouched,
     chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.Hamstrings),
     shows: [`${Sets}-open`, Equipment],
     hides: [`${Sets}-1`, Reset],
+  },
+  {
+    state: 'form-catalog-archive',
+    act: openUntouched,
+    shows: [EXERCISE_TEST_ID.Archive],
+    hides: [EXERCISE_TEST_ID.Delete, Reset],
+    scrollTo: EXERCISE_TEST_ID.Archive,
   },
   {
     state: 'form-catalog-edited',

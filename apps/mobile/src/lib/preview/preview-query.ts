@@ -19,6 +19,12 @@ export const PREVIEW_EXERCISE = {
 /** The exercises of the catalog a preview opens: one as the catalog has it, and one the user renamed and edited. */
 export const PREVIEW_CATALOG = { Untouched: 'deadlift', Edited: 'barbell-bench-press' } as const;
 
+/** What the user of a preview calls the own exercise of a group, and the renamed one of the catalog. */
+export const PREVIEW_NAME = {
+  InGroup: 'Тяга в Смите к поясу',
+  Edited: 'Жим лёжа с паузой',
+} as const;
+
 /** What a preview shows of the sync: nothing to say, or a refused change with and without a network. */
 export const PREVIEW_SYNC = {
   Sent: 'sent',
