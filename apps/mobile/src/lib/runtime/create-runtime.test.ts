@@ -433,8 +433,11 @@ describe('the catalog', () => {
   const reads = ({ server }: Phone) => server.reads().length;
   /** The app starts or returns: its pass, then the read of the catalog, answered or not. */
   const open = async (phone: Phone) => {
-    const before = reads(phone);
     phone.runtime.sync.resume();
+    await sync(phone);
+  };
+  const sync = async (phone: Phone) => {
+    const before = reads(phone);
     phone.timers.advance(0);
     await vi.waitFor(() => {
       expect(reads(phone)).toBe(before + 1);
@@ -485,8 +488,12 @@ describe('the catalog', () => {
     const stored = storedCatalog(db);
     expect(stored).toMatchObject({ squat: { version: 2, ru: 'Back squat' } });
     expect(shownNames(phone)).toEqual(['Присед']);
-    await open(phone);
+    const asked = phone.server.requests.length;
+    phone.runtime.sync.resume();
+    // At once: the return itself shows it, whatever the server answers later.
     expect(shownNames(phone)).toEqual(['Back squat']);
+    expect(phone.server.requests).toHaveLength(asked);
+    await sync(phone);
     expect(storedCatalog(db)).toEqual(stored);
     expect(phone.reported).toEqual([SYNC_ERROR_KIND.Local]);
   });

@@ -24,7 +24,6 @@ import { SHIPPED_CATALOG } from '@/lib/db/shipped-catalog';
 import { SYNC_META_KEY, writeSyncMeta } from '@/lib/db/sync-meta';
 import { openMigratedNodeDb } from '@/lib/db/testing/node-local-db';
 import { createRuntime } from '@/lib/runtime/create-runtime';
-import { attachRenderSink } from '@/lib/perf/render-probe';
 import { INITIAL_APP_STATE } from '@/lib/store/app-state';
 import { appStore } from '@/lib/store/app-store';
 import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store';
@@ -357,8 +356,7 @@ describe('the catalog behind the screens', () => {
     });
     m = mount(<GroupScreen group={MUSCLE_GROUP.Core} />);
     expect(labels(ROW)).toEqual(['Планка, Время', 'Присед, Вес']);
-    const rendered: string[] = [];
-    const detach = attachRenderSink((probe) => rendered.push(probe));
+    m.reset();
     await act(async () => {
       sync.resume();
       timers.advance(0);
@@ -367,9 +365,8 @@ describe('the catalog behind the screens', () => {
       });
       await settle();
     });
-    detach();
     expect(labels(ROW)).toEqual(['Планка на прямых руках, Время', 'Присед, Вес']);
-    expect(rendered).toEqual(['ExerciseRow']);
+    expect(Object.fromEntries(m.renders)).toEqual({ ExerciseRow: 1 });
     sync.pause();
   });
 });
