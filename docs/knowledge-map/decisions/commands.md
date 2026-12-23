@@ -50,6 +50,15 @@ command adds its rules here. History lives in git log, never here. The server si
   writes the one on the row. Neither has an inverse: the requirements give them no «Отменить» (4.6,
   4.7). What a set of each type records and which type has equipment is the payload's rule
   (`packages/shared/src/exercise/exercise-type.ts`), not the tables'.
+- **The form of a catalog exercise is saved as its edits.** The form and its save are those of an own
+  exercise; `SaveCatalogExercise` then carries every edit of the exercise and, when they are edited,
+  every set, again whole (`catalogEditsOf`: `data-model.md`, "The catalog and the edits are joined in
+  one place"). The row there is keeps its id and its number of workouts; an exercise without a row and
+  without an edit gets none. The applier refuses edits that over the phone's copy of the catalog do not
+  make an exercise a form could save (`exerciseFormPayloadSchema`). It has no inverse, as
+  `SaveExercise`. `ResetCatalogExercise` clears the edits and deletes their sets; its inverse,
+  `RestoreCatalogExercise`, says all of them again, and is not checked against the catalog, so that a
+  change of the catalog never keeps an «Отменить» from bringing back what was there.
 - **What the form shows is not what it saves.** A weight stored in the other unit is shown converted and
   rounded, so the form takes the stored sets through `openedSets` and gives them to the command through
   `savedSets` (`packages/shared/src/exercise/exercise-form.ts`): a weight that is still the one it
@@ -81,5 +90,5 @@ command adds its rules here. History lives in git log, never here. The server si
   Validation refuses, it never cleans or trims.
 - **Catalog references.** How a set and a program workout name a catalog exercise:
   `data-model.md`, "A catalog exercise is referred to directly". A command naming an unknown
-  catalog entry must be refused on both sides: on the phone against its catalog copy, on the
-  server against the catalog.
+  catalog entry is refused on both sides: on the phone against its catalog copy
+  (`getCatalogEntry`), on the server against the catalog, by the key of the row.
