@@ -88,7 +88,8 @@
   state that answers them, `src/lib/preview/preview-query.ts`; the exercise catalog is the one the
   app ships with, and exercises of the user's own stand beside it, `PREVIEW_EXERCISE`). A command goes
   through the production command builder and the shared appliers into that model and the store, with no
-  outbox and no "Undo" toast, so a saved form leads where it does on the phone, and a reload forgets it.
+  outbox (`src/lib/preview/preview-dispatcher.ts`), so a saved form leads where it does on the phone, a
+  command with an inverse shows its "Undo" toast, and a reload forgets it all.
   Production logic never branches on the platform; only `.web.ts` files differ.
   Hermes bytecode is not built in the screenshot path.
 - **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script
