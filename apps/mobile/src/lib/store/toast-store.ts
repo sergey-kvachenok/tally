@@ -4,9 +4,9 @@ import { UNDO_WINDOW_MS } from '@tally/shared/model';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 // The toast channel: dispatch posts an "Undo" toast; a gesture, an undo, a typed text or a
-// choice that was refused posts a refusal; a gesture without an "Undo" says what it did; a discarded refusal posts its own "Undo", which is no
-// command (decisions/offline.md, "System writers never dispatch"). The toast host shows the current
-// one and dismisses it. UI state only, never persisted.
+// choice that was refused posts a refusal; a gesture without an "Undo" says what it did; a discarded
+// refusal posts its own "Undo", which is no command (decisions/offline.md, "System writers never
+// dispatch"). The toast host shows the current one and dismisses it. UI state only, never persisted.
 
 export const TOAST_KIND = {
   Undo: 'undo',
