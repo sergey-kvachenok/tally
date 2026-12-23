@@ -50,6 +50,7 @@ export const MESSAGE_KEY = {
   ExerciseNew: 'exercise.new',
   ExerciseEdit: 'exercise.edit',
   ExerciseName: 'exercise.name',
+  ExerciseLookalike: 'exercise.lookalike',
   ExerciseHowRecorded: 'exercise.howRecorded',
   TypeWeightRepsFull: 'type.weightReps.full',
   TypeWeightRepsExample: 'type.weightReps.example',

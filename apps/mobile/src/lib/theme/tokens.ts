@@ -194,6 +194,8 @@ export const LAYOUT = {
     note: { minHeight: 97 },
     focusBorder: 2.5,
   },
+  /** The row under a name that looks like another one; `top` is between the two. */
+  lookalike: { top: 8, height: 42, side: 12, padding: 10, radius: 12, gap: 10 },
   /** The bar under a form with its button. */
   footer: { top: 10, side: 16, bottom: 16 },
   /** The list of sets: the columns between the set's number and the end, a row, and the open set. */

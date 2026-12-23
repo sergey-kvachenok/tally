@@ -46,6 +46,7 @@ export const en: Messages = {
   [MESSAGE_KEY.ExerciseNew]: 'New exercise',
   [MESSAGE_KEY.ExerciseEdit]: 'Exercise',
   [MESSAGE_KEY.ExerciseName]: 'Name',
+  [MESSAGE_KEY.ExerciseLookalike]: 'Maybe this one:',
   [MESSAGE_KEY.ExerciseHowRecorded]: 'How to record a set',
   [MESSAGE_KEY.TypeWeightRepsFull]: 'Weight × reps',
   [MESSAGE_KEY.TypeWeightRepsExample]: 'barbell, dumbbells, machine',

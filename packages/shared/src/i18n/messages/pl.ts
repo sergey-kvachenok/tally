@@ -46,6 +46,7 @@ export const pl: Messages = {
   [MESSAGE_KEY.ExerciseNew]: 'Nowe ćwiczenie',
   [MESSAGE_KEY.ExerciseEdit]: 'Ćwiczenie',
   [MESSAGE_KEY.ExerciseName]: 'Nazwa',
+  [MESSAGE_KEY.ExerciseLookalike]: 'Może to:',
   [MESSAGE_KEY.ExerciseHowRecorded]: 'Jak zapisywać serię',
   [MESSAGE_KEY.TypeWeightRepsFull]: 'Ciężar × powtórzenia',
   [MESSAGE_KEY.TypeWeightRepsExample]: 'sztanga, hantle, maszyna',

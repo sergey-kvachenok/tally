@@ -81,6 +81,8 @@ export const LIBRARY_TEST_ID = {
   NothingFound: 'library-nothing-found',
   /** «Создать «…»» under the search, and the line of the exercises without a group. */
   Create: 'library-create',
+  /** «Возможно, это: …» under the name of a new exercise. */
+  Lookalike: 'library-lookalike',
   WithoutGroup: 'library-without-group',
   /** A type of the filter; null is «Все». */
   type: (type: ExerciseType | null): string => `${LIBRARY_TEST_ID_PREFIX.Type}${type ?? 'all'}`,

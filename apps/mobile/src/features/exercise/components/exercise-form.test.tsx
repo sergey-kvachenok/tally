@@ -17,6 +17,7 @@ import {
 import {
   DEADLIFT,
   JUMP_ROPE,
+  makeArchivedExercise,
   makeCatalog,
   makeExercise,
   makeExerciseEdits,
@@ -322,6 +323,59 @@ describe('a new exercise', () => {
     registerDispatcher(h.dispatch, h.gesture);
     tap(Save);
     expect(stored().exercises).toHaveLength(1);
+  });
+});
+
+// Requirements 4.6.
+describe('«Возможно, это»', () => {
+  const { Lookalike } = LIBRARY_TEST_ID;
+  beforeEach(() => {
+    storeShippedCatalog(h.db, makeCatalog(1, SQUAT, DEADLIFT));
+    showCatalog(shownCatalogStore, readCatalog(h.db));
+  });
+  afterEach(() => {
+    shownCatalogStore.setState({ catalog: null });
+  });
+
+  it('comes under a name that looks like one of the library, and opens that one in place of the form', () => {
+    openNew({ name: 'При' });
+    expect(find(Lookalike)).toBeNull();
+    typeIn(Name, 'Присес');
+    expect(text(Lookalike)).toBe('Возможно, это: Присед');
+    expect(byTestId(Lookalike).getAttribute('aria-label')).toBe('Возможно, это: Присед');
+    m.reset();
+    typeIn(Name, 'Присед');
+    typeIn(Name, 'Приседы');
+    // Typing renders the row no more while it says the same.
+    expect(m.renders.get('Lookalike') ?? 0).toBe(0);
+    tap(Lookalike);
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith('/exercise/squat');
+    expect(stored().exercises).toEqual([]);
+    typeIn(Name, 'Приседания со штангой');
+    expect(find(Lookalike)).toBeNull();
+  });
+
+  it('knows the own exercises and not the ones in the archive', () => {
+    seed({
+      [TABLE_NAME.Exercises]: [makeExercise({ name: 'Йога' })],
+      [TABLE_NAME.ArchivedExercises]: [makeArchivedExercise()],
+    });
+    openNew({ name: 'йога' });
+    tap(Lookalike);
+    expect(router.replace).toHaveBeenCalledWith(`/exercise/${TEST_ID.Exercise}`);
+    typeIn(Name, 'Присед');
+    expect(find(Lookalike)).toBeNull();
+  });
+
+  it('is not on the form of an exercise that is there', () => {
+    seed({ [TABLE_NAME.Exercises]: [makeExercise({ id: testUuid(61), name: 'Тяга' })] });
+    openOwn(makeExercise({ name: 'Присед' }), makeExerciseSet());
+    expect(find(Lookalike)).toBeNull();
+    m.unmount();
+    m = mount(<StoredExercise id="squat" />);
+    expect(shown(Name)).toBe('Присед');
+    enter(Name, 'Становая тяга');
+    expect(find(Lookalike)).toBeNull();
   });
 });
 

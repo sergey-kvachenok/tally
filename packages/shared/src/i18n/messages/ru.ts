@@ -46,6 +46,7 @@ export const ru: Messages = {
   [MESSAGE_KEY.ExerciseNew]: 'Новое упражнение',
   [MESSAGE_KEY.ExerciseEdit]: 'Упражнение',
   [MESSAGE_KEY.ExerciseName]: 'Название',
+  [MESSAGE_KEY.ExerciseLookalike]: 'Возможно, это:',
   [MESSAGE_KEY.ExerciseHowRecorded]: 'Как записывать подход',
   [MESSAGE_KEY.TypeWeightRepsFull]: 'Вес × повторы',
   [MESSAGE_KEY.TypeWeightRepsExample]: 'штанга, гантели, тренажёр',

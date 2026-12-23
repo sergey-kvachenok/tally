@@ -12,6 +12,8 @@ import type {
 import type { Catalog, CatalogExercise } from '@/lib/db/catalog-view';
 import type { RowsById } from '@/lib/store/stable-rows';
 
+import { madeOnce } from './made-once';
+
 /** An exercise of the library in one language: of the catalog as the user has it, or the user's own. */
 export type LibraryExercise = {
   readonly id: string;
@@ -33,16 +35,6 @@ export type ArchivedRows = RowsById<ArchivedExercise>;
 export type Library = {
   /** By name, in the alphabet of the language: every list of exercises keeps this order. */
   readonly exercises: readonly LibraryExercise[];
-};
-
-/** Makes a value of an object once: the same value while the object is the same. */
-const madeOnce = <K extends object, V>(make: (key: K) => V): ((key: K) => V) => {
-  const made = new WeakMap<K, { readonly value: V }>();
-  return (key) => {
-    const known = made.get(key) ?? { value: make(key) };
-    made.set(key, known);
-    return known.value;
-  };
 };
 
 const notArchived = madeOnce((catalog: Catalog) =>
