@@ -1,6 +1,7 @@
 import { type Clock, ROW_CHANGE_OP } from '@tally/shared/commands';
 import { initialSettings, type Locale, TABLE_NAME } from '@tally/shared/model';
 
+import { clientTsAt, keepClientTs } from '../db/client-ts';
 import type { LocalDb } from '../db/local-db';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { writeRowChanges } from '../db/write-row-changes';
@@ -20,16 +21,17 @@ export const ensureFirstSettings = (
   clock: Clock,
 ): void => {
   if (createSqliteReadModel(db, userId).getSettings(userId) !== null) return;
-  const now = clock().toISOString();
+  const clientTs = clientTsAt(db, clock().toISOString());
   const row: RegistrationSeed = {
     ...initialSettings(userId, locale),
-    clientTs: now,
-    updatedAt: now,
+    clientTs,
+    updatedAt: clientTs,
   };
   db.transaction(() => {
     writeRowChanges(db, [
-      { table: TABLE_NAME.UserSettings, op: ROW_CHANGE_OP.Upsert, id: userId, row, clientTs: now },
+      { table: TABLE_NAME.UserSettings, op: ROW_CHANGE_OP.Upsert, id: userId, row, clientTs },
     ]);
     writeRegistrationSeed(db, row);
+    keepClientTs(db, clientTs);
   });
 };

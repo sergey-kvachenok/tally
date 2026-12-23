@@ -121,8 +121,9 @@ describe('dispatch', () => {
       // the point update reads the row back once
       [`select ${TABLE_NAME.UserSettings}`]: 3,
       [`insert ${TABLE_NAME.UserSettings}`]: 1,
-      // the dispatch sequence number, then the queued command
-      [`insert ${SYNC_META_TABLE}`]: 1,
+      // the last clientTs is read, then kept with the dispatch sequence number and the command
+      [`select ${SYNC_META_TABLE}`]: 1,
+      [`insert ${SYNC_META_TABLE}`]: 2,
       [`insert ${OUTBOX_TABLE}`]: 1,
       // the command's transaction and the writer's nested one
       savepoint: 2,

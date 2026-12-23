@@ -108,14 +108,17 @@ with its step (until then an agent keeps the present behaviour working and exten
   may still roll back.
 - **Send order.** The phone sends in the order the server applies a batch ("Server dispatcher":
   `clientTs`, then position): by `clientTs`, then by dispatch order, a sequence number the outbox
-  hands out and never reuses (`OUTBOX_SEND_ORDER`, `apps/mobile/src/lib/db/schema/local.ts`). So
-  the commands the server applied are a prefix of what was sent, which the shared answer rules
-  rely on (`validateAnswer`, `packages/shared/src/commands/answer-rules.ts`), and the phone's
-  queue replayed on the server ends in the phone's rows. Limit: when the phone's clock moved back
-  between two edits of one field, the server applies them in time order and keeps the value of
-  the later time while the phone shows the later edit; this is the plan's known limitation "the
-  phone clock jumped back" (the plan, "Simplification decisions"), pinned by a test, not a
-  mechanism.
+  hands out and never reuses (`OUTBOX_SEND_ORDER`, `apps/mobile/src/lib/db/schema/local.ts`). So the
+  commands the server applied are a prefix of what was sent, which the shared answer rules rely on
+  (`validateAnswer`, `packages/shared/src/commands/answer-rules.ts`), and the phone's queue replayed
+  on the server ends in the phone's rows. The `clientTs` of a change is the wall clock's time, but
+  never earlier than the last one the phone issued (`clientTsAt`,
+  `apps/mobile/src/lib/db/client-ts.ts`; the first settings row's too), remembered over a restart in
+  the transaction that writes the change (owner, 23 Dec 2026). So a clock that went back never puts
+  a later change before an earlier one: changes made until the clock catches up carry the same
+  `clientTs` and keep their dispatch order. A time that is a fact, when a set was done for one, is
+  never the `clientTs`: a payload takes it from the wall clock (`PayloadContext`,
+  `apps/mobile/src/lib/store/dispatch-types.ts`).
 - **One place classes a server answer** (`SYNC_CLASS`,
   `apps/mobile/src/lib/sync/outcome-class.ts`; each class backs off or holds). An answer is
   settled only once the shared answer rules accept it (`validateAnswer`); its applied prefix (a

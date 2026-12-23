@@ -16,14 +16,14 @@ and policy helper named below is the target of the step that builds it.
 
 ## Access and integrity
 
-- **Every user-owned state table** has `id` (client uuid), `user_id`, `created_at`,
-  `updated_at`, `client_ts` (a table keyed by `user_id` alone has no `id`). The registration
-  tables (`devices`, `account_phones`) are account metadata, not state: no pull and no
-  last-write-wins reads them, so they carry no clock. `updated_at` is the
-  server clock (trigger) and only drives pulls; `client_ts` is the device clock of the last
-  write and decides last-write-wins: a change older than the row's `client_ts` writes only its
-  own fields and never moves a clock back. The rule runs in `mergeRowChange` and in the SQL
-  merge of `apply_row_changes` (`deliberate-twins.md`).
+- **Every user-owned state table** has `id` (client uuid), `user_id`, `created_at`, `updated_at`,
+  `client_ts` (a table keyed by `user_id` alone has no `id`). The registration tables (`devices`,
+  `account_phones`) are account metadata, not state: no pull and no last-write-wins reads them, so
+  they carry no clock. `updated_at` is the server clock (trigger) and only drives pulls; `client_ts`
+  is the `clientTs` of the last write (`offline.md`, "Send order") and decides last-write-wins: a
+  change older than the row's `client_ts` writes only its own fields and never moves a clock back.
+  The rule runs in `mergeRowChange` and in the SQL merge of `apply_row_changes`
+  (`deliberate-twins.md`).
 - **Client reads are RLS policies** (the live set: `pg_policy` after the migrations replay).
   Owner tables use `add_owner_policies`: the owner reads own rows. Reference tables (the
   exercise catalog, the ready programs) use `add_reference_policies`: every signed-in user

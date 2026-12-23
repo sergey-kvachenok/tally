@@ -13,7 +13,10 @@ export const createPreviewDispatcher =
   (model: MemoryModel, store: AppStore, toasts: ToastStore): Dispatch =>
   (input, { undoable = true, onUndone } = {}) => {
     const clock = () => new Date();
-    const parsed = buildCommand({ clock, newId: newUuid, deviceId: TEST_ID.Device }, input);
+    const parsed = buildCommand(
+      { clock, newId: newUuid, deviceId: TEST_ID.Device, clientTsAt: (now) => now },
+      input,
+    );
     if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
     const { command } = parsed;
     const description = undoable ? describeCommand(command, model) : null;

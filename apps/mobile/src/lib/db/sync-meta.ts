@@ -5,8 +5,8 @@ import type { LocalDb } from './local-db';
 
 // Device-side keys in sync_meta (one row per key): the phone's user, or the provisional owner of its
 // rows while it has none (never both: sync/rebind-owner.ts), its device id, the last
-// outbox sequence number handed out (outbox.ts), which outlives the rows that carried it, and the
-// registration's state (sync/registration.ts): the first settings row it is seeded with, the user
+// outbox sequence number handed out (outbox.ts) and the last clientTs issued (client-ts.ts), which
+// outlive the rows that carried them, and the registration's state (sync/registration.ts): the first settings row it is seeded with, the user
 // it succeeded for, and whether the server asked for it again.
 
 export const SYNC_META_KEY = {
@@ -14,6 +14,7 @@ export const SYNC_META_KEY = {
   ProvisionalOwnerId: 'provisional_owner_id',
   DeviceId: 'device_id',
   OutboxSeq: 'outbox_seq',
+  LastClientTs: 'last_client_ts',
   FirstSettingsRow: 'first_settings_row',
   RegisteredUserId: 'registered_user_id',
   ReregisterNeeded: 'reregister_needed',

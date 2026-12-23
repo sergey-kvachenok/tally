@@ -9,6 +9,7 @@ import {
 import type { MessageRef } from '@tally/shared/i18n';
 
 import { applyLocally } from '../db/apply-locally';
+import { clientTsAt } from '../db/client-ts';
 import { enqueueCommand } from '../db/outbox';
 import { readThrough } from '../db/read-through';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
@@ -100,7 +101,10 @@ export const createDispatcher = (deps: DispatchDeps): Dispatch => {
   const report = deps.reportError ?? appSyncErrorReporter;
   const dispatch: Dispatch = (input, options = {}) => {
     try {
-      const parsed = buildCommand(deps, input);
+      const parsed = buildCommand(
+        { ...deps, clientTsAt: (now) => clientTsAt(deps.db, now) },
+        input,
+      );
       if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
       return run(deps, parsed.command, options, report);
     } catch (error) {
