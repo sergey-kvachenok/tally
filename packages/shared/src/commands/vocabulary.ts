@@ -6,6 +6,9 @@ export const COMMAND_KIND = {
   UpdateSettings: 'UpdateSettings',
   CreateExercise: 'CreateExercise',
   SaveExercise: 'SaveExercise',
+  SaveCatalogExercise: 'SaveCatalogExercise',
+  ResetCatalogExercise: 'ResetCatalogExercise',
+  RestoreCatalogExercise: 'RestoreCatalogExercise',
 } as const;
 type CommandKind = (typeof COMMAND_KIND)[keyof typeof COMMAND_KIND];
 export const COMMAND_KINDS = Object.values(COMMAND_KIND) as readonly CommandKind[];

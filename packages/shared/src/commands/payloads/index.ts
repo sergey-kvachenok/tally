@@ -1,4 +1,5 @@
 import { COMMAND_KIND } from '../vocabulary';
+import { catalogEditsPayloadSchema, resetCatalogExercisePayloadSchema } from './catalog-edits';
 import { exerciseFormPayloadSchema } from './exercise-form';
 import { updateSettingsPayloadSchema } from './update-settings';
 
@@ -10,6 +11,9 @@ export const COMMAND_PAYLOADS = {
   [COMMAND_KIND.UpdateSettings]: updateSettingsPayloadSchema,
   [COMMAND_KIND.CreateExercise]: exerciseFormPayloadSchema,
   [COMMAND_KIND.SaveExercise]: exerciseFormPayloadSchema,
+  [COMMAND_KIND.SaveCatalogExercise]: catalogEditsPayloadSchema,
+  [COMMAND_KIND.ResetCatalogExercise]: resetCatalogExercisePayloadSchema,
+  [COMMAND_KIND.RestoreCatalogExercise]: catalogEditsPayloadSchema,
 } as const;
 
 export type ImplementedKind = keyof typeof COMMAND_PAYLOADS;

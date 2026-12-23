@@ -1,6 +1,7 @@
 import type { Exercise, ExerciseSet } from '../../model/exercise';
 import type { ExerciseEdits, ExerciseEditSet } from '../../model/exercise-edits';
 import type { TABLE_NAME, TableName } from '../../model/row-change-tables';
+import type { CatalogEntry } from '../../model/table-shape/catalog-tables';
 import type { UserSettings } from '../../model/user';
 
 /**
@@ -15,6 +16,12 @@ export type ReadModel = {
   getExercise(id: string): Exercise | null;
   /** The sets of an own exercise, in their order (inSetOrder). */
   getExerciseSets(exerciseId: string): readonly ExerciseSet[];
+  /** A catalog exercise as the catalog has it, a retired one too. */
+  getCatalogEntry(slug: string): CatalogEntry | null;
+  /** The user's row of a catalog exercise: at most one. */
+  getExerciseEdits(exerciseSlug: string): ExerciseEdits | null;
+  /** The sets the user gave it, in their order (inSetOrder). */
+  getExerciseEditSets(editsId: string): readonly ExerciseEditSet[];
   /** The rows of a table with the keys `ids`, or all of them, in no order: what a store projects. */
   rows<T extends TableName>(table: T, ids?: readonly string[]): readonly TableRow[T][];
 };

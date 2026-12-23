@@ -94,6 +94,7 @@ export const ru: Messages = {
   [MESSAGE_KEY.EquipmentKettlebell]: 'Гиря',
   [MESSAGE_KEY.Group]: 'Группа',
   [MESSAGE_KEY.GroupNotChosen]: 'без группы',
+  [MESSAGE_KEY.ResetEdits]: 'Сбросить свои правки',
   [MESSAGE_KEY.Note]: 'Заметка',
   [MESSAGE_KEY.NotePlaceholder]: 'Техника, настройки тренажёра: сиденье на 4',
   [MESSAGE_KEY.SettingsApp]: 'Приложение',
@@ -173,4 +174,5 @@ export const ru: Messages = {
   [MESSAGE_KEY.ToastLastField]: 'Хотя бы одно поле',
   [MESSAGE_KEY.ToastExerciseCreated]: 'Создано: {name}',
   [MESSAGE_KEY.ToastExerciseSaved]: 'Сохранено: {name}',
+  [MESSAGE_KEY.ToastAsInCatalog]: 'Как в каталоге: {name}',
 };

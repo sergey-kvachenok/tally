@@ -63,6 +63,12 @@ export const exerciseEditsSchema = z.object({
 });
 export type ExerciseEdits = z.infer<typeof exerciseEditsSchema>;
 
+/** What the form of a catalog exercise edits of its row: the account and the number of workouts are not the form's. */
+export const editedCatalogExerciseSchema = exerciseEditsSchema.omit({
+  userId: true,
+  workoutCount: true,
+});
+
 /** A set the user gave a catalog exercise. The sets are one edit: all of them are here, or none. */
 export const exerciseEditSetSchema = setRowSchemaOf({ editsId: uuidSchema });
 export type ExerciseEditSet = z.infer<typeof exerciseEditSetSchema>;

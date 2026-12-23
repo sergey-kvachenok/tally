@@ -3,7 +3,10 @@ import type { ApplyResult, Clock } from '../commands/apply/apply-result';
 import type { ReadModel } from '../commands/apply/read-model';
 import type { Command } from '../commands/command';
 import { inSetOrder } from '../exercise/set-order';
+import { catalogRowsOf } from '../model/catalog-rows';
+import type { CatalogSeed } from '../model/catalog-seed';
 import { TABLE_NAME } from '../model/row-change-tables';
+import { CATALOG_TABLE } from '../model/table-shape/catalog-tables';
 import { TEST_ID } from './ids';
 import { createMemoryStore, type MemorySeed, type MemoryStore } from './memory-store';
 
@@ -19,8 +22,10 @@ export type MemoryModel = ReadModel &
 export const createMemoryModel = (
   seed: MemorySeed = {},
   userId: string = TEST_ID.User,
+  catalog: CatalogSeed | null = null,
 ): MemoryModel => {
   const store = createMemoryStore(seed);
+  const rows = catalog === null ? [] : catalogRowsOf(catalog)[CATALOG_TABLE.Exercises];
   const model: MemoryModel = {
     ...store,
     userId,
@@ -30,6 +35,20 @@ export const createMemoryModel = (
       store
         .rows(TABLE_NAME.ExerciseSets)
         .filter((set) => set.exerciseId === exerciseId)
+        .sort(inSetOrder),
+    getCatalogEntry: (slug) => {
+      const row = rows.find((entry) => entry.slug === slug);
+      const names = catalog?.exercises.find((entry) => entry.slug === slug)?.names;
+      return row === undefined || names === undefined ? null : { ...row, names };
+    },
+    getExerciseEdits: (exerciseSlug) =>
+      store
+        .rows(TABLE_NAME.ExerciseEdits)
+        .find((edits) => edits.userId === userId && edits.exerciseSlug === exerciseSlug) ?? null,
+    getExerciseEditSets: (editsId) =>
+      store
+        .rows(TABLE_NAME.ExerciseEditSets)
+        .filter((set) => set.editsId === editsId)
         .sort(inSetOrder),
     execute: (command, clock) => {
       const result = applyCommand(model, command, clock);

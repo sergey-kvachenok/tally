@@ -9,3 +9,4 @@ export * from './set-editor';
 export * from './set-order';
 export * from './recorded-form';
 export * from './exercise-form';
+export * from './catalog-edits';

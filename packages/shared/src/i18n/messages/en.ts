@@ -96,6 +96,7 @@ export const en: Messages = {
   [MESSAGE_KEY.EquipmentKettlebell]: 'Kettlebell',
   [MESSAGE_KEY.Group]: 'Group',
   [MESSAGE_KEY.GroupNotChosen]: 'no group',
+  [MESSAGE_KEY.ResetEdits]: 'Reset my changes',
   [MESSAGE_KEY.Note]: 'Note',
   [MESSAGE_KEY.NotePlaceholder]: 'Technique, machine settings: seat on 4',
   [MESSAGE_KEY.SettingsApp]: 'App',
@@ -177,4 +178,5 @@ export const en: Messages = {
   [MESSAGE_KEY.ToastLastField]: 'At least one field',
   [MESSAGE_KEY.ToastExerciseCreated]: 'Created: {name}',
   [MESSAGE_KEY.ToastExerciseSaved]: 'Saved: {name}',
+  [MESSAGE_KEY.ToastAsInCatalog]: 'As in the catalog: {name}',
 };

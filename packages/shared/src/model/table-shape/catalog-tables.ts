@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { cardioFlagsShape } from '../cardio-fields';
-import { LOCALES } from '../constants';
+import { type Locale, LOCALES } from '../constants';
 import { EQUIPMENT, EXERCISE_TYPE, MUSCLE_GROUP } from '../exercise-constants';
 import { snakeOf } from './column-case';
 
@@ -36,6 +36,15 @@ export const catalogExerciseRowSchema = z.object({
   /** The catalog version that last changed the exercise, its names or its synonyms. */
   catalogVersion: z.int32(),
 });
+
+/** What the catalog says of an exercise, without when it was loaded; its texts are rows of their own. */
+export const catalogEntrySchema = catalogExerciseRowSchema.omit({
+  isRetired: true,
+  catalogVersion: true,
+});
+export type CatalogEntry = z.infer<typeof catalogEntrySchema> & {
+  readonly names: Readonly<Record<Locale, string>>;
+};
 
 export const catalogNameRowSchema = z.object({
   exerciseSlug: z.string(),

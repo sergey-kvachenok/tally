@@ -9,7 +9,13 @@ import {
   resolveSettings,
   type SettingDefaults,
 } from './exercise-settings';
-import { DEFAULT_CARDIO_FIELDS, hasEquipment, isCardio, weightBoundsOf } from './exercise-type';
+import {
+  DEFAULT_CARDIO_FIELDS,
+  hasEquipment,
+  isCardio,
+  SET_FIELDS,
+  weightBoundsOf,
+} from './exercise-type';
 import { allowedSets } from './recorded-form';
 import { emptiedSets, newSet, setsRead } from './set-editor';
 
@@ -24,6 +30,11 @@ const NEW_SETS_COUNT = 1;
 /** The sets a new exercise begins with. */
 export const newExerciseSets = (newId: () => string): readonly PlannedSet[] =>
   Array.from({ length: NEW_SETS_COUNT }, () => newSet(newId()));
+
+/** Whether the sets are what an exercise nobody gave any has: as many, and nothing entered. */
+export const areNewSets = (sets: readonly PlannedSet[]): boolean =>
+  sets.length === NEW_SETS_COUNT &&
+  sets.every((set) => SET_FIELDS.every((field) => set[field] === null));
 
 /**
  * The sets read in the exercise's units and within its bounds: a weight by its step, a distance by

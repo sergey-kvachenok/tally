@@ -151,6 +151,10 @@ export const plannedSetShape = {
 };
 export type PlannedSet = z.infer<z.ZodObject<typeof plannedSetShape>>;
 
+const plannedSetSchema = z.object(plannedSetShape);
+/** Of the stored row of a set, what the set editor holds. */
+export const plannedSetOf = (row: PlannedSet): PlannedSet => plannedSetSchema.parse(row);
+
 export const PLANNED_SET_RULES: readonly RowRule<keyof PlannedSet>[] = [
   { when: 'weight', field: 'weightUnit', must: 'set' },
   { when: 'weightUnit', field: 'weight', must: 'set' },
@@ -177,6 +181,9 @@ export type Exercise = z.infer<typeof exerciseSchema>;
 
 /** What the form of an exercise edits of its row: the account and the number of workouts are not the form's. */
 export const editedExerciseSchema = exerciseSchema.omit({ userId: true, workoutCount: true });
+
+/** What is said of an exercise whoever made it, the user or the catalog. */
+export type ExerciseFields = Omit<z.infer<typeof editedExerciseSchema>, 'id'>;
 
 /** The stored row of a planned set, with the field that names its `parent`; its place counts from 0. */
 export const setRowSchemaOf = <P extends z.ZodRawShape>(parent: P) =>

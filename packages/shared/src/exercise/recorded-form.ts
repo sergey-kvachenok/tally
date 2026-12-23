@@ -84,7 +84,13 @@ const recordedSets = (exercise: Recording, sets: readonly PlannedSet[]): readonl
   return setsWithOnly(sets, (_set, field) => fields.includes(field));
 };
 
+/** The exercise with none of the fields it does not have. */
+export const recordedExercise = <F extends Fields>(exercise: F): F => ({
+  ...exercise,
+  ...absentFrom(exercise),
+});
+
 /** What a save writes of the form: nothing the exercise does not record. */
 export const recordedForm = <F extends Fields & { readonly sets: readonly PlannedSet[] }>(
   form: F,
-): F => ({ ...form, ...absentFrom(form), sets: recordedSets(form, form.sets) });
+): F => ({ ...recordedExercise(form), sets: recordedSets(form, form.sets) });

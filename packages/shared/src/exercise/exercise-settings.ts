@@ -11,7 +11,7 @@ import { defaultWeightStep } from './weight-step';
 export type SettingDefaults = Pick<UserSettings, 'weightUnit' | 'distanceUnit' | 'defaultRestSec'>;
 
 /** What a set timer does while the user chose nothing (requirements 2.3 «Таймер подхода»). */
-const DEFAULT_SET_TIMER_MODE = SET_TIMER_MODE.Planned;
+export const DEFAULT_SET_TIMER_MODE = SET_TIMER_MODE.Planned;
 
 export type ResolvedSettings = {
   readonly weightUnit: WeightUnit;

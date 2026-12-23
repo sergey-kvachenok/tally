@@ -27,13 +27,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { openStored, savedDraft } from '../../apps/mobile/src/features/exercise/lib/exercise-draft';
 import { readOutboxEntries } from '../../apps/mobile/src/lib/db/outbox';
-import { createSqliteReadModel } from '../../apps/mobile/src/lib/db/sqlite-read-model';
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
-import { SYNC_CLASS } from '../../apps/mobile/src/lib/sync/outcome-class';
+import { refuseCommand, rowsOnPhone, rowsOnServer, syncAll, undoDiscard } from './compared-rows';
 import { type Row, SchemaDb } from './harness';
-import { createPhone, type Phone, refuseOnServer, startApp } from './phone';
-import { storedRows } from './stored-rows';
+import { createPhone, type Phone, startApp } from './phone';
 
 // An own exercise with its sets on the phone, on the server and between them: the phone is the
 // production runtime (phone.ts), the server the replayed migrations. A create and a save are the
@@ -41,7 +39,7 @@ import { storedRows } from './stored-rows';
 
 type Form = ReturnType<typeof makeExerciseForm>;
 type Kind = typeof COMMAND_KIND.CreateExercise | typeof COMMAND_KIND.SaveExercise;
-const SERVER_CLOCKS: readonly string[] = ['updatedAt', 'createdAt'];
+const TABLES = [TABLE_NAME.Exercises, TABLE_NAME.ExerciseSets];
 const { CreateExercise, SaveExercise } = COMMAND_KIND;
 
 const [A, B, C] = [testUuid(170), testUuid(171), testUuid(172)] as const;
@@ -80,35 +78,16 @@ describe('an own exercise', () => {
     if (!result.ok) throw new Error(`not applied: ${JSON.stringify(result)}`);
     return result.command.commandId;
   };
-  const sync = async (): Promise<void> => {
-    expect(await phone.runtime.syncOnce()).toEqual({ done: true });
-  };
-  /** The fields both sides store: the server's own clocks are its own. */
-  const compared = (rows: readonly Row[]): readonly Row[] =>
-    rows
-      .map((row) =>
-        Object.fromEntries(Object.entries(row).filter(([field]) => !SERVER_CLOCKS.includes(field))),
-      )
-      .sort((a, b) => String(a.id).localeCompare(String(b.id)));
-  const onPhone = (): readonly Row[] => {
-    const model = createSqliteReadModel(phone.local, TEST_ID.User);
-    return compared([...model.rows(TABLE_NAME.Exercises), ...model.rows(TABLE_NAME.ExerciseSets)]);
-  };
-  const onServer = async (): Promise<readonly Row[]> =>
-    compared([
-      ...(await storedRows(db, TABLE_NAME.Exercises)),
-      ...(await storedRows(db, TABLE_NAME.ExerciseSets)),
-    ]);
+  const sync = () => syncAll(phone);
+  const onPhone = () => rowsOnPhone(phone, TABLES);
+  const onServer = () => rowsOnServer(db, TABLES);
   const refuse = async (kind: Kind, form: Form): Promise<string> => {
     const id = write(kind, form);
-    await refuseOnServer(db, phone, id);
-    expect(await phone.runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.RuleRefusal });
+    await refuseCommand(db, phone, id);
     return id;
   };
-  const undo = (): void => {
-    const { current } = phone.toasts.getState();
-    if (current?.kind !== 'discarded') throw new Error('no «Отменить»');
-    current.undo();
+  const undo = () => {
+    undoDiscard(phone);
   };
 
   it('made and saved without a network is on the server what it is on the phone', async () => {

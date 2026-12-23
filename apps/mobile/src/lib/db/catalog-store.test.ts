@@ -1,7 +1,12 @@
 import { CYCLING, DEADLIFT, JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { readCatalog, storedCatalogVersion, storeShippedCatalog } from './catalog-store';
+import {
+  readCatalog,
+  readCatalogEntry,
+  storedCatalogVersion,
+  storeShippedCatalog,
+} from './catalog-store';
 import { countingDb } from './testing/counting-db';
 import { failingDb, INJECTED_FAILURE } from './testing/failing-db';
 import { openMigratedNodeDb } from './testing/node-local-db';
@@ -112,6 +117,8 @@ describe('the shipped catalog', () => {
 });
 
 describe('the catalog the screens read', () => {
+  const NOTHING_RECORDED = { recordsDistance: false, recordsTime: false, recordsReps: false };
+
   it('is every exercise that is not retired, whole, by one statement per table', () => {
     const db = countingDb(openMigratedNodeDb());
     storeShippedCatalog(db, makeCatalog(1, SQUAT, PLANK, DEADLIFT));
@@ -127,24 +134,48 @@ describe('the catalog the screens read', () => {
       {
         slug: 'jump-rope',
         type: 'cardio',
+        equipment: null,
         muscleGroup: null,
+        recordsDistance: false,
+        recordsTime: true,
+        recordsReps: true,
         names: { ru: 'Скакалка', en: 'Jump rope', pl: 'Skakanka' },
         synonyms: { ru: [], en: [], pl: [] },
       },
       {
         slug: 'plank',
         type: 'time',
+        equipment: null,
         muscleGroup: 'core',
+        ...NOTHING_RECORDED,
         names: { ru: 'Планка', en: 'Plank', pl: 'Deska' },
         synonyms: { ru: ['планка на локтях'], en: [], pl: [] },
       },
       {
         slug: 'squat',
         type: 'weight_reps',
+        equipment: null,
         muscleGroup: 'quads',
+        ...NOTHING_RECORDED,
         names: { ru: 'Присед', en: 'Squat', pl: 'Przysiad' },
         synonyms: { ru: [], en: ["farmer's squat"], pl: [] },
       },
     ]);
+  });
+});
+
+describe('one exercise of the stored catalog', () => {
+  it('is read with its names, also once it is retired; another slug is none', () => {
+    const db = openMigratedNodeDb();
+    storeShippedCatalog(db, makeCatalog(1, SQUAT, DEADLIFT));
+    storeShippedCatalog(db, makeCatalog(2, SQUAT));
+    expect(readCatalogEntry(db, 'deadlift')).toMatchObject({
+      type: 'weight_reps',
+      equipment: 'barbell',
+      muscleGroup: 'hamstrings',
+      recordsTime: false,
+      names: { ru: 'Становая тяга', en: 'Deadlift', pl: 'Martwy ciąg' },
+    });
+    expect(readCatalogEntry(db, 'flying')).toBeNull();
   });
 });

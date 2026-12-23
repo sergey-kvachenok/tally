@@ -22,4 +22,6 @@ export const selectWaitReason = (state: AppState): WaitReason =>
   selectUnreachable(state) ?? (state.sync.refused > 0 ? WAIT_REASON.Refusal : WAIT_REASON.Network);
 /** The user's own exercises by id. */
 export const selectOwnExercises = (state: AppState) => state.exercises;
+/** The user's edits of catalog exercises, by the id of their row. */
+export const selectCatalogEdits = (state: AppState) => state.exerciseEdits;
 export const selectLocale = (state: AppState) => state.settings?.locale;
