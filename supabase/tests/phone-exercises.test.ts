@@ -25,6 +25,7 @@ import {
 } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { openStored, savedDraft } from '../../apps/mobile/src/features/exercise/lib/exercise-draft';
 import { readOutboxEntries } from '../../apps/mobile/src/lib/db/outbox';
 import { createSqliteReadModel } from '../../apps/mobile/src/lib/db/sqlite-read-model';
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
@@ -138,9 +139,9 @@ describe('an own exercise', () => {
     });
     write(CreateExercise, run);
     await sync();
-    expect(await onServer()).toEqual(onPhone());
-    expect(await onServer()).toMatchObject([
+    const made = [
       {
+        name: 'Бег в парке',
         type: 'cardio',
         muscleGroup: null,
         recordsDistance: true,
@@ -151,9 +152,20 @@ describe('an own exercise', () => {
       },
       { id: A, distance: 3.1, distanceUnit: 'mi', timeSec: 1500, reps: null },
       { id: B, distance: 0, distanceUnit: 'km', timeSec: null },
-    ]);
+    ];
+    expect(await onServer()).toEqual(onPhone());
+    expect(await onServer()).toMatchObject(made);
     phone = startApp(phone);
-    write(SaveExercise, recordedForm({ ...run, recordsDistance: false, recordsReps: true }));
+    const { exercises, exerciseSets, exerciseSetIds } = phone.store.getState();
+    const restored = exercises[run.id];
+    const sets = (exerciseSetIds[run.id] ?? []).flatMap((id) => exerciseSets[id] ?? []);
+    expect([restored, ...sets]).toMatchObject(made);
+    if (restored === undefined) throw new Error('no exercise after the restart');
+    const form = openStored(restored, sets, makeSettings());
+    write(
+      SaveExercise,
+      savedDraft(form, { ...form.draft, recordsDistance: false, recordsReps: true }),
+    );
     await sync();
     const rows = await onServer();
     expect(rows).toEqual(onPhone());
