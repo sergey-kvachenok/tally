@@ -17,14 +17,16 @@ export const cardioFlagsShape = {
   recordsTime: z.boolean(),
   recordsReps: z.boolean(),
 } as const satisfies Readonly<Record<CardioFlag, z.ZodBoolean>>;
-export type CardioFlags = Readonly<z.infer<z.ZodObject<typeof cardioFlagsShape>>>;
+const cardioFlagsSchema = z.object(cardioFlagsShape);
+export type CardioFlags = Readonly<z.infer<typeof cardioFlagsSchema>>;
 
 /** The flags of a row that records `fields`. */
-export const cardioFlagsOf = (fields: readonly CardioField[]): CardioFlags => ({
-  recordsDistance: fields.includes(CARDIO_FIELD.Distance),
-  recordsTime: fields.includes(CARDIO_FIELD.Time),
-  recordsReps: fields.includes(CARDIO_FIELD.Reps),
-});
+export const cardioFlagsOf = (fields: readonly CardioField[]): CardioFlags =>
+  cardioFlagsSchema.parse(
+    Object.fromEntries(
+      Object.values(CARDIO_FIELD).map((field) => [CARDIO_FLAG[field], fields.includes(field)]),
+    ),
+  );
 
 /** What a row with `flags` records, in the order of CARDIO_FIELD. */
 export const cardioFieldsOf = (flags: CardioFlags): readonly CardioField[] =>
