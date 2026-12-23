@@ -73,7 +73,10 @@ command adds its rules here. History lives in git log, never here. The server si
 - **A form keeps its changes to itself until it is saved.** Nothing of it is a command before «Создать»
   or «Сохранить», so leaving it needs no undo, and it is not among the actions that ask first
   (requirements 1 «Общее»). A save takes the field that is still being typed in first, and a value
-  refused there stops the save.
+  refused there stops the save. What changes behind it, by a sync or a fetch of the catalog, does not
+  reach an open form. The «Отменить» of a reset does: a form of that exercise, opened since the reset,
+  opens again with the edits that are back, and what was typed in it is given up, or its save would write
+  them away (`apps/mobile/src/features/exercise/components/stored-exercise.tsx`).
 - **Replace and remove keep done sets.** A card with done sets is never deleted by replace or
   remove: its done sets go to history as that exercise's (requirements 5.5). The gesture is one
   command or one gesture group with one "Undo".

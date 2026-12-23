@@ -11,6 +11,7 @@ import { newUuid } from '@/lib/store/new-uuid';
 import { selectCatalogEdits, selectOwnExercises, selectSettings } from '@/lib/store/selectors';
 import { readAppState, readShownCatalog } from '@/lib/store/use-app-store';
 
+import { useTimesRestored } from '../hooks/exercise-ui-store';
 import { openCatalog, type OpenedForm, openStored } from '../lib/exercise-draft';
 import { ExerciseForm } from './exercise-form';
 
@@ -53,16 +54,23 @@ const open = (id: string): Opening => {
   return id in selectOwnExercises(state) ? openOwn(state, id) : openFromCatalog(state, id);
 };
 
-/**
- * The form of an exercise of the library, as it was stored when the form was opened: of an own one by
- * its id, of a catalog one by its slug. The library when it is not there, or not whole.
- */
-export const StoredExercise = ({ id }: { readonly id: string }) => {
-  useRenderProbe('StoredExercise');
+const OpenedExercise = ({ id }: { readonly id: string }) => {
   const [{ form, isBroken }] = useState(() => open(id));
   useEffect(() => {
     if (isBroken) reportError(APP_ERROR_KIND.IncompleteRows, 'an own exercise has no sets');
   }, [isBroken]);
   if (form === null) return <Redirect href={APP_ROUTES.tab(TAB.Library)} />;
   return <ExerciseForm opened={form} />;
+};
+
+/**
+ * The form of an exercise of the library, as it was stored when the form was opened: of an own one by
+ * its id, of a catalog one by its slug. The library when it is not there, or not whole. Nothing changes
+ * an open form from outside but the «Отменить» of a reset: the user asked for the edits back, so the
+ * form opens again with them, and what was typed in it since is given up.
+ */
+export const StoredExercise = ({ id }: { readonly id: string }) => {
+  useRenderProbe('StoredExercise');
+  const timesRestored = useTimesRestored(id);
+  return <OpenedExercise key={timesRestored} id={id} />;
 };

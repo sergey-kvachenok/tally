@@ -1191,8 +1191,7 @@ describe('an exercise of the catalog', () => {
       makeExerciseEditSet({ id: testUuid(91), position: 1, reps: 3, isCustomized: true }),
     ],
   };
-  const openEdited = () => {
-    openCatalog('squat', EDITED_ROWS);
+  const openAgain = () => {
     m.unmount();
     m = mount(
       <>
@@ -1200,6 +1199,10 @@ describe('an exercise of the catalog', () => {
         <ToastHost />
       </>,
     );
+  };
+  const openEdited = () => {
+    openCatalog('squat', EDITED_ROWS);
+    openAgain();
   };
 
   it('saved with one more edit keeps the rest of them, an untouched weight and the workouts', () => {
@@ -1238,6 +1241,26 @@ describe('an exercise of the catalog', () => {
     seed({ [TABLE_NAME.ExerciseEdits]: [makeExerciseEdits()] });
     expect(isMarked()).toBe(true);
     expect(router.dismissTo).toHaveBeenCalledOnce();
+  });
+
+  it('open again after its reset opens anew when «Отменить» brings the edits back; a save keeps them', () => {
+    openEdited();
+    const before = edits();
+    tap(Reset);
+    openAgain();
+    expect(shown(Name)).toBe('Присед');
+    expect(find(Reset)).toBeNull();
+    enter(Name, 'Не сохранено');
+    undo();
+    expect(shown(Name)).toBe('Присед в Смите');
+    expect(list()).toEqual(['45 5', 'Подход 2: Вес, кг —; Повторы 3']);
+    expect(find(Reset)).not.toBeNull();
+    // A change from elsewhere, a sync for one, does not reach the open form.
+    seed({ [TABLE_NAME.ExerciseEdits]: [{ ...EDITED, name: 'С сервера' }] });
+    expect(shown(Name)).toBe('Присед в Смите');
+    seed({ [TABLE_NAME.ExerciseEdits]: [EDITED] });
+    tap(Save);
+    expect(edits()).toEqual(before);
   });
 
   it('that is not in the catalog does not open', () => {

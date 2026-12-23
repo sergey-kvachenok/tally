@@ -19,6 +19,7 @@ import {
   savedDraft,
   saveOf,
 } from '../lib/exercise-draft';
+import { noteEditsRestored } from './exercise-ui-store';
 
 /**
  * How the form of an exercise ends: its one save, or the reset of the user's edits. `draft` reads the
@@ -66,6 +67,7 @@ export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
       {
         onUndone: () => {
           markAgain(id);
+          noteEditsRestored(id);
         },
       },
     );
