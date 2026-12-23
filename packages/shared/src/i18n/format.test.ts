@@ -4,6 +4,7 @@ import { LOCALES } from '../model/constants';
 import { MESSAGES } from './catalog';
 import { formatMessage, placeholdersOf } from './format';
 import { MESSAGE_KEY } from './keys';
+import { exerciseCountMessage, groupTileMessage } from './library-messages';
 import { discardedMessage, refusedMessage, unsentMessage } from './sync-messages';
 
 describe('formatMessage', () => {
@@ -52,6 +53,21 @@ describe('formatMessage', () => {
   it('says how many were discarded', () => {
     expect(formatMessage('ru', discardedMessage(1))).toBe('Убрано: 1 изменение');
     expect(formatMessage('pl', discardedMessage(5))).toBe('Odrzucono: 5 zmian');
+  });
+
+  it.each([
+    ['ru', ['0 упражнений', '1 упражнение', '4 упражнения', '11 упражнений', '24 упражнения']],
+    ['en', ['0 exercises', '1 exercise', '4 exercises', '11 exercises', '24 exercises']],
+    ['pl', ['0 ćwiczeń', '1 ćwiczenie', '4 ćwiczenia', '11 ćwiczeń', '24 ćwiczenia']],
+  ] as const)('says how many exercises there are: %s', (locale, texts) => {
+    for (const text of texts) {
+      expect(formatMessage(locale, exerciseCountMessage(parseInt(text, 10)))).toBe(text);
+    }
+  });
+
+  it('names a group with its count', () => {
+    const tile = groupTileMessage(MESSAGE_KEY.GroupChest, 21);
+    expect(formatMessage('ru', tile)).toBe('Грудь, 21 упражнение');
   });
 
   it('leaves a missing parameter visible instead of guessing', () => {

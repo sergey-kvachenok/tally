@@ -23,6 +23,13 @@ export const WILL_BE_SENT: CountedWord = {
   many: MESSAGE_KEY.WillBeSentMany,
 };
 
+/** «1 упражнение», «3 упражнения», «5 упражнений». */
+export const EXERCISES: CountedWord = {
+  one: MESSAGE_KEY.ExercisesOne,
+  few: MESSAGE_KEY.ExercisesFew,
+  many: MESSAGE_KEY.ExercisesMany,
+};
+
 /** 2–4, 22–24, …, but not 12–14: the same in Russian and Polish. */
 const isFew = (count: number): boolean => {
   const units = count % 10;

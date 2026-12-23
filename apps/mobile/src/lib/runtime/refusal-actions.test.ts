@@ -31,6 +31,7 @@ import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createAppStore } from '../store/app-store';
 import { selectUnsent } from '../store/selectors';
 import { settingsInput } from '../store/testing/harness';
+import { createShownCatalogStore } from '../store/shown-catalog-store';
 import { createToastStore, TOAST_KIND } from '../store/toast-store';
 import { SYNC_RETRY_BASE_MS } from '../sync/constants';
 import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
@@ -99,6 +100,7 @@ const setup = ({ edits, refused, read, apply }: Setup) => {
       db,
       store,
       toasts,
+      shownCatalog: createShownCatalogStore(),
       client: testServerClient(storage, server.fetch, timers),
       deviceId: TEST_ID.Device,
       locale: LOCALE.Ru,

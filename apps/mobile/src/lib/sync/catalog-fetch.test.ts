@@ -63,7 +63,7 @@ const whole: Answer = () => rowsResponse([SQUAT_ROW]);
 describe('the fetch of the catalog', () => {
   it('asks for what is above the stored version, as the user, and stores it with its version', async () => {
     const { db, server, fetch } = setup(whole);
-    expect(await fetch()).toEqual({ ok: true });
+    expect(await fetch()).toEqual({ ok: true, isChanged: true });
     expect(storedCatalog(db)).toEqual({
       squat: RENAMED,
       plank: { version: 2, isRetired: false, ru: 'Планка', synonyms: ['планка на локтях'] },
@@ -93,7 +93,7 @@ describe('the fetch of the catalog', () => {
       catalog_exercise_synonyms: [],
     };
     const { db, fetch } = setup(() => rowsResponse([SQUAT_ROW, cycling]));
-    expect(await fetch()).toEqual({ ok: true });
+    expect(await fetch()).toEqual({ ok: true, isChanged: true });
     expect(
       db.all(
         `SELECT slug, equipment, records_distance, records_time, records_reps
@@ -114,7 +114,7 @@ describe('the fetch of the catalog', () => {
   it('writes nothing when nothing is newer', async () => {
     const { db, fetch } = setup(() => rowsResponse([]));
     const before = snapshotLocalDb(db);
-    expect(await fetch()).toEqual({ ok: true });
+    expect(await fetch()).toEqual({ ok: true, isChanged: false });
     expect(snapshotLocalDb(db)).toEqual(before);
   });
 
@@ -179,7 +179,7 @@ describe('the fetch of the catalog', () => {
     expect(await fetch()).toMatchObject({ ok: false, cls });
     expect(snapshotLocalDb(db)).toEqual(before);
     answers.next = whole;
-    expect(await fetch()).toEqual({ ok: true });
+    expect(await fetch()).toEqual({ ok: true, isChanged: true });
     expect(storedCatalog(db).squat).toEqual(RENAMED);
     expect(server.reads()[1]).toEqual(server.reads()[0]);
   });
@@ -197,7 +197,7 @@ describe('the fetch of the catalog', () => {
       storeShippedCatalog(db, makeCatalog(7, SQUAT));
       return rowsResponse([SQUAT_ROW]);
     });
-    expect(await fetch()).toEqual({ ok: true });
+    expect(await fetch()).toEqual({ ok: true, isChanged: false });
     expect(storedCatalog(db).squat).toMatchObject({ version: 7, ru: 'Присед' });
   });
 });

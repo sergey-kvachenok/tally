@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import type { Theme } from '@/lib/theme/tokens';
 import { useTheme } from '@/lib/theme/use-theme';
@@ -19,7 +19,7 @@ export const Icon = memo(function Icon({ name, color, size = 'alone' }: Props) {
   const { theme } = useTheme();
   const { size: sizes, stroke } = theme.layout.icon;
   const box = sizes[size];
-  const { circle, paths } = ICON_SHAPE[name];
+  const { circle, squares, paths } = ICON_SHAPE[name];
   return (
     <Svg
       width={box}
@@ -32,6 +32,15 @@ export const Icon = memo(function Icon({ name, color, size = 'alone' }: Props) {
       strokeLinejoin="round"
     >
       {circle === undefined ? null : <Circle cx={circle.x} cy={circle.y} r={circle.radius} />}
+      {squares?.at.map((corner) => (
+        <Rect
+          key={`${corner.x} ${corner.y}`}
+          {...corner}
+          width={squares.size}
+          height={squares.size}
+          rx={squares.radius}
+        />
+      ))}
       {paths.map((d) => (
         <Path key={d} d={d} />
       ))}

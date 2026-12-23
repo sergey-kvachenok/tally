@@ -1,7 +1,7 @@
 import { CYCLING, DEADLIFT, JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { storedCatalogVersion, storeShippedCatalog } from './catalog-store';
+import { readCatalog, storedCatalogVersion, storeShippedCatalog } from './catalog-store';
 import { countingDb } from './testing/counting-db';
 import { failingDb, INJECTED_FAILURE } from './testing/failing-db';
 import { openMigratedNodeDb } from './testing/node-local-db';
@@ -108,5 +108,43 @@ describe('the shipped catalog', () => {
     expect(snapshotLocalDb(db)).toEqual(before);
     storeShippedCatalog(db, makeCatalog(2, RENAMED));
     expect(storedCatalogVersion(db)).toBe(2);
+  });
+});
+
+describe('the catalog the screens read', () => {
+  it('is every exercise that is not retired, whole, by one statement per table', () => {
+    const db = countingDb(openMigratedNodeDb());
+    storeShippedCatalog(db, makeCatalog(1, SQUAT, PLANK, DEADLIFT));
+    storeShippedCatalog(db, makeCatalog(2, SQUAT, PLANK, JUMP_ROPE));
+    db.reset();
+    const catalog = readCatalog(db);
+    expect(db.byOp()).toEqual({
+      'select catalog_exercises': 1,
+      'select catalog_exercise_names': 1,
+      'select catalog_exercise_synonyms': 1,
+    });
+    expect([...catalog].sort((a, b) => a.slug.localeCompare(b.slug))).toEqual([
+      {
+        slug: 'jump-rope',
+        type: 'cardio',
+        muscleGroup: null,
+        names: { ru: 'Скакалка', en: 'Jump rope', pl: 'Skakanka' },
+        synonyms: { ru: [], en: [], pl: [] },
+      },
+      {
+        slug: 'plank',
+        type: 'time',
+        muscleGroup: 'core',
+        names: { ru: 'Планка', en: 'Plank', pl: 'Deska' },
+        synonyms: { ru: ['планка на локтях'], en: [], pl: [] },
+      },
+      {
+        slug: 'squat',
+        type: 'weight_reps',
+        muscleGroup: 'quads',
+        names: { ru: 'Присед', en: 'Squat', pl: 'Przysiad' },
+        synonyms: { ru: [], en: ["farmer's squat"], pl: [] },
+      },
+    ]);
   });
 });

@@ -17,6 +17,10 @@ export type Palette = {
   readonly success: string;
   readonly warning: string;
   readonly line: string;
+  /** The body figure of a muscle group: the body, its marked part and the edge of that part. */
+  readonly figure: string;
+  readonly figureMark: string;
+  readonly figureEdge: string;
   /** The "Undo" toast: its ground, its text and its action (an inverse surface). */
   readonly toast: string;
   readonly onToast: string;
@@ -39,6 +43,8 @@ type FontFamilies = {
 
 type Radii = {
   readonly card: number;
+  /** A tile of a grid. */
+  readonly tile: number;
   readonly button: number;
   /** A square control inside a card (the − and + of a stepper). */
   readonly control: number;
@@ -74,18 +80,31 @@ export const SPACING = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 type TextStyleToken = { readonly size: number; readonly line: number; readonly tracking: number };
 export const TYPE_SCALE = {
   title: { size: 26, line: 1.1, tracking: -0.01 },
+  /** The title of a screen opened from another one. */
+  innerTitle: { size: 21, line: 1.15, tracking: 0 },
   /** A number the user changes, in its field. */
   number: { size: 22, line: 1.3, tracking: 0 },
   /** The label of a screen's main button. */
   action: { size: 17, line: 1.3, tracking: 0 },
   /** The label of an outlined button. */
   outlined: { size: 16, line: 1.3, tracking: 0 },
+  /** The text typed into a search field. */
+  search: { size: 17, line: 1.3, tracking: 0 },
+  /** The name of a list's row. */
+  item: { size: 16, line: 1.3, tracking: 0 },
+  /** The number under the figure at the head of a list. */
+  listCount: { size: 14, line: 1.3, tracking: 0 },
   body: { size: 15, line: 1.3, tracking: 0 },
   caption: { size: 13, line: 1.3, tracking: 0 },
   /** The text of a notice and of its small buttons. */
   notice: { size: 13, line: 1.35, tracking: 0 },
   /** The upper-case name of a section. */
   overline: { size: 12, line: 1.3, tracking: 0.06 },
+  /** The name on a tile, and the number in its corner. */
+  tile: { size: 13.5, line: 1.15, tracking: 0 },
+  tileCorner: { size: 12, line: 1.25, tracking: 0 },
+  /** The label under the icon of a segment. */
+  segment: { size: 12, line: 1.3, tracking: 0 },
   tab: { size: 11, line: 1.3, tracking: 0 },
 } as const satisfies Readonly<Record<string, TextStyleToken>>;
 /** Fixed sizes of layout pieces (dp), measured on the prototype. */
@@ -93,7 +112,7 @@ export const LAYOUT = {
   hairline: 1,
   /** The visible border of cards, chips and controls (requirements 10). */
   border: 1.5,
-  header: { top: 22, right: 16, bottom: 10, left: 20 },
+  header: { top: 22, right: 16, bottom: 10, left: 20, backLeft: 8, gap: 6 },
   /** What scrolls under the header; `gap` separates its sections. */
   content: { top: 6, side: 32, bottom: 44, gap: 22 },
   /** A bordered group of rows under its section's name. */
@@ -103,8 +122,34 @@ export const LAYOUT = {
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
   stepper: { button: 46, field: 86, gap: 8 },
-  /** An icon that acts alone, one beside a value, one that begins a line of small text. */
-  icon: { size: { alone: 22, value: 16, line: 15 }, stroke: 2 },
+  /** An icon that acts alone, one in a box, one beside a value, one that begins a line of small text. */
+  icon: { size: { alone: 22, boxed: 20, value: 16, line: 15 }, stroke: 2 },
+  /** A round button that is an icon alone, on a screen and inside a field, where it is its whole touch zone. */
+  iconButton: { alone: 44, inField: TOUCH.minDp },
+  /** The field a search is typed into; `text` is where the text begins, after the icon. */
+  search: { top: 4, side: 16, bottom: 10, height: 50, iconLeft: 16, text: 50, right: 2 },
+  /** One choice in a bar of equal segments, an icon over its label. */
+  segments: { side: 16, bottom: 12, padding: 3, gap: 3, minHeight: 54, labelGap: 3, least: 60 },
+  /** Around what a screen scrolls when it is a list or tiles. */
+  list: { top: 2, side: 16, bottom: 20 },
+  /** A section of a list: around its name, and under its last row; the room of both adds up. */
+  listSection: { titleTop: 6, titleBottom: 2, bottom: 8 },
+  tiles: { gap: 10, inLine: 3, least: 100 },
+  tile: {
+    top: 12,
+    side: 6,
+    bottom: 10,
+    gap: 6,
+    nameLines: 2,
+    cornerTop: 8,
+    cornerRight: 10,
+    pressedScale: 0.97,
+  },
+  listRow: { minHeight: 58, padding: 7, gap: 12, box: 38 },
+  emptyList: { top: 35, side: 4 },
+  /** The body figure, on a tile and at the head of a screen, there on a box of its own. */
+  figure: { tile: { width: 40, height: 62 }, head: { width: 44, height: 68 } },
+  listHead: { gap: 2, box: { width: 72, height: 80 } },
   /** Small text that is not in a card: between its paragraphs, between an icon and its line. */
   note: { gap: 10, iconGap: 6 },
   /**

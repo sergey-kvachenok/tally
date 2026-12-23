@@ -73,6 +73,10 @@ export const TapArea = ({
       testID={testID}
       accessibilityRole={rest.accessibilityRole ?? 'button'}
       {...rest}
+      // The same state for react-native-web, which knows no `accessibilityState`.
+      aria-selected={rest.accessibilityState?.selected}
+      aria-checked={rest.accessibilityState?.checked}
+      aria-expanded={rest.accessibilityState?.expanded}
       hitSlop={{
         top: grown('top'),
         right: grown('right'),

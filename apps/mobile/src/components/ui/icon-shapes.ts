@@ -12,10 +12,26 @@ export const ICON = {
   Fold: 'fold',
   Unfold: 'unfold',
   Warning: 'warning',
+  Search: 'search',
+  Close: 'close',
+  Back: 'back',
+  Squares: 'squares',
+  Barbell: 'barbell',
+  Person: 'person',
+  Stopwatch: 'stopwatch',
+  Heartbeat: 'heartbeat',
 } as const;
 export type IconName = (typeof ICON)[keyof typeof ICON];
 
+type Square = { readonly x: number; readonly y: number };
+
 type IconShape = {
+  /** Squares of one size with round corners, by their left top corners. */
+  readonly squares?: {
+    readonly at: readonly Square[];
+    readonly size: number;
+    readonly radius: number;
+  };
   readonly circle?: { readonly x: number; readonly y: number; readonly radius: number };
   readonly paths: readonly string[];
 };
@@ -41,4 +57,35 @@ export const ICON_SHAPE: Readonly<Record<IconName, IconShape>> = {
   [ICON.Fold]: { paths: ['M6 15l6-6 6 6'] },
   [ICON.Unfold]: { paths: ['M6 9l6 6 6-6'] },
   [ICON.Warning]: { paths: ['M12 4l9 16H3z', 'M12 10v4M12 17v.5'] },
+  [ICON.Search]: { circle: { x: 11, y: 11, radius: 7 }, paths: ['M20 20l-4-4'] },
+  [ICON.Close]: { paths: ['M6 6l12 12M18 6L6 18'] },
+  [ICON.Back]: { paths: ['M15 5l-7 7 7 7'] },
+  [ICON.Squares]: {
+    squares: {
+      at: [
+        { x: 4, y: 4 },
+        { x: 13.5, y: 4 },
+        { x: 4, y: 13.5 },
+        { x: 13.5, y: 13.5 },
+      ],
+      size: 6.5,
+      radius: 1.6,
+    },
+    paths: [],
+  },
+  [ICON.Barbell]: { paths: ['M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11'] },
+  [ICON.Person]: {
+    circle: { x: 12, y: 4.6, radius: 2.1 },
+    paths: ['M5 9l7-1.2L19 9M12 7.8V14M12 14l-3.2 6.4M12 14l3.2 6.4'],
+  },
+  [ICON.Stopwatch]: {
+    circle: { x: 12, y: 13.5, radius: 7.5 },
+    paths: ['M12 9.5v4l2.6 1.6M9.5 2.8h5M18.4 6.6l1.4-1.4'],
+  },
+  [ICON.Heartbeat]: {
+    paths: [
+      'M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2.2A4.3 4.3 0 0 1 20 9c0 6-8 11-8 11z',
+      'M4.5 12.5h4l1.6-2.6 2.8 5 1.6-2.4h5',
+    ],
+  },
 };

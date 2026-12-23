@@ -1,11 +1,13 @@
 // Exercise domain constants (requirements 2): types, equipment, the fixed muscle list, limits.
 
+/** In the order the library offers them (requirements 4.1). */
 export const EXERCISE_TYPE = {
   WeightReps: 'weight_reps',
   Bodyweight: 'bodyweight',
   Time: 'time',
   Cardio: 'cardio',
 } as const;
+export type ExerciseType = (typeof EXERCISE_TYPE)[keyof typeof EXERCISE_TYPE];
 
 /** What a set of a cardio exercise may record (requirements 2.1): each records at least one. */
 export const CARDIO_FIELD = { Distance: 'distance', Time: 'time', Reps: 'reps' } as const;
@@ -19,7 +21,10 @@ export const EQUIPMENT = {
   Kettlebell: 'kettlebell',
 } as const;
 
-/** The muscle groups (requirements 2.2): one model for the library filter and the muscle map. */
+/**
+ * The muscle groups in the order of requirements 2.2, which is the order of the library's tiles and of
+ * its search results: one model for the library filter and the muscle map.
+ */
 export const MUSCLE_GROUP = {
   Chest: 'chest',
   UpperBack: 'upper_back',
@@ -34,5 +39,6 @@ export const MUSCLE_GROUP = {
   Glutes: 'glutes',
   Calves: 'calves',
 } as const;
+export type MuscleGroup = (typeof MUSCLE_GROUP)[keyof typeof MUSCLE_GROUP];
 
 export const EXERCISE_NAME_MAX_LENGTH = 60;

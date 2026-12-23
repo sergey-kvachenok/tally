@@ -10,6 +10,7 @@ import { openMigratedNodeDb } from '../../apps/mobile/src/lib/db/testing/node-lo
 import { createRuntime, type Runtime } from '../../apps/mobile/src/lib/runtime/create-runtime';
 import { type AppStore, createAppStore } from '../../apps/mobile/src/lib/store/app-store';
 import { settingsInput } from '../../apps/mobile/src/lib/store/testing/harness';
+import { createShownCatalogStore } from '../../apps/mobile/src/lib/store/shown-catalog-store';
 import { createToastStore, type ToastStore } from '../../apps/mobile/src/lib/store/toast-store';
 import { CLIENT_RPC } from '../../apps/mobile/src/lib/sync/client-rpc.generated';
 import {
@@ -83,6 +84,7 @@ export const startApp = (
     db: local,
     store,
     toasts,
+    shownCatalog: createShownCatalogStore(),
     client: testServerClient(storage, server.fetch, timers),
     deviceId: TEST_ID.Device,
     locale: LOCALE.Ru,

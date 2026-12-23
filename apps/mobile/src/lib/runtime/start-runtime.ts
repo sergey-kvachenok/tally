@@ -1,5 +1,5 @@
-import catalogSource from '../../../../../supabase/seed/catalog.json';
 import { openLocalDb } from '../db/open-local-db';
+import { SHIPPED_CATALOG } from '../db/shipped-catalog';
 import { ensureSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
 import { errorDetail } from '../errors/error-detail';
 import { identifyUser } from '../errors/error-sink';
@@ -8,6 +8,7 @@ import { watchNetwork } from '../network/watch-network';
 import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
 import { newUuid } from '../store/new-uuid';
+import { shownCatalogStore } from '../store/shown-catalog-store';
 import { patchSync } from '../store/store-writes';
 import { toastStore } from '../store/toast-store';
 import { appSyncErrorReporter } from '../sync/report-sync-error';
@@ -32,10 +33,11 @@ const start = (): RuntimeResult => {
     db,
     store: appStore,
     toasts: toastStore,
+    shownCatalog: shownCatalogStore,
     client: getSupabase(),
     deviceId: ensureSyncMeta(db, SYNC_META_KEY.DeviceId, newUuid),
     locale: detectLocale(),
-    shippedCatalog: catalogSource,
+    shippedCatalog: SHIPPED_CATALOG,
     clock: systemClock,
     newId: newUuid,
     timers: SYSTEM_TIMERS,

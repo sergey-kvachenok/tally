@@ -1,10 +1,12 @@
 import { useStore } from 'zustand';
 
+import type { Catalog } from '../db/catalog-view';
 import type { AppState } from './app-state';
 import { appStore } from './app-store';
+import { shownCatalogStore } from './shown-catalog-store';
 import { selectToast, type ToastRequest, toastStore } from './toast-store';
 
-// The only ways components read the app store (lint forbids importing zustand elsewhere).
+// The only ways components read the app's stores (lint forbids importing zustand elsewhere).
 // A selector returns a stored value or a primitive; a component never subscribes to the whole
 // state.
 
@@ -13,3 +15,7 @@ export const useAppStore = <T>(selector: (state: AppState) => T): T => useStore(
 
 /** The toast on screen, or null (the toast channel is a store of its own). */
 export const useToast = (): ToastRequest | null => useStore(toastStore, selectToast);
+
+/** Something of the exercise catalog, by a selector as `useAppStore` takes; the catalog is null until it is read. */
+export const useShownCatalog = <T>(selector: (catalog: Catalog | null) => T): T =>
+  useStore(shownCatalogStore, ({ catalog }) => selector(catalog));

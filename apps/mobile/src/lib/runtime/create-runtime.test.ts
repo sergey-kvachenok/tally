@@ -23,6 +23,7 @@ import { snapshotLocalDb } from '../db/testing/snapshot';
 import { storedCatalog } from '../db/testing/stored-catalog';
 import { createAppStore } from '../store/app-store';
 import { selectUnsent } from '../store/selectors';
+import { createShownCatalogStore } from '../store/shown-catalog-store';
 import { settingsInput } from '../store/testing/harness';
 import { createToastStore } from '../store/toast-store';
 import { CLIENT_RPC } from '../sync/client-rpc.generated';
@@ -70,12 +71,14 @@ const start = (db: LocalDb, options: StartOptions = {}) => {
   const reported: string[] = [];
   const named: string[] = [];
   const store = createAppStore();
+  const shownCatalog = createShownCatalogStore();
   const timers = manualTimers();
   const server = controlledFetch(options.answer ?? willing);
   const runtime = createRuntime({
     db,
     store,
     toasts: createToastStore(),
+    shownCatalog,
     client: testServerClient(options.storage ?? memoryStorage(), server.fetch, manualTimers()),
     deviceId: TEST_ID.Device,
     locale: LOCALE.Pl,
@@ -90,7 +93,7 @@ const start = (db: LocalDb, options: StartOptions = {}) => {
     },
     isActive: options.isActive ?? (() => true),
   });
-  return { runtime, store, timers, server, reported, named };
+  return { runtime, store, shownCatalog, timers, server, reported, named };
 };
 
 const openBoundDb = (): LocalDb => {
@@ -425,11 +428,16 @@ describe('the catalog', () => {
     (request) =>
       request.read?.table === CATALOG_READ ? catalog(request) : willing(request);
   type Phone = ReturnType<typeof start>;
+  const shownNames = ({ shownCatalog }: Phone) =>
+    shownCatalog.getState().catalog?.map(({ names }) => names.ru);
   const reads = ({ server }: Phone) => server.reads().length;
   /** The app starts or returns: its pass, then the read of the catalog, answered or not. */
   const open = async (phone: Phone) => {
-    const before = reads(phone);
     phone.runtime.sync.resume();
+    await sync(phone);
+  };
+  const sync = async (phone: Phone) => {
+    const before = reads(phone);
     phone.timers.advance(0);
     await vi.waitFor(() => {
       expect(reads(phone)).toBe(before + 1);
@@ -439,8 +447,10 @@ describe('the catalog', () => {
 
   it('is on the phone after a first start, before any request', () => {
     const db = openMigratedNodeDb();
-    const { server } = start(db);
+    const phone = start(db);
+    const { server } = phone;
     expect(storedCatalog(db)).toMatchObject({ squat: { version: 1, ru: 'Присед' } });
+    expect(shownNames(phone)).toEqual(['Присед']);
     expect(server.requests).toEqual([]);
   });
 
@@ -450,6 +460,7 @@ describe('the catalog', () => {
     phone.runtime.dispatch(settingsInput({ theme: 'night' }));
     await open(phone);
     expect(storedCatalog(db)).toMatchObject({ squat: { version: 2, ru: 'Back squat' } });
+    expect(shownNames(phone)).toEqual(['Back squat']);
     const order = phone.server.requests.map(({ rpc, read }) => rpc ?? read?.table ?? 'sign-up');
     const { RegisterDevice, ApplyCommands } = CLIENT_RPC;
     expect(order).toEqual(['sign-up', RegisterDevice.name, ApplyCommands.name, CATALOG_READ]);
@@ -461,6 +472,30 @@ describe('the catalog', () => {
     expect(reads(phone)).toBe(1);
     await open(phone);
     expect(reads(phone)).toBe(2);
+  });
+
+  it('whose reading fails after a fetch stored it is shown at the next return, reported once', async () => {
+    const db = failingDb(openMigratedNodeDb());
+    const answers = [rowsResponse([RENAMED_ROW]), rowsResponse([])];
+    const phone = start(db, {
+      answer: answering(() => {
+        // Only the statements that read for the screens name a column so; the fetch writes first.
+        db.failOnce('AS exerciseSlug');
+        return answers.shift() ?? Promise.reject(new TypeError('no network'));
+      }),
+    });
+    await open(phone);
+    const stored = storedCatalog(db);
+    expect(stored).toMatchObject({ squat: { version: 2, ru: 'Back squat' } });
+    expect(shownNames(phone)).toEqual(['Присед']);
+    const asked = phone.server.requests.length;
+    phone.runtime.sync.resume();
+    // At once: the return itself shows it, whatever the server answers later.
+    expect(shownNames(phone)).toEqual(['Back squat']);
+    expect(phone.server.requests).toHaveLength(asked);
+    await sync(phone);
+    expect(storedCatalog(db)).toEqual(stored);
+    expect(phone.reported).toEqual([SYNC_ERROR_KIND.Local]);
   });
 
   it.each<[string, Answer, readonly string[]]>([
@@ -494,6 +529,7 @@ describe('the catalog', () => {
     // The sync has nothing to try again; the catalog waits for the next return, and is reported once.
     expect(timers.pending()).not.toContain(SYNC_RETRY_BASE_MS);
     expect(storedCatalog(db)).toMatchObject({ squat: { version: 1, ru: 'Присед' } });
+    expect(shownNames(phone)).toEqual(['Присед']);
     await open(phone);
     expect(reads(phone)).toBe(2);
     expect(reported).toEqual(kinds);
