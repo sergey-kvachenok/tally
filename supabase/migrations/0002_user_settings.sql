@@ -24,18 +24,6 @@ create table public.user_settings (
 alter table public.user_settings
   add constraint user_settings_pkey primary key (user_id),
   add constraint user_settings_user_id_fkey
-    foreign key (user_id) references auth.users (id) on delete cascade,
-  alter column created_at set default public.stored_instant(pg_catalog.now());
-
-create trigger user_settings_updated_at
-  before insert or update on public.user_settings
-  for each row execute function public.set_updated_at();
-
--- Clients read their own row and write none: state changes only through the write path
--- (decisions/data-model.md, "One write path").
-alter table public.user_settings enable row level security;
-revoke all on table public.user_settings from public, anon, authenticated;
-grant select on table public.user_settings to authenticated;
-create policy user_settings_owner_read on public.user_settings
-  for select to authenticated
-  using ((select auth.uid()) = user_id);
+    foreign key (user_id) references auth.users (id) on delete cascade;
+select public.add_server_clocks('public.user_settings');
+select public.add_owner_policies('public.user_settings');

@@ -1,10 +1,11 @@
-import type { StoredRow } from '@tally/shared/commands';
+import { ROW_CHANGE_OP, type StoredRow } from '@tally/shared/commands';
 import {
   camelOf,
   ROW_SCHEMAS,
   STORAGE_KIND,
   storageOf,
   TABLE_KEY,
+  TABLE_OPS,
   type TableName,
 } from '@tally/shared/model';
 import { z } from 'zod';
@@ -15,8 +16,9 @@ import { readRows, type RowsAnswer, type ServerCallDeps } from './server-call';
 
 // The server's rows in the phone's form (decisions/offline.md, "The user decides about a refusal"):
 // all the rows asked for, or a failure. An answer that is not certainly complete is one: a row the
-// schema refuses, another row, a count that says more, a row that is missing. A missing row says
-// nothing yet, since no command can make or delete a row of today's tables.
+// schema refuses, another row, a count that says more. A row that is missing from a complete answer is
+// one the account has not, where a command makes the rows of the table; of a table whose rows no
+// command makes the account has every row, so there the answer is not complete either.
 
 type ServerRows =
   | { readonly ok: true; readonly rows: ReadonlyMap<string, StoredRow> }
@@ -62,7 +64,11 @@ const incomplete = (table: TableName, why: string): ServerRows => ({
   detail: `${table}: ${why}`,
 });
 
-/** The rows of `table` with the keys `ids`, by key: every one of them, or a failure. */
+/** Whether an account may have no row the phone has: only a command that never reached it made one. */
+const mayBeMissing = (table: TableName): boolean =>
+  (TABLE_OPS[table] as readonly string[]).includes(ROW_CHANGE_OP.Upsert);
+
+/** The rows of `table` with the keys `ids` the account has, by key, or a failure. */
 export const readServerRows = async (
   deps: ServerCallDeps,
   table: TableName,
@@ -78,9 +84,13 @@ export const readServerRows = async (
   for (const columns of answer.rows) {
     const row = storedRowOf(table, columns);
     if (!row.success) return incomplete(table, 'a row is not one the phone can store');
-    rows.set(row.data[TABLE_KEY[table]], row.data);
+    const stored: StoredRow = row.data;
+    rows.set(String(stored[TABLE_KEY[table]]), stored);
   }
-  return rows.size === ids.length && ids.every((id) => rows.has(id))
+  if (rows.size !== answer.rows.length || ![...rows.keys()].every((id) => ids.includes(id))) {
+    return incomplete(table, 'a row nobody asked for');
+  }
+  return rows.size === ids.length || mayBeMissing(table)
     ? { ok: true, rows }
     : incomplete(table, 'a row asked for is missing');
 };

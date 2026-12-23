@@ -1,8 +1,15 @@
 import type { z } from 'zod';
 
+import {
+  EXERCISE_SETTINGS_RULES,
+  exerciseSchema,
+  exerciseSetSchema,
+  PLANNED_SET_RULES,
+} from '../exercise';
 import type { TableName } from '../row-change-tables';
 import { rowClockShape } from '../row-fields';
 import { userSettingsSchema } from '../user';
+import type { RowRule } from './row-rules';
 
 // Per synced table: the schema of its stored row (the row schema plus the row clocks), under the
 // table's name. It owns the table's column names and types and, through the generated DDL, its
@@ -16,4 +23,12 @@ type AllowlistedHaveRowSchemas = Readonly<Record<TableName, z.ZodObject>> &
 
 export const ROW_SCHEMAS = {
   user_settings: userSettingsSchema.extend(rowClockShape),
+  exercises: exerciseSchema.extend(rowClockShape),
+  exercise_sets: exerciseSetSchema.extend(rowClockShape),
 } as const satisfies AllowlistedHaveRowSchemas;
+
+/** The rules between the fields of a row, for the tables that have any. */
+export const ROW_RULES: { readonly [T in keyof typeof ROW_SCHEMAS]?: readonly RowRule[] } = {
+  exercises: EXERCISE_SETTINGS_RULES,
+  exercise_sets: PLANNED_SET_RULES,
+};

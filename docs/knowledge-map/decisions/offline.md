@@ -19,13 +19,10 @@ dispatcher", "Row changes", "Refusal mapping", "Devices": `apply_commands`,
 `supabase/migrations/0005_write_path.sql`) and the registration. Not built yet, each landing
 with its step (until then an agent keeps the present behaviour working and extends none of it):
 
-- on the server, `sync_pull_bound()`, and row changes other than an update of a table keyed by
-  its owner column (no table allowlists another yet);
+- on the server, `sync_pull_bound()`;
 - the account load and the later fetch it needs (step 20): the only rows of the account that reach
   the phone are the copies «Убрать» reads (`apps/mobile/src/lib/sync/server-rows.ts`);
 - the ready programs, their shipped copy included;
-- «Убрать» for a table whose rows a command creates or deletes, with the first such table ("The
-  user decides about a refusal");
 - the `moved` and `deleted` answers (`outcome-class.ts` has no such class).
 
 ## Rules
@@ -146,10 +143,19 @@ with its step (until then an agent keeps the present behaviour working and exten
   commands still in the outbox, and removes the refused commands. The replay is what the server
   will do with those commands, so the phone's row is the server's once they are sent and nothing
   has to be fetched later: with one settings row, a waiting change that wrote the row of the
-  refused one is the usual case. Its limit: it is proven for an update of a row both sides have.
-  The first table whose rows a command creates or deletes must first decide what a row missing
-  from the server's copies means, also under a waiting change; until then a missing row is an
-  incomplete read. A read that fails or is incomplete changes nothing, and a toast says so; the
+  refused one is the usual case. A row missing from a complete answer (as many rows as the server counted, read with the stored user's
+  token) is one the account has not: the refused command made it, so it goes from the phone, with
+  nothing replayed over it unless a waiting command writes the whole row. That is why a command that
+  writes a row an earlier waiting one may have made writes it whole (an upsert; `commands.md`, "The
+  form of an own exercise is one command"): on the phone and on the server it then makes the row again,
+  while an update of it would write nothing. Of a table whose rows no command makes (`TABLE_OPS` has no
+  upsert: the settings) the account has every row the phone has, so there a missing row is an
+  incomplete read. Limit: a waiting save does not know the sets a refused save before it had deleted;
+  «Убрать» brings them back, on both sides alike, and the user deletes them again. Such a set keeps its
+  old values also when the waiting save changed the type; the form leaves out what the type does not
+  record when it opens (`openedSets`, `packages/shared/src/exercise/exercise-form.ts`), so it can be
+  saved. Over a waiting save of `EXERCISE_SETS_MAX` sets it is one set too many, and the form is refused
+  until the user deletes one. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
   The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back
@@ -275,18 +281,22 @@ with its step (until then an agent keeps the present behaviour working and exten
   generated map of the wire keys (`supabase/schema/wire-fields.ts`) before anything converts it:
   the keys its operation's form permits and requires, each value of its field's JSON type, form
   and nullability, never coerced. On a table keyed by its owner column, a change that names
-  another account's row is refused before any row is read, whether that row exists or not. Rows
+  another account's row is refused before any row is read, whether that row exists or not; on a table
+  keyed by `id`, one that names an id another account holds is refused, and a reference to a row of
+  another account is refused by the composite key. Rows
   merge by the last-write-wins rule of `data-model.md`. The command is atomic. The envelope's size
   cap: `commands.md`, "Envelope".
 
-  What the server does today: an update of a table keyed by its owner column (the only one
-  allowlisted). Each change is written in list order by a statement of its own, so every value
-  sent meets its column's type and checks; it writes only the fields named, a later change winning
-  by order, and keeps the later client clock; the caller's own key with no row writes nothing. Target, with the first table that allowlists them: every id
-  free or the caller's and every reference to a row of the caller's account (composite keys); per
-  table one read, one delete and one upsert in list order; deletes child-first, writes
-  parent-first by the tables' depth in the foreign keys; a row created by an upsert gets the
-  column defaults under its fields.
+  An upsert names every field of the row, an update the ones it changes; a row an upsert makes gets
+  the column defaults under its fields; an update or a delete of a row the caller has not writes
+  nothing. The rows are written in the order of the tables' depth in the foreign keys, read from the
+  catalog (`cmd_row_change_targets()`): the deletes first, children before parents, then the writes,
+  parents before children, whatever the list's order; the changes of one row keep their list order,
+  and what precedes its delete is not written. Each write is a statement of its own, never one per
+  table: every value sent then meets its column's type and checks, an overwritten one too. A command
+  is one gesture, so the statements are few; a set of an exercise is a row
+  (`EXERCISE_SETS_MAX`). The phone's SQLite checks no references (`platform.md`, "Local database"),
+  so it needs no order.
 
 - **Refusal mapping.** SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload`
   (logged); a unique violation of `workouts_active_idx` is `active_workout_exists`. Temporary

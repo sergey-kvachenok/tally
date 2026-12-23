@@ -13,7 +13,7 @@ export const catalogRowsOf = ({ catalogVersion, exercises }: CatalogSeed): Catal
     return {
       slug: entry.slug,
       type: entry.type,
-      equipment: entry.type === EXERCISE_TYPE.WeightReps ? entry.equipment : null,
+      equipment: 'equipment' in entry ? entry.equipment : null,
       muscleGroup: entry.type === EXERCISE_TYPE.Cardio ? null : entry.muscleGroup,
       recordsDistance: recorded.includes(CARDIO_FIELD.Distance),
       recordsTime: recorded.includes(CARDIO_FIELD.Time),

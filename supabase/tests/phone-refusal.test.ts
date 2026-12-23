@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
 import { TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -9,7 +7,16 @@ import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-comm
 import { SYNC_CLASS } from '../../apps/mobile/src/lib/sync/outcome-class';
 import { sentIds } from '../../apps/mobile/src/lib/sync/testing/recorded-batches';
 import { SchemaDb } from './harness';
-import { createPhone, differences, edit, type Phone, startApp } from './phone';
+import {
+  createPhone,
+  devScript,
+  differences,
+  edit,
+  type Phone,
+  REFUSE_SQL,
+  refuseOnServer,
+  startApp,
+} from './phone';
 import { logOf, seedAccount, settingsRow } from './write-path';
 
 // Requirements 8 «Сервер не принял изменение» against the server's own SQL: the phone is the
@@ -17,10 +24,6 @@ import { logOf, seedAccount, settingsRow } from './write-path';
 // alone, as on dev (docs/setup.md, "Causing a refused change on dev"): a row of the command log says
 // that the waiting command was refused, and apply_commands answers it from there.
 
-/** The scripts docs/setup.md runs on dev. */
-const devScript = (name: string): string =>
-  readFileSync(new URL(`../dev/${name}.sql`, import.meta.url), 'utf8');
-const REFUSE_SQL = devScript('refuse-waiting-command');
 const REMOVE_SQL = devScript('remove-caused-refusals');
 
 describe('a refused change', () => {
@@ -36,18 +39,12 @@ describe('a refused change', () => {
   });
   afterEach(async () => db.close());
 
-  /** Makes the server answer the waiting command `id` with a refusal. */
-  const refuseOnServer = async (id: string): Promise<void> => {
-    const entry = readOutboxEntries(phone.local).find(({ commandId }) => commandId === id);
-    await db.admin(REFUSE_SQL, [TEST_ID.User, String(entry?.envelope)]);
-  };
-
   /** Three edits made without a network, the middle one refused by the server. */
   const refuseMiddle = async () => {
     const unit = edit(phone, { weightUnit: 'lb' });
     const theme = edit(phone, { theme: 'night' });
     const timer = edit(phone, { restTimerEnabled: false });
-    await refuseOnServer(theme);
+    await refuseOnServer(db, phone, theme);
     expect(await phone.runtime.syncOnce()).toMatchObject({ cls: SYNC_CLASS.RuleRefusal });
     return { unit, theme, timer };
   };
@@ -91,7 +88,7 @@ describe('a refused change', () => {
     const theme = edit(phone, { theme: 'night' });
     const [entry] = readOutboxEntries(phone.local);
     const command = JSON.parse(String(entry?.envelope)) as Record<string, unknown>;
-    await refuseOnServer(theme);
+    await refuseOnServer(db, phone, theme);
     const other = { ...command, deviceId: testUuid(77) };
     await seedAccount(db, TEST_ID.OtherUser, { device: other.deviceId });
     await db.admin(REFUSE_SQL, [TEST_ID.OtherUser, JSON.stringify(other)]);

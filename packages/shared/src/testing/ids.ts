@@ -14,4 +14,6 @@ export const TEST_ID = {
   OtherUser: testUuid(2),
   Device: testUuid(3),
   Command: testUuid(50),
+  Exercise: testUuid(60),
+  ExerciseSet: testUuid(70),
 } as const;

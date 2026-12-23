@@ -1,5 +1,5 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite';
-import { snakeOf, TABLE_NAME } from '@tally/shared/model';
+import { snakeOf, TABLE_NAME, type TableName } from '@tally/shared/model';
 
 import { CLIENT_ROLE, type ClientRole } from '../schema/client-roles';
 import { JWT_SUB_SETTING, replayedDatabase } from '../schema/replayed-database';
@@ -20,8 +20,9 @@ export const SQLSTATE = {
   QueryCanceled: '57014',
 } as const;
 
-/** The settings table as the tests name it. */
-export const SETTINGS_TABLE = `${SERVER_SCHEMA}.${TABLE_NAME.UserSettings}`;
+/** A table a command writes as the tests name it. */
+export const tableOf = (table: TableName): string => `${SERVER_SCHEMA}.${table}`;
+export const SETTINGS_TABLE = tableOf(TABLE_NAME.UserSettings);
 
 /** SQLSTATE classes of data the schema refuses: data exceptions and integrity violations. */
 const DATA_REFUSAL_CLASSES: ReadonlySet<string> = new Set(['22', '23']);

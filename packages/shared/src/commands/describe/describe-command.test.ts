@@ -14,8 +14,8 @@ describe('describeCommand', () => {
       makeCommand(COMMAND_KIND.UpdateSettings, { restTimerEnabled: false }),
       model,
     );
-    expect(description.ok).toBe(true);
-    if (!description.ok) return;
+    expect(description?.ok).toBe(true);
+    if (description?.ok !== true) return;
     expect(formatMessage('ru', description.message)).toBe('Настройки сохранены');
     expect(formatMessage('en', description.message)).toBe('Settings saved');
     expect(formatMessage('pl', description.message)).toBe('Ustawienia zapisane');

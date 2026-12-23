@@ -11,8 +11,12 @@ import type { ReadModel } from '../commands/apply/read-model';
 import { COMMAND_SOURCE } from '../commands/envelope';
 import type { ImplementedKind } from '../commands/payloads';
 import { type SentCommand, toSentCommand } from '../commands/wire';
+import type { COMMAND_KIND } from '../commands/vocabulary';
+import { newSet } from '../exercise/set-editor';
+import { EMPTY_EXERCISE_SETTINGS } from '../model/exercise';
 import { fixedClock, TEST_NOW } from './clock';
 import { TEST_ID } from './ids';
+import { makeExercise } from './rows';
 
 /** The envelope every test command gets unless a test overrides a field. */
 export const TEST_ENVELOPE: CommandEnvelopeFields = {
@@ -27,6 +31,15 @@ export const makeCommand = <K extends ImplementedKind>(
   payload: PayloadOf<K>,
   envelope: Partial<CommandEnvelopeFields> = {},
 ): CommandOf<K> => ({ ...TEST_ENVELOPE, ...envelope, kind, payload }) as CommandOf<K>;
+
+type ExerciseForm = PayloadOf<typeof COMMAND_KIND.SaveExercise>;
+
+/** The form of an own exercise nobody set, with one empty set (makeExercise, makeExerciseSet). */
+export const makeExerciseForm = (overrides: Partial<ExerciseForm> = {}): ExerciseForm => {
+  const { id, name, type, muscleGroup } = makeExercise();
+  const sets = [newSet(TEST_ID.ExerciseSet)];
+  return { id, name, type, muscleGroup, ...EMPTY_EXERCISE_SETTINGS, sets, ...overrides };
+};
 
 /** The inverse of an applied result as a dispatchable command, or null when there is none. */
 export const inverseOf = (

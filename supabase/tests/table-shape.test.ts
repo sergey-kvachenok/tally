@@ -44,7 +44,7 @@ describe('the replayed server tables', () => {
     db = await SchemaDb.create();
     await db.admin(`create schema ${SPEC_SCHEMA}`);
     for (const shape of SERVER_TABLE_SHAPES) {
-      await db.admin(createTableSql(SPEC_SCHEMA, shape.name, shape.columns, shape.parent));
+      await db.admin(createTableSql(SPEC_SCHEMA, shape.name, shape.columns, shape));
     }
   });
   afterAll(async () => db.close());

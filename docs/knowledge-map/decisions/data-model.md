@@ -6,10 +6,11 @@ old schema is kept for compatibility (migrations: `.claude/rules/supabase.md`). 
 (`supabase/migrations`): the settings table with its owner read, the default privileges, the
 server-clock trigger, the registration tables and `register_device` with the first settings row
 (what is built of the open phone: `account.md`), the row-change allowlist with the client
-metadata generated from it (`.claude/rules/supabase.md`, "The client's row-change metadata is
-generated from SQL") and the write path: `command_log`, `apply_commands` and `apply_row_changes`
-for the settings table (`offline.md`, "Server dispatcher"), and the exercise catalog with
-`add_reference_policies` (`0006_catalog.sql`). Every other table, column, function
+metadata generated from it (`.claude/rules/supabase.md`, "The client's row-change
+metadata is generated from SQL") and the write path: `command_log`, `apply_commands` and
+`apply_row_changes` (`offline.md`, "Server dispatcher"), the exercise catalog with
+`add_reference_policies` (`0006_catalog.sql`), and the own exercises of the three types without cardio
+with their sets (`0007_exercises.sql`). Every other table, column, function
 and policy helper named below is the target of the step that builds it.
 
 ## Access and integrity
@@ -23,8 +24,7 @@ and policy helper named below is the target of the step that builds it.
   own fields and never moves a clock back. The rule runs in `mergeRowChange` and in the SQL
   merge of `apply_row_changes` (`deliberate-twins.md`).
 - **Client reads are RLS policies** (the live set: `pg_policy` after the migrations replay).
-  Owner tables use `add_owner_policies`: the owner reads own rows (the one owner table so far
-  writes its policy itself; the helper comes with the second). Reference tables (the
+  Owner tables use `add_owner_policies`: the owner reads own rows. Reference tables (the
   exercise catalog, the ready programs) use `add_reference_policies`: every signed-in user
   reads.
 - **One write path.** Clients write no table, view or sequence directly: by default privileges
@@ -52,7 +52,7 @@ and policy helper named below is the target of the step that builds it.
   functions) and every
   helper an RLS policy or a client view calls. Column defaults and extension functions that
   client writes evaluate need explicit grants too. Schema helpers (`add_*_policies`,
-  `add_updated_at_trigger`, trigger functions) are revoked from clients. Schema tests must
+  `add_server_clocks`, trigger functions) are revoked from clients. Schema tests must
   assert which functions clients can call and that every function a policy or a public view
   calls is executable by `authenticated`; column defaults (`pg_attrdef`)
   and functions a later `create extension` adds are outside that test: grant them explicitly in
@@ -64,7 +64,8 @@ and policy helper named below is the target of the step that builds it.
   phone writes only what the shared appliers built. The Postgres column set of a synced table
   (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks (a
   timestamp's check enforces the precision of the stored instant, not the text form:
-  `.claude/rules/supabase.md`, "Time"), plus the creation time (`rowCreatedShape`); its key,
+  `.claude/rules/supabase.md`, "Time"), the rules between two of its columns (`ROW_RULES`: a weight
+  needs its unit), plus the creation time (`rowCreatedShape`); its key,
   references, defaults, triggers and access are the migration's own SQL, and the client's key
   of the table is generated from that key (`.claude/rules/supabase.md`, "The client's row-change
   metadata is generated from SQL"). The catalog's tables, the same on both sides, have their row
@@ -82,8 +83,9 @@ and policy helper named below is the target of the step that builds it.
   are executable by no client (`supabase/checks/security-definer-functions.sql`); every read and
   write filters by the caller's id; a reference to another account's row is
   refused by the composite keys. Numeric values with more decimals than the column stores, or
-  beyond its range, are refused, never rounded; the Zod bounds come from one shared precision
-  and scale per numeric(p, s) column.
+  beyond its range, are refused, never rounded: the column is a plain `numeric` whose generated check
+  holds the range and the scale of its Zod domain (`decimalBetweenSchema`), since a `numeric(p, s)`
+  would round before any check.
 
 ## Entities
 
@@ -131,6 +133,21 @@ and policy helper named below is the target of the step that builds it.
 - **A user merge** (requirements 4.10): every set and program workout that named the duplicate
   then names the chosen exercise, by its catalog entry or its own row (above); a past, running or
   program workout that had both keeps both cards, both naming the chosen exercise.
+
+- **An own exercise is one row and its sets are rows of their own** (`exercises`, `exercise_sets`;
+  their fields: `packages/shared/src/model/exercise.ts`). An empty value is null, and an empty setting
+  follows what applies without it, resolved in one place
+  (`packages/shared/src/exercise/exercise-settings.ts`): the unit and the rest follow the app's
+  settings, the weight step the equipment. A rest of 0 is a value. The chosen and the own weight step
+  carry the unit they are in and say nothing in the other one, so an exercise that follows the app's
+  unit never reads a step of kilograms as pounds. The own step and the own equipment stay on the row
+  while another one is chosen; a flag says which is used. A set keeps the unit of its weight and
+  whether the user changed it by itself (requirements 4.6). The settings and the planned values are
+  shapes of their own (`exerciseSettingsShape`, `plannedSetShape`), which the row of the user's edits
+  of a catalog exercise reuses.
+- **Bounds** of a weight, a step, repetitions, a time, the number of sets and a note: requirements 2.3,
+  named in `packages/shared/src/model/exercise-constants.ts`. A value beyond one is refused, never
+  clamped.
 
 ## Deletes
 

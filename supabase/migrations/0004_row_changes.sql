@@ -2,35 +2,54 @@
 -- server-owned allowlist (decisions/offline.md, "Row changes"), never taken from the client. The
 -- client's table names, keys and operation types are generated from it and from the tables'
 -- primary keys (packages/shared/src/model/row-change-tables.generated.ts). The settings row is
--- only ever updated by a command.
+-- only ever updated by a command; an own exercise and its sets are written whole.
 create function public.cmd_row_change_tables()
 returns table (table_name text, ops text[])
 language sql
 immutable
 set search_path = ''
 as $$
-  values ('user_settings', array['update'])
+  values
+    ('user_settings', array['update']),
+    ('exercises', array['upsert']),
+    ('exercise_sets', array['upsert', 'delete'])
 $$;
 revoke all on function public.cmd_row_change_tables() from public, anon, authenticated;
 
--- Each allowlisted table with its operations and its primary key's columns, in key order: the one
--- query of the key, which the write path and the generator of the client's metadata both read.
+-- Each allowlisted table with its operations, its primary key's columns in key order, and its depth in
+-- the foreign keys between the allowlisted tables (0: it refers to none of them; otherwise one more
+-- than the deepest table it refers to): the one query of the key and of the order, which the write
+-- path and the generator of the client's metadata both read. Tables that refer to each other in a
+-- circle have no such order: the depth stops at the number of tables.
 create function public.cmd_row_change_targets()
-returns table (table_name text, ops text[], key text[])
+returns table (table_name text, ops text[], key text[], depth integer)
 language sql
 stable
 set search_path = ''
 as $$
-  select t.table_name, t.ops, array(
+  with recursive listed as (
+    select t.table_name, t.ops, pg_catalog.to_regclass('public.' || t.table_name) as id
+    from public.cmd_row_change_tables() t
+  ), depths as (
+    select l.id, 0 as depth from listed l
+    union
+    select k.conrelid, d.depth + 1
+    from depths d
+    join pg_catalog.pg_constraint k
+      on k.contype = 'f' and k.confrelid = d.id and k.conrelid <> k.confrelid
+    where k.conrelid in (select l.id from listed l)
+      and d.depth < (select pg_catalog.count(*) from listed)
+  )
+  select l.table_name, l.ops, array(
     select a.attname::text
     from pg_catalog.pg_constraint k
     cross join unnest(k.conkey) with ordinality as c (attnum, position)
     join pg_catalog.pg_attribute a on a.attrelid = k.conrelid and a.attnum = c.attnum
-    where k.conrelid = pg_catalog.to_regclass('public.' || t.table_name) and k.contype = 'p'
+    where k.conrelid = l.id and k.contype = 'p'
     order by c.position
-  )
-  from public.cmd_row_change_tables() t
-  order by t.table_name
+  ), (select pg_catalog.max(d.depth) from depths d where d.id = l.id)
+  from listed l
+  order by l.table_name
 $$;
 revoke all on function public.cmd_row_change_targets() from public, anon, authenticated;
 
@@ -114,7 +133,38 @@ as $$
     ('user_settings', null, 'defaultRestSec', 'default_rest_sec', 'number', false, true, false, false, false, false),
     ('user_settings', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
     ('user_settings', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
-    ('user_settings', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true)
+    ('user_settings', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('exercises', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('exercises', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('exercises', null, 'name', 'name', 'string', false, true, false, false, false, false),
+    ('exercises', null, 'type', 'type', 'string', false, true, false, false, false, false),
+    ('exercises', null, 'muscleGroup', 'muscle_group', 'string', true, true, false, false, false, false),
+    ('exercises', null, 'equipment', 'equipment', 'string', true, true, false, false, false, false),
+    ('exercises', null, 'ownEquipment', 'own_equipment', 'string', true, true, false, false, false, false),
+    ('exercises', null, 'usesOwnEquipment', 'uses_own_equipment', 'boolean', false, true, false, false, false, false),
+    ('exercises', null, 'weightUnit', 'weight_unit', 'string', true, true, false, false, false, false),
+    ('exercises', null, 'weightStep', 'weight_step', 'number', true, true, false, false, false, false),
+    ('exercises', null, 'ownWeightStep', 'own_weight_step', 'number', true, true, false, false, false, false),
+    ('exercises', null, 'usesOwnWeightStep', 'uses_own_weight_step', 'boolean', false, true, false, false, false, false),
+    ('exercises', null, 'weightStepUnit', 'weight_step_unit', 'string', true, true, false, false, false, false),
+    ('exercises', null, 'restSec', 'rest_sec', 'number', true, true, false, false, false, false),
+    ('exercises', null, 'note', 'note', 'string', true, true, false, false, false, false),
+    ('exercises', null, 'workoutCount', 'workout_count', 'number', false, true, false, false, false, false),
+    ('exercises', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('exercises', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('exercises', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('exercise_sets', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('exercise_sets', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('exercise_sets', null, 'exerciseId', 'exercise_id', 'string', false, true, false, false, true, false),
+    ('exercise_sets', null, 'position', 'position', 'number', false, true, false, false, false, false),
+    ('exercise_sets', null, 'weight', 'weight', 'number', true, true, false, false, false, false),
+    ('exercise_sets', null, 'weightUnit', 'weight_unit', 'string', true, true, false, false, false, false),
+    ('exercise_sets', null, 'reps', 'reps', 'number', true, true, false, false, false, false),
+    ('exercise_sets', null, 'timeSec', 'time_sec', 'number', true, true, false, false, false, false),
+    ('exercise_sets', null, 'isCustomized', 'is_customized', 'boolean', false, true, false, false, false, false),
+    ('exercise_sets', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('exercise_sets', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('exercise_sets', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true)
 $$;
 revoke all on function public.cmd_wire_fields() from public, anon, authenticated;
 create type public.cmd_envelope as (
@@ -303,39 +353,112 @@ end;
 $$;
 revoke all on function public.cmd_require_caller(text, uuid) from public, anon, authenticated;
 
--- The columns a patch of the caller's row writes: the keys sent, checked and re-keyed; the owner
+-- The columns a change writes to a row of the caller: the keys sent, checked and re-keyed; the owner
 -- column, when named, must be the caller; the clocks are not the client's (decisions/offline.md,
--- "Row changes": ignored), so they are left out.
-create function public.cmd_patch_columns(table_name text, patch jsonb, caller uuid)
+-- "Row changes": ignored), so they are left out. A whole row must name every column but these.
+create function public.cmd_change_columns(
+  table_name text, fields jsonb, caller uuid, is_whole boolean)
 returns jsonb
 language plpgsql
 stable
 set search_path = ''
 as $$
 declare
-  columns jsonb := public.cmd_wire_columns(table_name, patch, false);
+  columns jsonb := public.cmd_wire_columns(table_name, fields, false);
 begin
   if columns ? 'user_id' then
     perform public.cmd_require_caller(columns ->> 'user_id', caller);
   end if;
+  if is_whole and exists (
+    select 1 from public.cmd_wire_form(table_name, fields) f
+    where not f.clock and f.column_name <> 'user_id' and not columns ? f.column_name
+  ) then
+    raise exception using errcode = '22023', message = 'a row without one of its fields';
+  end if;
   return columns - array(
     select f.column_name from public.cmd_wire_fields() f
-    where f.object = table_name and (f.clock or f.column_name = 'user_id')
+    where f.object = table_name and f.clock
   );
 end;
 $$;
-revoke all on function public.cmd_patch_columns(text, jsonb, uuid) from public, anon, authenticated;
+revoke all on function public.cmd_change_columns(text, jsonb, uuid, boolean)
+  from public, anon, authenticated;
 
--- A command's row changes, applied as the caller in list order (decisions/offline.md, "Row
--- changes"). Each change is checked raw against the form of its operation (a key that form does
--- not permit, such as a row on an update, is refused), then must name an allowlisted table and
--- operation, carry the command's clientTs and name the caller's own row; a table keyed by anything
--- but its owner column, or an operation with no code here, is a defect of the server and fails as
--- one (0A000). Each change is then written by a statement of its own, so every value sent meets
--- its column's type and checks, a later change's field winning by order; the client clock keeps
--- the later of the row's and the command's (the last-write-wins rule of decisions/data-model.md;
--- the twin of mergeRowChange, decisions/deliberate-twins.md). An update of a missing row writes
--- nothing. Identifiers come only from the allowlist and the map.
+-- Writes one change to the row of the caller whose key it names; `columns` are what cmd_change_columns
+-- gave it (none for a delete), and a key among them must be the change's. An upsert writes its fields over the caller's row, or makes the row, the
+-- column defaults under its fields. The client clock keeps the later of the row's and the command's
+-- (the last-write-wins rule of decisions/data-model.md; the twin of mergeRowChange, decisions/
+-- deliberate-twins.md). An update or a delete of a missing row writes nothing. A row of another account
+-- is never written: the change is refused, by the key when an upsert would make the row again. The
+-- account's lock (cmd_lock_account) keeps the caller's own rows from changing in between.
+create function public.cmd_write_row(
+  table_name text, key text, op text, id uuid, columns jsonb, caller uuid, client_ts timestamptz)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  assignments text;
+  written bigint;
+  is_taken boolean;
+begin
+  if op = 'delete' then
+    execute pg_catalog.format(
+      'delete from public.%I as t where t.%I = $1 and t.user_id = $2', table_name, key)
+    using id, caller;
+  elsif op in ('update', 'upsert') then
+    if columns ? key and (columns ->> key)::uuid <> id then
+      raise exception using errcode = '22023', message = 'a row of another id';
+    end if;
+    -- Whose row it is comes from the change's id and the caller, never from the fields sent.
+    select pg_catalog.string_agg(pg_catalog.format('%1$I = r.%1$I, ', c), '') into assignments
+    from pg_catalog.jsonb_object_keys(columns - array[key, 'user_id']) c;
+    columns := columns || pg_catalog.jsonb_build_object(
+      key, id, 'user_id', caller, 'client_ts', client_ts);
+    -- GREATEST is a construct of SQL, not a function, so it has no schema.
+    execute pg_catalog.format(
+      'update public.%1$I as t set %2$s client_ts = greatest(t.client_ts, r.client_ts) '
+        || 'from pg_catalog.jsonb_populate_record(null::public.%1$I, $1) as r '
+        || 'where t.%3$I = r.%3$I and t.user_id = r.user_id',
+      table_name, coalesce(assignments, ''), key)
+    using columns;
+  else
+    raise exception using errcode = '0A000', message = 'no write code for this operation';
+  end if;
+  get diagnostics written = row_count;
+  if written > 0 then
+    return;
+  end if;
+  if op = 'upsert' then
+    execute (
+      select pg_catalog.format('insert into public.%1$I (%2$s) select %2$s '
+        || 'from pg_catalog.jsonb_populate_record(null::public.%1$I, $1)',
+        table_name, pg_catalog.string_agg(pg_catalog.quote_ident(c), ', '))
+      from pg_catalog.jsonb_object_keys(columns) c)
+    using columns;
+    return;
+  end if;
+  execute pg_catalog.format(
+    'select exists (select from public.%I as t where t.%I = $1)', table_name, key)
+  into is_taken using id;
+  if is_taken then
+    raise exception using errcode = '22023', message = 'a row of another account';
+  end if;
+end;
+$$;
+revoke all on function public.cmd_write_row(text, text, text, uuid, jsonb, uuid, timestamptz)
+  from public, anon, authenticated;
+
+-- A command's row changes, applied as the caller (decisions/offline.md, "Row changes"). Each change is
+-- first checked raw against the form of its operation (a key that form does not permit, such as a row
+-- on an update, is refused); it must name an allowlisted table and operation, carry the command's
+-- clientTs and name a row by a uuid: on a table keyed by its owner column, the caller's. Then the rows
+-- are written in the order of the tables' depth in the foreign keys: deletes from the children up,
+-- writes from the parents down. The changes of one row keep their list order: a change before the
+-- row's last delete leaves nothing behind, so only that delete and what follows it are written.
+-- Every write is a statement of its own (cmd_write_row), so each value sent meets its column's type
+-- and checks, a later change's field winning by order. Identifiers come only from the allowlist, the
+-- catalog and the map.
 create function public.apply_row_changes(caller uuid, client_ts timestamptz, changes jsonb)
 returns void
 language plpgsql
@@ -344,9 +467,9 @@ as $$
 declare
   raw jsonb;
   change public.cmd_row_change;
+  checked public.cmd_row_change[] := '{}';
   target record;
-  columns jsonb;
-  assignments text;
+  step record;
 begin
   if changes is null or pg_catalog.jsonb_typeof(changes) is distinct from 'array' then
     raise exception using errcode = '22023', message = 'changes must be an array';
@@ -362,19 +485,35 @@ begin
     if public.cmd_try_timestamptz(change.client_ts #>> '{}') is distinct from client_ts then
       raise exception using errcode = '22023', message = 'a change of another clientTs';
     end if;
-    if target.key is distinct from array['user_id'] or change.op #>> '{}' <> 'update' then
-      raise exception using errcode = '0A000', message = 'no write code for this table or operation';
+    if pg_catalog.cardinality(target.key) <> 1 then
+      raise exception using errcode = '0A000', message = 'no write code for this key';
     end if;
-    perform public.cmd_require_caller(change.id #>> '{}', caller);
-    columns := public.cmd_patch_columns(target.table_name, change.patch, caller);
-    select pg_catalog.string_agg(pg_catalog.format('%I = r.%I', c, c), ', ') into assignments
-    from pg_catalog.jsonb_object_keys(columns) c;
-    -- GREATEST below is a construct of SQL, not a function, so it has no schema.
-    execute pg_catalog.format(
-      'update %I.%I as t set %s client_ts = greatest(t.client_ts, $1) '
-        || 'from pg_catalog.jsonb_populate_record(null::%I.%I, $2) as r where t.user_id = $3',
-      'public', target.table_name, coalesce(assignments || ',', ''), 'public', target.table_name)
-    using client_ts, columns, caller;
+    if target.key = array['user_id'] then
+      perform public.cmd_require_caller(change.id #>> '{}', caller);
+    elsif not public.cmd_is_uuid(change.id #>> '{}') then
+      raise exception using errcode = '22023', message = 'an id that is no uuid';
+    end if;
+    checked := checked || change;
+  end loop;
+  for step in
+    with listed as (
+      select t.table_name, t.key[1] as key, t.depth, c.op #>> '{}' as op,
+        (c.id #>> '{}')::uuid as id, coalesce(c."row", c.patch) as fields, c.ordinality as place
+      from unnest(checked) with ordinality as c
+      join public.cmd_row_change_targets() t on t.table_name = c."table" #>> '{}'
+    ), placed as (
+      select l.*, pg_catalog.max(l.place) filter (where l.op = 'delete')
+        over (partition by l.table_name, l.id) as deleted_at
+      from listed l
+    )
+    select p.* from placed p
+    where p.deleted_at is null or p.place >= p.deleted_at
+    order by p.op <> 'delete', case when p.op = 'delete' then - p.depth else p.depth end, p.place
+  loop
+    perform public.cmd_write_row(step.table_name, step.key, step.op, step.id,
+      case when step.op <> 'delete' then
+        public.cmd_change_columns(step.table_name, step.fields, caller, step.op = 'upsert') end,
+      caller, client_ts);
   end loop;
 end;
 $$;

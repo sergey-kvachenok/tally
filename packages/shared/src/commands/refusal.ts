@@ -15,6 +15,8 @@ export const SERVER_REFUSAL = {
 
 export const REFUSAL_REASON = {
   SettingsNotFound: 'settings_not_found',
+  ExerciseNotFound: 'exercise_not_found',
+  ExerciseExists: 'exercise_exists',
   ...SERVER_REFUSAL,
 } as const;
 export type RefusalReason = (typeof REFUSAL_REASON)[keyof typeof REFUSAL_REASON];

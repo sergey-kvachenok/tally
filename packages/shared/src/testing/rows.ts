@@ -1,4 +1,7 @@
+import { newSet } from '../exercise/set-editor';
 import { LOCALE } from '../model/constants';
+import { EMPTY_EXERCISE_SETTINGS, type Exercise, type ExerciseSet } from '../model/exercise';
+import { EXERCISE_TYPE } from '../model/exercise-constants';
 import { initialSettings, type UserSettings } from '../model/user';
 import { TEST_ID } from './ids';
 
@@ -7,5 +10,26 @@ import { TEST_ID } from './ids';
 
 export const makeSettings = (overrides: Partial<UserSettings> = {}): UserSettings => ({
   ...initialSettings(TEST_ID.User, LOCALE.Ru),
+  ...overrides,
+});
+
+/** An own exercise nobody set: weight × reps, no group, no workouts. */
+export const makeExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
+  id: TEST_ID.Exercise,
+  userId: TEST_ID.User,
+  name: 'Жим в Смите',
+  type: EXERCISE_TYPE.WeightReps,
+  muscleGroup: null,
+  ...EMPTY_EXERCISE_SETTINGS,
+  workoutCount: 0,
+  ...overrides,
+});
+
+/** The first set of that exercise, with nothing entered. */
+export const makeExerciseSet = (overrides: Partial<ExerciseSet> = {}): ExerciseSet => ({
+  ...newSet(TEST_ID.ExerciseSet),
+  userId: TEST_ID.User,
+  exerciseId: TEST_ID.Exercise,
+  position: 0,
   ...overrides,
 });

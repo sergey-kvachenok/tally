@@ -2,6 +2,7 @@ import type { ReadModel } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
 
 import type { Projection } from './app-state';
+import { exerciseSlices } from './exercise-slices';
 import { reuseRow } from './stable-rows';
 import type { TouchedRow } from './touched-rows';
 
@@ -18,5 +19,5 @@ export const applyTouched = (
   const settings = tables.has(TABLE_NAME.UserSettings)
     ? reuseRow(state.settings, model.getSettings(model.userId))
     : state.settings;
-  return settings === state.settings ? state : { ...state, settings };
+  return { settings, ...exerciseSlices(model, state, rows) };
 };

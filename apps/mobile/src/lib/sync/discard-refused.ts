@@ -1,5 +1,5 @@
 import { ROW_CHANGE_OP, type RowWrite, type StoredRow } from '@tally/shared/commands';
-import { ROW_SCHEMAS, type TableName } from '@tally/shared/model';
+import { ROW_SCHEMAS, type TableName, TIMESTAMP_MIN } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import {
@@ -117,11 +117,15 @@ const serverRows = async (
   return { ok: true, rows: byRow(rows, ({ table, id }) => copies.get(table)?.get(id)) };
 };
 
-/** Makes each row exactly the given one: it goes first, since a merge would keep its later clocks. */
+/**
+ * Makes each row exactly the given one, or takes it away when there is none. It goes first, since a
+ * merge would keep its later clocks.
+ */
 const replacing = (rows: readonly TouchedRow[], by: RowsByKey): readonly RowWrite[] =>
   rows.flatMap((touched) => {
     const row = by.get(rowKeyOf(touched));
-    const clientTs = String(row?.clientTs);
+    // A delete reads no clock (mergeRowChange); a row that is not there has none.
+    const clientTs = row === undefined ? TIMESTAMP_MIN : String(row.clientTs);
     const removed = { ...touched, op: ROW_CHANGE_OP.Delete, clientTs };
     // A stored row has the shape of its table's schema.
     return (

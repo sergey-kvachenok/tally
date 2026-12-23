@@ -40,6 +40,7 @@ const JSON_TYPE: Readonly<Record<WireKind, string>> = {
   [WIRE_KIND.Uuid]: 'string',
   [WIRE_KIND.Timestamp]: 'string',
   [WIRE_KIND.Integer]: 'number',
+  [WIRE_KIND.Decimal]: 'number',
   [WIRE_KIND.Boolean]: 'boolean',
   [WIRE_KIND.Object]: 'object',
   [WIRE_KIND.Array]: 'array',

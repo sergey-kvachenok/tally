@@ -6,7 +6,7 @@ import { type Describer, say } from './description';
 const M = MESSAGE_KEY;
 const K = COMMAND_KIND;
 
-/** describeCommand row per implemented kind; the mapped type refuses a missing one. */
-export const DESCRIBERS: { readonly [Kind in ImplementedKind]: Describer<Kind> } = {
+/** describeCommand row per kind whose gesture has an «Отменить»: its toast is the one shown. */
+export const DESCRIBERS: { readonly [Kind in ImplementedKind]?: Describer<Kind> } = {
   [K.UpdateSettings]: () => say(M.ToastUpdateSettings),
 };

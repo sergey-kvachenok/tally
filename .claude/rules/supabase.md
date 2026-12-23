@@ -27,7 +27,8 @@ the write helpers and the log named below are built (`migrations/0004_row_change
 - **Table shapes are generated.** The columns, types, nullability and row-local checks of a
   synced table (one with a row schema in `ROW_SCHEMAS`) and of a catalog table (`CATALOG_TABLES`,
   which owns its key too, and `CATALOG_CHILDREN`, which owns the reference to its exercise) are
-  rendered from its row schema (`decisions/data-model.md`, "Table shapes have one owner") into a marked block in the migration of its topic (the markers:
+  rendered from its row schema (`decisions/data-model.md`, "Table shapes have one owner"), with
+  the rules between two columns of a row (`ROW_RULES`), into a marked block in the migration of its topic (the markers:
   `supabase/schema/migration-blocks.ts`); everything else in the file is hand-written. A
   server-only table that has no row schema (the registration tables, `catalog_versions`) is
   written in its migration. A shape change

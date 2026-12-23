@@ -22,9 +22,6 @@ export const generatedBlocks = (): ReadonlyMap<string, string> =>
     [COMMAND_ANSWER_BLOCK, commandAnswerSql()],
     ...SERVER_TABLE_SHAPES.map(
       (shape) =>
-        [
-          shape.name,
-          createTableSql(SERVER_SCHEMA, shape.name, shape.columns, shape.parent),
-        ] as const,
+        [shape.name, createTableSql(SERVER_SCHEMA, shape.name, shape.columns, shape)] as const,
     ),
   ]);

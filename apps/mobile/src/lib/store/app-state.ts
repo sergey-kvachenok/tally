@@ -1,6 +1,8 @@
-import type { UserSettings } from '@tally/shared/model';
+import type { Exercise, ExerciseSet, UserSettings } from '@tally/shared/model';
 
-// What screens read: the settings and the state of the outbox. Written only through store-writes.ts:
+import type { RowsById } from './stable-rows';
+
+// What screens read: the settings, the user's own exercises and the state of the outbox. Written only through store-writes.ts:
 // a command patches exactly the rows it touched; the runtime start projects everything.
 
 export type SyncStatus = {
@@ -22,11 +24,21 @@ export type SyncStatus = {
 /** The rows the store projects from SQLite. */
 export type Projection = {
   readonly settings: UserSettings | null;
+  /** The own exercises by id. */
+  readonly exercises: RowsById<Exercise>;
+  /** Their sets by id, and per exercise the ids of its sets in their order. */
+  readonly exerciseSets: RowsById<ExerciseSet>;
+  readonly exerciseSetIds: Readonly<Record<string, readonly string[]>>;
 };
 
 export type AppState = Projection & { readonly sync: SyncStatus };
 
-const EMPTY_PROJECTION: Projection = { settings: null };
+export const EMPTY_PROJECTION: Projection = {
+  settings: null,
+  exercises: {},
+  exerciseSets: {},
+  exerciseSetIds: {},
+};
 
 export const INITIAL_APP_STATE: AppState = {
   ...EMPTY_PROJECTION,
