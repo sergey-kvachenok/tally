@@ -14,6 +14,8 @@ type Props = {
   readonly maxLength: number;
   /** The name of the form, in one paragraph; or a free text. */
   readonly look: 'title' | 'note';
+  /** Typing begins at once. */
+  readonly autoFocus?: boolean;
   readonly testID: string;
 };
 
@@ -27,6 +29,7 @@ export const TextField = ({
   placeholder,
   maxLength,
   look,
+  autoFocus = false,
   testID,
 }: Props) => {
   const { theme } = useTheme();
@@ -43,6 +46,7 @@ export const TextField = ({
     <TextInput
       testID={testID}
       accessibilityLabel={label}
+      autoFocus={autoFocus}
       multiline
       submitBehavior={isTitle ? 'blurAndSubmit' : 'newline'}
       returnKeyType={isTitle ? 'done' : 'default'}

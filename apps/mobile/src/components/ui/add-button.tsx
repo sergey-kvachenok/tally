@@ -30,10 +30,10 @@ export const AddButton = ({
   testID,
 }: Props) => {
   const { theme } = useTheme();
-  const { addButton, card, border } = theme.layout;
+  const { addButton, border } = theme.layout;
   const { minHeight, gap, side, padding } = addButton[place];
   return (
-    <View style={{ gap: card.hintTop }}>
+    <View style={{ gap: addButton.reasonTop }}>
       <TapArea
         testID={testID}
         accessibilityLabel={

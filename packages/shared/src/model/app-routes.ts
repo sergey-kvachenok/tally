@@ -1,6 +1,7 @@
 // The only module that knows screen paths and the order of the tabs. UI links consume these
 // builders, never literals. No imports but of types: scripts/screenshots.mjs reads this file directly.
 
+import type { OwnExerciseType } from './exercise';
 import type { ExerciseType, MuscleGroup } from './exercise-constants';
 
 export const TAB = {
@@ -84,4 +85,19 @@ export const LIBRARY_TEST_ID = {
   type: (type: ExerciseType | null): string => `${LIBRARY_TEST_ID_PREFIX.Type}${type ?? 'all'}`,
   group: (group: MuscleGroup): string => `${LIBRARY_TEST_ID_PREFIX.Group}${group}`,
   exercise: (id: string): string => `${LIBRARY_TEST_ID_PREFIX.Exercise}${id}`,
+} as const;
+
+/** The testIDs of an exercise's form (the screenshot script taps and reads them). */
+export const EXERCISE_TEST_ID = {
+  Screen: 'screen-exercise',
+  Name: 'exercise-name',
+  Units: 'exercise-units',
+  Sets: 'exercise-sets',
+  Rest: 'exercise-rest',
+  WeightStep: 'exercise-weight-step',
+  Equipment: 'exercise-equipment',
+  Note: 'exercise-note',
+  Save: 'exercise-save',
+  type: (type: OwnExerciseType): string => `exercise-type-${type}`,
+  group: (group: MuscleGroup): string => `exercise-group-${group}`,
 } as const;

@@ -20,12 +20,13 @@ export const SectionTitle = ({ children, value }: Props) => {
       style={{ textTransform: 'uppercase' }}
     >
       {children}
+      {value === undefined ? null : ' '}
       {value === undefined ? null : (
         <UiText
           size="small"
           weight="bold"
           style={{ textTransform: 'none', lineHeight: size * line }}
-        >{` · ${value}`}</UiText>
+        >{`· ${value}`}</UiText>
       )}
     </UiText>
   );

@@ -2,6 +2,7 @@ import { MESSAGE_KEY } from '@tally/shared/i18n';
 import type { UserSettings } from '@tally/shared/model';
 
 import { type OpenFold, RowGroup } from '@/components/ui';
+import { WEIGHT_UNIT_LABEL, WEIGHT_UNITS } from '@/lib/i18n/unit-labels';
 import { useMessages } from '@/lib/i18n/use-messages';
 
 import {
@@ -10,8 +11,6 @@ import {
   type SettingRow,
   TIMER_SIGNAL_LABEL,
   TIMER_SIGNALS,
-  WEIGHT_UNIT_LABEL,
-  WEIGHT_UNITS,
 } from '../constants';
 import { useChangeSettings } from '../hooks/use-change-settings';
 import { playSignalExample } from '../lib/play-signal-example';

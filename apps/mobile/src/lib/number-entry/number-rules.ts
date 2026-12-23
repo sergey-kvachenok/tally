@@ -39,7 +39,7 @@ export type TypedNumber =
 
 /** A typed number, empty for an emptied field, or why it is refused; nothing is ever corrected. */
 export const readNumber = (
-  { kind, least, none, most, schema }: NumberRules,
+  { kind, least, none, most, schema }: Omit<NumberRules, 'step'>,
   text: string,
   locale: Locale,
 ): TypedNumber => {

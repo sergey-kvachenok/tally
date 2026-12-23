@@ -125,8 +125,8 @@ export const LAYOUT = {
   content: { top: 6, side: 32, bottom: 44, gap: 22 },
   /** A bordered group of rows under its section's name. */
   group: { side: 12, labelGap: 8 },
-  /** A second card under the first one of a section, and the hint under a card. */
-  card: { gap: 10, hintTop: 8 },
+  /** Between two cards of a section, and what a hint under them keeps free below it. */
+  card: { gap: 10, hintBottom: 13 },
   row: { minHeight: 64, gap: 8, openPadding: 12 },
   chip: { height: 36, side: 10, gap: 4, iconGap: 4 },
   /** The field a chip turns into, for a number and for a name. */
@@ -161,6 +161,8 @@ export const LAYOUT = {
   },
   /** A dashed button that adds one more: across a screen's list, and in a card. */
   addButton: {
+    /** The reason under an inactive one. */
+    reasonTop: 12,
     list: { minHeight: 54, gap: 8, side: 12, padding: 6 },
     card: { minHeight: 48, gap: 6, side: 12, padding: 6 },
   },
@@ -172,13 +174,13 @@ export const LAYOUT = {
   choiceCards: { gap: 8, inLine: 2, least: 130 },
   choiceCard: { minHeight: 96, padding: 12, gap: 6 },
   /** A choice of small pictures; a chosen one has a border of `chosenBorder`. */
-  pictures: { gap: 6, inLine: 6, padding: 8, radius: 14, chosenBorder: 2.5 },
+  pictures: { gap: 6, inLine: 6, least: 44, padding: 8, radius: 14, chosenBorder: 2.5 },
   /** A field of several lines: a name that is the title of the form, and a note. */
   textField: {
     side: 16,
     padding: 14,
     title: { minHeight: 56 },
-    note: { minHeight: 96 },
+    note: { minHeight: 97 },
     focusBorder: 2.5,
   },
   /** The bar under a form with its button. */
@@ -191,10 +193,10 @@ export const LAYOUT = {
     rowMinHeight: 52,
     open: { vertical: 4, outside: 7, side: 10, radius: 14, headMinHeight: 42 },
     remove: { gap: 4, padding: 6, side: 8, radius: 10 },
-    add: { top: 10, bottom: 12 },
+    add: { top: 10, bottom: 12, hintBottom: 13 },
   },
   listRow: { minHeight: 58, padding: 7, gap: 12, box: 38 },
-  emptyList: { top: 35, side: 4, bottom: 4 },
+  emptyList: { top: 35, side: 4, bottom: 13 },
   /** The body figure, on a tile and at the head of a screen, there on a box of its own. */
   figure: {
     choice: { width: 24, height: 38 },

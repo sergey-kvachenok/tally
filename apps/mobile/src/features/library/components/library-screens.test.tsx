@@ -42,6 +42,7 @@ import {
 } from '@/lib/sync/testing/controlled-server';
 import { manualTimers, settle } from '@/lib/sync/testing/manual-timers';
 import { mount, type Mounted } from '@/testing/render-harness';
+import { gesturesOn } from '@/testing/screen-gestures';
 
 import { chooseType, markExercise, setQuery, unmarkExercise } from '../hooks/library-ui-store';
 import { GroupScreen } from './group-screen';
@@ -95,27 +96,13 @@ afterEach(() => {
   vi.mocked(router.back).mockReset();
 });
 
-const find = (id: string) => m.container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const byTestId = (id: string): HTMLElement => {
-  const element = find(id);
-  if (element === null) throw new Error(`no ${id}`);
-  return element;
-};
+const { find, byTestId, tap, typeIn } = gesturesOn(() => m.container);
 /** What stands on the screen under a testID of `prefix`, in order. */
 const all = (prefix: string) => [
   ...m.container.querySelectorAll<HTMLElement>(`[data-testid^="${prefix}"]`),
 ];
-const tap = (id: string) => {
-  act(() => {
-    byTestId(id).dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  });
-};
 const type = (text: string) => {
-  const input = byTestId(LIBRARY_TEST_ID.Search) as HTMLInputElement;
-  act(() => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, text);
-    input.dispatchEvent(new window.Event('input', { bubbles: true }));
-  });
+  typeIn(LIBRARY_TEST_ID.Search, text);
 };
 const { Group: TILE, Exercise: ROW, Type: TYPE } = LIBRARY_TEST_ID_PREFIX;
 const labels = (prefix: string) => all(prefix).map((element) => element.getAttribute('aria-label'));

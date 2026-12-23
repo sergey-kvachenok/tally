@@ -1,0 +1,139 @@
+import { hasEquipment } from '@tally/shared/exercise';
+import { MESSAGE_KEY } from '@tally/shared/i18n';
+import {
+  APP_ROUTES,
+  EXERCISE_NAME_MAX_LENGTH,
+  EXERCISE_NOTE_MAX_LENGTH,
+  EXERCISE_TEST_ID,
+  type MuscleGroup,
+  type OwnExerciseType,
+  TAB,
+} from '@tally/shared/model';
+import { router } from 'expo-router';
+import { Keyboard } from 'react-native';
+
+import {
+  Card,
+  Footer,
+  FormScroll,
+  ICON,
+  PrimaryButton,
+  Screen,
+  Section,
+  takeFocusedField,
+  TextField,
+  useOpenFold,
+} from '@/components/ui';
+import { useMessages } from '@/lib/i18n/use-messages';
+import { useTheme } from '@/lib/theme/use-theme';
+
+import type { FormRow } from '../constants';
+import { useExerciseForm } from '../hooks/use-exercise-form';
+import { isNamed, type OpenedForm } from '../lib/exercise-draft';
+import { DefaultsSection } from './defaults-section';
+import { EquipmentRow } from './equipment-row';
+import { GroupSection } from './group-section';
+import { TypeSection } from './type-section';
+
+/** Back to where the form was opened from; nothing is saved. */
+const close = (): void => {
+  Keyboard.dismiss();
+  if (router.canGoBack()) router.back();
+  else router.replace(APP_ROUTES.tab(TAB.Library));
+};
+
+/** The form of a new exercise, and of the user's own one (requirements 4.6, 4.7). */
+export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
+  const t = useMessages();
+  const { theme } = useTheme();
+  const form = useExerciseForm(opened);
+  const fold = useOpenFold<FormRow>();
+  const { draft } = form.state;
+  const { edit, isNew } = form;
+  const { top, side, bottom, gap } = theme.layout.content;
+  // A typed own value folds its row by itself: a tap on the title must not open it again.
+  const toggle = (row: FormRow) => {
+    const wasOpen = fold.open === row;
+    if (!takeFocusedField()) return;
+    if (wasOpen) fold.fold();
+    else fold.toggle(row);
+  };
+  const chooseType = (type: OwnExerciseType) => {
+    if (takeFocusedField()) form.chooseType(type);
+  };
+  const chooseGroup = (group: MuscleGroup) => {
+    if (!takeFocusedField()) return;
+    edit((now) => ({ ...now, muscleGroup: now.muscleGroup === group ? null : group }));
+  };
+  return (
+    <Screen
+      testID={EXERCISE_TEST_ID.Screen}
+      title={t(isNew ? MESSAGE_KEY.ExerciseNew : MESSAGE_KEY.ExerciseEdit)}
+      back={{ label: t(MESSAGE_KEY.Close), icon: ICON.Close, onPress: close }}
+    >
+      <FormScroll
+        contentContainerStyle={{
+          gap,
+          paddingTop: top,
+          paddingHorizontal: side,
+          paddingBottom: bottom,
+        }}
+        footer={
+          <Footer>
+            <PrimaryButton
+              testID={EXERCISE_TEST_ID.Save}
+              label={t(isNew ? MESSAGE_KEY.Create : MESSAGE_KEY.Save)}
+              isInactive={!isNamed(draft)}
+              onPress={form.save}
+            />
+          </Footer>
+        }
+      >
+        <TextField
+          testID={EXERCISE_TEST_ID.Name}
+          look="title"
+          label={t(MESSAGE_KEY.ExerciseName)}
+          placeholder={t(MESSAGE_KEY.ExerciseName)}
+          maxLength={EXERCISE_NAME_MAX_LENGTH}
+          value={draft.name}
+          onChangeText={(name) => {
+            edit((now) => ({ ...now, name }));
+          }}
+          autoFocus={opened.draft.name === ''}
+        />
+        <TypeSection selected={draft.type} onChoose={chooseType} />
+        <DefaultsSection form={form} fold={fold} onToggle={toggle} />
+        {hasEquipment(draft.type) ? (
+          <Card>
+            <EquipmentRow
+              testID={EXERCISE_TEST_ID.Equipment}
+              settings={draft}
+              isOpen={fold.open === 'equipment'}
+              onToggle={() => {
+                toggle('equipment');
+              }}
+              onChange={(change, isChosen) => {
+                edit(change);
+                if (isChosen) fold.fold();
+              }}
+            />
+          </Card>
+        ) : null}
+        <GroupSection selected={draft.muscleGroup} onChoose={chooseGroup} />
+        <Section title={t(MESSAGE_KEY.Note)}>
+          <TextField
+            testID={EXERCISE_TEST_ID.Note}
+            look="note"
+            label={t(MESSAGE_KEY.Note)}
+            placeholder={t(MESSAGE_KEY.NotePlaceholder)}
+            maxLength={EXERCISE_NOTE_MAX_LENGTH}
+            value={draft.note ?? ''}
+            onChangeText={(note) => {
+              edit((now) => ({ ...now, note }));
+            }}
+          />
+        </Section>
+      </FormScroll>
+    </Screen>
+  );
+};
