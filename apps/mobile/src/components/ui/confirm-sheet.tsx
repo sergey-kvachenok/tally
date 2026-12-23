@@ -73,6 +73,8 @@ export const ConfirmSheet = ({ title, lines, cancelLabel, onCancel, action, test
           accessibilityViewIsModal
           style={{
             maxHeight: sheet.maxHeight,
+            // What scrolls stays inside the round corners.
+            overflow: 'hidden',
             backgroundColor: theme.colors.background,
             borderTopLeftRadius: sheet.radius,
             borderTopRightRadius: sheet.radius,
