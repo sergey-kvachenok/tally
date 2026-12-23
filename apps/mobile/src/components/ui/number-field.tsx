@@ -1,6 +1,7 @@
 import {
   type KeyboardTypeOptions,
   StyleSheet,
+  Text,
   TextInput,
   useWindowDimensions,
   View,
@@ -9,6 +10,8 @@ import {
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { useFocusedField } from './focused-field';
+import { OneLine } from './one-line';
+import { useFittedSize } from './use-fitted-size';
 
 type Props = {
   readonly value: string;
@@ -22,7 +25,10 @@ type Props = {
   readonly testID: string;
 };
 
-/** A number typed in place: plain text until it is touched, underlined while it is typed. */
+/**
+ * A number typed in place: plain text until it is touched, underlined while it is typed. One wider than
+ * the field is drawn smaller; the field stays as it is.
+ */
 export const NumberField = ({
   value,
   onChangeText,
@@ -36,15 +42,21 @@ export const NumberField = ({
   const { fontScale } = useWindowDimensions();
   const { input, isFocused, onFocus, onBlur } = useFocusedField(onLeave);
   const scale = Math.max(fontScale, 1);
-  const { size } = theme.type.number;
+  const { size: full } = theme.type.number;
+  const { size, place, line, onLayout } = useFittedSize(value, full);
   // The input is taller than its number, for the finger; the margins give that height back, so
   // the number, its underline and the row stay where they are.
-  const extra = Math.max(0, (theme.touch.minDp - size * scale) / 2);
+  const extra = Math.max(0, (theme.touch.minDp - full * scale) / 2);
   const { border, stepper } = theme.layout;
+  const font = { fontFamily: theme.fonts.numbers, includeFontPadding: false };
+  const padding = { padding: 0, paddingTop: extra, paddingBottom: extra + border };
   return (
     // Beside the buttons of a narrow phone the field takes what is left.
     <View
+      ref={place}
+      onLayout={onLayout}
       style={{
+        flexDirection: 'row',
         width: stepper.field * scale,
         flexShrink: 1,
         minWidth: 0,
@@ -64,17 +76,27 @@ export const NumberField = ({
         keyboardType={keyboardType}
         returnKeyType="done"
         style={{
+          ...font,
+          ...padding,
           width: '100%',
-          padding: 0,
-          paddingTop: extra,
-          paddingBottom: extra + border,
           color: theme.colors.text,
-          fontFamily: theme.fonts.numbers,
           fontSize: size,
           textAlign: 'center',
-          includeFontPadding: false,
+          textAlignVertical: 'center',
         }}
       />
+      {/* A field cannot tell how wide its text is: the same text beside it, not seen, does. */}
+      <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.unseen}>
+        <OneLine ref={line}>
+          <Text style={{ ...font, fontSize: size }}>{value}</Text>
+        </OneLine>
+      </View>
+      {size === full ? null : (
+        // As high as the number at its full size.
+        <Text aria-hidden style={{ ...font, ...padding, width: 0, fontSize: full }}>
+          {' '}
+        </Text>
+      )}
       {isFocused ? (
         <View
           style={[
@@ -88,5 +110,6 @@ export const NumberField = ({
 };
 
 const styles = StyleSheet.create({
+  unseen: { position: 'absolute', width: 0, height: 0, overflow: 'hidden', opacity: 0 },
   underline: { position: 'absolute', left: 0, right: 0, pointerEvents: 'none' },
 });

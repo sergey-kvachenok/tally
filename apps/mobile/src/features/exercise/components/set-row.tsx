@@ -2,7 +2,7 @@ import { MESSAGE_KEY } from '@tally/shared/i18n';
 import type { PlannedSet, WeightUnit } from '@tally/shared/model';
 import { memo } from 'react';
 
-import { NO_NUMBER, TapArea, UiText } from '@/components/ui';
+import { FittedNumber, NO_NUMBER, TapArea, UiText } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useLocale, useMessages } from '@/lib/i18n/use-messages';
 import { WEIGHT_UNIT_LABEL } from '@/lib/i18n/unit-labels';
@@ -62,14 +62,11 @@ export const SetRow = memo(function SetRow({
           </UiText>
         }
         cells={values.map(({ name, text }) => (
-          <UiText
+          <FittedNumber
             key={name}
-            size="setNumber"
-            weight="heading"
+            text={text ?? NO_NUMBER}
             tone={text === null ? 'textSecondary' : 'text'}
-          >
-            {text ?? NO_NUMBER}
-          </UiText>
+          />
         ))}
       />
     </TapArea>
