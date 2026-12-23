@@ -23,8 +23,6 @@ with its step (until then an agent keeps the present behaviour working and exten
 - the account load and the later fetch it needs (step 20): the only rows of the account that reach
   the phone are the copies «Убрать» reads (`apps/mobile/src/lib/sync/server-rows.ts`);
 - the ready programs, their shipped copy included;
-- «Убрать» for a table whose rows a command creates or deletes, with the first such table ("The
-  user decides about a refusal");
 - the `moved` and `deleted` answers (`outcome-class.ts` has no such class).
 
 ## Rules
@@ -145,10 +143,15 @@ with its step (until then an agent keeps the present behaviour working and exten
   commands still in the outbox, and removes the refused commands. The replay is what the server
   will do with those commands, so the phone's row is the server's once they are sent and nothing
   has to be fetched later: with one settings row, a waiting change that wrote the row of the
-  refused one is the usual case. Its limit: it is proven for an update of a row both sides have.
-  The first table whose rows a command creates or deletes must first decide what a row missing
-  from the server's copies means, also under a waiting change; until then a missing row is an
-  incomplete read. A read that fails or is incomplete changes nothing, and a toast says so; the
+  refused one is the usual case. A row missing from a complete answer (as many rows as the server counted, read with the stored user's
+  token) is one the account has not: the refused command made it, so it goes from the phone, with
+  nothing replayed over it unless a waiting command writes the whole row. That is why a command that
+  writes a row an earlier waiting one may have made writes it whole (an upsert; `commands.md`, "The
+  form of an own exercise is one command"): on the phone and on the server it then makes the row again,
+  while an update of it would write nothing. Of a table whose rows no command makes (`TABLE_OPS` has no
+  upsert: the settings) the account has every row the phone has, so there a missing row is an
+  incomplete read. Limit: a waiting save does not know the sets a refused save before it had deleted;
+  «Убрать» brings them back, on both sides alike. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
   The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back

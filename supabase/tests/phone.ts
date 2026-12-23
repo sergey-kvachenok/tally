@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
+
 import type { Clock } from '@tally/shared/commands';
 import { LOCALE } from '@tally/shared/model';
 import { TEST_ID, testUuid } from '@tally/shared/testing';
 
 import type { LocalDb } from '../../apps/mobile/src/lib/db/local-db';
 import type { ShippedCatalog } from '../../apps/mobile/src/lib/db/catalog-store';
+import { readOutboxEntries } from '../../apps/mobile/src/lib/db/outbox';
 import { createSqliteReadModel } from '../../apps/mobile/src/lib/db/sqlite-read-model';
 import { SYNC_META_KEY, writeSyncMeta } from '../../apps/mobile/src/lib/db/sync-meta';
 import { openMigratedNodeDb } from '../../apps/mobile/src/lib/db/testing/node-local-db';
@@ -117,6 +120,17 @@ export const edit = (phone: Phone, patch: Parameters<typeof settingsInput>[0]): 
   const result = phone.runtime.dispatch(settingsInput(patch));
   if (!result.ok) throw new Error(`the edit was not applied: ${result.reason}`);
   return result.command.commandId;
+};
+
+/** The scripts docs/setup.md runs on dev. */
+export const devScript = (name: string): string =>
+  readFileSync(new URL(`../dev/${name}.sql`, import.meta.url), 'utf8');
+export const REFUSE_SQL = devScript('refuse-waiting-command');
+
+/** Makes the server answer the waiting command `id` with a refusal, by data alone, as on dev. */
+export const refuseOnServer = async (db: SchemaDb, phone: Phone, id: string): Promise<void> => {
+  const entry = readOutboxEntries(phone.local).find(({ commandId }) => commandId === id);
+  await db.admin(REFUSE_SQL, [TEST_ID.User, String(entry?.envelope)]);
 };
 
 /** Loses the answer of the first batch, once the server committed it. */
