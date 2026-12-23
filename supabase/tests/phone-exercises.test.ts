@@ -97,7 +97,7 @@ describe('an own exercise', () => {
     const rows = await onServer();
     expect(rows).toEqual(onPhone());
     expect(rows).toMatchObject([
-      { name: 'Жим лёжа', usesOwnEquipment: true, ownWeightStep: 7.5, restSec: 0, workoutCount: 0 },
+      { name: 'Жим лёжа', usesOwnEquipment: true, ownWeightStep: 7.5, restSec: 0 },
       { id: B, position: 0, weight: 105, weightUnit: 'kg', reps: 3 },
       { id: C, position: 1, weight: 60, reps: 12 },
     ]);

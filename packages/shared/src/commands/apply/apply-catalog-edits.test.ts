@@ -58,8 +58,8 @@ describe('SaveCatalogExercise', () => {
     ]);
   });
 
-  it('writes over the row there is: its id and workouts stay, a set that is gone goes', () => {
-    const row = makeExerciseEdits({ id: testUuid(81), note: 'Пояс', workoutCount: 4 });
+  it('writes over the row there is: its id stays, a set that is gone goes', () => {
+    const row = makeExerciseEdits({ id: testUuid(81), note: 'Пояс' });
     const model = modelOf({
       [EDITS]: [row],
       [SETS]: [
@@ -68,9 +68,7 @@ describe('SaveCatalogExercise', () => {
       ],
     });
     model.execute(save({ restSec: 60, sets: [{ ...newSet(SECOND), reps: 3 }] }), clock);
-    expect(model.rows(EDITS)).toMatchObject([
-      makeExerciseEdits({ id: row.id, restSec: 60, workoutCount: 4 }),
-    ]);
+    expect(model.rows(EDITS)).toMatchObject([makeExerciseEdits({ id: row.id, restSec: 60 })]);
     expect(model.rows(SETS)).toMatchObject([{ id: SECOND, editsId: row.id, position: 0, reps: 3 }]);
   });
 
@@ -123,7 +121,6 @@ describe('ResetCatalogExercise', () => {
     ownEquipment: 'Смит',
     restSec: 0,
     note: 'Пояс',
-    workoutCount: 7,
   });
   const other = makeExerciseEdits({ id: testUuid(82), exerciseSlug: 'deadlift', note: 'Лямки' });
   const seed = {
@@ -141,10 +138,10 @@ describe('ResetCatalogExercise', () => {
     ],
   };
 
-  it('clears every edit and the sets, and leaves the workouts and the other exercises', () => {
+  it('clears every edit and the sets, and leaves the other exercises', () => {
     const model = modelOf(seed);
     model.execute(reset, clock);
-    expect(model.rows(EDITS)).toMatchObject([makeExerciseEdits({ workoutCount: 7 }), other]);
+    expect(model.rows(EDITS)).toMatchObject([makeExerciseEdits(), other]);
     expect(model.rows(SETS)).toEqual([]);
   });
 
@@ -188,7 +185,7 @@ describe('ResetCatalogExercise', () => {
 
   it.each([
     ['without a row', {}],
-    ['reset before', { [EDITS]: [makeExerciseEdits({ workoutCount: 2 })] }],
+    ['reset before', { [EDITS]: [makeExerciseEdits()] }],
   ])('refuses an exercise %s: there is nothing to reset', (_name, nothing) => {
     expect(modelOf(nothing).execute(reset, clock)).toEqual({
       ok: false,

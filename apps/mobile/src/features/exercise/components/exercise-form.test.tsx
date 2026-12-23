@@ -211,7 +211,6 @@ describe('a new exercise', () => {
         timerMode: null,
         restSec: 150,
         note: 'Скамья на 3',
-        workoutCount: 0,
       },
     ]);
     const set = { ...NO_VALUES, userId: TEST_ID.User, exerciseId: testUuid(601) };
@@ -922,7 +921,6 @@ describe('an own exercise', () => {
     usesOwnEquipment: true,
     weightUnit: 'kg',
     note: 'Лямки',
-    workoutCount: 4,
   });
   const FIRST = makeExerciseSet({ weight: 101, weightUnit: 'lb', reps: 8 });
   const SECOND = makeExerciseSet({
@@ -1182,7 +1180,6 @@ describe('an exercise of the catalog', () => {
     changesMuscleGroup: true,
     note: 'Пояс',
     restSec: 180,
-    workoutCount: 2,
   });
   const EDITED_ROWS = {
     [TABLE_NAME.ExerciseEdits]: [EDITED],
@@ -1205,7 +1202,7 @@ describe('an exercise of the catalog', () => {
     openAgain();
   };
 
-  it('saved with one more edit keeps the rest of them, an untouched weight and the workouts', () => {
+  it('saved with one more edit keeps the rest of them and an untouched weight', () => {
     openEdited();
     expect(list()[0]).toBe('45 5');
     enter(Note, 'Пояс и стойки');
@@ -1229,7 +1226,7 @@ describe('an exercise of the catalog', () => {
       byTestId(REST).blur();
     });
     expect(edits()).toEqual({
-      rows: [makeExerciseEdits({ workoutCount: 2 })],
+      rows: [makeExerciseEdits()],
       sets: [],
     });
     expect(countOutbox(h.db).pending).toBe(1);

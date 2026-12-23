@@ -95,6 +95,9 @@ and policy helper named below is the target of the step that builds it.
   exercises with `catalog_version > local`, each with its names and synonyms. A copy ships inside
   the app (`offline.md`, "The catalog on the phone"). Own exercises are user rows that no catalog
   update touches.
+- **A save writes only what its form edits.** A command that saves a form never sends again a column
+  the form does not edit (the archive mark, for one): it would write back an old copy of a fact that
+  has another writer.
 - **A published catalog entry keeps its type and its cardio fields**, from the first install on
   (`platform.md`, "First install"). They say what a set records, so under others the sets the user gave
   the exercise would lose numbers at the next save. An exercise that is to record something else is a new
@@ -102,18 +105,20 @@ and policy helper named below is the target of the step that builds it.
   code checks it.
 - **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A set and a program
   workout name a catalog exercise by its catalog entry and an own exercise by its own row
-  (requirements 3.2). The user's edits of a catalog exercise and its number of workouts are one
-  separate user row, which appears at the first edit or the first workout of that exercise. The
-  row is keyed by the account and the catalog exercise: one per pair (requirements 2.3, 3.2). It
+  (requirements 3.2). The user's edits of a catalog exercise are one separate user row, which
+  appears at the first edit of that exercise. The
+  row is keyed by the account and the catalog exercise: one per pair (requirements 2.3). It
   holds only the changed fields of requirements 2.3; «Сбросить свои правки» (requirements 4.7)
-  clears them and leaves the number of workouts. When the same catalog exercise has such a row on
+  clears them and leaves the row. When the same catalog exercise has such a row on
   the phone and in the account at a sign-in with the phone's own data (requirements 8,
   «Вход на телефоне со своими данными»), the two become the account's one row, and the account
   has precedence (owner, 17 Dec 2026): an exercise setting the account has changed keeps the
   account's value, one it has not changed takes the phone's value, and nothing is compared by
-  time; the numbers of workouts of both sides add up; a repeated sign-in doubles nothing.
+  time. The history of both sides is joined, and the number of workouts follows from it; a workout
+  keeps its id, so a repeated sign-in doubles nothing.
   Example: the account has rest 2:00 and 5 workouts of the exercise, the phone renamed it «Жим»
-  and did 2 workouts; after the sign-in the row holds «Жим», rest 2:00 and 7 workouts.
+  and did 2 workouts; after the sign-in the row holds «Жим» and rest 2:00, and 7 workouts are
+  counted.
 - **Ready programs** are reference data versioned like the exercise catalog (the copy in the
   app: `offline.md`); taking one copies it into the user's programs (requirements 6.5).
 - **One group per exercise**, or none (requirements 2.2): a catalog muscle group or an own
@@ -132,9 +137,10 @@ and policy helper named below is the target of the step that builds it.
   duration leaves out (requirements 5.8).
 - **The exercise note is a library field** (requirements 2.3); there is no workout note or note
   per workout card in the first version (requirements 9).
-- **The number of workouts of an exercise** is known offline and is not a statistic
-  (requirements 3.2, 4.7, 4.10). An own exercise keeps it on its row; a catalog exercise: "A
-  catalog exercise is referred to directly".
+- **The number of workouts of an exercise is a statistic** (owner, 23 Dec 2026; requirements 3.2):
+  SQL counts it from the history, and no row, on the server or on the phone, stores it. Offline the
+  phone needs only whether the exercise has any finished workout (requirements 4.7), which the sets
+  it keeps for «Прошлый раз» say (`offline.md`, "What the phone keeps").
 - **A user merge** (requirements 4.10): every set and program workout that named the duplicate
   then names the chosen exercise, by its catalog entry or its own row (above); a past, running or
   program workout that had both keeps both cards, both naming the chosen exercise.
@@ -184,6 +190,9 @@ and policy helper named below is the target of the step that builds it.
 
 ## Deletes
 
+- **A delete never cascades into programs, workouts or history.** Every key from a program, a workout
+  or the history to `exercises` is NO ACTION. The phone deletes the children explicitly
+  (`commands.md`, "Apply seam"); a delete that missed a reference is refused by the server.
 - **Archive, not delete,** for catalog exercises, own exercises with workouts and groups
   (`archived_at`; requirements 4.7, 4.9). Catalog rows are retired, never deleted.
 - **Everything else is deleted for real**: an own exercise without workouts, a program, a

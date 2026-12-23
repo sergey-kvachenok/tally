@@ -39,7 +39,6 @@ describe('the tables of the edits of a catalog exercise', () => {
     ['name', ' ', false],
     ['type', null, true],
     ['type', 'swim', false],
-    ['workoutCount', -1, false],
   ] as const)('%s = %s: accepted %s by both', async (field, value, ok) => {
     expect(exerciseEditsSchema.shape[field].safeParse(value).success).toBe(ok);
     expect(await db.accepts(EDITS, { ...makeExerciseEdits(), ...CLOCKS, [field]: value })).toBe(ok);

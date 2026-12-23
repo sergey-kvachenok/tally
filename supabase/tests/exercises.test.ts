@@ -60,7 +60,6 @@ describe('the tables of the own exercises', () => {
     ['note', 'н'.repeat(EXERCISE_NOTE_MAX_LENGTH), true],
     ['note', 'н'.repeat(EXERCISE_NOTE_MAX_LENGTH + 1), false],
     ['note', '\u200b', true],
-    ['workoutCount', -1, false],
   ] as const)('an exercise with %s = %s: accepted %s by both', async (field, value, ok) => {
     expect(exerciseSchema.shape[field].safeParse(value).success).toBe(ok);
     const row = { ...makeExercise(), ...CLOCKS, [field]: value };

@@ -1,4 +1,4 @@
-import type { Exercise, ExerciseSet } from '../../model/exercise';
+import type { ExerciseSet } from '../../model/exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import type { CommandOf } from '../command';
 import { REFUSAL_REASON } from '../refusal';
@@ -19,13 +19,12 @@ type FormCommand = CommandOf<typeof COMMAND_KIND.CreateExercise | typeof COMMAND
 const formChanges = (
   { userId }: ReadModel,
   command: FormCommand,
-  { workoutCount }: Pick<Exercise, 'workoutCount'>,
   stored: readonly ExerciseSet[],
 ): readonly RowChange[] => {
   const { sets, ...fields } = command.payload;
   const parent = { userId, exerciseId: fields.id };
   return [
-    upsertRow(TABLE_NAME.Exercises, { ...fields, userId, workoutCount }, command),
+    upsertRow(TABLE_NAME.Exercises, { ...fields, userId }, command),
     ...setChanges(TABLE_NAME.ExerciseSets, parent, { sets, stored }, command),
   ];
 };
@@ -33,7 +32,7 @@ const formChanges = (
 /** A new own exercise with its sets (requirements 4.6). It destroys nothing, so it has no inverse. */
 export const applyCreateExercise: Applier<typeof COMMAND_KIND.CreateExercise> = (model, command) =>
   model.getExercise(command.payload.id) === null
-    ? applied(formChanges(model, command, { workoutCount: 0 }, []))
+    ? applied(formChanges(model, command, []))
     : refuse(REFUSAL_REASON.ExerciseExists);
 
 /**
@@ -43,5 +42,5 @@ export const applyCreateExercise: Applier<typeof COMMAND_KIND.CreateExercise> = 
 export const applySaveExercise: Applier<typeof COMMAND_KIND.SaveExercise> = (model, command) => {
   const exercise = model.getExercise(command.payload.id);
   if (exercise === null) return refuse(REFUSAL_REASON.ExerciseNotFound);
-  return applied(formChanges(model, command, exercise, model.getExerciseSets(exercise.id)));
+  return applied(formChanges(model, command, model.getExerciseSets(exercise.id)));
 };

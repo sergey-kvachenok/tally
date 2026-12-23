@@ -39,7 +39,6 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   timer_mode TEXT,
   rest_sec INTEGER,
   note TEXT,
-  workout_count INTEGER NOT NULL,
   client_ts TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );`,
@@ -83,7 +82,6 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   note TEXT,
   changes_equipment INTEGER NOT NULL,
   changes_cardio_fields INTEGER NOT NULL,
-  workout_count INTEGER NOT NULL,
   client_ts TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );`,

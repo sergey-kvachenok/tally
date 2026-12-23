@@ -103,7 +103,6 @@ describe('the edits of a catalog exercise', () => {
         equipment: 'dumbbell',
         restSec: 0,
         note: 'Лямки',
-        workoutCount: 0,
       },
       { id: B, editsId: EDITS, position: 0, weight: 105, weightUnit: 'kg' },
       { id: C, position: 1, weight: 60 },
@@ -137,7 +136,7 @@ describe('the edits of a catalog exercise', () => {
     expect(await onServer()).toEqual(rows);
   });
 
-  it('reset leave the row with its workouts and no set; «Отменить» gives the same rows', async () => {
+  it('reset leave the row and no set; «Отменить» gives the same rows', async () => {
     save(EDITED);
     await sync();
     const unclocked = () => onPhone().map((row) => ({ ...row, clientTs: null }));
@@ -145,7 +144,7 @@ describe('the edits of a catalog exercise', () => {
     reset();
     await sync();
     expect(await onServer()).toEqual(onPhone());
-    expect(onPhone()).toMatchObject([{ ...NO_CATALOG_EDITS, id: EDITS, workoutCount: 0 }]);
+    expect(onPhone()).toMatchObject([{ ...NO_CATALOG_EDITS, id: EDITS }]);
     undoReset();
     await sync();
     expect(unclocked()).toEqual(before);
