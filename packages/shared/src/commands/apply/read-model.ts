@@ -1,5 +1,6 @@
-import type { UserSettings } from '../../model/user';
+import type { Exercise, ExerciseSet } from '../../model/exercise';
 import type { TABLE_NAME } from '../../model/row-change-tables';
+import type { UserSettings } from '../../model/user';
 
 /**
  * The synchronous lookups a pure applier needs. The phone implements it over SQLite, tests
@@ -14,4 +15,6 @@ export type ReadModel = {
 /** Row type of every table a command writes; RowChange is typed through it. */
 export type TableRow = {
   [TABLE_NAME.UserSettings]: UserSettings;
+  [TABLE_NAME.Exercises]: Exercise;
+  [TABLE_NAME.ExerciseSets]: ExerciseSet;
 };

@@ -35,3 +35,41 @@ begin
 end;
 $$;
 revoke all on function public.set_updated_at() from public, anon, authenticated;
+
+-- What every user-owned state table has besides its shape, its key and its references (decisions/
+-- data-model.md, "Access and integrity"). Both are for migrations only.
+
+-- The server's clocks of a row: its creation time and updated_at.
+create function public.add_server_clocks(target regclass)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  execute pg_catalog.format(
+    'alter table %s alter column created_at set default public.stored_instant(pg_catalog.now())',
+    target);
+  execute pg_catalog.format(
+    'create trigger set_updated_at before insert or update on %s '
+      || 'for each row execute function public.set_updated_at()', target);
+end;
+$$;
+revoke all on function public.add_server_clocks(regclass) from public, anon, authenticated;
+
+-- Clients read their own rows and write none: state changes only through the write path ("One write
+-- path").
+create function public.add_owner_policies(target regclass)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  execute pg_catalog.format('alter table %s enable row level security', target);
+  execute pg_catalog.format('revoke all on table %s from public, anon, authenticated', target);
+  execute pg_catalog.format('grant select on table %s to authenticated', target);
+  execute pg_catalog.format(
+    'create policy owner_read on %s for select to authenticated '
+      || 'using ((select auth.uid()) = user_id)', target);
+end;
+$$;
+revoke all on function public.add_owner_policies(regclass) from public, anon, authenticated;

@@ -6,6 +6,7 @@ export * from './user';
 export * from './event-constants';
 export * from './exercise-constants';
 export * from './catalog';
+export * from './exercise';
 export * from './catalog-seed';
 export * from './catalog-rows';
 export * from './row-change-tables';

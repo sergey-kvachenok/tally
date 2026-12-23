@@ -78,7 +78,8 @@ export const readServerRows = async (
   for (const columns of answer.rows) {
     const row = storedRowOf(table, columns);
     if (!row.success) return incomplete(table, 'a row is not one the phone can store');
-    rows.set(row.data[TABLE_KEY[table]], row.data);
+    const stored: StoredRow = row.data;
+    rows.set(String(stored[TABLE_KEY[table]]), stored);
   }
   return rows.size === ids.length && ids.every((id) => rows.has(id))
     ? { ok: true, rows }

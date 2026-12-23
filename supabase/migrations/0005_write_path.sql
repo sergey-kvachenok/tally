@@ -349,11 +349,10 @@ revoke all on function public.apply_commands(jsonb) from public, anon, authentic
 grant execute on function public.apply_commands(jsonb) to authenticated;
 
 -- The first settings row of a new account, from the phone's own row (decisions/data-model.md,
--- "One write path": the registration creates it and never touches an existing one). The row is
--- checked against the map before any conversion: known keys of their JSON type, every required
--- field of the row and its client clock present, the owner, when named, the caller; the server's
--- clocks it sends are ignored. Its values must fit the table's own types and checks. Any refusal
--- is cmd_registration_refused with a fixed message, and the caller's registration fails with it.
+-- "One write path": the registration creates it, only for an account that has none). The row is
+-- checked and written as a row change that upserts it would be; its own client clock is the time of
+-- that change, and must be one. Any refusal is cmd_registration_refused with a fixed message, and the
+-- caller's registration fails with it.
 create function public.cmd_create_settings(caller uuid, settings jsonb)
 returns void
 language plpgsql
@@ -361,33 +360,16 @@ set search_path = ''
 as $$
 declare
   columns jsonb;
-  names text;
-  values_sql text;
+  client_ts timestamptz;
 begin
-  columns := public.cmd_wire_columns('user_settings', settings, false);
-  if exists (
-    select 1 from public.cmd_wire_fields() f
-    where f.object = 'user_settings' and f.required and f.column_name <> 'user_id'
-      and (not f.clock or f.column_name = 'client_ts') and not columns ? f.column_name
-  ) then
-    raise exception using errcode = '22023', message = 'a field of the row is missing';
+  columns := public.cmd_change_columns('user_settings', settings, caller, true);
+  client_ts := public.cmd_try_timestamptz(
+    public.cmd_json_text(settings -> public.cmd_wire_key('user_settings', 'client_ts')));
+  if client_ts is null then
+    raise exception using errcode = '22023', message = 'the row has no client clock';
   end if;
-  if columns ? 'user_id' then
-    perform public.cmd_require_caller(columns ->> 'user_id', caller);
-  end if;
-  columns := (columns - array(
-    select f.column_name from public.cmd_wire_fields() f
-    where f.object = 'user_settings' and f.clock and f.column_name <> 'client_ts'
-  )) || pg_catalog.jsonb_build_object('user_id', caller);
-  select pg_catalog.string_agg(pg_catalog.format('%I', c), ', '),
-    pg_catalog.string_agg(pg_catalog.format('r.%I', c), ', ')
-  into names, values_sql
-  from pg_catalog.jsonb_object_keys(columns) c;
-  execute pg_catalog.format(
-    'insert into %I.%I (%s) select %s from pg_catalog.jsonb_populate_record(null::%I.%I, $1) as r '
-      || 'on conflict (user_id) do nothing',
-    'public', 'user_settings', names, values_sql, 'public', 'user_settings')
-  using columns;
+  perform public.cmd_write_row(
+    'user_settings', 'user_id', 'upsert', caller, columns, caller, client_ts);
 exception when others then
   if public.cmd_is_data_refusal(sqlstate) then
     raise exception using errcode = public.cmd_registration_refused(),

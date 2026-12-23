@@ -19,8 +19,7 @@ dispatcher", "Row changes", "Refusal mapping", "Devices": `apply_commands`,
 `supabase/migrations/0005_write_path.sql`) and the registration. Not built yet, each landing
 with its step (until then an agent keeps the present behaviour working and extends none of it):
 
-- on the server, `sync_pull_bound()`, and row changes other than an update of a table keyed by
-  its owner column (no table allowlists another yet);
+- on the server, `sync_pull_bound()`;
 - the account load and the later fetch it needs (step 20): the only rows of the account that reach
   the phone are the copies «Убрать» reads (`apps/mobile/src/lib/sync/server-rows.ts`);
 - the ready programs, their shipped copy included;
@@ -275,18 +274,22 @@ with its step (until then an agent keeps the present behaviour working and exten
   generated map of the wire keys (`supabase/schema/wire-fields.ts`) before anything converts it:
   the keys its operation's form permits and requires, each value of its field's JSON type, form
   and nullability, never coerced. On a table keyed by its owner column, a change that names
-  another account's row is refused before any row is read, whether that row exists or not. Rows
+  another account's row is refused before any row is read, whether that row exists or not; on a table
+  keyed by `id`, one that names an id another account holds is refused, and a reference to a row of
+  another account is refused by the composite key. Rows
   merge by the last-write-wins rule of `data-model.md`. The command is atomic. The envelope's size
   cap: `commands.md`, "Envelope".
 
-  What the server does today: an update of a table keyed by its owner column (the only one
-  allowlisted). Each change is written in list order by a statement of its own, so every value
-  sent meets its column's type and checks; it writes only the fields named, a later change winning
-  by order, and keeps the later client clock; the caller's own key with no row writes nothing. Target, with the first table that allowlists them: every id
-  free or the caller's and every reference to a row of the caller's account (composite keys); per
-  table one read, one delete and one upsert in list order; deletes child-first, writes
-  parent-first by the tables' depth in the foreign keys; a row created by an upsert gets the
-  column defaults under its fields.
+  An upsert names every field of the row, an update the ones it changes; a row an upsert makes gets
+  the column defaults under its fields; an update or a delete of a row the caller has not writes
+  nothing. The rows are written in the order of the tables' depth in the foreign keys, read from the
+  catalog (`cmd_row_change_targets()`): the deletes first, children before parents, then the writes,
+  parents before children, whatever the list's order; the changes of one row keep their list order,
+  and what precedes its delete is not written. Each write is a statement of its own, never one per
+  table: every value sent then meets its column's type and checks, an overwritten one too. A command
+  is one gesture, so the statements are few; a set of an exercise is a row
+  (`EXERCISE_SETS_MAX`). The phone's SQLite checks no references (`platform.md`, "Local database"),
+  so it needs no order.
 
 - **Refusal mapping.** SQLSTATE classes 22/23 (casts, checks, keys) become `invalid_payload`
   (logged); a unique violation of `workouts_active_idx` is `active_workout_exists`. Temporary

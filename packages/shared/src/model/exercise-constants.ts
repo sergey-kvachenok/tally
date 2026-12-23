@@ -42,3 +42,23 @@ export const MUSCLE_GROUP = {
 export type MuscleGroup = (typeof MUSCLE_GROUP)[keyof typeof MUSCLE_GROUP];
 
 export const EXERCISE_NAME_MAX_LENGTH = 60;
+/** An own piece of equipment, for example «Смит» (requirements 2.3 «Снаряд»). */
+export const EQUIPMENT_NAME_MAX_LENGTH = 24;
+
+/** The least each value of a set may be (requirements 4.6 «Ввод с клавиатуры»); weight has none. */
+export const REPS_MIN = 1;
+export const SET_TIME_MIN_SEC = 5;
+
+/** The decimals of a stored weight and of a weight step. */
+export const WEIGHT_SCALE = 2;
+/** The least weight step: any number above 0 (requirements 2.3 «Шаг веса»). */
+export const WEIGHT_STEP_MIN = 0.01;
+
+// Upper bounds the requirements do not give: far above any real set, there only so that a slip of
+// the keyboard is refused and a whole exercise fits into one command of the server's size cap
+// (commands.md, "Envelope").
+export const WEIGHT_MAX = 9_999.99;
+export const REPS_MAX = 9_999;
+export const SET_TIME_MAX_SEC = 86_400;
+export const EXERCISE_SETS_MAX = 50;
+export const EXERCISE_NOTE_MAX_LENGTH = 2_000;

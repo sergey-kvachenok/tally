@@ -26,13 +26,15 @@ export type LocalTableShape = { readonly name: string; readonly columns: readonl
  */
 export const PHONE_SYNCED_TABLES = [
   TABLE_NAME.UserSettings,
+  TABLE_NAME.Exercises,
+  TABLE_NAME.ExerciseSets,
 ] as const satisfies readonly TableName[];
 
 export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [
   { name: SYNC_META_TABLE, columns: columnSpecsOf(syncMetaRowSchema, 'key') },
   ...PHONE_SYNCED_TABLES.map((table) => ({
     name: table,
-    columns: columnSpecsOf(ROW_SCHEMAS[table], TABLE_KEY[table]),
+    columns: columnSpecsOf<z.ZodRawShape>(ROW_SCHEMAS[table], TABLE_KEY[table]),
   })),
   ...Object.entries(CATALOG_TABLES).map(([name, { schema, key }]) => ({
     name,

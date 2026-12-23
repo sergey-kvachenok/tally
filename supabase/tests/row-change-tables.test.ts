@@ -11,7 +11,7 @@ import {
 } from '../schema/row-change-metadata';
 
 // The client's row-change metadata has one owner, the SQL allowlist and the tables' keys
-// (decisions/deliberate-twins.md, Removal, "Row-change allowlist"): the committed module must be
+// (.claude/rules/supabase.md, "The client's row-change metadata is generated from SQL"): the committed module must be
 // what the replayed migrations give, and a key, an owner or an operation the client cannot carry stops it.
 
 const ALLOWLIST_AS = (values: string) => `
@@ -35,8 +35,10 @@ describe('reading the allowlist', () => {
   });
   afterAll(async () => pg.close());
 
-  it('gives at this head the settings table, updated only, keyed by its user', async () => {
+  it('gives at this head the settings, updated only, and the own exercises with their sets', async () => {
     expect(await readAllowlist(pg)).toEqual([
+      { table: 'exercise_sets', ops: ['upsert', 'delete'], key: ['id'], owner: ['user_id'] },
+      { table: 'exercises', ops: ['upsert'], key: ['id'], owner: ['user_id'] },
       { table: 'user_settings', ops: ['update'], key: ['user_id'], owner: ['user_id'] },
     ]);
   });

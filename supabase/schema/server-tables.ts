@@ -4,8 +4,10 @@ import {
   CATALOG_TABLES,
   type ColumnSpec,
   columnSpecsOf,
+  ROW_RULES,
   ROW_SCHEMAS,
   rowCreatedShape,
+  type RowRule,
   snakeOf,
 } from '@tally/shared/table-shape';
 import type { z } from 'zod';
@@ -38,8 +40,14 @@ const exerciseOf = (name: string): Pick<ServerTableShape, 'parent'> => {
   return { parent: { column: child.slugColumn, table: EXERCISES, key: snakeOf(key) } };
 };
 
+const RULES: Readonly<Record<string, readonly RowRule[] | undefined>> = ROW_RULES;
+
 export const SERVER_TABLE_SHAPES: readonly ServerTableShape[] = [
-  ...SERVER_ROW_SCHEMAS.map(({ name, schema }) => ({ name, columns: columnSpecsOf(schema) })),
+  ...SERVER_ROW_SCHEMAS.map(({ name, schema }) => ({
+    name,
+    columns: columnSpecsOf<z.ZodRawShape>(schema),
+    rules: RULES[name] ?? [],
+  })),
   ...Object.entries(CATALOG_TABLES).map(([name, { schema, key }]) => ({
     name,
     columns: columnSpecsOf<z.ZodRawShape>(schema, ...key),

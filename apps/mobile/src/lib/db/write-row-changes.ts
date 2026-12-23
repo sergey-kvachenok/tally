@@ -1,5 +1,5 @@
 import { mergeRowChange, type RowWrite, type StoredRow } from '@tally/shared/commands';
-import { ROW_CLOCK_FIELDS, snakeOf, type TableName } from '@tally/shared/model';
+import type { TableName } from '@tally/shared/model';
 
 import type { LocalDb, SqlValue } from './local-db';
 import { fromSqlRow, toSqlRow } from './row-mapper';
@@ -25,20 +25,12 @@ const columnsOf = (db: LocalDb, table: TableName): readonly string[] => {
   return columns;
 };
 
-/** The row clock columns, which a command's row lacks: filled from the change's clientTs. */
-const LOCAL_CLOCK_COLUMNS = ROW_CLOCK_FIELDS.map(snakeOf);
-
 /** One multi-row upsert per column set (rows of one table usually share one). */
-type Upsert = { readonly row: StoredRow; readonly clientTs: string };
-
-const upsertAll = (db: LocalDb, table: TableName, rows: readonly Upsert[]): void => {
+const upsertAll = (db: LocalDb, table: TableName, rows: readonly StoredRow[]): void => {
   const columns = columnsOf(db, table);
   const groups = new Map<string, Record<string, SqlValue>[]>();
-  for (const { row, clientTs } of rows) {
+  for (const row of rows) {
     const values: Record<string, SqlValue> = { ...toSqlRow(row) };
-    for (const clock of LOCAL_CLOCK_COLUMNS) {
-      if (columns.includes(clock) && values[clock] == null) values[clock] = clientTs;
-    }
     const names = columns.filter((c) => c in values).join(',');
     groups.set(names, [...(groups.get(names) ?? []), values]);
   }
@@ -65,10 +57,8 @@ const writeTable = (db: LocalDb, table: TableName, changes: readonly RowWrite[])
   const ids = [...new Set(changes.map((c) => c.id))];
   const stored = readStoredRows(db, table, ids);
   const next = new Map<string, StoredRow | undefined>(stored);
-  const lastTs = new Map<string, string>();
   for (const change of changes) {
     next.set(change.id, mergeRowChange(next.get(change.id), change));
-    lastTs.set(change.id, change.clientTs);
   }
   const gone = ids.filter((id) => next.get(id) === undefined && stored.has(id));
   for (const piece of chunked(gone)) {
@@ -76,7 +66,7 @@ const writeTable = (db: LocalDb, table: TableName, changes: readonly RowWrite[])
   }
   const kept = ids.flatMap((id) => {
     const row = next.get(id);
-    return row === undefined ? [] : [{ row, clientTs: lastTs.get(id) ?? '' }];
+    return row === undefined ? [] : [row];
   });
   if (kept.length > 0) upsertAll(db, table, kept);
 };

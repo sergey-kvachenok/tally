@@ -10,14 +10,11 @@ export type StoredRow = Readonly<Record<string, unknown>>;
 const laterOf = (a: unknown, b: string): unknown =>
   typeof a === 'string' && Date.parse(a) >= Date.parse(b) ? a : b;
 
-/** The row clocks (ROW_CLOCK_FIELDS) compared with the write's clientTs; only the ones the row has. */
-const advanceClocks = (row: StoredRow, clientTs: string): StoredRow => {
-  const next: Record<string, unknown> = { ...row };
-  for (const field of ROW_CLOCK_FIELDS) {
-    if (field in next) next[field] = laterOf(next[field], clientTs);
-  }
-  return next;
-};
+/** The row clocks (ROW_CLOCK_FIELDS): the later of the row's and the write's clientTs. */
+const advanceClocks = (row: StoredRow, clientTs: string): StoredRow => ({
+  ...row,
+  ...Object.fromEntries(ROW_CLOCK_FIELDS.map((field) => [field, laterOf(row[field], clientTs)])),
+});
 
 /**
  * The row after one change; undefined = the row does not exist. An update of a missing row

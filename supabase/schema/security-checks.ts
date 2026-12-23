@@ -28,6 +28,8 @@ const ENTRY_POINTS = ['apply_commands(jsonb)', 'register_device(uuid,jsonb)'] as
 /** The tables clients read (decisions/data-model.md, "One write path"). */
 const READ_TABLES = [
   'user_settings',
+  'exercises',
+  'exercise_sets',
   'catalog_exercises',
   'catalog_exercise_names',
   'catalog_exercise_synonyms',
