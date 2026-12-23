@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { newSet } from '../../exercise/set-editor';
-import { EXERCISE_SETS_MAX } from '../../model/exercise-constants';
+import {
+  EQUIPMENT_NAME_MAX_LENGTH,
+  EXERCISE_NAME_MAX_LENGTH,
+  EXERCISE_SETS_MAX,
+  REPS_MIN,
+} from '../../model/exercise-constants';
 import { makeCommand, makeExerciseForm, testUuid } from '../../testing';
 import { parseCommand } from '../command';
 import { COMMAND_KIND } from '../vocabulary';
@@ -19,7 +24,7 @@ const oneSet = (values: object): Overrides => ({ sets: [{ ...newSet(testUuid(70)
 describe('the form of an own exercise', () => {
   it.each<[string, Overrides]>([
     ['nothing set', {}],
-    ['a name of 60 characters', { name: 'я'.repeat(60) }],
+    ['the longest name', { name: 'я'.repeat(EXERCISE_NAME_MAX_LENGTH) }],
     ['a weight, repetitions', oneSet({ weight: 0, weightUnit: 'kg', reps: 5 })],
     ['a taken off weight', { type: 'bodyweight', ...oneSet({ weight: -10, weightUnit: 'kg' }) }],
     ['a time', { type: 'time', ...oneSet({ timeSec: 60 }) }],
@@ -33,10 +38,14 @@ describe('the form of an own exercise', () => {
   });
 
   it.each<[string, Overrides, string]>([
-    ['a name of 61 characters', { name: 'я'.repeat(61) }, 'name'],
+    ['a longer name', { name: 'я'.repeat(EXERCISE_NAME_MAX_LENGTH + 1) }, 'name'],
     ['no name', { name: '' }, 'name'],
     ['a name of spaces', { name: ' \n ' }, 'name'],
-    ['a name of an equipment of 25 characters', { ownEquipment: 'С'.repeat(25) }, 'ownEquipment'],
+    [
+      'a longer name of an equipment',
+      { ownEquipment: 'С'.repeat(EQUIPMENT_NAME_MAX_LENGTH + 1) },
+      'ownEquipment',
+    ],
     ['an own equipment chosen without a name', { usesOwnEquipment: true }, 'ownEquipment'],
     ['equipment of another type', { type: 'bodyweight', equipment: 'barbell' }, 'equipment'],
     ['a step of the other unit', { weightStep: 10, weightStepUnit: 'kg' }, 'weightStep'],
@@ -50,7 +59,7 @@ describe('the form of an own exercise', () => {
     ['one set twice', { sets: [newSet(testUuid(1)), newSet(testUuid(1))] }, 'sets.1.id'],
     ['a weight below 0', oneSet({ weight: -1, weightUnit: 'kg' }), 'sets.0.weight'],
     ['a weight of no unit', oneSet({ weight: 100 }), 'sets.0.weightUnit'],
-    ['no repetitions', oneSet({ reps: 0 }), 'sets.0.reps'],
+    ['no repetitions', oneSet({ reps: REPS_MIN - 1 }), 'sets.0.reps'],
     ['a time of another type', oneSet({ timeSec: 60 }), 'sets.0.timeSec'],
     ['repetitions of another type', { type: 'time', ...oneSet({ reps: 5 }) }, 'sets.0.reps'],
   ])('is refused with %s', (_name, overrides, field) => {

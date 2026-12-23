@@ -1,4 +1,20 @@
-import { exerciseSchema, exerciseSetSchema, TABLE_NAME } from '@tally/shared/model';
+import {
+  EQUIPMENT_NAME_MAX_LENGTH,
+  EXERCISE_NAME_MAX_LENGTH,
+  EXERCISE_NOTE_MAX_LENGTH,
+  EXERCISE_SETS_MAX,
+  exerciseSchema,
+  exerciseSetSchema,
+  REPS_MAX,
+  REPS_MIN,
+  REST_MIN_SEC,
+  REST_NONE_SEC,
+  SET_TIME_MAX_SEC,
+  SET_TIME_MIN_SEC,
+  TABLE_NAME,
+  WEIGHT_MAX,
+  WEIGHT_STEP_MIN,
+} from '@tally/shared/model';
 import { makeExercise, makeExerciseSet, TEST_ID, TEST_NOW } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -20,9 +36,9 @@ describe('the tables of the own exercises', () => {
   afterAll(async () => db.close());
 
   it.each([
-    ['name', 'я'.repeat(60), true],
-    ['name', 'я'.repeat(61), false],
-    ['name', EMOJI.repeat(60), true],
+    ['name', 'я'.repeat(EXERCISE_NAME_MAX_LENGTH), true],
+    ['name', 'я'.repeat(EXERCISE_NAME_MAX_LENGTH + 1), false],
+    ['name', EMOJI.repeat(EXERCISE_NAME_MAX_LENGTH), true],
     ['name', '', false],
     ['name', ' \u00a0\n', false],
     ['type', 'time', true],
@@ -30,12 +46,12 @@ describe('the tables of the own exercises', () => {
     ['muscleGroup', 'lats', true],
     ['muscleGroup', 'neck', false],
     ['muscleGroup', null, true],
-    ['ownEquipment', 'С'.repeat(24), true],
-    ['ownEquipment', 'С'.repeat(25), false],
-    ['restSec', 0, true],
-    ['restSec', 4, false],
-    ['note', 'н'.repeat(2_000), true],
-    ['note', 'н'.repeat(2_001), false],
+    ['ownEquipment', 'С'.repeat(EQUIPMENT_NAME_MAX_LENGTH), true],
+    ['ownEquipment', 'С'.repeat(EQUIPMENT_NAME_MAX_LENGTH + 1), false],
+    ['restSec', REST_NONE_SEC, true],
+    ['restSec', REST_MIN_SEC - 1, false],
+    ['note', 'н'.repeat(EXERCISE_NOTE_MAX_LENGTH), true],
+    ['note', 'н'.repeat(EXERCISE_NOTE_MAX_LENGTH + 1), false],
     ['note', '\u200b', true],
     ['workoutCount', -1, false],
   ] as const)('an exercise with %s = %s: accepted %s by both', async (field, value, ok) => {
@@ -47,10 +63,10 @@ describe('the tables of the own exercises', () => {
   it.each([
     ['weightStep', 2.5, true],
     ['weightStep', 0, false],
-    ['ownWeightStep', 0.01, true],
-    ['ownWeightStep', 0.001, false],
-    ['ownWeightStep', 9_999.99, true],
-    ['ownWeightStep', 10_000, false],
+    ['ownWeightStep', WEIGHT_STEP_MIN, true],
+    ['ownWeightStep', WEIGHT_STEP_MIN / 10, false],
+    ['ownWeightStep', WEIGHT_MAX, true],
+    ['ownWeightStep', WEIGHT_MAX + 1, false],
   ] as const)('a step in a unit, %s = %s: accepted %s by both', async (field, value, ok) => {
     expect(exerciseSchema.shape[field].safeParse(value).success).toBe(ok);
     const row = { ...makeExercise({ weightStepUnit: 'kg' }), ...CLOCKS, [field]: value };
@@ -61,14 +77,16 @@ describe('the tables of the own exercises', () => {
     ['weight', 102.5, true],
     ['weight', -10, true],
     ['weight', 0.1 + 0.2, false],
-    ['weight', 10_000, false],
-    ['reps', 1, true],
-    ['reps', 0, false],
-    ['timeSec', 5, true],
-    ['timeSec', 4, false],
-    ['timeSec', 86_401, false],
-    ['position', 49, true],
-    ['position', 50, false],
+    ['weight', -WEIGHT_MAX, true],
+    ['weight', WEIGHT_MAX + 1, false],
+    ['reps', REPS_MIN, true],
+    ['reps', REPS_MIN - 1, false],
+    ['reps', REPS_MAX + 1, false],
+    ['timeSec', SET_TIME_MIN_SEC, true],
+    ['timeSec', SET_TIME_MIN_SEC - 1, false],
+    ['timeSec', SET_TIME_MAX_SEC + 1, false],
+    ['position', EXERCISE_SETS_MAX - 1, true],
+    ['position', EXERCISE_SETS_MAX, false],
   ] as const)('a set with %s = %s: accepted %s by both', async (field, value, ok) => {
     expect(exerciseSetSchema.shape[field].safeParse(value).success).toBe(ok);
     await db.admin(`delete from ${tableOf(TABLE_NAME.Exercises)}`);

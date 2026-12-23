@@ -1,10 +1,13 @@
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
 import { newSet, NO_EQUIPMENT, openedSets, savedSets, weightIn } from '@tally/shared/exercise';
 import {
+  EXERCISE_NAME_MAX_LENGTH,
   EXERCISE_NOTE_MAX_LENGTH,
   EXERCISE_SETS_MAX,
   type PlannedSet,
+  REPS_MAX,
   TABLE_NAME,
+  WEIGHT_MAX,
 } from '@tally/shared/model';
 import {
   makeExerciseForm,
@@ -222,10 +225,10 @@ describe('an own exercise', () => {
     // Every set replaced; a control character is the longest one in the envelope's JSON.
     const largest = (first: number): Form => ({
       ...SAVED,
-      name: '💪'.repeat(60),
+      name: '💪'.repeat(EXERCISE_NAME_MAX_LENGTH),
       note: `а${'\u0001'.repeat(EXERCISE_NOTE_MAX_LENGTH - 1)}`,
       sets: Array.from({ length: EXERCISE_SETS_MAX }, (_, n) =>
-        set(testUuid(first + n), 9999.99, 9999),
+        set(testUuid(first + n), WEIGHT_MAX, REPS_MAX),
       ),
     });
     write(CreateExercise, largest(400));
