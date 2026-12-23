@@ -1,21 +1,30 @@
+import { catalogFields, exerciseAsEdited } from '@tally/shared/exercise';
 import { compareNames } from '@tally/shared/i18n';
-import type { Exercise, ExerciseType, Locale, MuscleGroup } from '@tally/shared/model';
+import type {
+  Exercise,
+  ExerciseEdits,
+  ExerciseType,
+  Locale,
+  MuscleGroup,
+} from '@tally/shared/model';
 
-import type { Catalog } from '@/lib/db/catalog-view';
+import type { Catalog, CatalogExercise } from '@/lib/db/catalog-view';
 import type { RowsById } from '@/lib/store/stable-rows';
 
-/** An exercise of the library in one language: of the catalog, or the user's own as it is written. */
+/** An exercise of the library in one language: of the catalog as the user has it, or the user's own. */
 export type LibraryExercise = {
   readonly id: string;
   readonly type: ExerciseType;
   readonly muscleGroup: MuscleGroup | null;
   readonly name: string;
+  /** The other names a search finds it by. */
   readonly synonyms: readonly string[];
-  readonly isOwn: boolean;
 };
 
 /** The user's own exercises by id, as the store has them. */
 export type OwnExercises = RowsById<Exercise>;
+/** The user's edits of catalog exercises by the id of their row, as the store has them. */
+export type CatalogEditsRows = RowsById<ExerciseEdits>;
 
 export type Library = {
   /** By name, in the alphabet of the language: every list of exercises keeps this order. */
@@ -46,22 +55,45 @@ const perLocale = <T>(make: InLocale<T>): InLocale<T> => {
 
 type ById = ReadonlyMap<string, LibraryExercise>;
 
+/**
+ * An exercise of the catalog under the user's edits of it. A renamed one is found by its catalog name
+ * too (requirements 4.3).
+ */
+const asListed = (
+  entry: CatalogExercise,
+  locale: Locale,
+  edits?: ExerciseEdits,
+): LibraryExercise => {
+  const catalog = catalogFields(entry, locale);
+  const { name, type, muscleGroup } = exerciseAsEdited(catalog, edits);
+  const synonyms = entry.synonyms[locale];
+  return {
+    id: entry.slug,
+    type,
+    muscleGroup,
+    name,
+    synonyms: name === catalog.name ? synonyms : [catalog.name, ...synonyms],
+  };
+};
+
 const ofCatalog = madeOnce((catalog: Catalog) =>
   perLocale(
-    (locale): ById =>
-      new Map(
-        catalog.map(({ slug, type, muscleGroup, names, synonyms }) => [
-          slug,
-          {
-            id: slug,
-            type,
-            muscleGroup,
-            name: names[locale],
-            synonyms: synonyms[locale],
-            isOwn: false,
-          },
-        ]),
-      ),
+    (locale): ById => new Map(catalog.map((entry) => [entry.slug, asListed(entry, locale)])),
+  ),
+);
+
+/** The exercises of the catalog the user has a row of, as they are with it. */
+const ofEdits = madeOnce((catalog: Catalog) =>
+  madeOnce((edits: CatalogEditsRows) =>
+    perLocale((locale): ById => {
+      const rows = new Map(Object.values(edits).map((row) => [row.exerciseSlug, row]));
+      return new Map(
+        catalog.flatMap((entry) => {
+          const row = rows.get(entry.slug);
+          return row === undefined ? [] : [[entry.slug, asListed(entry, locale, row)]];
+        }),
+      );
+    }),
   ),
 );
 
@@ -71,29 +103,40 @@ const ofOwn = madeOnce(({ id, type, muscleGroup, name }: Exercise): LibraryExerc
   muscleGroup,
   name,
   synonyms: [],
-  isOwn: true,
 }));
 
 const libraries = madeOnce((catalog: Catalog) =>
   madeOnce((own: OwnExercises) =>
-    perLocale((locale): Library => {
-      const exercises = [...ofCatalog(catalog)(locale).values(), ...Object.values(own).map(ofOwn)];
-      return { exercises: exercises.sort((a, b) => compareNames(locale, a.name, b.name)) };
-    }),
+    madeOnce((edits: CatalogEditsRows) =>
+      perLocale((locale): Library => {
+        const exercises = [
+          ...new Map([...ofCatalog(catalog)(locale), ...ofEdits(catalog)(edits)(locale)]).values(),
+          ...Object.values(own).map(ofOwn),
+        ];
+        return { exercises: exercises.sort((a, b) => compareNames(locale, a.name, b.name)) };
+      }),
+    ),
   ),
 );
 
-/** The library of both sources in a language, made once: the same object while all are the same. */
-export const libraryIn = (catalog: Catalog, own: OwnExercises, locale: Locale): Library =>
-  libraries(catalog)(own)(locale);
+/** What a library is made of. */
+export type LibrarySources = {
+  readonly catalog: Catalog;
+  readonly own: OwnExercises;
+  readonly edits: CatalogEditsRows;
+};
 
-/** One exercise of the catalog, or of the user's own. */
-export const catalogExercise = (
-  catalog: Catalog,
+/** The library in a language, made once: the same object while its sources and the language are the same. */
+export const libraryIn = ({ catalog, own, edits }: LibrarySources, locale: Locale): Library =>
+  libraries(catalog)(own)(edits)(locale);
+
+/** One exercise of the library. */
+export const exerciseIn = (
+  { catalog, own, edits }: LibrarySources,
   id: string,
   locale: Locale,
-): LibraryExercise | undefined => ofCatalog(catalog)(locale).get(id);
-export const ownExercise = (own: OwnExercises, id: string): LibraryExercise | undefined => {
+): LibraryExercise | undefined => {
   const row = own[id];
-  return row === undefined ? undefined : ofOwn(row);
+  if (row !== undefined) return ofOwn(row);
+  return ofEdits(catalog)(edits)(locale).get(id) ?? ofCatalog(catalog)(locale).get(id);
 };

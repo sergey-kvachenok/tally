@@ -1,7 +1,7 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { useEffect } from 'react';
 
-import { UndoToast } from '@/components/ui';
+import { TOAST_TEST_ID, UndoToast } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useRenderProbe } from '@/lib/perf/render-probe';
@@ -39,13 +39,13 @@ export const ToastHost = () => {
   const onUndo = hasUndo(toast)
     ? () => {
         dismissToast(toastStore, toast.id);
-        if (toast.kind === TOAST_KIND.Undo) undoToast(toast);
-        else toast.undo();
+        if (toast.kind === TOAST_KIND.Discarded) toast.undo();
+        else if (undoToast(toast)) toast.onUndone?.();
       }
     : undefined;
   return (
     <UndoToast
-      testID="toast"
+      testID={TOAST_TEST_ID}
       message={format(toast.message)}
       onPlaced={onPlaced}
       {...(onUndo ? { action: { label: t(MESSAGE_KEY.Undo), onPress: onUndo } } : {})}

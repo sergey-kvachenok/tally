@@ -11,7 +11,8 @@ paths:
 - **`dispatch(command)`** validates with Zod, takes new ids from the injected allocator
   (`newId`: the command id and the ids its payload builder asks for), applies the command to
   SQLite and the store, pushes it to the outbox with the row changes its applier wrote (unless
-  local), wakes the sync (`decisions/offline.md`, "When the phone syncs") and shows its toast.
+  local, or no row changed: `decisions/offline.md`, "Queue"), wakes the sync
+  (`decisions/offline.md`, "When the phone syncs") and shows its toast.
   Who must call it, and the Undo rule: CLAUDE.md, "Invariants"; the system writers:
   `decisions/offline.md`.
 - **Writes at gesture frequency, never input-event frequency.** Stepper taps, drag positions

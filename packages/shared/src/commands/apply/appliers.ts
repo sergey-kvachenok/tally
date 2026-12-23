@@ -1,5 +1,10 @@
 import type { ImplementedKind } from '../payloads';
 import { COMMAND_KIND } from '../vocabulary';
+import {
+  applyResetCatalogExercise,
+  applyRestoreCatalogExercise,
+  applySaveCatalogExercise,
+} from './apply-catalog-edits';
 import { applyCreateExercise, applySaveExercise } from './apply-exercise-form';
 import type { Applier } from './apply-result';
 import { applyUpdateSettings } from './apply-update-settings';
@@ -9,4 +14,7 @@ export const APPLIERS: { readonly [K in ImplementedKind]: Applier<K> } = {
   [COMMAND_KIND.UpdateSettings]: applyUpdateSettings,
   [COMMAND_KIND.CreateExercise]: applyCreateExercise,
   [COMMAND_KIND.SaveExercise]: applySaveExercise,
+  [COMMAND_KIND.SaveCatalogExercise]: applySaveCatalogExercise,
+  [COMMAND_KIND.ResetCatalogExercise]: applyResetCatalogExercise,
+  [COMMAND_KIND.RestoreCatalogExercise]: applyRestoreCatalogExercise,
 };

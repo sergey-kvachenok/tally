@@ -151,12 +151,22 @@ export const plannedSetShape = {
 };
 export type PlannedSet = z.infer<z.ZodObject<typeof plannedSetShape>>;
 
+const plannedSetSchema = z.object(plannedSetShape);
+/** Of the stored row of a set, what the set editor holds. */
+export const plannedSetOf = (row: PlannedSet): PlannedSet => plannedSetSchema.parse(row);
+
 export const PLANNED_SET_RULES: readonly RowRule<keyof PlannedSet>[] = [
   { when: 'weight', field: 'weightUnit', must: 'set' },
   { when: 'weightUnit', field: 'weight', must: 'set' },
   { when: 'distance', field: 'distanceUnit', must: 'set' },
   { when: 'distanceUnit', field: 'distance', must: 'set' },
 ];
+
+/** The finished workouts that had an exercise (requirements 3.2); known without a network. */
+export const workoutCountSchema = wholeBetweenSchema(
+  { min: 0, max: INT32_MAX },
+  WRONG_VALUE_MESSAGE.WorkoutCount,
+);
 
 export const exerciseSchema = z.object({
   id: uuidSchema,
@@ -165,23 +175,29 @@ export const exerciseSchema = z.object({
   type: z.enum(EXERCISE_TYPE),
   muscleGroup: z.enum(MUSCLE_GROUP).nullable(),
   ...exerciseSettingsShape,
-  /** The finished workouts that had it (requirements 3.2); known without a network. */
-  workoutCount: wholeBetweenSchema({ min: 0, max: INT32_MAX }, WRONG_VALUE_MESSAGE.WorkoutCount),
+  workoutCount: workoutCountSchema,
 });
 export type Exercise = z.infer<typeof exerciseSchema>;
 
 /** What the form of an exercise edits of its row: the account and the number of workouts are not the form's. */
 export const editedExerciseSchema = exerciseSchema.omit({ userId: true, workoutCount: true });
 
-/** A set of an own exercise; its place counts from 0. */
-export const exerciseSetSchema = z.object({
-  id: uuidSchema,
-  userId: uuidSchema,
-  exerciseId: uuidSchema,
-  position: wholeBetweenSchema(
-    { min: 0, max: EXERCISE_SETS_MAX - 1 },
-    WRONG_VALUE_MESSAGE.Position,
-  ),
-  ...z.object(plannedSetShape).omit({ id: true }).shape,
-});
+/** What is said of an exercise whoever made it, the user or the catalog. */
+export type ExerciseFields = Omit<z.infer<typeof editedExerciseSchema>, 'id'>;
+
+/** The stored row of a planned set, with the field that names its `parent`; its place counts from 0. */
+export const setRowSchemaOf = <P extends z.ZodRawShape>(parent: P) =>
+  z.object({
+    id: uuidSchema,
+    userId: uuidSchema,
+    ...parent,
+    position: wholeBetweenSchema(
+      { min: 0, max: EXERCISE_SETS_MAX - 1 },
+      WRONG_VALUE_MESSAGE.Position,
+    ),
+    ...z.object(plannedSetShape).omit({ id: true }).shape,
+  });
+
+/** A set of an own exercise. */
+export const exerciseSetSchema = setRowSchemaOf({ exerciseId: uuidSchema });
 export type ExerciseSet = z.infer<typeof exerciseSetSchema>;

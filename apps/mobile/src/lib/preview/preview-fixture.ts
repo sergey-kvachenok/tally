@@ -9,6 +9,8 @@ import {
 } from '@tally/shared/model';
 import {
   makeExercise,
+  makeExerciseEdits,
+  makeExerciseEditSet,
   makeExerciseSet,
   makeSettings,
   type MemorySeed,
@@ -18,7 +20,7 @@ import {
 import { detectLocale } from '../i18n/use-messages';
 import type { SyncStatus } from '../store/app-state';
 import type { PreviewParams } from './preview-params';
-import { PREVIEW_EXERCISE, PREVIEW_SYNC, type PreviewSync } from './preview-query';
+import { PREVIEW_CATALOG, PREVIEW_EXERCISE, PREVIEW_SYNC, type PreviewSync } from './preview-query';
 
 const ROW = makeExercise({
   id: PREVIEW_EXERCISE.InGroup,
@@ -43,6 +45,14 @@ const RUN = makeExercise({
   recordsDistance: true,
   recordsTime: true,
 });
+/** Renamed, with a rest, a note and sets of the user's; its group stays, so the tiles count as the catalog's. */
+const EDITED = makeExerciseEdits({
+  exerciseSlug: PREVIEW_CATALOG.Edited,
+  name: 'Жим лёжа с паузой',
+  weightUnit: WEIGHT_UNIT.Kg,
+  restSec: 180,
+  note: 'Лопатки сведены',
+});
 const kg = (weight: number) => ({ weight, weightUnit: WEIGHT_UNIT.Kg }) as const;
 const setsOf = (
   exerciseId: string,
@@ -53,7 +63,7 @@ const setsOf = (
     makeExerciseSet({ ...values, id: testUuid(firstId + position), exerciseId, position }),
   );
 
-/** The rows a preview starts from: three own exercises, and the settings row that picks its theme and mode; the language is the browser's. */
+/** The rows a preview starts from: three own exercises, an edited one of the catalog, and the settings row that picks its theme and mode; the language is the browser's. */
 export const previewSeed = (params: PreviewParams): MemorySeed => ({
   [TABLE_NAME.UserSettings]: [
     makeSettings({ theme: params.theme, themeMode: params.mode, locale: detectLocale() }),
@@ -70,6 +80,16 @@ export const previewSeed = (params: PreviewParams): MemorySeed => ({
     ...setsOf(HANG.id, 210, { timeSec: 60 }),
     ...setsOf(RUN.id, 220, { ...distanceIn(5, DISTANCE_UNIT.Km), timeSec: 1800 }),
   ],
+  [TABLE_NAME.ExerciseEdits]: [EDITED],
+  [TABLE_NAME.ExerciseEditSets]: [80, 90].map((weight, position) =>
+    makeExerciseEditSet({
+      ...kg(weight),
+      id: testUuid(230 + position),
+      position,
+      reps: 5,
+      isCustomized: position > 0,
+    }),
+  ),
 });
 
 const REFUSED: Partial<SyncStatus> = { refused: 1, pending: 3, isStalled: true };

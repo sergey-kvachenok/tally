@@ -1,0 +1,54 @@
+import { useTheme } from '@/lib/theme/use-theme';
+
+import { Icon } from './icon';
+import type { IconName } from './icon-shapes';
+import { TapArea } from './tap-area';
+import { UiText } from './ui-text';
+
+type Props = {
+  readonly label: string;
+  /** What TalkBack says, when it is more than the label. */
+  readonly accessibilityLabel?: string;
+  readonly icon?: IconName;
+  /** Without it the button is inactive. */
+  readonly onPress?: () => void;
+  readonly testID: string;
+};
+
+/** An action beside the main one: a border and no fill, across its container. */
+export const OutlinedButton = ({
+  label,
+  accessibilityLabel = label,
+  icon,
+  onPress,
+  testID,
+}: Props) => {
+  const { theme } = useTheme();
+  const { outlinedButton, border } = theme.layout;
+  const isInactive = onPress === undefined;
+  return (
+    <TapArea
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
+      {...(onPress === undefined ? {} : { onPress })}
+      disabled={isInactive}
+      pressedStyle={{ backgroundColor: theme.colors.surface }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: outlinedButton.gap,
+        minHeight: outlinedButton.minHeight,
+        padding: theme.spacing.sm,
+        borderWidth: border,
+        borderColor: theme.colors.text,
+        borderRadius: theme.radii.button,
+        opacity: isInactive ? theme.opacity.inactive : 1,
+      }}
+    >
+      {icon === undefined ? null : <Icon name={icon} color={theme.colors.text} />}
+      <UiText size="outlined" weight="bold" style={{ flexShrink: 1, textAlign: 'center' }}>
+        {label}
+      </UiText>
+    </TapArea>
+  );
+};

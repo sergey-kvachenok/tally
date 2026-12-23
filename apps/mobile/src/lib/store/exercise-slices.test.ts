@@ -1,9 +1,17 @@
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
-import { TABLE_NAME } from '@tally/shared/model';
-import { newSet } from '@tally/shared/exercise';
-import { makeExerciseForm, TEST_ID, testUuid } from '@tally/shared/testing';
+import { NO_CATALOG_EDITS, TABLE_NAME } from '@tally/shared/model';
+import { hasCatalogEdits, newSet } from '@tally/shared/exercise';
+import {
+  DEADLIFT,
+  makeCatalog,
+  makeExerciseForm,
+  SQUAT,
+  TEST_ID,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
+import { storeShippedCatalog } from '../db/catalog-store';
 import { countingDb } from '../db/testing/counting-db';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { type AppState, EMPTY_PROJECTION, type Projection } from './app-state';
@@ -21,18 +29,18 @@ const EXERCISES = [testUuid(160), testUuid(161), testUuid(162)];
 /** Ten sets of its own for each exercise, by their number. */
 const setId = (exercise: number, n: number): string => testUuid(200 + exercise * 10 + n);
 
-const projectionOf = ({
-  settings,
-  exercises,
-  exerciseSets,
-  exerciseSetIds,
-}: AppState): Projection => ({ settings, exercises, exerciseSets, exerciseSetIds });
+/** Every slice of the projection, without the state of the sync. */
+const projectionOf = (state: AppState): object =>
+  Object.fromEntries(
+    (Object.keys(EMPTY_PROJECTION) as (keyof Projection)[]).map((slice) => [slice, state[slice]]),
+  );
 
-describe('the own exercises in the store', () => {
+describe('the exercises in the store', () => {
   // The approved comparison of the point updates with the full projection (decisions/
   // deliberate-twins.md, "Store projection"), over gestures a fixed seed picks.
   it.each([1, 2, 3, 4])('point updates give what the full projection does (seed %i)', (seed) => {
     const h = createHarness();
+    storeShippedCatalog(h.db, makeCatalog(1, SQUAT, DEADLIFT));
     projectInto(h.store, createSqliteReadModel(h.db, TEST_ID.User));
     let state = seed;
     /** The next number below `n` of a Lehmer generator. */
@@ -51,11 +59,39 @@ describe('the own exercises in the store', () => {
         name: `Упражнение ${String(pick(5))}`,
         sets: sets.length > 0 ? sets : [newSet(setId(exercise, 0))],
       });
+      /** Edits of a catalog exercise with the same sets, or their reset. */
+      const changeCatalog = () => {
+        const exerciseSlug = [SQUAT.slug, DEADLIFT.slug][pick(2)] ?? '';
+        const row = Object.values(before.exerciseEdits).find(
+          (edits) => edits.exerciseSlug === exerciseSlug,
+        );
+        if (row !== undefined && hasCatalogEdits(row, []) && pick(2) === 0) {
+          const payload = { exerciseSlug };
+          return h.dispatch({ kind: COMMAND_KIND.ResetCatalogExercise, source, payload });
+        }
+        const payload = {
+          ...NO_CATALOG_EDITS,
+          id: testUuid(500 + step),
+          exerciseSlug,
+          note: `Заметка ${String(pick(5))}`,
+          sets: Array.from({ length: pick(4) }, (_, n) => ({
+            ...newSet(
+              testUuid((exerciseSlug === SQUAT.slug ? 700 : 750) + ((n * 7 + pick(3)) % 21)),
+            ),
+            reps: 1 + n,
+          })),
+        };
+        return h.dispatch({ kind: COMMAND_KIND.SaveCatalogExercise, source, payload });
+      };
       const kind = id in before.exercises ? COMMAND_KIND.SaveExercise : COMMAND_KIND.CreateExercise;
-      const result =
-        pick(5) === 0
-          ? h.dispatch(settingsInput({ defaultRestSec: 15 * (1 + pick(9)) }))
-          : h.dispatch(input(kind, form));
+      const gestures = [
+        () => h.dispatch(settingsInput({ defaultRestSec: 15 * (1 + pick(9)) })),
+        changeCatalog,
+        changeCatalog,
+        () => h.dispatch(input(kind, form)),
+        () => h.dispatch(input(kind, form)),
+      ];
+      const result = (gestures[pick(gestures.length)] ?? changeCatalog)();
       expect(result.ok).toBe(true);
       const model = createSqliteReadModel(h.db, TEST_ID.User);
       expect(projectionOf(h.store.getState())).toEqual(projectModel(model, EMPTY_PROJECTION));

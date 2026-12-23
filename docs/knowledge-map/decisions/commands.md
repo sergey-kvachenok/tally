@@ -50,6 +50,15 @@ command adds its rules here. History lives in git log, never here. The server si
   writes the one on the row. Neither has an inverse: the requirements give them no «Отменить» (4.6,
   4.7). What a set of each type records and which type has equipment is the payload's rule
   (`packages/shared/src/exercise/exercise-type.ts`), not the tables'.
+- **The form of a catalog exercise is saved as its edits.** The form and its save are those of an own
+  exercise; `SaveCatalogExercise` then carries every edit of the exercise and, when they are edited,
+  every set, again whole (`catalogEditsOf`: `data-model.md`, "The catalog and the edits are joined in
+  one place"). The row there is keeps its id and its number of workouts; an exercise without a row and
+  without an edit gets none. The applier refuses edits that over the phone's copy of the catalog do not
+  make an exercise a form could save (`exerciseFormPayloadSchema`). It has no inverse, as
+  `SaveExercise`. `ResetCatalogExercise` clears the edits and deletes their sets; its inverse,
+  `RestoreCatalogExercise`, says all of them again, and is not checked against the catalog, so that a
+  change of the catalog never keeps an «Отменить» from bringing back what was there.
 - **What the form shows is not what it saves.** A weight stored in the other unit is shown converted and
   rounded, so the form takes the stored sets through `openedSets` and gives them to the command through
   `savedSets` (`packages/shared/src/exercise/exercise-form.ts`): a weight that is still the one it
@@ -64,7 +73,10 @@ command adds its rules here. History lives in git log, never here. The server si
 - **A form keeps its changes to itself until it is saved.** Nothing of it is a command before «Создать»
   or «Сохранить», so leaving it needs no undo, and it is not among the actions that ask first
   (requirements 1 «Общее»). A save takes the field that is still being typed in first, and a value
-  refused there stops the save.
+  refused there stops the save. What changes behind it, by a sync or a fetch of the catalog, does not
+  reach an open form. The «Отменить» of a reset does: a form of that exercise, opened since the reset,
+  opens again with the edits that are back, and what was typed in it is given up, or its save would write
+  them away (`apps/mobile/src/features/exercise/components/stored-exercise.tsx`).
 - **Replace and remove keep done sets.** A card with done sets is never deleted by replace or
   remove: its done sets go to history as that exercise's (requirements 5.5). The gesture is one
   command or one gesture group with one "Undo".
@@ -81,5 +93,5 @@ command adds its rules here. History lives in git log, never here. The server si
   Validation refuses, it never cleans or trims.
 - **Catalog references.** How a set and a program workout name a catalog exercise:
   `data-model.md`, "A catalog exercise is referred to directly". A command naming an unknown
-  catalog entry must be refused on both sides: on the phone against its catalog copy, on the
-  server against the catalog.
+  catalog entry is refused on both sides: on the phone against its catalog copy
+  (`getCatalogEntry`), on the server against the catalog, by the key of the row.

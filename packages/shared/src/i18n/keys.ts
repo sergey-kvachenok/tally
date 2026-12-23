@@ -96,6 +96,7 @@ export const MESSAGE_KEY = {
   EquipmentKettlebell: 'equipment.kettlebell',
   Group: 'field.group',
   GroupNotChosen: 'field.group.none',
+  ResetEdits: 'exercise.resetEdits',
   Note: 'field.note',
   NotePlaceholder: 'field.note.placeholder',
   // Settings (requirements 8): the sections, each setting with its hint and its choices.
@@ -180,6 +181,7 @@ export const MESSAGE_KEY = {
   // An exercise was created or saved: a message without «Отменить».
   ToastExerciseCreated: 'toast.exerciseCreated',
   ToastExerciseSaved: 'toast.exerciseSaved',
+  ToastAsInCatalog: 'toast.asInCatalog',
 } as const;
 export type MessageKey = (typeof MESSAGE_KEY)[keyof typeof MESSAGE_KEY];
 

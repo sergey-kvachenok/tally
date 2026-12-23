@@ -30,6 +30,8 @@ const READ_TABLES = [
   'user_settings',
   'exercises',
   'exercise_sets',
+  'exercise_edits',
+  'exercise_edit_sets',
   'catalog_exercises',
   'catalog_exercise_names',
   'catalog_exercise_synonyms',

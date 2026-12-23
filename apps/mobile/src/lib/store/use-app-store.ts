@@ -17,6 +17,9 @@ export const useAppStore = <T>(selector: (state: AppState) => T): T => useStore(
 export const readAppState = <T>(selector: (state: AppState) => T): T =>
   selector(appStore.getState());
 
+/** The catalog as it is now, for the same; null until it is read. */
+export const readShownCatalog = (): Catalog | null => shownCatalogStore.getState().catalog;
+
 /** The toast on screen, or null (the toast channel is a store of its own). */
 export const useToast = (): ToastRequest | null => useStore(toastStore, selectToast);
 

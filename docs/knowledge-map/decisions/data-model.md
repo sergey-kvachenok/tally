@@ -9,8 +9,9 @@ server-clock trigger, the registration tables and `register_device` with the fir
 metadata generated from it (`.claude/rules/supabase.md`, "The client's row-change
 metadata is generated from SQL") and the write path: `command_log`, `apply_commands` and
 `apply_row_changes` (`offline.md`, "Server dispatcher"), the exercise catalog with
-`add_reference_policies` (`0006_catalog.sql`), and the own exercises
-with their sets (`0007_exercises.sql`). Every other table, column, function
+`add_reference_policies` (`0006_catalog.sql`), the own exercises
+with their sets (`0007_exercises.sql`) and the user's edits of catalog exercises with theirs
+(`0008_exercise_edits.sql`). Every other table, column, function
 and policy helper named below is the target of the step that builds it.
 
 ## Access and integrity
@@ -94,6 +95,11 @@ and policy helper named below is the target of the step that builds it.
   exercises with `catalog_version > local`, each with its names and synonyms. A copy ships inside
   the app (`offline.md`, "The catalog on the phone"). Own exercises are user rows that no catalog
   update touches.
+- **A published catalog entry keeps its type and its cardio fields**, from the first install on
+  (`platform.md`, "First install"). They say what a set records, so under others the sets the user gave
+  the exercise would lose numbers at the next save. An exercise that is to record something else is a new
+  entry, and the old one is retired. This is a rule for whoever edits `supabase/seed/catalog.json`; no
+  code checks it.
 - **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A set and a program
   workout name a catalog exercise by its catalog entry and an own exercise by its own row
   (requirements 3.2). The user's edits of a catalog exercise and its number of workouts are one
@@ -145,6 +151,20 @@ and policy helper named below is the target of the step that builds it.
   (requirements 4.6). The settings and the planned values are shapes of their own
   (`exerciseSettingsShape`, `plannedSetShape`), which the row of the user's edits of a catalog
   exercise reuses.
+- **The edits of a catalog exercise are a row of differences** (`exercise_edits`,
+  `packages/shared/src/model/exercise-edits.ts`), with sets of their own (`exercise_edit_sets`) that are
+  one edit together: all of them are there once the user changed any, none before. An empty field is not
+  edited. Where the catalog itself has a value, the user can also take it away, so a flag on the row
+  says that the group, the equipment or what cardio records is edited, to a value or to none; the
+  settings the catalog says nothing of need no flag. A name the user gave is one text for every
+  language; one they did not is the catalog's in the language of the app. So a change of the catalog
+  reaches everything the user did not edit. The key to the catalog is plain (shared reference data).
+- **The catalog and the edits are joined in one place**, `exerciseAsEdited`
+  (`packages/shared/src/exercise/catalog-edits.ts`): the library, the search and the form read an
+  exercise from it, and no screen or query joins the two itself. The same file owns what counts as an
+  edit (`catalogEditsOf`; requirements 4.7 «Сбросить свои правки»). A field that is as the form was
+  opened with it stays what it was before, edited or not, without a comparison: the catalog may have
+  caught up with an edit since, and a name may be the catalog's name of another language.
 - **An own exercise holds only what its type records** (requirements 2.1, 2.3), and a cardio exercise
   only what its chosen fields do: `recordedForm`, `packages/shared/src/exercise/recorded-form.ts`. The
   open form may hold more, so a choice taken back finds the values that were there; the save leaves the

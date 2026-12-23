@@ -61,9 +61,14 @@ with its step (until then an agent keeps the present behaviour working and exten
   (`readCatalog`, `apps/mobile/src/lib/db/catalog-store.ts`: one statement per table of the catalog).
   When reading what a fetch stored fails, the screens keep the catalog they have and the next return
   reads it again, with a network or without one (`catalog-refresh.ts`); it is reported once.
+  The user's edits of its exercises are rows of the app store as every other of theirs, and the two
+  meet only in `exerciseAsEdited` (`data-model.md`): the library makes its list of both once per
+  catalog, rows and language (`apps/mobile/src/features/library/lib/library.ts`).
   A start reads it and not the first opening of the library: the names are needed by every tab that
   shows an exercise, and a screen never waits for them.
-- **Queue.** Every change applies locally first, then enters the outbox. It is sent only while
+- **Queue.** Every change applies locally first, then enters the outbox. A command whose applier
+  changed no row succeeds and ends there: it enters no outbox, is not counted and wakes no sync
+  (`apps/mobile/src/lib/store/dispatch.ts`). A change is sent only while
   the network and the session are there and no refusal is open (requirements 8: one "not
   sending" state with three reasons). The unsent count («Не отправлено») is the waiting changes:
   a refused change is counted on the refusal plaque instead (requirements 8). It is shown only

@@ -3,13 +3,9 @@ import type { DistanceUnit, WeightUnit } from '../model/constants';
 import type { ExerciseSettings, PlannedSet, SetValues } from '../model/exercise';
 import { DISTANCE_PRECISION, type ExerciseType } from '../model/exercise-constants';
 import { DISTANCE_MAX } from '../model/measure-bounds';
-import {
-  NO_EQUIPMENT,
-  NO_WEIGHT_STEP,
-  resolveSettings,
-  type SettingDefaults,
-} from './exercise-settings';
-import { DEFAULT_CARDIO_FIELDS, hasEquipment, isCardio, weightBoundsOf } from './exercise-type';
+import { NO_WEIGHT_STEP, resolveSettings, type SettingDefaults } from './exercise-settings';
+import { DEFAULT_CARDIO_FIELDS, isCardio, SET_FIELDS, weightBoundsOf } from './exercise-type';
+import { withEquipmentOfType } from './exercise-parts';
 import { allowedSets } from './recorded-form';
 import { emptiedSets, newSet, setsRead } from './set-editor';
 
@@ -24,6 +20,11 @@ const NEW_SETS_COUNT = 1;
 /** The sets a new exercise begins with. */
 export const newExerciseSets = (newId: () => string): readonly PlannedSet[] =>
   Array.from({ length: NEW_SETS_COUNT }, () => newSet(newId()));
+
+/** Whether the sets are what an exercise nobody gave any has: as many, and nothing entered. */
+export const areNewSets = (sets: readonly PlannedSet[]): boolean =>
+  sets.length === NEW_SETS_COUNT &&
+  sets.every((set) => SET_FIELDS.every((field) => set[field] === null));
 
 /**
  * The sets read in the exercise's units and within its bounds: a weight by its step, a distance by
@@ -128,11 +129,9 @@ export const switchType = <E extends WithSets>(
   type: ExerciseType,
   keepsSetCount: boolean,
 ): E => ({
-  ...exercise,
-  ...(hasEquipment({ type }) ? {} : NO_EQUIPMENT),
+  ...withEquipmentOfType({ ...exercise, type }),
   ...(isCardio({ type }) && cardioFieldsOf(exercise).length === 0
     ? cardioFlagsOf(DEFAULT_CARDIO_FIELDS)
     : {}),
-  type,
   sets: emptiedSets(exercise.sets, keepsSetCount ? exercise.sets.length : NEW_SETS_COUNT),
 });

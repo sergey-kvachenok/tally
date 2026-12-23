@@ -2,7 +2,8 @@
 -- server-owned allowlist (decisions/offline.md, "Row changes"), never taken from the client. The
 -- client's table names, keys and operation types are generated from it and from the tables'
 -- primary keys (packages/shared/src/model/row-change-tables.generated.ts). The settings row is
--- only ever updated by a command; an own exercise and its sets are written whole.
+-- only ever updated by a command; an own exercise, the edits of a catalog exercise and the sets of
+-- both are written whole.
 create function public.cmd_row_change_tables()
 returns table (table_name text, ops text[])
 language sql
@@ -12,7 +13,9 @@ as $$
   values
     ('user_settings', array['update']),
     ('exercises', array['upsert']),
-    ('exercise_sets', array['upsert', 'delete'])
+    ('exercise_sets', array['upsert', 'delete']),
+    ('exercise_edits', array['upsert']),
+    ('exercise_edit_sets', array['upsert', 'delete'])
 $$;
 revoke all on function public.cmd_row_change_tables() from public, anon, authenticated;
 
@@ -171,7 +174,49 @@ as $$
     ('exercise_sets', null, 'isCustomized', 'is_customized', 'boolean', false, true, false, false, false, false),
     ('exercise_sets', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
     ('exercise_sets', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
-    ('exercise_sets', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true)
+    ('exercise_sets', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('exercise_edits', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('exercise_edits', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('exercise_edits', null, 'exerciseSlug', 'exercise_slug', 'string', false, true, false, false, false, false),
+    ('exercise_edits', null, 'name', 'name', 'string', true, true, false, false, false, false),
+    ('exercise_edits', null, 'type', 'type', 'string', true, true, false, false, false, false),
+    ('exercise_edits', null, 'muscleGroup', 'muscle_group', 'string', true, true, false, false, false, false),
+    ('exercise_edits', null, 'changesMuscleGroup', 'changes_muscle_group', 'boolean', false, true, false, false, false, false),
+    ('exercise_edits', null, 'recordsDistance', 'records_distance', 'boolean', false, true, false, false, false, false),
+    ('exercise_edits', null, 'recordsTime', 'records_time', 'boolean', false, true, false, false, false, false),
+    ('exercise_edits', null, 'recordsReps', 'records_reps', 'boolean', false, true, false, false, false, false),
+    ('exercise_edits', null, 'equipment', 'equipment', 'string', true, true, false, false, false, false),
+    ('exercise_edits', null, 'ownEquipment', 'own_equipment', 'string', true, true, false, false, false, false),
+    ('exercise_edits', null, 'usesOwnEquipment', 'uses_own_equipment', 'boolean', false, true, false, false, false, false),
+    ('exercise_edits', null, 'weightUnit', 'weight_unit', 'string', true, true, false, false, false, false),
+    ('exercise_edits', null, 'weightStep', 'weight_step', 'number', true, true, false, false, false, false),
+    ('exercise_edits', null, 'ownWeightStep', 'own_weight_step', 'number', true, true, false, false, false, false),
+    ('exercise_edits', null, 'usesOwnWeightStep', 'uses_own_weight_step', 'boolean', false, true, false, false, false, false),
+    ('exercise_edits', null, 'weightStepUnit', 'weight_step_unit', 'string', true, true, false, false, false, false),
+    ('exercise_edits', null, 'distanceUnit', 'distance_unit', 'string', true, true, false, false, false, false),
+    ('exercise_edits', null, 'timerMode', 'timer_mode', 'string', true, true, false, false, false, false),
+    ('exercise_edits', null, 'restSec', 'rest_sec', 'number', true, true, false, false, false, false),
+    ('exercise_edits', null, 'note', 'note', 'string', true, true, false, false, false, false),
+    ('exercise_edits', null, 'changesEquipment', 'changes_equipment', 'boolean', false, true, false, false, false, false),
+    ('exercise_edits', null, 'changesCardioFields', 'changes_cardio_fields', 'boolean', false, true, false, false, false, false),
+    ('exercise_edits', null, 'workoutCount', 'workout_count', 'number', false, true, false, false, false, false),
+    ('exercise_edits', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('exercise_edits', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('exercise_edits', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('exercise_edit_sets', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('exercise_edit_sets', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('exercise_edit_sets', null, 'editsId', 'edits_id', 'string', false, true, false, false, true, false),
+    ('exercise_edit_sets', null, 'position', 'position', 'number', false, true, false, false, false, false),
+    ('exercise_edit_sets', null, 'weight', 'weight', 'number', true, true, false, false, false, false),
+    ('exercise_edit_sets', null, 'weightUnit', 'weight_unit', 'string', true, true, false, false, false, false),
+    ('exercise_edit_sets', null, 'distance', 'distance', 'number', true, true, false, false, false, false),
+    ('exercise_edit_sets', null, 'distanceUnit', 'distance_unit', 'string', true, true, false, false, false, false),
+    ('exercise_edit_sets', null, 'reps', 'reps', 'number', true, true, false, false, false, false),
+    ('exercise_edit_sets', null, 'timeSec', 'time_sec', 'number', true, true, false, false, false, false),
+    ('exercise_edit_sets', null, 'isCustomized', 'is_customized', 'boolean', false, true, false, false, false, false),
+    ('exercise_edit_sets', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('exercise_edit_sets', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('exercise_edit_sets', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true)
 $$;
 revoke all on function public.cmd_wire_fields() from public, anon, authenticated;
 create type public.cmd_envelope as (

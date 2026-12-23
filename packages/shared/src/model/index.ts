@@ -9,6 +9,7 @@ export * from './measure-bounds';
 export * from './cardio-fields';
 export * from './catalog';
 export * from './exercise';
+export * from './exercise-edits';
 export * from './catalog-seed';
 export * from './catalog-rows';
 export * from './row-change-tables';

@@ -1,14 +1,19 @@
 import { TABLE_NAME, type TableName } from '@tally/shared/model';
 import {
+  makeCatalog,
   makeExercise,
+  makeExerciseEdits,
+  makeExerciseEditSet,
   makeExerciseSet,
   makeSettings,
+  SQUAT,
   TEST_ID,
   TEST_NOW,
   testUuid,
 } from '@tally/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { catalogLoadSql } from '../seed/catalog-load';
 import { CLIENT_ROLE, type Row, SchemaDb, SQLSTATE, sqlStateOf, tableOf } from './harness';
 
 // Standing proof 1 for the reads of every table a command writes (docs/acceptance.md): the owner
@@ -24,6 +29,7 @@ const signedOut = { role: CLIENT_ROLE.Anon, userId: null };
 const noUser = { role: CLIENT_ROLE.Authenticated, userId: null };
 
 const STRANGER_EXERCISE = testUuid(161);
+const STRANGER_EDITS = testUuid(181);
 
 /** One row of each account per table, a parent before the rows that name it. */
 const ROWS: Readonly<Record<TableName, readonly Row[]>> = {
@@ -35,6 +41,15 @@ const ROWS: Readonly<Record<TableName, readonly Row[]>> = {
   [TABLE_NAME.ExerciseSets]: [
     makeExerciseSet(),
     makeExerciseSet({ id: testUuid(171), userId: STRANGER, exerciseId: STRANGER_EXERCISE }),
+  ],
+  // Both accounts have edited the same catalog exercise.
+  [TABLE_NAME.ExerciseEdits]: [
+    makeExerciseEdits(),
+    makeExerciseEdits({ id: STRANGER_EDITS, userId: STRANGER }),
+  ],
+  [TABLE_NAME.ExerciseEditSets]: [
+    makeExerciseEditSet(),
+    makeExerciseEditSet({ id: testUuid(191), userId: STRANGER, editsId: STRANGER_EDITS }),
   ],
 };
 const TABLES = Object.keys(ROWS) as TableName[];
@@ -53,6 +68,7 @@ describe('access to the tables of an account', () => {
     for (const id of [OWNER, STRANGER]) {
       await db.admin('insert into auth.users (id) values ($1)', [id]);
     }
+    await db.adminScript(catalogLoadSql(makeCatalog(1, SQUAT)));
     for (const table of TABLES) {
       for (const row of ROWS[table]) {
         await db.insert(tableOf(table), { ...row, clientTs: TEST_NOW, updatedAt: TEST_NOW });

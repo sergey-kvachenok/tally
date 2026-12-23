@@ -6,6 +6,7 @@ import { WEIGHT_STEPS } from '../../exercise/weight-step';
 import {
   editedExerciseSchema,
   EXERCISE_SETTINGS_RULES,
+  type ExerciseSettings,
   PLANNED_SET_RULES,
   plannedSetShape,
 } from '../../model/exercise';
@@ -21,26 +22,46 @@ const WRONG_FORM_MESSAGE = {
   RepeatedSet: 'repeated_set',
 } as const;
 
+/** The sets of a form, in the order of the list: a set's place is its place here. */
+export const formSetsSchema = z
+  .array(z.strictObject(plannedSetShape).superRefine(keepsRowRules(PLANNED_SET_RULES)))
+  .max(EXERCISE_SETS_MAX)
+  .superRefine((sets, context) => {
+    const ids = new Set<string>();
+    for (const [at, { id }] of sets.entries()) {
+      if (ids.has(id)) {
+        const message = WRONG_FORM_MESSAGE.RepeatedSet;
+        context.addIssue({ code: 'custom', path: [at, 'id'], message });
+      }
+      ids.add(id);
+    }
+  });
+
 const formSchema = z.strictObject({
   ...editedExerciseSchema.shape,
-  /** In the order of the list: a set's place is its place here. */
-  sets: z
-    .array(z.strictObject(plannedSetShape).superRefine(keepsRowRules(PLANNED_SET_RULES)))
-    .min(1)
-    .max(EXERCISE_SETS_MAX),
+  sets: formSetsSchema.min(1),
 });
 type ExerciseForm = z.infer<typeof formSchema>;
 type Refine = (form: ExerciseForm, context: z.RefinementCtx) => void;
 
-/** The settings hold only what the exercise has and the steps that are offered; it records something. */
-const keepsSettings: Refine = (form, context) => {
+/** The settings hold only what the exercise has, and it records something. */
+const keepsType: Refine = (form, context) => {
   const issue = (field: keyof ExerciseForm, message: string): void => {
     context.addIssue({ code: 'custom', path: [field], message });
   };
   for (const field of foreignFields(form)) issue(field, WRONG_FORM_MESSAGE.ValueOfType);
   if (setFieldsOf(form).length === 0) issue('type', WRONG_FORM_MESSAGE.NothingRecorded);
-  const { weightStep, ownWeightStep, weightStepUnit } = form;
+};
+
+/** The chosen step is one of the offered ones, the own one within its bound. */
+export const keepsSteps = (
+  { weightStep, ownWeightStep, weightStepUnit }: ExerciseSettings,
+  context: z.RefinementCtx,
+): void => {
   if (weightStepUnit === null) return;
+  const issue = (field: keyof ExerciseSettings, message: string): void => {
+    context.addIssue({ code: 'custom', path: [field], message });
+  };
   if (weightStep !== null && !WEIGHT_STEPS[weightStepUnit].includes(weightStep)) {
     issue('weightStep', WRONG_FORM_MESSAGE.StepNotOffered);
   }
@@ -49,9 +70,8 @@ const keepsSettings: Refine = (form, context) => {
   }
 };
 
-/** Each set records only what the exercise does (requirements 2.1), and is there once. */
+/** Each set records only what the exercise does (requirements 2.1). */
 const keepsSets: Refine = ({ sets, ...exercise }, context) => {
-  const ids = new Set<string>();
   for (const [at, set] of sets.entries()) {
     const issue = (field: string, message: string): void => {
       context.addIssue({ code: 'custom', path: ['sets', at, field], message });
@@ -59,8 +79,6 @@ const keepsSets: Refine = ({ sets, ...exercise }, context) => {
     for (const field of SET_FIELDS) {
       if (!mayRecord(exercise, set, field)) issue(field, WRONG_FORM_MESSAGE.ValueOfType);
     }
-    if (ids.has(set.id)) issue('id', WRONG_FORM_MESSAGE.RepeatedSet);
-    ids.add(set.id);
   }
 };
 
@@ -70,5 +88,6 @@ const keepsSets: Refine = ({ sets, ...exercise }, context) => {
  */
 export const exerciseFormPayloadSchema = formSchema
   .superRefine(keepsRowRules(EXERCISE_SETTINGS_RULES))
-  .superRefine(keepsSettings)
+  .superRefine(keepsType)
+  .superRefine(keepsSteps)
   .superRefine(keepsSets);

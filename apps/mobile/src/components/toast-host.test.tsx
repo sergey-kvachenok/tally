@@ -5,6 +5,7 @@ import { discardedMessage } from '@tally/shared/i18n';
 import { userSettingsSchema } from '@tally/shared/model';
 import { TEST_ID } from '@tally/shared/testing';
 
+import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { countOutbox } from '@/lib/db/outbox';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
@@ -15,6 +16,8 @@ import { mount, type Mounted } from '@/testing/render-harness';
 import { ToastHost } from './toast-host';
 
 // Requirements 1: a change that can be undone shows «Отменить» for 5 seconds.
+
+const TOAST_ACTION = PART_TEST_ID.action(TOAST_TEST_ID);
 
 let m: Mounted;
 let h: Harness;
@@ -54,9 +57,9 @@ describe('ToastHost', () => {
   it('keeps «Отменить» for 5 seconds', () => {
     change();
     pass(4_999);
-    expect(byTestId('toast-action')?.textContent).toBe('Отменить');
+    expect(byTestId(TOAST_ACTION)?.textContent).toBe('Отменить');
     pass(1);
-    expect(byTestId('toast')).toBeNull();
+    expect(byTestId(TOAST_TEST_ID)).toBeNull();
   });
 
   it('undoes on the tap: the rows equal those before, and the toast is gone', () => {
@@ -64,10 +67,10 @@ describe('ToastHost', () => {
     change();
     expect(settings()).not.toEqual(before);
     act(() => {
-      byTestId('toast-action')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      byTestId(TOAST_ACTION)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     expect(settings()).toEqual(before);
-    expect(byTestId('toast')).toBeNull();
+    expect(byTestId(TOAST_TEST_ID)).toBeNull();
   });
 
   it('puts a discarded change back on the tap of the same 5 seconds, with no command', () => {
@@ -79,18 +82,18 @@ describe('ToastHost', () => {
       });
     };
     show();
-    expect(byTestId('toast')?.textContent).toBe('Убрано: 1 изменениеОтменить');
+    expect(byTestId(TOAST_TEST_ID)?.textContent).toBe('Убрано: 1 изменениеОтменить');
     act(() => {
-      byTestId('toast-action')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      byTestId(TOAST_ACTION)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     expect(undo).toHaveBeenCalledTimes(1);
-    expect(byTestId('toast')).toBeNull();
+    expect(byTestId(TOAST_TEST_ID)).toBeNull();
     expect(countOutbox(h.db).pending).toBe(0);
     show();
     pass(4_999);
-    expect(byTestId('toast-action')).not.toBeNull();
+    expect(byTestId(TOAST_ACTION)).not.toBeNull();
     pass(1);
-    expect(byTestId('toast')).toBeNull();
+    expect(byTestId(TOAST_TEST_ID)).toBeNull();
   });
 
   it('keeps a message without an action for the prototype’s 2.4 seconds', () => {
@@ -99,9 +102,9 @@ describe('ToastHost', () => {
       showToast(toastStore, { id: 'a', kind: TOAST_KIND.Refusal, message });
     });
     pass(2_399);
-    expect(byTestId('toast')).not.toBeNull();
-    expect(byTestId('toast-action')).toBeNull();
+    expect(byTestId(TOAST_TEST_ID)).not.toBeNull();
+    expect(byTestId(TOAST_ACTION)).toBeNull();
     pass(1);
-    expect(byTestId('toast')).toBeNull();
+    expect(byTestId(TOAST_TEST_ID)).toBeNull();
   });
 });

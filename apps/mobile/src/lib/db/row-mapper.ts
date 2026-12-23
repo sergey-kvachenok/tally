@@ -17,17 +17,28 @@ import type { SqlRow, SqlValue } from './local-db';
 const isBooleanField = (field: z.ZodType): boolean =>
   storageOf(field).kind === STORAGE_KIND.Boolean;
 
-const booleanKeysCache = new Map<TableName, ReadonlySet<string>>();
+const booleanKeysCache = new WeakMap<z.ZodObject, ReadonlySet<string>>();
 
 /** camelCase keys the row schema declares boolean (stored as INTEGER 0/1). */
-const booleanKeysOf = (table: TableName): ReadonlySet<string> => {
-  const cached = booleanKeysCache.get(table);
+const booleanKeysOf = (schema: z.ZodObject): ReadonlySet<string> => {
+  const cached = booleanKeysCache.get(schema);
   if (cached) return cached;
-  const shape: Readonly<Record<string, z.ZodType>> = ROW_SCHEMAS[table].shape;
+  const shape: Readonly<Record<string, z.ZodType>> = schema.shape;
   const fields = Object.entries(shape);
   const keys = new Set(fields.filter(([, field]) => isBooleanField(field)).map(([key]) => key));
-  booleanKeysCache.set(table, keys);
+  booleanKeysCache.set(schema, keys);
   return keys;
+};
+
+/** A row read with the field names of `schema`, its booleans restored. */
+export const withBooleans = (schema: z.ZodObject, row: SqlRow): StoredRow => {
+  const booleans = booleanKeysOf(schema);
+  return Object.fromEntries(
+    Object.entries(row).map(([key, value]) => [
+      key,
+      booleans.has(key) && value !== null ? value === 1 : value,
+    ]),
+  );
 };
 
 const toSqlValue = (value: unknown): SqlValue => {
@@ -43,12 +54,8 @@ export const toSqlRow = (row: StoredRow): Readonly<Record<string, SqlValue>> =>
   Object.fromEntries(Object.entries(row).map(([key, value]) => [snakeOf(key), toSqlValue(value)]));
 
 /** snake_case SQLite row → camelCase row with booleans restored from the table's schema. */
-export const fromSqlRow = (table: TableName, row: SqlRow): StoredRow => {
-  const booleans = booleanKeysOf(table);
-  return Object.fromEntries(
-    Object.entries(row).map(([column, value]) => {
-      const key = camelOf(column);
-      return [key, booleans.has(key) && value !== null ? value === 1 : value];
-    }),
+export const fromSqlRow = (table: TableName, row: SqlRow): StoredRow =>
+  withBooleans(
+    ROW_SCHEMAS[table],
+    Object.fromEntries(Object.entries(row).map(([column, value]) => [camelOf(column), value])),
   );
-};

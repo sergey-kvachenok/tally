@@ -47,7 +47,8 @@ export const APP_ROUTES = {
   tab: tabPath,
   /** A group of the library: a muscle group, cardio, or the exercises without one. */
   libraryGroup: (group: LibraryGroup): string => `${tabPath(TAB.Library)}/${group}`,
-  /** The form of an exercise, over the tabs: of a new one, and of the user's own one. */
+  /** The form of an exercise, over the tabs: of a new one, and of one in the library: by the id
+   * of an own one, the slug of a catalog one. */
   newExercise: (params: NewExerciseParams = {}): string => `/exercise/new${queryOf(params)}`,
   exercise: (id: string): string => `/exercise/${id}`,
 } as const;
@@ -100,6 +101,7 @@ export const EXERCISE_TEST_ID = {
   Equipment: 'exercise-equipment',
   Note: 'exercise-note',
   Save: 'exercise-save',
+  Reset: 'exercise-reset',
   type: (type: ExerciseType): string => `exercise-type-${type}`,
   timer: (mode: SetTimerMode): string => `exercise-timer-${mode}`,
   group: (group: MuscleGroup): string => `exercise-group-${group}`,

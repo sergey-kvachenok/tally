@@ -44,8 +44,9 @@ import {
 } from '../packages/shared/src/model/exercise-constants.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
 import { LOCALE, LOCALES, THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
-import { PART_TEST_ID } from '../apps/mobile/src/components/ui/part-test-ids.ts';
+import { PART_TEST_ID, TOAST_TEST_ID } from '../apps/mobile/src/components/ui/part-test-ids.ts';
 import {
+  PREVIEW_CATALOG,
   PREVIEW_EXERCISE,
   PREVIEW_QUERY,
   PREVIEW_SYNC,
@@ -77,15 +78,28 @@ const FOUND_BY_SYNONYM = {
   [LOCALE.Pl]: { query: 'rdl', exercise: 'romanian-deadlift', synonym: 'rdl' },
 };
 
+/** Per language, the catalog's name of the exercise the preview's user renamed. */
+const CATALOG_NAME = {
+  [LOCALE.Ru]: 'Жим штанги лёжа',
+  [LOCALE.En]: 'Barbell bench press',
+  [LOCALE.Pl]: 'Wyciskanie sztangi leżąc',
+};
+
 const { Type, Group, Exercise } = LIBRARY_TEST_ID_PREFIX;
 const { type: typeId, group: groupId, exercise: exerciseId } = LIBRARY_TEST_ID;
+
+/** The form of the exercise of the catalog the preview's user edited. */
+const openEdited = inOrder(
+  tap(groupId(MUSCLE_GROUP.Chest)),
+  tap(exerciseId(PREVIEW_CATALOG.Edited)),
+);
 
 /**
  * The states of the library: the name of the capture, what the user does, and what tells the state from
  * the others: the testID of what is chosen (absent: there is no such choice), the elements that show
  * text (`text`, a pattern: this one too), and the beginnings of testIDs nothing on the page has.
  */
-const libraryStates = ({ query, exercise, synonym }) => [
+const libraryStates = ({ query, exercise, synonym }, catalogName) => [
   {
     state: null,
     chosen: typeId(null),
@@ -113,6 +127,23 @@ const libraryStates = ({ query, exercise, synonym }) => [
     shows: [exerciseId(exercise)],
     text: synonym,
     hides: [Type, Group, LIBRARY_TEST_ID.NothingFound],
+  },
+  {
+    // The name of the catalog stands under the user's.
+    state: 'search-catalog-name',
+    act: type(catalogName),
+    shows: [exerciseId(PREVIEW_CATALOG.Edited)],
+    text: new RegExp(`^.+\\n+${catalogName}$`),
+    hides: [Type, Group, LIBRARY_TEST_ID.NothingFound],
+  },
+  {
+    // The row has the name of the catalog again, and the toast says it.
+    state: 'catalog-reset',
+    act: inOrder(openEdited, tap(EXERCISE_TEST_ID.Reset)),
+    chosen: typeId(null),
+    shows: [LIBRARY_TEST_ID.GroupScreen, exerciseId(PREVIEW_CATALOG.Edited), TOAST_TEST_ID],
+    text: catalogName,
+    hides: [Group, EXERCISE_TEST_ID.Screen],
   },
   {
     state: 'nothing-found',
@@ -154,6 +185,7 @@ const {
   WeightStep,
   Equipment,
   Note,
+  Reset,
   type: formTypeId,
   timer: timerId,
 } = EXERCISE_TEST_ID;
@@ -259,7 +291,23 @@ const formStates = [
     chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.UpperBack),
     // Three stored sets: the first is open.
     shows: [`${Sets}-1`, `${Sets}-2`, Equipment],
-    hides: [`${Sets}-0`, ownOf(Equipment)],
+    hides: [`${Sets}-0`, ownOf(Equipment), Reset],
+  },
+  {
+    // One empty set, and what the catalog says.
+    state: 'form-catalog',
+    act: inOrder(tap(groupId(MUSCLE_GROUP.Hamstrings)), tap(exerciseId(PREVIEW_CATALOG.Untouched))),
+    chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.Hamstrings),
+    shows: [`${Sets}-open`, Equipment],
+    hides: [`${Sets}-1`, Reset],
+  },
+  {
+    state: 'form-catalog-edited',
+    act: openEdited,
+    chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.Chest),
+    shows: [`${Sets}-1`, Reset],
+    hides: [`${Sets}-2`],
+    scrollTo: Reset,
   },
 ];
 
@@ -273,13 +321,15 @@ const scenesIn = (language) => [
   ...[PREVIEW_SYNC.Refused, PREVIEW_SYNC.RefusedOffline].flatMap((sync) =>
     [TAB.Today, TAB.Settings].map((tab) => ({ tab, sync, state: sync })),
   ),
-  ...[...libraryStates(FOUND_BY_SYNONYM[language]), ...formStates].map((library) => ({
-    tab: TAB.Library,
-    sync: PREVIEW_SYNC.Sent,
-    state: library.state,
-    act: library.act,
-    library,
-  })),
+  ...[...libraryStates(FOUND_BY_SYNONYM[language], CATALOG_NAME[language]), ...formStates].map(
+    (library) => ({
+      tab: TAB.Library,
+      sync: PREVIEW_SYNC.Sent,
+      state: library.state,
+      act: library.act,
+      library,
+    }),
+  ),
 ];
 const VIEWPORT = { width: 390, height: 844 };
 const SETTLE_MS = 600;
@@ -306,6 +356,9 @@ if (!LOCALES.includes(language)) {
 }
 if (!Object.hasOwn(FOUND_BY_SYNONYM, language)) {
   throw new Error(`--locale ${locale}: FOUND_BY_SYNONYM has no search example in ${language}`);
+}
+if (!Object.hasOwn(CATALOG_NAME, language)) {
+  throw new Error(`--locale ${locale}: CATALOG_NAME has no name in ${language}`);
 }
 
 const exportWeb = () => {

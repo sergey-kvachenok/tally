@@ -1,9 +1,16 @@
-import type { Exercise, ExerciseSet, UserSettings } from '@tally/shared/model';
+import type {
+  Exercise,
+  ExerciseEdits,
+  ExerciseEditSet,
+  ExerciseSet,
+  UserSettings,
+} from '@tally/shared/model';
 
 import type { RowsById } from './stable-rows';
 
-// What screens read: the settings, the user's own exercises and the state of the outbox. Written only through store-writes.ts:
-// a command patches exactly the rows it touched; the runtime start projects everything.
+// What screens read: the settings, the user's own exercises, their edits of the catalog's and the state
+// of the outbox. Written only through store-writes.ts: a command patches exactly the rows it touched;
+// the runtime start projects everything.
 
 export type SyncStatus = {
   /** Unconfirmed commands that are not refused. */
@@ -21,6 +28,9 @@ export type SyncStatus = {
   readonly isSessionLost: boolean;
 };
 
+/** Per parent the ids of its rows, in their order. */
+export type IdLists = Readonly<Record<string, readonly string[]>>;
+
 /** The rows the store projects from SQLite. */
 export type Projection = {
   readonly settings: UserSettings | null;
@@ -28,7 +38,11 @@ export type Projection = {
   readonly exercises: RowsById<Exercise>;
   /** Their sets by id, and per exercise the ids of its sets in their order. */
   readonly exerciseSets: RowsById<ExerciseSet>;
-  readonly exerciseSetIds: Readonly<Record<string, readonly string[]>>;
+  readonly exerciseSetIds: IdLists;
+  /** The user's edits of catalog exercises by the id of their row; their sets as those of the own ones. */
+  readonly exerciseEdits: RowsById<ExerciseEdits>;
+  readonly exerciseEditSets: RowsById<ExerciseEditSet>;
+  readonly exerciseEditSetIds: IdLists;
 };
 
 export type AppState = Projection & { readonly sync: SyncStatus };
@@ -38,6 +52,9 @@ export const EMPTY_PROJECTION: Projection = {
   exercises: {},
   exerciseSets: {},
   exerciseSetIds: {},
+  exerciseEdits: {},
+  exerciseEditSets: {},
+  exerciseEditSetIds: {},
 };
 
 export const INITIAL_APP_STATE: AppState = {

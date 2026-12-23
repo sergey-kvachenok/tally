@@ -1,4 +1,3 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import {
   addSet,
   editSet,
@@ -10,23 +9,19 @@ import {
 } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import {
-  APP_ROUTES,
   type CardioField,
   type DistanceUnit,
   type ExerciseType,
   type SetValues,
   type WeightUnit,
 } from '@tally/shared/model';
-import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
-import { takeFocusedField } from '@/components/ui';
-import { listGroupOf, markExercise } from '@/features/library';
 import { newUuid } from '@/lib/store/new-uuid';
-import { showDone, showRefused } from '@/lib/store/show-message';
-import { useDispatch } from '@/lib/store/use-dispatch';
+import { showRefused } from '@/lib/store/show-message';
 
-import { type ExerciseDraft, isNamed, type OpenedForm, savedDraft } from '../lib/exercise-draft';
+import type { ExerciseDraft, OpenedForm } from '../lib/exercise-draft';
+import { useFormEnd } from './use-form-end';
 
 type FormState = {
   readonly draft: ExerciseDraft;
@@ -43,14 +38,14 @@ const withDraft =
   (make: (draft: ExerciseDraft) => ExerciseDraft): Change =>
   (state) => ({ ...state, draft: make(state.draft) });
 
-/** The form of one exercise: what it holds, its changes, and its one save. */
+/** The form of one exercise: what it holds and its changes; how it ends is `useFormEnd`. */
 export const useExerciseForm = (given: OpenedForm) => {
   // What it was opened with: a change that comes from the server while it is open changes nothing here.
   const [opened] = useState(given);
   const [state, setState] = useState<FormState>({
     draft: opened.draft,
     openSet: 0,
-    keepsSetCount: !opened.isNew,
+    keepsSetCount: opened.stored.length > 0,
     isRestEmpty: false,
   });
   // A save reads what the field it has just taken has changed, before the next render.
@@ -127,32 +122,12 @@ export const useExerciseForm = (given: OpenedForm) => {
     [change],
   );
 
-  const dispatch = useDispatch();
-  // One save for one form: a second fast tap comes before the form is gone.
-  const isSaved = useRef(false);
-  const save = () => {
-    if (isSaved.current || !takeFocusedField() || !isNamed(latest.current.draft)) return;
-    const payload = savedDraft(opened, latest.current.draft);
-    const kind = opened.isNew ? COMMAND_KIND.CreateExercise : COMMAND_KIND.SaveExercise;
-    const { ok } = dispatch({ kind, payload, source: COMMAND_SOURCE.Ui }, { undoable: false });
-    if (!ok) {
-      showRefused({ key: MESSAGE_KEY.ToastGestureFailed });
-      return;
-    }
-    isSaved.current = true;
-    const { id, name } = payload;
-    markExercise(id);
-    router.dismissTo(APP_ROUTES.libraryGroup(listGroupOf(payload)));
-    showDone({
-      key: opened.isNew ? MESSAGE_KEY.ToastExerciseCreated : MESSAGE_KEY.ToastExerciseSaved,
-      params: { name },
-    });
-  };
+  const end = useFormEnd(opened, () => latest.current.draft);
 
   return {
     state,
     defaults: opened.defaults,
-    isNew: opened.isNew,
+    isNew: opened.origin.kind === 'new',
     edit,
     chooseType,
     chooseWeightUnit,
@@ -160,7 +135,7 @@ export const useExerciseForm = (given: OpenedForm) => {
     toggleField,
     changeRest,
     sets: { openSet, changeSet, addSet: addOneSet, removeSet: removeOneSet },
-    save,
+    ...end,
   };
 };
 export type ExerciseFormModel = ReturnType<typeof useExerciseForm>;

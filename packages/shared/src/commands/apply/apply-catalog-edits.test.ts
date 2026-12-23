@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest';
+
+import { newSet } from '../../exercise/set-editor';
+import { formatMessage } from '../../i18n/format';
+import { NO_CATALOG_EDITS } from '../../model/exercise-edits';
+import { EXERCISE_NAME_MAX_LENGTH } from '../../model/exercise-constants';
+import { TABLE_NAME } from '../../model/row-change-tables';
+import {
+  createMemoryModel,
+  DEADLIFT,
+  fixedClock,
+  JUMP_ROPE,
+  makeCatalog,
+  makeCommand,
+  makeExerciseEdits,
+  makeExerciseEditSet,
+  makeSettings,
+  type MemorySeed,
+  roundTrip,
+  SQUAT,
+  TEST_ID,
+  testUuid,
+} from '../../testing';
+import { parseCommand, type PayloadOf } from '../command';
+import { describeCommand } from '../describe/describe-command';
+import { COMMAND_KIND } from '../vocabulary';
+
+const clock = fixedClock();
+const EDITS = TABLE_NAME.ExerciseEdits;
+const SETS = TABLE_NAME.ExerciseEditSets;
+const CATALOG = makeCatalog(1, SQUAT, DEADLIFT, JUMP_ROPE);
+const FIRST = TEST_ID.ExerciseEditSet;
+const SECOND = testUuid(91);
+
+type Edits = PayloadOf<typeof COMMAND_KIND.SaveCatalogExercise>;
+const edits = (values: Partial<Edits>): Edits => ({
+  id: TEST_ID.ExerciseEdits,
+  exerciseSlug: 'squat',
+  ...NO_CATALOG_EDITS,
+  sets: [],
+  ...values,
+});
+const save = (values: Partial<Edits>) =>
+  makeCommand(COMMAND_KIND.SaveCatalogExercise, edits(values));
+const reset = makeCommand(COMMAND_KIND.ResetCatalogExercise, { exerciseSlug: 'squat' });
+const modelOf = (seed: MemorySeed = {}) => createMemoryModel(seed, TEST_ID.User, CATALOG);
+
+describe('SaveCatalogExercise', () => {
+  it('makes the row and its sets, with no workouts and nothing to undo', () => {
+    const model = modelOf();
+    const sets = [{ ...newSet(SECOND), reps: 8 }, newSet(FIRST)];
+    const result = model.execute(save({ name: 'Приседания', sets }), clock);
+    expect(result.ok && result.inverse).toBeUndefined();
+    expect(model.rows(EDITS)).toMatchObject([makeExerciseEdits({ name: 'Приседания' })]);
+    expect(model.getExerciseEditSets(TEST_ID.ExerciseEdits)).toMatchObject([
+      makeExerciseEditSet({ id: SECOND, position: 0, reps: 8 }),
+      makeExerciseEditSet({ id: FIRST, position: 1 }),
+    ]);
+  });
+
+  it('writes over the row there is: its id and workouts stay, a set that is gone goes', () => {
+    const row = makeExerciseEdits({ id: testUuid(81), note: 'Пояс', workoutCount: 4 });
+    const model = modelOf({
+      [EDITS]: [row],
+      [SETS]: [
+        makeExerciseEditSet({ editsId: row.id }),
+        makeExerciseEditSet({ id: SECOND, editsId: row.id, position: 1 }),
+      ],
+    });
+    model.execute(save({ restSec: 60, sets: [{ ...newSet(SECOND), reps: 3 }] }), clock);
+    expect(model.rows(EDITS)).toMatchObject([
+      makeExerciseEdits({ id: row.id, restSec: 60, workoutCount: 4 }),
+    ]);
+    expect(model.rows(SETS)).toMatchObject([{ id: SECOND, editsId: row.id, position: 0, reps: 3 }]);
+  });
+
+  it('without an edit makes no row', () => {
+    const model = modelOf();
+    expect(model.execute(save({}), clock)).toEqual({ ok: true, changes: [] });
+    expect(model.rows(EDITS)).toEqual([]);
+  });
+
+  it('refuses an exercise the catalog has not', () => {
+    const unknown = save({ exerciseSlug: 'flying', note: 'х' });
+    expect(modelOf().execute(unknown, clock)).toEqual({
+      ok: false,
+      refusal: 'catalog_exercise_not_found',
+    });
+  });
+
+  it.each<[string, Partial<Edits>]>([
+    ['a time in weight × reps', { sets: [{ ...newSet(FIRST), timeSec: 60 }] }],
+    ['cardio that records nothing', { type: 'cardio' }],
+    [
+      'an added weight over its bound',
+      { type: 'bodyweight', sets: [{ ...newSet(FIRST), weight: 301, weightUnit: 'kg' }] },
+    ],
+  ])('refuses %s, by what the catalog says', (_name, values) => {
+    expect(modelOf().execute(save(values), clock)).toEqual({
+      ok: false,
+      refusal: 'invalid_payload',
+    });
+  });
+
+  it.each<[string, Partial<Edits>, string]>([
+    ['a name over the limit', { name: 'я'.repeat(EXERCISE_NAME_MAX_LENGTH + 1) }, 'name'],
+    ['a group that is not said to be edited', { muscleGroup: 'chest' }, 'changesMuscleGroup'],
+    ['a step that is not offered', { weightStep: 3, weightStepUnit: 'kg' }, 'weightStep'],
+    ['a set twice', { sets: [newSet(FIRST), newSet(FIRST)] }, 'sets.1.id'],
+  ])('refuses %s', (_name, values, field) => {
+    const parsed = parseCommand(save(values));
+    expect(parsed.ok ? [] : parsed.issues.map(({ path }) => path)).toEqual([`payload.${field}`]);
+    expect(parseCommand(save({ name: 'я'.repeat(EXERCISE_NAME_MAX_LENGTH) })).ok).toBe(true);
+  });
+});
+
+describe('ResetCatalogExercise', () => {
+  const row = makeExerciseEdits({
+    name: 'Приседания',
+    muscleGroup: 'glutes',
+    changesMuscleGroup: true,
+    changesEquipment: true,
+    ownEquipment: 'Смит',
+    restSec: 0,
+    note: 'Пояс',
+    workoutCount: 7,
+  });
+  const other = makeExerciseEdits({ id: testUuid(82), exerciseSlug: 'deadlift', note: 'Лямки' });
+  const seed = {
+    [TABLE_NAME.UserSettings]: [makeSettings()],
+    [EDITS]: [row, other],
+    [SETS]: [
+      makeExerciseEditSet({ reps: 5 }),
+      makeExerciseEditSet({
+        id: SECOND,
+        position: 1,
+        weight: 101,
+        weightUnit: 'lb',
+        isCustomized: true,
+      }),
+    ],
+  };
+
+  it('clears every edit and the sets, and leaves the workouts and the other exercises', () => {
+    const model = modelOf(seed);
+    model.execute(reset, clock);
+    expect(model.rows(EDITS)).toMatchObject([makeExerciseEdits({ workoutCount: 7 }), other]);
+    expect(model.rows(SETS)).toEqual([]);
+  });
+
+  it('is undone to the same rows, sets included', () => {
+    const { before, result, undoResult, after } = roundTrip(modelOf(seed), reset, clock);
+    expect(result.ok).toBe(true);
+    expect(undoResult?.ok).toBe(true);
+    expect(after).toEqual(before);
+  });
+
+  it('is undone whatever the catalog says: no form is checked, only that the exercise is there', () => {
+    // Not a change a catalog makes: a published entry keeps its type (decisions/data-model.md). It is
+    // the one under which a save of the same edits is refused.
+    const model = createMemoryModel(
+      seed,
+      TEST_ID.User,
+      makeCatalog(2, { ...JUMP_ROPE, slug: 'squat' }),
+    );
+    const saved = save({
+      name: 'Приседания',
+      sets: [{ ...newSet(SECOND), weight: 101, weightUnit: 'lb' }],
+    });
+    expect(model.execute(saved, clock)).toEqual({ ok: false, refusal: 'invalid_payload' });
+    const { before, after } = roundTrip(model, reset, clock);
+    expect(after).toEqual(before);
+  });
+
+  it('says the name of the catalog in the language of the app', () => {
+    const model = modelOf(seed);
+    const said = describeCommand(reset, model);
+    expect(said?.ok === true && formatMessage('ru', said.message)).toBe('Как в каталоге: Присед');
+    const english = modelOf({
+      ...seed,
+      [TABLE_NAME.UserSettings]: [makeSettings({ locale: 'en' })],
+    });
+    const inEnglish = describeCommand(reset, english);
+    expect(inEnglish?.ok === true && formatMessage('en', inEnglish.message)).toBe(
+      'As in the catalog: Squat',
+    );
+  });
+
+  it.each([
+    ['without a row', {}],
+    ['reset before', { [EDITS]: [makeExerciseEdits({ workoutCount: 2 })] }],
+  ])('refuses an exercise %s: there is nothing to reset', (_name, nothing) => {
+    expect(modelOf(nothing).execute(reset, clock)).toEqual({
+      ok: false,
+      refusal: 'nothing_edited',
+    });
+  });
+});

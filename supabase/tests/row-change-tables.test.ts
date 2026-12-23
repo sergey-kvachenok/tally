@@ -35,8 +35,10 @@ describe('reading the allowlist', () => {
   });
   afterAll(async () => pg.close());
 
-  it('gives at this head the settings, updated only, and the own exercises with their sets', async () => {
+  it('gives at this head the settings, updated only, and the exercises and their edits with their sets', async () => {
     expect(await readAllowlist(pg)).toEqual([
+      { table: 'exercise_edit_sets', ops: ['upsert', 'delete'], key: ['id'], owner: ['user_id'] },
+      { table: 'exercise_edits', ops: ['upsert'], key: ['id'], owner: ['user_id'] },
       { table: 'exercise_sets', ops: ['upsert', 'delete'], key: ['id'], owner: ['user_id'] },
       { table: 'exercises', ops: ['upsert'], key: ['id'], owner: ['user_id'] },
       { table: 'user_settings', ops: ['update'], key: ['user_id'], owner: ['user_id'] },

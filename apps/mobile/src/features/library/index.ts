@@ -2,6 +2,6 @@ export { GroupFigure } from './components/group-figure';
 export { GroupScreen } from './components/group-screen';
 export { LibraryScreen } from './components/library-screen';
 export { GROUP_LABEL, TYPE_ICON, TYPE_LABEL } from './constants';
-export { markExercise } from './hooks/library-ui-store';
+export { markAgain, markExercise } from './hooks/library-ui-store';
 export { EXERCISE_TYPES } from './lib/filter';
 export { isLibraryGroup, isMuscleGroup, listGroupOf, MUSCLE_GROUPS } from './lib/groups';

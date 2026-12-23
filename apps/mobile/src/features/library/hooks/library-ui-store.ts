@@ -35,6 +35,11 @@ export const markExercise = (id: string): void => {
   useLibraryUi.setState({ filter: null, query: '', markedId: id });
 };
 
+/** Marks its row in the list the user looks at: the type and the search stay. */
+export const markAgain = (id: string): void => {
+  useLibraryUi.setState({ markedId: id });
+};
+
 export const unmarkExercise = (): void => {
   useLibraryUi.setState({ markedId: null });
 };

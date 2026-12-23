@@ -2,6 +2,7 @@ import {
   CATALOG_CHILDREN,
   CATALOG_TABLE,
   CATALOG_TABLES,
+  type CatalogEntry,
   type CatalogRows,
   catalogRowsOf,
   catalogSeedSchema,
@@ -12,8 +13,8 @@ import {
 import type { z } from 'zod';
 
 import { type Catalog, catalogOf, CATALOG_VIEW_SCHEMAS } from './catalog-view';
-import type { LocalDb } from './local-db';
-import { toSqlRow } from './row-mapper';
+import type { LocalDb, SqlValue } from './local-db';
+import { toSqlRow, withBooleans } from './row-mapper';
 import { chunked, sqlList } from './sql-list';
 import { upsertRows } from './upsert-rows';
 
@@ -52,12 +53,20 @@ export const writeCatalogRows = (db: LocalDb, rows: CatalogRows): void => {
 };
 
 /** The rows of a catalog table as `CATALOG_VIEW_SCHEMAS` names their fields. */
-const viewRows = <T extends CatalogTableName>(db: LocalDb, table: T, where = '') => {
-  const columns = Object.entries(columnNamesOf<z.ZodRawShape>(CATALOG_VIEW_SCHEMAS[table]))
+const viewRows = <T extends CatalogTableName>(
+  db: LocalDb,
+  table: T,
+  where = '',
+  params: readonly SqlValue[] = [],
+) => {
+  const schema = CATALOG_VIEW_SCHEMAS[table];
+  const columns = Object.entries(columnNamesOf<z.ZodRawShape>(schema))
     .map(([field, column]) => `${column} AS ${field}`)
     .join(', ');
-  const rows = db.all(`SELECT ${columns} FROM ${table} ${where}`.trim());
-  return rows as unknown as readonly z.infer<(typeof CATALOG_VIEW_SCHEMAS)[T]>[];
+  const rows = db.all(`SELECT ${columns} FROM ${table} ${where}`.trim(), params);
+  return rows.map((row) => withBooleans(schema, row)) as unknown as readonly z.infer<
+    (typeof CATALOG_VIEW_SCHEMAS)[T]
+  >[];
 };
 
 /** The stored catalog without its retired exercises, whole: one statement per table. */
@@ -67,6 +76,18 @@ export const readCatalog = (db: LocalDb): Catalog =>
     [CATALOG_TABLE.Names]: viewRows(db, CATALOG_TABLE.Names),
     [CATALOG_TABLE.Synonyms]: viewRows(db, CATALOG_TABLE.Synonyms),
   });
+
+/** One stored exercise as the catalog has it, a retired one too. */
+export const readCatalogEntry = (db: LocalDb, slug: string): CatalogEntry | null => {
+  const names = CATALOG_TABLE.Names;
+  const { exerciseSlug } = columnNamesOf(CATALOG_TABLES[names].schema);
+  const [entry] = catalogOf({
+    [EXERCISES]: viewRows(db, EXERCISES, `WHERE ${E.slug} = ?`, [slug]),
+    [names]: viewRows(db, names, `WHERE ${exerciseSlug} = ?`, [slug]),
+    [CATALOG_TABLE.Synonyms]: [],
+  });
+  return entry ?? null;
+};
 
 /** The catalog as the app ships it: a catalogSeedSchema document, parsed only when it is stored. */
 export type ShippedCatalog = { readonly catalogVersion: number };

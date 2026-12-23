@@ -22,6 +22,8 @@ export type ToastRequest =
       readonly message: MessageRef;
       /** Dispatched in order by "Undo": one inverse, or a gesture's commands newest first. */
       readonly inverses: readonly InverseCommand[];
+      /** What the screen does once all of them are applied. */
+      readonly onUndone?: (() => void) | undefined;
     }
   | {
       readonly id: string;
@@ -66,6 +68,29 @@ export const toastLifetimeMs = (toast: ToastRequest): number =>
 /** Shows a toast; a newer toast replaces the one on screen, in its place until it has its own. */
 export const showToast = (store: ToastStore, toast: ToastRequest): void => {
   store.setState({ current: toast });
+};
+
+type Undoable = {
+  readonly commandId: string;
+  readonly inverse: InverseCommand | undefined;
+  /** What the command says it did; null: nothing is shown. */
+  readonly message: MessageRef | null;
+  readonly onUndone?: (() => void) | undefined;
+};
+
+/** The "Undo" toast of one applied command, when it has an inverse and something to say. */
+export const showUndo = (
+  store: ToastStore,
+  { commandId, inverse, message, onUndone }: Undoable,
+): void => {
+  if (inverse === undefined || message === null) return;
+  showToast(store, {
+    id: commandId,
+    kind: TOAST_KIND.Undo,
+    message,
+    inverses: [inverse],
+    onUndone,
+  });
 };
 
 /** The toast on screen has its place. */
