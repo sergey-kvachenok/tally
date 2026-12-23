@@ -82,5 +82,6 @@ export const Screen = ({ title, back, action, children, testID }: Props) => {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center' },
-  title: { flex: 1 },
+  // A long word at a large text size breaks instead of pushing the action off the screen.
+  title: { flex: 1, minWidth: 0 },
 });
