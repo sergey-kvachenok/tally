@@ -332,6 +332,48 @@ describe('an own exercise', () => {
     expect(await onServer()).toEqual(onPhone());
   });
 
+  // The refused save had deleted the second set, so the delete after it does not name that set.
+  it.each([
+    ['', false, []],
+    [' and put back', true, [{ name: 'Жим лёжа' }, { id: A }]],
+  ])(
+    'refused when saved and deleted%s since: «Убрать» brings no set the server deletes',
+    async (_name, isPutBack, left) => {
+      write(CreateExercise, CREATED);
+      await sync();
+      const id = write(SaveExercise, { ...SAVED, sets: [set(A, 100, 5)] });
+      remove();
+      const { current } = phone.toasts.getState();
+      await refuseCommand(db, phone, id);
+      phone.toasts.setState({ current });
+      if (isPutBack) undoLast(phone);
+      const before = snapshotLocalDb(phone.local);
+      await phone.runtime.refusal.discard();
+      const discarded = onPhone();
+      expect(discarded).toMatchObject(left);
+      undo();
+      expect(snapshotLocalDb(phone.local)).toEqual(before);
+      await phone.runtime.refusal.discard();
+      expect(onPhone()).toEqual(discarded);
+      await sync();
+      expect(onPhone()).toEqual(discarded);
+      expect(await onServer()).toEqual(discarded);
+    },
+  );
+
+  it('refused when saved and deleted since: after the «Отменить» of «Убрать», «Повторить» ends the same', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    const id = write(SaveExercise, { ...SAVED, sets: [set(A, 100, 5)] });
+    remove();
+    await refuseCommand(db, phone, id);
+    await phone.runtime.refusal.discard();
+    undo();
+    phone.runtime.refusal.retry();
+    await sync();
+    expect([onPhone(), await onServer()]).toEqual([[], []]);
+  });
+
   it('of an account is not deleted by a command of another one', async () => {
     write(CreateExercise, CREATED);
     await sync();

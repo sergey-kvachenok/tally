@@ -1,5 +1,5 @@
 import { ROW_CHANGE_OP, type RowWrite, type StoredRow } from '@tally/shared/commands';
-import { ROW_SCHEMAS, type TableName, TIMESTAMP_MIN } from '@tally/shared/model';
+import { ROW_SCHEMAS, TABLE_NAME, type TableName, TIMESTAMP_MIN } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import {
@@ -50,6 +50,8 @@ type Refusal = {
   /** What the refused and the waiting commands write to those rows; each list in send order. */
   readonly refused: readonly Queued[];
   readonly waiting: readonly Queued[];
+  /** The exercises a waiting command deletes, whether a refused one wrote them or not. */
+  readonly deletedExercises: ReadonlySet<string>;
 };
 type RefusalRead =
   | { readonly ok: true; readonly refusal: Refusal }
@@ -75,11 +77,17 @@ const readRefusal = (db: LocalDb): RefusalRead => {
   const refused = queued.filter(isRefused);
   const rows = touchedRowsOf(refused.flatMap(({ changes }) => changes));
   const keys = new Set(rows.map(rowKeyOf));
-  const waiting = queued
-    .filter((command) => !isRefused(command))
+  const allWaiting = queued.filter((command) => !isRefused(command));
+  const deletedExercises = new Set(
+    allWaiting
+      .flatMap(({ changes }) => changes)
+      .filter(({ table, op }) => table === TABLE_NAME.Exercises && op === ROW_CHANGE_OP.Delete)
+      .map(({ id }) => id),
+  );
+  const waiting = allWaiting
     .map(({ id, changes }) => ({ id, changes: changes.filter((c) => keys.has(rowKeyOf(c))) }))
     .filter(({ changes }) => changes.length > 0);
-  return { ok: true, refusal: { refusedIds, rows, refused, waiting } };
+  return { ok: true, refusal: { refusedIds, rows, refused, waiting, deletedExercises } };
 };
 
 /** What `get` gives for each row, by its key. */
@@ -152,6 +160,18 @@ const isOverwritten = ({ refused, waiting }: Refusal): boolean => {
 const isSame = (a: RowsByKey, b: RowsByKey): boolean =>
   JSON.stringify([...a]) === JSON.stringify([...b]);
 
+/**
+ * The server's copies without the sets of an exercise a waiting command deletes: the server deletes
+ * them with it (on delete cascade), those the phone did not know of too.
+ */
+const withoutDeletedSets = ({ rows, deletedExercises }: Refusal, copies: RowsByKey): RowsByKey =>
+  byRow(rows, (row) => {
+    const copy = copies.get(rowKeyOf(row));
+    const isDeleted =
+      row.table === TABLE_NAME.ExerciseSets && deletedExercises.has(String(copy?.exerciseId));
+    return isDeleted ? undefined : copy;
+  });
+
 /** The write of a discard, once the copies are there. */
 const replace = (deps: DiscardDeps, asked: Refusal, copies: RowsByKey): DiscardResult => {
   const { db, batchesSent } = deps;
@@ -171,7 +191,7 @@ const replace = (deps: DiscardDeps, asked: Refusal, copies: RowsByKey): DiscardR
   const commands = readRefusedRows(db);
   // Written by this phone's own appliers, and of tables it knows.
   const replayed = waiting.flatMap(({ changes }) => changes) as unknown as readonly RowWrite[];
-  writeRowChanges(db, [...replacing(rows, copies), ...replayed]);
+  writeRowChanges(db, [...replacing(rows, withoutDeletedSets(refusal, copies)), ...replayed]);
   removeFromOutbox(db, refusedIds);
   const after = localRows(db, rows);
   const sentBefore = batchesSent();
