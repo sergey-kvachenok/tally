@@ -41,9 +41,9 @@ command adds its rules here. History lives in git log, never here. The server si
   card once. So adding and removing a card are exact inverses.
 - **Restore = the same create command.** A create carries the whole entity (a card with its
   sets as rows), so the inverse of its delete restores it exactly, with its own ids and place.
-  A create that is not destructive (a new own exercise) has no inverse. Where the create is a form
-  that checks more than its tables do, the inverse is a kind of its own that carries the rows as they
-  were stored: `RestoreExercise`, `RestoreCatalogExercise` (below).
+  A create that is not destructive (a new own exercise) has no inverse. The delete of an own
+  exercise has an inverse of its own kind, `RestoreExercise` (below): its create is a form, which checks
+  more than the tables do.
 - **An own exercise is deleted with its sets by one command.** `DeleteExercise` names every set the
   phone has of it (above, "Apply seam"). `RestoreExercise` says the rows as they were, each set at its
   place, and is held to the tables' rules only: after «Убрать» an exercise may have a set too many, two
