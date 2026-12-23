@@ -498,9 +498,8 @@ begin
   for step in
     with listed as (
       select t.table_name, t.key[1] as key, t.depth, c.op #>> '{}' as op,
-        (c.id #>> '{}')::uuid as id, coalesce(c."row", c.patch) as fields, c.place
-      from unnest(checked) with ordinality
-        as c ("table", id, client_ts, op, "row", patch, place)
+        (c.id #>> '{}')::uuid as id, coalesce(c."row", c.patch) as fields, c.ordinality as place
+      from unnest(checked) with ordinality as c
       join public.cmd_row_change_targets() t on t.table_name = c."table" #>> '{}'
     ), placed as (
       select l.*, pg_catalog.max(l.place) filter (where l.op = 'delete')
