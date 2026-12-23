@@ -1,3 +1,4 @@
+import { hasMuscleGroup } from '@tally/shared/exercise';
 import {
   EXERCISE_TYPE,
   type LibraryGroup,
@@ -29,7 +30,5 @@ export const isLibraryGroup = (value: unknown): value is LibraryGroup =>
 export const listGroupOf = ({
   type,
   muscleGroup,
-}: Pick<LibraryExercise, 'type' | 'muscleGroup'>): LibraryGroup => {
-  if (type === EXERCISE_TYPE.Cardio) return EXERCISE_TYPE.Cardio;
-  return muscleGroup ?? WITHOUT_GROUP;
-};
+}: Pick<LibraryExercise, 'type' | 'muscleGroup'>): LibraryGroup =>
+  hasMuscleGroup({ type }) ? (muscleGroup ?? WITHOUT_GROUP) : EXERCISE_TYPE.Cardio;

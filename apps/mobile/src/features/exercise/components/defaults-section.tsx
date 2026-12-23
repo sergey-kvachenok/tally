@@ -1,6 +1,6 @@
-import { hasDistance, hasWeight, resolveSettings } from '@tally/shared/exercise';
+import { hasDistance, hasWeight, isWeightAdded, resolveSettings } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { EXERCISE_TEST_ID, EXERCISE_TYPE } from '@tally/shared/model';
+import { EXERCISE_TEST_ID } from '@tally/shared/model';
 import { View } from 'react-native';
 
 import { NumberStepper } from '@/components/number-stepper';
@@ -37,7 +37,7 @@ export const DefaultsSection = ({ form, fold, onToggle }: Props) => {
   const looks = useSetFieldLooks(draft, form.defaults);
   const isWeighted = hasWeight(draft);
   const hints = [
-    ...(draft.type === EXERCISE_TYPE.Bodyweight ? [t(MESSAGE_KEY.ExerciseHintAddedWeight)] : []),
+    ...(isWeightAdded(draft) ? [t(MESSAGE_KEY.ExerciseHintAddedWeight)] : []),
     t(MESSAGE_KEY.ExerciseHintSets),
   ];
   return (

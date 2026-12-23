@@ -5,6 +5,7 @@ import { NO_EQUIPMENT, NO_WEIGHT_STEP } from './exercise-settings';
 import {
   hasDistance,
   hasEquipment,
+  hasMuscleGroup,
   hasTime,
   hasWeight,
   isCardio,
@@ -31,7 +32,7 @@ type Part = {
 
 /** The fields that only some exercises have. */
 const PARTS: readonly Part[] = [
-  { isOf: (exercise) => !isCardio(exercise), without: { muscleGroup: null } },
+  { isOf: hasMuscleGroup, without: { muscleGroup: null } },
   { isOf: isCardio, without: cardioFlagsOf([]) },
   { isOf: hasEquipment, without: { ...NO_EQUIPMENT, ownEquipment: null } },
   { isOf: hasWeight, without: { ...NO_WEIGHT_STEP, weightUnit: null } },

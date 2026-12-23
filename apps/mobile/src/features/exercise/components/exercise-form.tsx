@@ -1,5 +1,6 @@
 import {
   hasEquipment,
+  hasMuscleGroup,
   hasTime,
   isCardio,
   resolveSettings,
@@ -143,9 +144,9 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
             />
           </Card>
         ) : null}
-        {isCardio(draft) ? null : (
+        {hasMuscleGroup(draft) ? (
           <GroupSection selected={draft.muscleGroup} onChoose={chooseGroup} />
-        )}
+        ) : null}
         <Section title={t(MESSAGE_KEY.Note)}>
           <TextField
             testID={EXERCISE_TEST_ID.Note}
