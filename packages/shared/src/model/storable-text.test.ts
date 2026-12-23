@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BLANK_CHARACTERS, isBlank, isStorableText, lengthOf } from './storable-text';
+import { BLANK_CHARACTERS, isBlank, isStorableText, lengthOf, startOfText } from './storable-text';
 
 // Text Postgres refuses (NUL, a lone surrogate) is refused by validation, never cleaned.
 
@@ -13,6 +13,17 @@ describe('storable text', () => {
     ['a high surrogate at the end', 'a\uD83D', false],
   ])('%s', (_, text, ok) => {
     expect(isStorableText(text)).toBe(ok);
+  });
+});
+
+describe('the start of a text', () => {
+  it.each([
+    ['a short text', 'Жим', 'Жим'],
+    ['a longer one', 'Жим лёжа', 'Жим лё'],
+    ['an emoji that fits', 'Жим 💪💪', 'Жим 💪'],
+    ['an emoji over the end', 'Жим л💪', 'Жим л'],
+  ])('%s', (_, text, start) => {
+    expect(startOfText(text, 6)).toBe(start);
   });
 });
 

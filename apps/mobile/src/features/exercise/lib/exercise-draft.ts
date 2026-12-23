@@ -10,6 +10,7 @@ import {
   EXERCISE_TYPE,
   type MuscleGroup,
   type PlannedSet,
+  startOfText,
 } from '@tally/shared/model';
 import { z } from 'zod';
 
@@ -37,7 +38,7 @@ export const openNew = ({ name, muscleGroup, defaults, newId }: Fresh): OpenedFo
   draft: {
     ...EMPTY_EXERCISE_SETTINGS,
     id: newId(),
-    name: name.slice(0, EXERCISE_NAME_MAX_LENGTH),
+    name: startOfText(name, EXERCISE_NAME_MAX_LENGTH),
     type: EXERCISE_TYPE.WeightReps,
     muscleGroup,
     sets: [newSet(newId())],

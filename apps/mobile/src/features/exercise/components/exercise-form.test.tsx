@@ -234,6 +234,11 @@ describe('a new exercise', () => {
   it('opens with a typed text of any length as a name that fits', () => {
     openNew({ name: 'ж'.repeat(80) });
     expect(shown(Name)).toBe('ж'.repeat(60));
+    m.unmount();
+    // An emoji across the limit is left out whole; half of one could not be stored.
+    openNew({ name: `${'ж'.repeat(59)}💪` });
+    tap(Save);
+    expect(stored().exercises[0]?.name).toBe('ж'.repeat(59));
     expect((byTestId(Name) as HTMLTextAreaElement).maxLength).toBe(60);
     expect((byTestId(Note) as HTMLTextAreaElement).maxLength).toBe(2_000);
   });
