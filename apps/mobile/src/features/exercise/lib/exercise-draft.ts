@@ -51,18 +51,16 @@ export const openNew = ({ name, muscleGroup, defaults, newId }: Fresh): OpenedFo
 /** Of a stored set the form has what it edits. */
 const editedSet = z.object(plannedSetShape);
 
+/** Its `setRows` are all the exercise has, and never none: a save deletes the ones the form has not. */
 export const openStored = (
   row: Exercise,
   setRows: readonly ExerciseSet[],
   defaults: SettingDefaults,
-  newId: () => string,
 ): OpenedForm => {
   const exercise = editedExerciseSchema.parse(row);
   const stored = setRows.map((set) => editedSet.parse(set));
-  const sets = openedSets(exercise, stored, defaults);
   return {
-    // The rows of an exercise may reach the phone before those of its sets: the list is never empty.
-    draft: { ...exercise, sets: sets.length === 0 ? [newSet(newId())] : [...sets] },
+    draft: { ...exercise, sets: [...openedSets(exercise, stored, defaults)] },
     stored,
     defaults,
     isNew: false,

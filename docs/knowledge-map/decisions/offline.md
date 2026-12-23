@@ -227,12 +227,16 @@ with its step (until then an agent keeps the present behaviour working and exten
 - **Pull** loads the account's rows into the phone (sign-in into an existing account,
   transfer, sign-in after a sign-out). It reads `sync_pull_bound()` once (the start of the oldest
   open transaction, or now) and reads strictly before it; each table after its own cursor,
-  keyset-paged by `(updated_at, key)`, never by offset. Two obligations come with the pull
+  keyset-paged by `(updated_at, key)`, never by offset. Three obligations come with the pull
   (target, step 20): `sync_pull_bound()` floors its cutoff to the stored precision with
   `public.stored_instant()`, because `updated_at` is cut to it and a cutoff inside a stamped
   millisecond would let a pull pass a row an older open transaction commits later in that same
   millisecond; and the phone converts the server's timestamp text (PostgREST writes an offset
-  and may drop trailing zeros) to the form of `timestampSchema` before it stores it. A row an outbox command (waiting or refused) wrote is never overwritten
+  and may drop trailing zeros) to the form of `timestampSchema` before it stores it; and an own
+  exercise and all its sets become visible on the phone in one commit, since an open form of it saves
+  the whole list and deletes the sets it has not (`commands.md`, "The form of an own exercise is one
+  command"). Until then no path leaves an exercise without its sets: only the form's own commands and
+  «Убрать» write them, and a form refuses to open without any. A row an outbox command (waiting or refused) wrote is never overwritten
   (Conflicts). A row not written (held by an outbox command, or refused by SQLite: reported
   once) is remembered on the phone and fetched again by id on every pull and flush until
   written. A read that fails, or ends empty or partial for any reason but the server's complete

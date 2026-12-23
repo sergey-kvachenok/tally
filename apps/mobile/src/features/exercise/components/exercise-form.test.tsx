@@ -46,6 +46,9 @@ vi.mock('@/lib/store/new-uuid', async () => {
   return { newUuid: () => testing.testUuid(600 + (ids.last += 1)) };
 });
 
+const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }));
+vi.mock('@/lib/errors/error-sink', () => ({ reportError }));
+
 let m: Mounted;
 let h: Harness;
 
@@ -68,6 +71,7 @@ afterEach(() => {
   appStore.setState(INITIAL_APP_STATE);
   toastStore.setState({ current: null });
   vi.useRealTimers();
+  reportError.mockReset();
   vi.mocked(router.dismissTo).mockReset();
   vi.mocked(router.back).mockReset();
   vi.mocked(router.replace).mockReset();
@@ -711,9 +715,18 @@ describe('an own exercise', () => {
     expect(shown(Name)).toBe('Тяга в Смите');
   });
 
-  it('whose sets have not come yet opens with one empty set', () => {
+  it('without a set on the phone does not open, is reported, and stays as it is', () => {
     openOwn(ROW);
-    expect(list()).toEqual(['— —']);
+    expect(find(EXERCISE_TEST_ID.Screen)).toBeNull();
+    expect(reportError).toHaveBeenCalledExactlyOnceWith('incomplete_rows', expect.any(String));
+    expect(stored()).toEqual({ exercises: [ROW], sets: [] });
+    expect(countOutbox(h.db).pending).toBe(0);
+  });
+
+  it('that is not there does not open, and that is no error', () => {
+    m = mount(<OwnExercise id={ROW.id} />);
+    expect(find(EXERCISE_TEST_ID.Screen)).toBeNull();
+    expect(reportError).not.toHaveBeenCalled();
   });
 });
 
