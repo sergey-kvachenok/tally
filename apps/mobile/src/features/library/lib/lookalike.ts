@@ -14,12 +14,11 @@ type LetterPairs = {
   readonly total: number;
 };
 
-/** A letter of any alphabet has two cases. */
-const isLetterOrDigit = (sign: string): boolean =>
-  sign.toLowerCase() !== sign.toUpperCase() || /\d/.test(sign);
+/** A letter of any script, a mark that is a part of one, or a digit. */
+const LETTER_OR_DIGIT = /[\p{L}\p{M}\d]/u;
 
 const letterPairs = (name: string): LetterPairs => {
-  const signs = Array.from(normalized(name)).filter(isLetterOrDigit);
+  const signs = Array.from(normalized(name)).filter((sign) => LETTER_OR_DIGIT.test(sign));
   const counts = new Map<string, number>();
   signs.slice(1).forEach((sign, n) => {
     const pair = `${signs[n] ?? ''}${sign}`;

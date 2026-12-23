@@ -36,6 +36,14 @@ describe('the exercise a new name looks like', () => {
     expect(found('żółć', 'Żółć')).toBe('Żółć');
   });
 
+  it.each(['スクワット', '深蹲', 'סקוואט', 'سكوات', 'สควอท', 'स्क्वाट'])(
+    'is found by a name in a script without cases: %s',
+    (name) => {
+      expect(found(name, 'Присед', name)).toBe(name);
+      expect(found(name, 'Присед')).toBeUndefined();
+    },
+  );
+
   it('counts a pair as many times as it is there', () => {
     // «та» and «ат»: 2 of 2 pairs, but 2 of 7 of the longer name.
     expect(found('Тат', 'Татататa')).toBeUndefined();
