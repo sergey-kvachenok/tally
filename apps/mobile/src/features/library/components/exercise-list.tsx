@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { SectionList, View } from 'react-native';
 
 import { SectionTitle } from '@/components/ui';
@@ -37,8 +38,14 @@ const renderTitle = ({ section }: ListInfo) =>
   section.group === null ? null : <GroupTitle group={section.group} />;
 const renderEnd = () => <SectionEnd />;
 
+type Props = {
+  readonly sections: readonly ExerciseSection[];
+  /** Under the last row. */
+  readonly footer?: ReactElement;
+};
+
 /** Exercises on the whole height that is left; only the rows near the screen are mounted. */
-export const ExerciseList = ({ sections }: { readonly sections: readonly ExerciseSection[] }) => {
+export const ExerciseList = ({ sections, footer }: Props) => {
   const { top, side, bottom } = useTheme().theme.layout.list;
   return (
     <SectionList
@@ -48,6 +55,7 @@ export const ExerciseList = ({ sections }: { readonly sections: readonly Exercis
       renderSectionHeader={renderTitle}
       renderSectionFooter={renderEnd}
       stickySectionHeadersEnabled={false}
+      ListFooterComponent={footer}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ paddingTop: top, paddingHorizontal: side, paddingBottom: bottom }}
     />

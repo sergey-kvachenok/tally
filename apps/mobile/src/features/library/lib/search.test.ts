@@ -13,11 +13,11 @@ const catalog = shippedCatalogView();
 
 /** What a search in the shipped catalog lists: per group, the names, with the synonym after a «~». */
 const find = (query: string, locale: Locale = 'ru') => {
-  const { exercises, byId } = libraryIn(catalog, locale);
+  const { exercises } = libraryIn(catalog, {}, locale);
   return search(exercises, query).map(({ group, found }) => [
     group,
     ...found.map(({ id, synonym }) => {
-      const name = byId.get(id)?.name ?? id;
+      const name = exercises.find((exercise) => exercise.id === id)?.name ?? id;
       return synonym === null ? name : `${name} ~ ${synonym}`;
     }),
   ]);
@@ -27,7 +27,14 @@ const made = (
   name: string,
   muscleGroup: LibraryExercise['muscleGroup'],
   ...synonyms: string[]
-): LibraryExercise => ({ id: name, type: 'weight_reps', muscleGroup, name, synonyms });
+): LibraryExercise => ({
+  id: name,
+  type: 'weight_reps',
+  muscleGroup,
+  name,
+  synonyms,
+  isOwn: false,
+});
 
 describe('the search of the library', () => {
   it.each(['брус отж', 'отж брус', '  Отжимания   на БРУСЬЯХ '])(

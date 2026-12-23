@@ -1,5 +1,5 @@
 import { MESSAGE_KEY, type MessageKey } from '@tally/shared/i18n';
-import { EXERCISE_TYPE, type ExerciseType, MUSCLE_GROUP } from '@tally/shared/model';
+import { EXERCISE_TYPE, type ExerciseType, MUSCLE_GROUP, WITHOUT_GROUP } from '@tally/shared/model';
 
 import { ICON, type IconName } from '@/components/ui';
 
@@ -32,6 +32,7 @@ export const GROUP_LABEL: Readonly<Record<ListGroup, MessageKey>> = {
   [MUSCLE_GROUP.Hamstrings]: MESSAGE_KEY.GroupHamstrings,
   [MUSCLE_GROUP.Glutes]: MESSAGE_KEY.GroupGlutes,
   [MUSCLE_GROUP.Calves]: MESSAGE_KEY.GroupCalves,
-  // The exercises without a muscle group are the cardio ones: they are listed under their type.
+  // Cardio has no muscle group: it is listed under its type.
   [EXERCISE_TYPE.Cardio]: TYPE_LABEL[EXERCISE_TYPE.Cardio],
+  [WITHOUT_GROUP]: MESSAGE_KEY.GroupNone,
 };

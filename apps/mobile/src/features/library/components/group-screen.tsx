@@ -1,5 +1,5 @@
 import { exerciseCountMessage, MESSAGE_KEY } from '@tally/shared/i18n';
-import { LIBRARY_TEST_ID, type MuscleGroup } from '@tally/shared/model';
+import { APP_ROUTES, LIBRARY_TEST_ID, type LibraryGroup, WITHOUT_GROUP } from '@tally/shared/model';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
@@ -8,7 +8,7 @@ import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 
 import { GROUP_LABEL } from '../constants';
-import { chooseType, useTypeFilter } from '../hooks/library-ui-store';
+import { chooseType, unmarkExercise, useTypeFilter } from '../hooks/library-ui-store';
 import { useLibrary } from '../hooks/use-library';
 import { inGroup, ofType, typesAmong } from '../lib/filter';
 import { ExercisesOfType } from './exercises-of-type';
@@ -19,8 +19,8 @@ const goBack = (): void => {
   router.back();
 };
 
-/** A muscle group (requirements 4.4): its figure, its types and its exercises. */
-export const GroupScreen = ({ group }: { readonly group: MuscleGroup }) => {
+/** A group (requirements 4.4): its figure, its types and its exercises; or those without one. */
+export const GroupScreen = ({ group }: { readonly group: LibraryGroup }) => {
   const t = useMessages();
   const format = useFormatMessage();
   const library = useLibrary();
@@ -38,12 +38,20 @@ export const GroupScreen = ({ group }: { readonly group: MuscleGroup }) => {
       if (isMissing) chooseType(null);
     }, [isMissing]),
   );
+  // The mark is for the first look at the group, whether or not its row was reached.
+  useFocusEffect(useCallback(() => unmarkExercise, []));
   const filter = isMissing ? null : chosen;
   return (
     <Screen
       testID={LIBRARY_TEST_ID.GroupScreen}
       title={t(GROUP_LABEL[group])}
       back={{ label: t(MESSAGE_KEY.Back), onPress: goBack }}
+      action={{
+        label: t(MESSAGE_KEY.LibraryCreateInGroup),
+        onPress: () => {
+          router.push(APP_ROUTES.newExercise(group === WITHOUT_GROUP ? {} : { group }));
+        },
+      }}
     >
       {exercises === null ? null : (
         <>
