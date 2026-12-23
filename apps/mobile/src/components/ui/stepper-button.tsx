@@ -20,7 +20,7 @@ const ACTIVATE = 'activate';
 /** A ± of the stepper: one step for a tap, faster and faster ones while held; one gesture until release. */
 export const StepperButton = ({ icon, accessibilityLabel, testID, onStep, onRelease }: Props) => {
   const { theme } = useTheme();
-  const press = useRepeatPress({ onStep, onRelease });
+  const { touch, stepOnce } = useRepeatPress({ onStep, onRelease });
   const { button } = theme.layout.stepper;
   return (
     <TapArea
@@ -28,11 +28,8 @@ export const StepperButton = ({ icon, accessibilityLabel, testID, onStep, onRele
       accessibilityLabel={accessibilityLabel}
       // A screen reader's double tap sends no press in and out: it is one step.
       accessibilityActions={[{ name: ACTIVATE, label: accessibilityLabel }]}
-      onAccessibilityAction={() => {
-        onStep();
-        onRelease();
-      }}
-      {...press}
+      onAccessibilityAction={stepOnce}
+      {...touch}
       drawnHeight={button}
       touchDp={theme.touch.actionDp}
       pressedStyle={{ backgroundColor: theme.colors.surface }}

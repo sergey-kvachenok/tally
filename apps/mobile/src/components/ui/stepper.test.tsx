@@ -61,7 +61,8 @@ const Host = () => {
   );
 };
 
-type TouchEvent = 'onPressIn' | 'onPress' | 'onPressOut' | 'onTouchEnd' | 'onTouchCancel';
+type TouchEvent =
+  'onTouchStart' | 'onPressIn' | 'onPress' | 'onPressOut' | 'onTouchEnd' | 'onTouchCancel';
 const more = (...events: readonly TouchEvent[]) => {
   for (const event of events)
     act(() => {
@@ -93,12 +94,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** The finger goes up on the button: the tap comes before the end of the touch. */
+/** A phone's touch: the press in comes before the start, and the tap before the end. */
+const DOWN = ['onPressIn', 'onTouchStart'] as const;
 const UP = ['onPressOut', 'onPress', 'onTouchEnd'] as const;
 
 describe('a tap of a stepper', () => {
   it('is one step, when the finger goes up', () => {
-    more('onPressIn');
+    more(...DOWN);
     pass(100);
     expect(shown()).toBe('10');
     more(...UP);
@@ -107,12 +109,12 @@ describe('a tap of a stepper', () => {
   });
 
   it('is one step in a browser too, which reports the tap after the end of the touch', () => {
-    more('onPressIn', 'onPressOut', 'onTouchEnd', 'onPress');
+    more('onTouchStart', 'onPressIn', 'onPressOut', 'onTouchEnd', 'onPress');
     expect(committed).toEqual([11]);
   });
 
   it('is one step each when two come quickly, whenever the press out comes', () => {
-    more('onPressIn', 'onPress', 'onTouchEnd', 'onPressIn', 'onPress', 'onTouchEnd', 'onPressOut');
+    more(...DOWN, 'onPress', 'onTouchEnd', ...DOWN, 'onPress', 'onTouchEnd', 'onPressOut');
     pass(5_000);
     expect(committed).toEqual([11, 12]);
   });
@@ -128,30 +130,30 @@ describe('a tap of a stepper', () => {
 
   it('starts from the number still being typed', () => {
     type('20');
-    more('onPressIn', ...UP);
+    more(...DOWN, ...UP);
     expect(committed).toEqual([21]);
   });
 });
 
 describe('a touch of a stepper that is no tap', () => {
   it.each<[string, readonly TouchEvent[]]>([
-    ['became a scroll', ['onPressIn', 'onPressOut', 'onTouchCancel']],
-    ['became a scroll the system says nothing more of', ['onPressIn', 'onPressOut']],
-    ['slid off the button', ['onPressIn', 'onPressOut', 'onTouchEnd']],
+    ['became a scroll', [...DOWN, 'onPressOut', 'onTouchCancel']],
+    ['became a scroll the system says nothing more of', [...DOWN, 'onPressOut']],
+    ['slid off the button', [...DOWN, 'onPressOut', 'onTouchEnd']],
   ])('and %s changes nothing, and the next tap is one step', (_, events) => {
     type('20');
     more(...events);
     pass(5_000);
     expect(shown()).toBe('20');
     expect(committed).toEqual([]);
-    more('onPressIn', ...UP);
+    more(...DOWN, ...UP);
     expect(committed).toEqual([21]);
   });
 });
 
 describe('a held stepper', () => {
   it('steps after the first delay, faster and faster, and the release adds none', () => {
-    more('onPressIn');
+    more(...DOWN);
     pass(399);
     expect(shown()).toBe('10');
     pass(1);
@@ -164,12 +166,12 @@ describe('a held stepper', () => {
     more(...UP);
     pass(5_000);
     expect(committed).toEqual([13]);
-    more('onPressIn', ...UP);
+    more(...DOWN, ...UP);
     expect(committed).toEqual([13, 14]);
   });
 
   it('is one commit when the finger slid off and came back; it stands still outside', () => {
-    more('onPressIn');
+    more(...DOWN);
     pass(400);
     more('onPressOut');
     pass(5_000);
@@ -185,7 +187,7 @@ describe('a held stepper', () => {
   it.each(['onTouchEnd', 'onTouchCancel'] as const)(
     'keeps its steps when the touch ends outside or is taken away: %s',
     (end) => {
-      more('onPressIn');
+      more(...DOWN);
       pass(400);
       more('onPressOut', end);
       pass(5_000);
@@ -193,12 +195,47 @@ describe('a held stepper', () => {
     },
   );
 
+  describe('whose touch ends without a word', () => {
+    beforeEach(() => {
+      more(...DOWN);
+      pass(400);
+      more('onPressOut');
+      pass(5_000);
+      expect(committed).toEqual([]);
+    });
+
+    it('gives its steps to the next touch, and the tap is a step of its own', () => {
+      more(...DOWN);
+      expect(committed).toEqual([11]);
+      more(...UP);
+      expect(committed).toEqual([11, 12]);
+    });
+
+    it('gives its steps when the screen is left, and the next tap is one step', () => {
+      act(() => {
+        for (const leave of screen.blur) leave();
+      });
+      expect(committed).toEqual([11]);
+      more(...DOWN, ...UP);
+      expect(committed).toEqual([11, 12]);
+    });
+  });
+
+  it('adds nothing on release with a mouse either, which has no touch, and the next click steps', () => {
+    more('onPressIn');
+    pass(400);
+    more('onPressOut', 'onPress');
+    expect(committed).toEqual([11]);
+    more('onPressIn', 'onPressOut', 'onPress');
+    expect(committed).toEqual([11, 12]);
+  });
+
   it('is one commit when the field loses its focus meanwhile', () => {
     const field = m.container.querySelector('input');
     act(() => {
       field?.focus();
     });
-    more('onPressIn');
+    more(...DOWN);
     pass(400);
     act(() => {
       field?.blur();
@@ -214,7 +251,7 @@ describe('a held stepper', () => {
     ['commits what is reached', 400, [11]],
     ['changes nothing before its first step', 100, []],
   ])('%s when the screen loses its focus, and nothing after it', (_, held, reached) => {
-    more('onPressIn');
+    more(...DOWN);
     pass(held);
     act(() => {
       for (const leave of screen.blur) leave();

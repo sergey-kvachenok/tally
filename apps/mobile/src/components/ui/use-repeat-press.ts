@@ -18,10 +18,10 @@ type Handlers = {
  */
 export const useRepeatPress = (handlers: Handlers) => {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Of the last touch. A press starts again when the finger slides back, still in the same touch.
-  const isTouchOver = useRef(true);
-  /** It has stepped while held, or the screen was left under it: going up adds no step. */
+  /** The touch stepped while held, or the screen was left under it: its tap adds no step. */
   const isSpent = useRef(false);
+  /** Steps were made whose gesture is not complete yet. */
+  const isReleaseDue = useRef(false);
   const latest = useRef(handlers);
   useEffect(() => {
     latest.current = handlers;
@@ -30,34 +30,60 @@ export const useRepeatPress = (handlers: Handlers) => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
   }, []);
+  const step = useCallback(() => {
+    isReleaseDue.current = true;
+    latest.current.onStep();
+  }, []);
+  const release = useCallback(() => {
+    if (!isReleaseDue.current) return;
+    isReleaseDue.current = false;
+    latest.current.onRelease();
+  }, []);
+  // Whatever ended the last touch, and even if nothing said so. It comes just after the press in on a
+  // phone and before it in a browser, so it leaves the timer alone.
+  const onTouchStart = useCallback(() => {
+    isSpent.current = false;
+    release();
+  }, [release]);
+  // Also when the finger slides back, still in the same touch.
   const onPressIn = useCallback(() => {
     stop();
-    if (isTouchOver.current) isSpent.current = false;
-    isTouchOver.current = false;
     const tick = (n: number) => {
       timer.current = setTimeout(() => {
         isSpent.current = true;
-        latest.current.onStep();
+        step();
         tick(n + 1);
       }, repeatDelayMs(n));
     };
     tick(0);
-  }, [stop]);
-  // A phone reports the tap before the end of the touch, a browser after it: either may come first.
+  }, [step, stop]);
+  // A phone reports the tap before the end of the touch, a browser after it; a mouse has no touch.
   const onPress = useCallback(() => {
     stop();
-    isTouchOver.current = true;
-    if (!isSpent.current) latest.current.onStep();
-    latest.current.onRelease();
-  }, [stop]);
-  const endTouch = useCallback(() => {
+    if (!isSpent.current) step();
+    isSpent.current = false;
+    release();
+  }, [release, step, stop]);
+  const onTouchEnd = useCallback(() => {
     stop();
-    isTouchOver.current = true;
-    if (isSpent.current) latest.current.onRelease();
-  }, [stop]);
+    release();
+  }, [release, stop]);
+  /** One step without a touch. */
+  const stepOnce = useCallback(() => {
+    step();
+    release();
+  }, [release, step]);
   useOnLeave(() => {
-    stop();
-    isSpent.current = true;
+    if (timer.current !== null) isSpent.current = true;
+    onTouchEnd();
   });
-  return { onPressIn, onPress, onPressOut: stop, onTouchEnd: endTouch, onTouchCancel: endTouch };
+  const touch = {
+    onTouchStart,
+    onPressIn,
+    onPress,
+    onPressOut: stop,
+    onTouchEnd,
+    onTouchCancel: onTouchEnd,
+  };
+  return { touch, stepOnce };
 };
