@@ -235,8 +235,9 @@ with its step (until then an agent keeps the present behaviour working and exten
   and may drop trailing zeros) to the form of `timestampSchema` before it stores it; and an own
   exercise and all its sets become visible on the phone in one commit, since an open form of it saves
   the whole list and deletes the sets it has not (`commands.md`, "The form of an own exercise is one
-  command"). Until then no path leaves an exercise without its sets: only the form's own commands and
-  «Убрать» write them, and a form refuses to open without any. A row an outbox command (waiting or refused) wrote is never overwritten
+  command"). Until then no path leaves an exercise without its sets: the form's own commands and
+  «Убрать» write them in one transaction, the binding changes only their owner, and a form refuses
+  to open without any. A row an outbox command (waiting or refused) wrote is never overwritten
   (Conflicts). A row not written (held by an outbox command, or refused by SQLite: reported
   once) is remembered on the phone and fetched again by id on every pull and flush until
   written. A read that fails, or ends empty or partial for any reason but the server's complete
