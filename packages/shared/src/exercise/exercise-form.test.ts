@@ -7,7 +7,13 @@ import {
   type PlannedSet,
 } from '../model/exercise';
 import { makeExerciseSet, testUuid } from '../testing';
-import { openedSets, savedSets, switchType, switchWeightUnit } from './exercise-form';
+import {
+  newExerciseSets,
+  openedSets,
+  savedSets,
+  switchType,
+  switchWeightUnit,
+} from './exercise-form';
 import { resolveSettings } from './exercise-settings';
 import { addSet, editSet, newSet, weightIn } from './set-editor';
 
@@ -42,6 +48,15 @@ describe('a change of the unit', () => {
     expect(switchWeightUnit(before, 'kg', APP)).toEqual(before);
     const own = { ...before, weightUnit: 'kg' } as const;
     expect(switchWeightUnit(own, 'kg', APP)).toEqual(own);
+  });
+});
+
+describe('a new exercise', () => {
+  it('begins with one empty set, and has as many after a change of the type', () => {
+    let last = 0;
+    const sets = newExerciseSets(() => testUuid((last += 1)));
+    expect(sets).toEqual([newSet(testUuid(1))]);
+    expect(switchType(form({}, ...sets), 'time', false).sets).toEqual(sets);
   });
 });
 

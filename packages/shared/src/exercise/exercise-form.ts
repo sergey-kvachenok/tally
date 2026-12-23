@@ -7,7 +7,7 @@ import {
   type SettingDefaults,
 } from './exercise-settings';
 import { hasEquipment, mayRecord, type SetField } from './exercise-type';
-import { emptiedSets, setsInUnit } from './set-editor';
+import { emptiedSets, newSet, setsInUnit } from './set-editor';
 
 // The changes of an exercise that reach both its settings and its sets (requirements 4.6).
 
@@ -15,6 +15,10 @@ type WithSets = ExerciseSettings & { readonly sets: readonly PlannedSet[] };
 
 /** «Новое упражнение без настроек» has one set (requirements 2.3). */
 const NEW_SETS_COUNT = 1;
+
+/** The sets a new exercise begins with. */
+export const newExerciseSets = (newId: () => string): readonly PlannedSet[] =>
+  Array.from({ length: NEW_SETS_COUNT }, () => newSet(newId()));
 
 /**
  * Another unit is chosen: the steps go, and every weight is read in it, rounded to the step the

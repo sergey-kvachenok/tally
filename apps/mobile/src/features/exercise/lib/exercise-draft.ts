@@ -1,5 +1,10 @@
 import type { COMMAND_KIND, PayloadOf } from '@tally/shared/commands';
-import { newSet, openedSets, savedSets, type SettingDefaults } from '@tally/shared/exercise';
+import {
+  newExerciseSets,
+  openedSets,
+  savedSets,
+  type SettingDefaults,
+} from '@tally/shared/exercise';
 import {
   editedExerciseSchema,
   EMPTY_EXERCISE_SETTINGS,
@@ -41,7 +46,7 @@ export const openNew = ({ name, muscleGroup, defaults, newId }: Fresh): OpenedFo
     name: startOfText(name, EXERCISE_NAME_MAX_LENGTH),
     type: EXERCISE_TYPE.WeightReps,
     muscleGroup,
-    sets: [newSet(newId())],
+    sets: [...newExerciseSets(newId)],
   },
   stored: [],
   defaults,
