@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { EXERCISE_TYPE_RULES, SET_FIELDS } from '../../exercise/exercise-type';
+import { EXERCISE_TYPE_RULES, hasEquipment, SET_FIELDS } from '../../exercise/exercise-type';
 import { WEIGHT_STEPS } from '../../exercise/weight-step';
 import {
   EXERCISE_SETTINGS_RULES,
@@ -35,10 +35,7 @@ const keepsSettings: Refine = (form, context) => {
   const issue = (field: keyof ExerciseForm, message: string): void => {
     context.addIssue({ code: 'custom', path: [field], message });
   };
-  if (
-    !EXERCISE_TYPE_RULES[form.type].hasEquipment &&
-    (form.equipment !== null || form.usesOwnEquipment)
-  ) {
+  if (!hasEquipment(form.type) && (form.equipment !== null || form.usesOwnEquipment)) {
     issue('equipment', WRONG_FORM_MESSAGE.EquipmentOfType);
   }
   const { weightStep, weightStepUnit } = form;

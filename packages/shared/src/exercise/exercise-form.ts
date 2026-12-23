@@ -6,7 +6,7 @@ import {
   resolveSettings,
   type SettingDefaults,
 } from './exercise-settings';
-import { EXERCISE_TYPE_RULES } from './exercise-type';
+import { hasEquipment } from './exercise-type';
 import { emptiedSets, setsInUnit } from './set-editor';
 
 // The changes of an exercise that reach both its settings and its sets (requirements 4.6).
@@ -41,7 +41,7 @@ export const switchType = <E extends WithSets & { readonly type: OwnExerciseType
   keepsSetCount: boolean,
 ): E => ({
   ...exercise,
-  ...(EXERCISE_TYPE_RULES[type].hasEquipment ? {} : NO_EQUIPMENT),
+  ...(hasEquipment(type) ? {} : NO_EQUIPMENT),
   type,
   sets: emptiedSets(exercise.sets, keepsSetCount ? exercise.sets.length : NEW_SETS_COUNT),
 });

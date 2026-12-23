@@ -12,7 +12,12 @@ export type ExerciseType = (typeof EXERCISE_TYPE)[keyof typeof EXERCISE_TYPE];
 /** What a set of a cardio exercise may record (requirements 2.1): each records at least one. */
 export const CARDIO_FIELD = { Distance: 'distance', Time: 'time', Reps: 'reps' } as const;
 
-/** The equipment of a weight × reps exercise (requirements 2.3); no other type has any. */
+/** The types whose exercises have equipment (requirements 2.3); no other type has any. */
+export const EQUIPMENT_TYPE = {
+  WeightReps: EXERCISE_TYPE.WeightReps,
+} as const satisfies Partial<typeof EXERCISE_TYPE>;
+
+/** The equipment an exercise of an EQUIPMENT_TYPE may have. */
 export const EQUIPMENT = {
   Barbell: 'barbell',
   Dumbbell: 'dumbbell',

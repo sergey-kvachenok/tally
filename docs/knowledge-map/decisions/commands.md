@@ -49,7 +49,7 @@ command adds its rules here. History lives in git log, never here. The server si
   (`offline.md`, "The user decides about a refusal"). The number of workouts is not the form's: a save
   writes the one on the row. Neither has an inverse: the requirements give them no «Отменить» (4.6,
   4.7). What a set of each type records and which type has equipment is the payload's rule
-  (`EXERCISE_TYPE_RULES`), not the tables'.
+  (`packages/shared/src/exercise/exercise-type.ts`), not the tables'.
 - **One set editor.** What a gesture makes of a list of planned sets, and the conversion of a weight,
   are pure functions of `packages/shared/src/exercise`, over the shape every planned set shares
   (`plannedSetShape`): the form of an exercise uses them, and the workout will.
