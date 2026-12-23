@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CardioField } from '../model/exercise-constants';
-import { makeExerciseForm, testUuid } from '../testing';
+import { parseCommand } from '../commands/command';
+import { COMMAND_KIND } from '../commands/vocabulary';
+import { makeCommand, makeExerciseForm, testUuid } from '../testing';
 import { withToggledCardioField } from './exercise-type';
-import { recordedForm } from './recorded-form';
+import { allowedSets, recordedForm } from './recorded-form';
 import { newSet } from './set-editor';
 
 const ID = testUuid(1);
@@ -74,6 +76,27 @@ describe('a saved exercise of another type', () => {
       timerMode: 'until_stopped',
       sets: [newSet(ID)],
     });
+  });
+});
+
+describe('a number out of its bounds', () => {
+  // Requirements 2.3: an added weight is at most 660 lb.
+  const heavy = makeExerciseForm({
+    type: 'bodyweight',
+    sets: [{ ...newSet(ID), weight: 661, weightUnit: 'lb', reps: 5 }],
+  });
+
+  it('is not lost by a save: the command refuses it', () => {
+    const saved = recordedForm(heavy);
+    expect(saved.sets).toEqual(heavy.sets);
+    expect(parseCommand(makeCommand(COMMAND_KIND.SaveExercise, saved))).toMatchObject({
+      ok: false,
+      issues: [{ path: 'payload.sets.0.weight' }],
+    });
+  });
+
+  it('is left out of a stored set that opens', () => {
+    expect(allowedSets(heavy, heavy.sets)).toEqual([{ ...newSet(ID), reps: 5 }]);
   });
 });
 

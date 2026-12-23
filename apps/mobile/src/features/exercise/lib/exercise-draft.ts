@@ -76,7 +76,7 @@ export const openStored = (
 export const isNamed = ({ name }: Pick<ExerciseDraft, 'name'>): boolean => name.trim() !== '';
 
 /**
- * The payload of a save: only what the exercise records, the texts without the spaces around them, the
+ * The payload of a save: only the fields the exercise records, the texts without the spaces around them, the
  * untouched numbers as they were stored.
  */
 export const savedDraft = (
@@ -88,6 +88,6 @@ export const savedDraft = (
     ...draft,
     name: draft.name.trim(),
     note: note === '' ? null : note,
-    sets: [...savedSets(opened, stored, defaults, draft.sets)],
+    sets: [...savedSets(opened, stored, defaults, draft)],
   });
 };

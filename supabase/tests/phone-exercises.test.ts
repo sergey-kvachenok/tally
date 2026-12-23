@@ -241,7 +241,8 @@ describe('an own exercise', () => {
       { id: B, weight: 102.5, reps: 3 },
     ]);
     const given = [timed, stored, settings ?? makeSettings()] as const;
-    write(SaveExercise, { ...timed, sets: [...savedSets(...given, openedSets(...given))] });
+    const form = { ...timed, sets: openedSets(...given) };
+    write(SaveExercise, { ...timed, sets: [...savedSets(...given, form)] });
     await sync();
     const rows = onPhone();
     expect(rows).toMatchObject([
@@ -265,7 +266,7 @@ describe('an own exercise', () => {
     const stored = [A, B].flatMap((id) => exerciseSets[id] ?? []);
     expect(settings?.weightUnit).toBe('lb');
     const given = [form, stored, settings ?? makeSettings()] as const;
-    const sets = [...savedSets(...given, openedSets(...given))];
+    const sets = [...savedSets(...given, { ...form, sets: openedSets(...given) })];
     write(SaveExercise, { ...form, name: 'Жим лёжа', sets });
     await sync();
     const unclocked = (rows: readonly Row[]) => rows.map((row) => ({ ...row, clientTs: null }));

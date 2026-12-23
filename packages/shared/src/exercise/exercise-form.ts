@@ -10,7 +10,7 @@ import {
   type SettingDefaults,
 } from './exercise-settings';
 import { DEFAULT_CARDIO_FIELDS, hasEquipment, isCardio, weightBoundsOf } from './exercise-type';
-import { recordedSets } from './recorded-form';
+import { allowedSets } from './recorded-form';
 import { emptiedSets, newSet, setsRead } from './set-editor';
 
 // The changes of an exercise that reach both its settings and its sets (requirements 4.6).
@@ -70,14 +70,14 @@ export const switchDistanceUnit = <E extends WithSets>(
 
 /**
  * What the form edits of the stored sets, given in their order: the numbers in the exercise's units,
- * and only what it records. A set may hold more once «Убрать» brought it back under another type
+ * and only what it may hold. A set may hold more once «Убрать» brought it back under another type
  * (decisions/offline.md, "The user decides about a refusal"), and such a form could not be saved.
  */
 export const openedSets = (
   exercise: ExerciseSettings & OfType,
   stored: readonly PlannedSet[],
   defaults: SettingDefaults,
-): readonly PlannedSet[] => readSets(exercise, recordedSets(exercise, stored), defaults);
+): readonly PlannedSet[] => readSets(exercise, allowedSets(exercise, stored), defaults);
 
 type Versions = {
   readonly now: PlannedSet;
@@ -93,21 +93,23 @@ const keptWhileUntouched = <F extends keyof SetValues>(
 ): Pick<SetValues, F> => (fields.every((field) => now[field] === shown[field]) ? kept : now);
 
 /**
- * What a save writes of the form's `sets`; the rest is what `openedSets` was given. The form shows a
+ * What a save writes of the sets of `form`; the rest is what `openedSets` was given. The form shows a
  * number of another unit converted, which is only how it is read (requirements 3.2 «Единицы»), so a
  * weight or a distance that is still the one the form opened with keeps its stored number and unit.
+ * Under another type than the form opened with every number was entered anew, and means another thing.
  */
 export const savedSets = (
   exercise: ExerciseSettings & OfType,
   stored: readonly PlannedSet[],
   defaults: SettingDefaults,
-  sets: readonly PlannedSet[],
+  form: OfType & { readonly sets: readonly PlannedSet[] },
 ): readonly PlannedSet[] => {
-  const recorded = recordedSets(exercise, stored);
+  if (form.type !== exercise.type) return form.sets;
+  const allowed = allowedSets(exercise, stored);
   const opened = openedSets(exercise, stored, defaults);
-  return sets.map((now) => {
+  return form.sets.map((now) => {
     const at = opened.findIndex(({ id }) => id === now.id);
-    const [shown, kept] = [opened[at], recorded[at]];
+    const [shown, kept] = [opened[at], allowed[at]];
     if (shown === undefined || kept === undefined) return now;
     const versions = { now, shown, kept };
     const { weight, weightUnit } = keptWhileUntouched(versions, 'weight', 'weightUnit');

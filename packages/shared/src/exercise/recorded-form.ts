@@ -11,6 +11,7 @@ import {
   mayRecord,
   type Recording,
   type SetField,
+  setFieldsOf,
 } from './exercise-type';
 import { distanceIn, weightIn } from './set-editor';
 
@@ -50,22 +51,37 @@ export const foreignFields = (exercise: Fields): readonly (keyof Fields)[] =>
     exercise[field] === none ? [] : [field],
   );
 
-/** The sets with only what the exercise records. */
-export const recordedSets = (
-  exercise: Recording,
+/** The sets with only the numbers that are to stay. */
+const setsWithOnly = (
   sets: readonly PlannedSet[],
+  stays: (set: PlannedSet, field: SetField) => boolean,
 ): readonly PlannedSet[] =>
   sets.map((set) => {
-    const recorded = (field: SetField) => (mayRecord(exercise, set, field) ? set[field] : null);
+    const left = (field: SetField) => (stays(set, field) ? set[field] : null);
     return {
       id: set.id,
-      ...weightIn(recorded('weight'), set.weightUnit),
-      ...distanceIn(recorded('distance'), set.distanceUnit),
-      reps: recorded('reps'),
-      timeSec: recorded('timeSec'),
+      ...weightIn(left('weight'), set.weightUnit),
+      ...distanceIn(left('distance'), set.distanceUnit),
+      reps: left('reps'),
+      timeSec: left('timeSec'),
       isCustomized: set.isCustomized,
     };
   });
+
+/** The stored sets with only what the exercise may hold: a form with anything else is refused. */
+export const allowedSets = (
+  exercise: Recording,
+  sets: readonly PlannedSet[],
+): readonly PlannedSet[] => setsWithOnly(sets, (set, field) => mayRecord(exercise, set, field));
+
+/**
+ * The form's sets with only the fields the exercise records. A number of such a field stays whatever it
+ * is: one out of its bounds is for the command to refuse, not for a save to lose.
+ */
+const recordedSets = (exercise: Recording, sets: readonly PlannedSet[]): readonly PlannedSet[] => {
+  const fields = setFieldsOf(exercise);
+  return setsWithOnly(sets, (_set, field) => fields.includes(field));
+};
 
 /** What a save writes of the form: nothing the exercise does not record. */
 export const recordedForm = <F extends Fields & { readonly sets: readonly PlannedSet[] }>(

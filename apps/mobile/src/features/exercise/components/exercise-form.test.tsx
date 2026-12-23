@@ -956,6 +956,22 @@ describe('an own exercise', () => {
     expect(stored().exercises[0]).toMatchObject({ usesOwnEquipment: false, ownEquipment: null });
   });
 
+  it('of another type is saved with the weight entered in it, not the stored one it looks like', () => {
+    // 661 lb is shown as 300 kg; an added weight ends at 660 lb.
+    const pounds = { weight: 661, weightUnit: 'lb', reps: 5 } as const;
+    const exercise = makeExercise({ name: 'Жим' });
+    openOwn(exercise, makeExerciseSet(pounds));
+    expect(list()).toEqual(['300 5']);
+    chooseType('bodyweight');
+    enter(WEIGHT, '300');
+    tap(Save);
+    expect(stored().sets).toMatchObject([{ weight: 300, weightUnit: 'kg', reps: null }]);
+    m.unmount();
+    m = mount(<OwnExercise id={exercise.id} />);
+    expect(isChosen(EXERCISE_TEST_ID.type('bodyweight'))).toBe(true);
+    expect(list()).toEqual(['+300 —']);
+  });
+
   it('of cardio opens as it is stored, and a save keeps the distance nobody touched', () => {
     const run = makeExercise({
       name: 'Бег в парке',

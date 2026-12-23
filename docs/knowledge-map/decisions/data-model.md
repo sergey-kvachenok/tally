@@ -148,7 +148,8 @@ and policy helper named below is the target of the step that builds it.
 - **An own exercise holds only what its type records** (requirements 2.1, 2.3), and a cardio exercise
   only what its chosen fields do: `recordedForm`, `packages/shared/src/exercise/recorded-form.ts`. The
   open form may hold more, so a choice taken back finds the values that were there; the save leaves the
-  rest out and the command refuses it. What cardio records is a flag per field, the same columns on a
+  rest out and the command refuses it. A number of a recorded field is never left out, only refused when
+  it is out of its bounds. What cardio records is a flag per field, the same columns on a
   catalog entry and on an own exercise (`packages/shared/src/model/cardio-fields.ts`); no flag set means
   nothing of its own, which an own cardio exercise may not be. Between two columns the tables keep
   `ROW_RULES` only; what a type records is the command's.

@@ -167,7 +167,8 @@ describe('a save of the form after the app’s unit became the other one', () =>
   );
   const stored = exercise.sets;
   const opened = openedSets(exercise, stored, LB);
-  const saved = (sets: readonly PlannedSet[]) => savedSets(exercise, stored, LB, sets);
+  const saved = (sets: readonly PlannedSet[]) =>
+    savedSets(exercise, stored, LB, { ...exercise, sets });
 
   it('keeps the numbers and units of the weights nobody touched', () => {
     expect(opened).toMatchObject([weightIn(0, 'lb'), weightIn(225, 'lb')]);
@@ -195,7 +196,7 @@ describe('a save of the form after the app’s unit became the other one', () =>
   it('writes what the switch of the unit in the form shows', () => {
     const inKg = { ...exercise, weightUnit: 'kg' } as const;
     const { sets } = switchWeightUnit({ ...inKg, sets: openedSets(inKg, stored, APP) }, 'lb', APP);
-    expect(savedSets(inKg, stored, APP, sets)).toMatchObject([
+    expect(savedSets(inKg, stored, APP, { ...inKg, sets })).toMatchObject([
       weightIn(0, 'lb'),
       weightIn(225, 'lb'),
     ]);
@@ -210,9 +211,9 @@ describe('a save of the form after the app’s unit became the other one', () =>
     const MI = { ...APP, distanceUnit: 'mi' } as const;
     const shown = openedSets(run, ran, MI);
     expect(shown).toMatchObject([distanceIn(3.3, 'mi'), distanceIn(6.2, 'mi')]);
-    expect(savedSets(run, ran, MI, shown)).toEqual(ran);
+    expect(savedSets(run, ran, MI, { ...run, sets: shown })).toEqual(ran);
     const changed = editSet(editSet(shown, 1, distanceIn(6.5, 'mi')), 0, { reps: 50 });
-    expect(savedSets(run, ran, MI, changed)).toMatchObject([
+    expect(savedSets(run, ran, MI, { ...run, sets: changed })).toMatchObject([
       { ...distanceIn(5.25, 'km'), reps: 50 },
       distanceIn(6.5, 'mi'),
     ]);
