@@ -7,9 +7,9 @@ import {
   type PlannedSet,
 } from '../model/exercise';
 import { makeExerciseSet, testUuid } from '../testing';
-import { openedSets, switchType, switchWeightUnit } from './exercise-form';
+import { openedSets, savedSets, switchType, switchWeightUnit } from './exercise-form';
 import { resolveSettings } from './exercise-settings';
-import { newSet, weightIn } from './set-editor';
+import { addSet, editSet, newSet, weightIn } from './set-editor';
 
 const APP = { weightUnit: 'kg', defaultRestSec: 90 } as const;
 const form = (settings: Partial<ExerciseSettings>, ...sets: Partial<PlannedSet>[]) => ({
@@ -84,5 +84,56 @@ describe('the stored sets in the form', () => {
     expect(opened('bodyweight', lifted)).toEqual([{ ...newSet(id), ...lifted }]);
     expect(opened('weight_reps', lifted)).toEqual([{ ...newSet(id), reps: 5 }]);
     expect(opened('time', lifted)).toEqual([newSet(id)]);
+  });
+});
+
+describe('a save of the form after the app’s unit became the other one', () => {
+  const LB = { ...APP, weightUnit: 'lb' } as const;
+  const exercise = form(
+    { ownWeightStep: 7.5, usesOwnWeightStep: true, weightStepUnit: 'kg' },
+    { ...weightIn(1, 'kg'), reps: 5 },
+    { ...weightIn(101, 'kg'), reps: 3 },
+  );
+  const stored = exercise.sets;
+  const opened = openedSets(exercise, stored, LB);
+  const saved = (sets: readonly PlannedSet[]) => savedSets(exercise, stored, LB, sets);
+
+  it('keeps the numbers and units of the weights nobody touched', () => {
+    expect(opened).toMatchObject([weightIn(0, 'lb'), weightIn(225, 'lb')]);
+    expect(saved(opened)).toEqual(stored);
+    // Read in kilograms again, they are what they were.
+    expect(openedSets(exercise, saved(opened), APP)).toEqual(stored);
+  });
+
+  it('writes the weight that changed, by itself or from an earlier set, and no other', () => {
+    expect(saved(editSet(opened, 1, weightIn(230, 'lb')))).toMatchObject([
+      weightIn(1, 'kg'),
+      weightIn(230, 'lb'),
+    ]);
+    expect(saved(editSet(opened, 0, weightIn(45, 'lb')))).toMatchObject([
+      weightIn(45, 'lb'),
+      weightIn(45, 'lb'),
+    ]);
+    expect(saved(editSet(opened, 1, { reps: 4 }))).toMatchObject([
+      weightIn(1, 'kg'),
+      { ...weightIn(101, 'kg'), reps: 4 },
+    ]);
+    expect(saved(addSet(opened, testUuid(9)))[2]).toMatchObject(weightIn(225, 'lb'));
+  });
+
+  it('writes what the switch of the unit in the form shows', () => {
+    const inKg = { ...exercise, weightUnit: 'kg' } as const;
+    const { sets } = switchWeightUnit({ ...inKg, sets: openedSets(inKg, stored, APP) }, 'lb', APP);
+    expect(savedSets(inKg, stored, APP, sets)).toMatchObject([
+      weightIn(0, 'lb'),
+      weightIn(225, 'lb'),
+    ]);
+  });
+
+  it('leaves the step of the other unit to return with it, also under a unit chosen as it is', () => {
+    expect(resolveSettings(exercise, LB)).toMatchObject({ weightStep: 5, ownWeightStep: null });
+    const chosen = switchWeightUnit({ ...exercise, sets: opened }, 'lb', LB);
+    expect(chosen).toMatchObject({ ownWeightStep: 7.5, weightStepUnit: 'kg' });
+    expect(resolveSettings(exercise, APP).weightStep).toBe(7.5);
   });
 });

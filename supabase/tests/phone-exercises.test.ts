@@ -1,5 +1,5 @@
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
-import { newSet, NO_EQUIPMENT, openedSets, weightIn } from '@tally/shared/exercise';
+import { newSet, NO_EQUIPMENT, openedSets, savedSets, weightIn } from '@tally/shared/exercise';
 import {
   EXERCISE_NOTE_MAX_LENGTH,
   EXERCISE_SETS_MAX,
@@ -184,8 +184,8 @@ describe('an own exercise', () => {
       { id: A, timeSec: 60 },
       { id: B, weight: 102.5, reps: 3 },
     ]);
-    const sets = openedSets(timed, stored, settings ?? makeSettings());
-    write(SaveExercise, { ...timed, sets: [...sets] });
+    const given = [timed, stored, settings ?? makeSettings()] as const;
+    write(SaveExercise, { ...timed, sets: [...savedSets(...given, openedSets(...given))] });
     await sync();
     const rows = onPhone();
     expect(rows).toMatchObject([
@@ -194,6 +194,28 @@ describe('an own exercise', () => {
       { id: B, weight: null, weightUnit: null, reps: null, timeSec: null },
     ]);
     expect(await onServer()).toEqual(rows);
+  });
+
+  it('saved under another name after the app’s unit changed keeps its weights and its step', async () => {
+    const form = { ...CREATED, weightUnit: null, sets: [set(A, 1, 5), set(B, 101, 3)] };
+    write(CreateExercise, form);
+    const before = onPhone();
+    phone.runtime.dispatch({
+      kind: COMMAND_KIND.UpdateSettings,
+      source: COMMAND_SOURCE.Ui,
+      payload: { weightUnit: 'lb' },
+    });
+    const { exerciseSets, settings } = phone.store.getState();
+    const stored = [A, B].flatMap((id) => exerciseSets[id] ?? []);
+    expect(settings?.weightUnit).toBe('lb');
+    const given = [form, stored, settings ?? makeSettings()] as const;
+    const sets = [...savedSets(...given, openedSets(...given))];
+    write(SaveExercise, { ...form, name: 'Жим лёжа', sets });
+    await sync();
+    const unclocked = (rows: readonly Row[]) => rows.map((row) => ({ ...row, clientTs: null }));
+    const [exercise, ...rest] = unclocked(before);
+    expect(unclocked(onPhone())).toEqual([{ ...exercise, name: 'Жим лёжа' }, ...rest]);
+    expect(await onServer()).toEqual(onPhone());
   });
 
   it('of the most sets and the longest texts fits into one command', async () => {

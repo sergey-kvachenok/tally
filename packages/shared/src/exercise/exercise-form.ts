@@ -7,7 +7,7 @@ import {
   type SettingDefaults,
 } from './exercise-settings';
 import { hasEquipment, mayRecord, type SetField } from './exercise-type';
-import { emptiedSets, setsInUnit, weightIn } from './set-editor';
+import { emptiedSets, setsInUnit } from './set-editor';
 
 // The changes of an exercise that reach both its settings and its sets (requirements 4.6).
 
@@ -31,29 +31,57 @@ export const switchWeightUnit = <E extends WithSets>(
   return { ...switched, sets: setsInUnit(exercise.sets, unit, weightStep) };
 };
 
+type OfType = { readonly type: OwnExerciseType };
+
 /**
- * What the form edits of the stored sets, given in their order: every weight in the exercise's unit, and
- * only what the type records. A set may hold more once «Убрать» brought it back under another type
- * (decisions/offline.md, "The user decides about a refusal"), and such a form could not be saved.
+ * The stored sets with only what the type records. A set may hold more once «Убрать» brought it back
+ * under another type (decisions/offline.md, "The user decides about a refusal"), and such a form could
+ * not be saved.
  */
-export const openedSets = (
-  exercise: ExerciseSettings & { readonly type: OwnExerciseType },
-  stored: readonly PlannedSet[],
-  defaults: SettingDefaults,
-): readonly PlannedSet[] => {
-  const { weightUnit, weightStep } = resolveSettings(exercise, defaults);
-  const sets = stored.map((set): PlannedSet => {
-    const recorded = (field: SetField) =>
-      mayRecord(exercise.type, field, set[field]) ? set[field] : null;
+const recordedSets = ({ type }: OfType, stored: readonly PlannedSet[]): readonly PlannedSet[] =>
+  stored.map((set) => {
+    const recorded = (field: SetField) => (mayRecord(type, field, set[field]) ? set[field] : null);
+    const weight = recorded('weight');
     return {
       id: set.id,
-      ...weightIn(recorded('weight'), set.weightUnit ?? weightUnit),
+      weight,
+      weightUnit: weight === null ? null : set.weightUnit,
       reps: recorded('reps'),
       timeSec: recorded('timeSec'),
       isCustomized: set.isCustomized,
     };
   });
-  return setsInUnit(sets, weightUnit, weightStep);
+
+/** What the form edits of the stored sets, given in their order: every weight in the exercise's unit. */
+export const openedSets = (
+  exercise: ExerciseSettings & OfType,
+  stored: readonly PlannedSet[],
+  defaults: SettingDefaults,
+): readonly PlannedSet[] => {
+  const { weightUnit, weightStep } = resolveSettings(exercise, defaults);
+  return setsInUnit(recordedSets(exercise, stored), weightUnit, weightStep);
+};
+
+/**
+ * What a save writes of the form's `sets`; the rest is what `openedSets` was given. The form shows a
+ * weight of another unit rounded, which is only how it is read (requirements 3.2 «Единицы»), so a
+ * weight that is still the one the form opened with keeps its stored number and unit.
+ */
+export const savedSets = (
+  exercise: ExerciseSettings & OfType,
+  stored: readonly PlannedSet[],
+  defaults: SettingDefaults,
+  sets: readonly PlannedSet[],
+): readonly PlannedSet[] => {
+  const recorded = recordedSets(exercise, stored);
+  const opened = openedSets(exercise, stored, defaults);
+  return sets.map((set) => {
+    const at = opened.findIndex(({ id }) => id === set.id);
+    const [shown, kept] = [opened[at], recorded[at]];
+    if (shown === undefined || kept === undefined) return set;
+    const isUntouched = set.weight === shown.weight && set.weightUnit === shown.weightUnit;
+    return isUntouched ? { ...set, weight: kept.weight, weightUnit: kept.weightUnit } : set;
+  });
 };
 
 /**
