@@ -81,13 +81,14 @@ afterEach(() => {
 
 const { find, byTestId, tap, touch, typeIn, enter } = gesturesOn(() => m.container);
 const text = (id: string) => byTestId(id).textContent;
-/** One tap of − or +, which acts while it is held. */
+/** One tap of − or +, as a browser reports it. */
 const press = (id: string) => {
   touch(id, 'touchstart');
   act(() => {
     vi.advanceTimersByTime(100);
   });
   touch(id, 'touchend');
+  tap(id);
 };
 const toast = () => {
   const { current } = toastStore.getState();
@@ -305,6 +306,14 @@ describe('the field being typed in', () => {
     expect(router.dismissTo).not.toHaveBeenCalled();
     tap(Save);
     expect(stored().sets[0]).toMatchObject({ reps: null });
+  });
+
+  it('is stepped by a tap of «+», and «Создать» right after it takes the number', () => {
+    openNew({ name: 'Жим' });
+    typeIn(WEIGHT, '80');
+    press(`${OPEN}-weight-more`);
+    tap(Save);
+    expect(stored().sets[0]).toMatchObject({ weight: 82.5, weightUnit: 'kg' });
   });
 
   it('of an own step is taken by «Создать» too', () => {

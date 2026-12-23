@@ -127,14 +127,15 @@ describe('SettingsScreen', () => {
     tap(`${REST}-toggle`);
     touch(`${REST}-rest-more`, 'touchstart');
     pass(HOLD_MS);
-    // Six steps of 15 s in the second: the press and five ever faster repeats.
-    expect(shownRest()).toBe('3:00');
+    // Five steps of 15 s in the second, ever faster.
+    expect(shownRest()).toBe('2:45');
     expect(commands()).toBe(0);
     touch(`${REST}-rest-more`, 'touchend');
+    tap(`${REST}-rest-more`);
     pass(1_000);
     expect(commands()).toBe(1);
-    expect(settings()?.defaultRestSec).toBe(180);
-    expect(shownRest()).toBe('3:00');
+    expect(settings()?.defaultRestSec).toBe(165);
+    expect(shownRest()).toBe('2:45');
   });
 
   it('keeps a rest still being typed when the app goes to the background and is ended there', () => {
@@ -154,12 +155,14 @@ describe('SettingsScreen', () => {
   it('keeps the number a held «+» has reached and stops there when the app goes away', () => {
     tap(`${REST}-toggle`);
     touch(`${REST}-rest-more`, 'touchstart');
-    pass(100);
+    // A browser reports a press 50 ms after the touch.
+    pass(500);
     const comeBack = goToBackground();
     expect(settings()?.defaultRestSec).toBe(105);
     pass(5_000);
     comeBack();
     touch(`${REST}-rest-more`, 'touchend');
+    tap(`${REST}-rest-more`);
     pass(1_000);
     expect(settings()?.defaultRestSec).toBe(105);
     expect(commands()).toBe(1);
