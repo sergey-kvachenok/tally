@@ -8,8 +8,8 @@ import { replayedDatabase } from './replayed-database';
 
 // The client's row-change metadata, read from the replayed migrations: the allowlisted tables, their
 // operations and each table's primary key, through the migrations' own query of them
-// (cmd_row_change_targets), which the write path reads too, and each table's owner column, the one
-// whose foreign key references auth.users. Rendered
+// (cmd_row_change_targets), which the write path reads too, each table's owner column, the one
+// whose foreign key references auth.users, and its unique constraints. Rendered
 // into the committed module the phone and the shared appliers import; tests/row-change-tables.
 // test.ts compares it with the replay and never writes it.
 
@@ -22,11 +22,13 @@ type AllowlistedTable = {
   readonly ops: readonly string[];
   readonly key: readonly string[];
   readonly owner: readonly string[];
+  readonly unique: readonly (readonly string[])[];
 };
 
 /**
- * The allowlist and keys as the migrations' own query gives them (cmd_row_change_targets), and the
- * columns of each table with a foreign key to auth.users.
+ * The allowlist and keys as the migrations' own query gives them (cmd_row_change_targets), the columns
+ * of each table with a foreign key to auth.users, and the columns of each of its unique constraints; one
+ * that holds the key, there for a composite reference, says nothing more than the key and is left out.
  */
 const ALLOWLIST_SQL = `
   select t.table_name as table, t.ops, t.key, array(
@@ -36,7 +38,20 @@ const ALLOWLIST_SQL = `
     where k.conrelid = pg_catalog.to_regclass('public.' || t.table_name)
       and k.contype = 'f' and k.confrelid = 'auth.users'::regclass
     order by a.attname
-  ) as owner
+  ) as owner, coalesce((
+    select pg_catalog.json_agg(u.columns order by u.columns)
+    from (
+      select array(
+        select a.attname::text
+        from unnest(k.conkey) with ordinality as c (attnum, place)
+        join pg_catalog.pg_attribute a on a.attrelid = k.conrelid and a.attnum = c.attnum
+        order by c.place
+      ) as columns
+      from pg_catalog.pg_constraint k
+      where k.conrelid = pg_catalog.to_regclass('public.' || t.table_name) and k.contype = 'u'
+    ) u
+    where not u.columns @> t.key
+  ), '[]'::json) as unique
   from public.cmd_row_change_targets() t
   order by t.table_name`;
 
@@ -64,8 +79,8 @@ export const readAllowlist = async (pg: PGlite): Promise<readonly AllowlistedTab
 };
 
 const HEADER = [
-  '// Generated from the SQL allowlist (cmd_row_change_tables), the primary keys and the foreign keys',
-  '// to auth.users of the replayed migrations. Never edit by hand.',
+  '// Generated from the SQL allowlist (cmd_row_change_tables), the primary keys, the foreign keys to',
+  '// auth.users and the unique constraints of the replayed migrations. Never edit by hand.',
 ];
 
 const constantOf = (name: string, entries: readonly string[]): string[] => [
@@ -73,6 +88,9 @@ const constantOf = (name: string, entries: readonly string[]): string[] => [
   ...entries.map((entry) => `  ${entry},`),
   '} as const;',
 ];
+
+const listOf = (values: readonly string[]): string =>
+  `[${values.map((value) => `'${value}'`).join(', ')}]`;
 
 /** The text of the committed module. */
 export const metadataModuleText = (tables: readonly AllowlistedTable[]): string =>
@@ -96,7 +114,15 @@ export const metadataModuleText = (tables: readonly AllowlistedTable[]): string 
     '',
     ...constantOf(
       'TABLE_OPS',
-      tables.map(({ table, ops }) => `${table}: [${ops.map((op) => `'${op}'`).join(', ')}]`),
+      tables.map(({ table, ops }) => `${table}: ${listOf(ops)}`),
+    ),
+    '',
+    ...constantOf(
+      'TABLE_UNIQUE',
+      tables.map(
+        ({ table, unique }) =>
+          `${table}: [${unique.map((columns) => listOf(columns.map(camelOf))).join(', ')}]`,
+      ),
     ),
     '',
   ].join('\n');

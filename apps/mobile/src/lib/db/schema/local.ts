@@ -46,7 +46,9 @@ const C = OUTBOX_COLUMN;
 const OUTBOX_SEND_COLUMNS: readonly string[] = [C.clientTs, C.seq];
 export const OUTBOX_SEND_ORDER = OUTBOX_SEND_COLUMNS.join(', ');
 
-/** The phone's indexes: a policy of their own, declared over the derived column names. */
-export const LOCAL_INDEXES: readonly IndexSpec[] = [
-  { name: 'outbox_order_idx', table: OUTBOX_TABLE, columns: OUTBOX_SEND_COLUMNS, unique: false },
-];
+export const OUTBOX_ORDER_INDEX: IndexSpec = {
+  name: 'outbox_order_idx',
+  table: OUTBOX_TABLE,
+  columns: OUTBOX_SEND_COLUMNS,
+  unique: false,
+};

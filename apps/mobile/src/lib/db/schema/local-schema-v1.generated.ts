@@ -131,5 +131,6 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   envelope TEXT NOT NULL,
   refusal_reason TEXT
 );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS exercise_edits_user_id_exercise_slug_key ON exercise_edits (user_id, exercise_slug);`,
   `CREATE INDEX IF NOT EXISTS outbox_order_idx ON outbox (client_ts, seq);`,
 ];

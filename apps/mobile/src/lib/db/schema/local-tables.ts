@@ -3,15 +3,17 @@ import {
   type ColumnSpec,
   columnSpecsOf,
   ROW_SCHEMAS,
+  snakeOf,
   TABLE_KEY,
   TABLE_NAME,
+  TABLE_UNIQUE,
   type TableName,
 } from '@tally/shared/model';
 import type { z } from 'zod';
 
 import { SYNC_META_TABLE, syncMetaRowSchema } from '../sync-meta';
-import { createIndexSql, createTableSql } from './ddl';
-import { LOCAL_INDEXES, OUTBOX_TABLE, outboxRowSchema } from './local';
+import { createIndexSql, createTableSql, type IndexSpec } from './ddl';
+import { OUTBOX_ORDER_INDEX, OUTBOX_TABLE, outboxRowSchema } from './local';
 
 // Every table the phone keeps, with the columns its row schema gives it: the device-side keys,
 // the command-written tables (ROW_SCHEMAS), the exercise catalog (CATALOG_TABLES) and the command
@@ -43,6 +45,21 @@ export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [
     columns: columnSpecsOf<z.ZodRawShape>(schema, ...key),
   })),
   { name: OUTBOX_TABLE, columns: columnSpecsOf(outboxRowSchema, 'commandId') },
+];
+
+/** What the server keeps unique in a synced table besides its key, the phone does too. */
+const uniqueIndexesOf = (table: TableName): readonly IndexSpec[] => {
+  const uniques: readonly (readonly string[])[] = TABLE_UNIQUE[table];
+  return uniques.map((fields) => {
+    const columns = fields.map(snakeOf);
+    return { name: [table, ...columns, 'key'].join('_'), table, columns, unique: true };
+  });
+};
+
+/** The phone's indexes: the outbox's own, and those the server's unique constraints give. */
+export const LOCAL_INDEXES: readonly IndexSpec[] = [
+  ...PHONE_SYNCED_TABLES.flatMap(uniqueIndexesOf),
+  OUTBOX_ORDER_INDEX,
 ];
 
 /**

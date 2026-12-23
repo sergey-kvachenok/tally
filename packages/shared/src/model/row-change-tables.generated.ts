@@ -1,5 +1,5 @@
-// Generated from the SQL allowlist (cmd_row_change_tables), the primary keys and the foreign keys
-// to auth.users of the replayed migrations. Never edit by hand.
+// Generated from the SQL allowlist (cmd_row_change_tables), the primary keys, the foreign keys to
+// auth.users and the unique constraints of the replayed migrations. Never edit by hand.
 
 export const TABLE_NAME = {
   ExerciseEditSets: 'exercise_edit_sets',
@@ -31,4 +31,12 @@ export const TABLE_OPS = {
   exercise_sets: ['upsert', 'delete'],
   exercises: ['upsert'],
   user_settings: ['update'],
+} as const;
+
+export const TABLE_UNIQUE = {
+  exercise_edit_sets: [],
+  exercise_edits: [['userId', 'exerciseSlug']],
+  exercise_sets: [],
+  exercises: [],
+  user_settings: [],
 } as const;

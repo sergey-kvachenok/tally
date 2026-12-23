@@ -1,5 +1,6 @@
 import { COMMAND_KIND, COMMAND_SOURCE, type PayloadOf } from '@tally/shared/commands';
 import { newSet, weightIn } from '@tally/shared/exercise';
+import { MESSAGE_KEY } from '@tally/shared/i18n';
 import {
   CATALOG_TABLE,
   EXERCISE_NAME_MAX_LENGTH,
@@ -160,6 +161,26 @@ describe('the edits of a catalog exercise', () => {
     expect(phone.store.getState()).toMatchObject({ exerciseEdits: {}, exerciseEditSets: {} });
     undoDiscard(phone);
     expect(snapshotLocalDb(phone.local)).toEqual(before);
+  });
+
+  it('made anew after «Убрать» stay: its «Отменить» would give the exercise a second row', async () => {
+    await sync();
+    await refuseCommand(db, phone, save(EDITED));
+    await phone.runtime.refusal.discard();
+    const { current } = phone.toasts.getState();
+    const other = testUuid(161);
+    save({ ...AGAIN, id: other });
+    const before = snapshotLocalDb(phone.local);
+    phone.toasts.setState({ current });
+    undoDiscard(phone);
+    expect(phone.toasts.getState().current).toMatchObject({
+      kind: 'refusal',
+      message: { key: MESSAGE_KEY.ToastUndoFailed },
+    });
+    expect(snapshotLocalDb(phone.local)).toEqual(before);
+    await sync();
+    expect(await onServer()).toEqual(onPhone());
+    expect(await onServer()).toMatchObject([{ id: other, note: 'Лямки' }, { id: B }, { id: C }]);
   });
 
   it('refused when saved again: «Убрать» gives the account’s, «Отменить» the saved ones', async () => {

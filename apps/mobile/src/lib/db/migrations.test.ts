@@ -5,8 +5,7 @@ import type { LocalDb } from './local-db';
 import { migrateLocalDb } from './migrate';
 import { LOCAL_MIGRATIONS } from './migrations';
 import { type IndexSpec, SQLITE_TYPE } from './schema/ddl';
-import { LOCAL_INDEXES } from './schema/local';
-import { LOCAL_TABLE_SHAPES } from './schema/local-tables';
+import { LOCAL_INDEXES, LOCAL_TABLE_SHAPES } from './schema/local-tables';
 import { countingDb } from './testing/counting-db';
 import { openNodeLocalDb } from './testing/node-local-db';
 

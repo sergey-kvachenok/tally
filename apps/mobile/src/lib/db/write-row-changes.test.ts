@@ -1,6 +1,13 @@
 import { ROW_CHANGE_OP, type RowChange, type RowWrite } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
-import { makeSettings, TEST_ID, TEST_NOW, testIsoAt } from '@tally/shared/testing';
+import {
+  makeExerciseEdits,
+  makeSettings,
+  TEST_ID,
+  TEST_NOW,
+  testIsoAt,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { createSqliteReadModel } from './sqlite-read-model';
@@ -58,6 +65,25 @@ describe('writeRowChanges (last write wins through mergeRowChange)', () => {
     };
     writeRowChanges(db, [del, settingsUpdate({ restTimerEnabled: false }, testIsoAt(2))]);
     expect(model.getSettings(TEST_ID.User)).toBeNull();
+  });
+
+  it('refuses a second row of edits of one catalog exercise in one account, nothing written', () => {
+    const { db, model } = withSettings();
+    const write = (row: Parameters<typeof makeExerciseEdits>[0]) => {
+      writeRowChanges(db, seedChanges({ [TABLE_NAME.ExerciseEdits]: [makeExerciseEdits(row)] }));
+    };
+    write({ note: 'Пояс' });
+    expect(() => {
+      write({ id: testUuid(81), note: 'Лямки' });
+    }).toThrow('UNIQUE constraint failed: exercise_edits.user_id, exercise_edits.exercise_slug');
+    expect(model.rows(TABLE_NAME.ExerciseEdits)).toMatchObject([
+      { id: TEST_ID.ExerciseEdits, note: 'Пояс' },
+    ]);
+    // The same row again, another exercise and another account are not a second one.
+    write({ note: 'Стойки' });
+    write({ id: testUuid(82), exerciseSlug: 'deadlift' });
+    write({ id: testUuid(83), userId: TEST_ID.OtherUser });
+    expect(model.rows(TABLE_NAME.ExerciseEdits)).toHaveLength(3);
   });
 
   it('rolls the whole list back when one change fails', () => {

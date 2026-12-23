@@ -61,15 +61,16 @@ and policy helper named below is the target of the step that builds it.
 - **Table shapes have one owner**, the Zod row schema of the table (the command-written tables:
   `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the
   phone-only tables: `apps/mobile/src/lib/db`). Two outputs are generated from it. The phone's
-  SQLite tables get the column names, storage types, nullability and the key (`TABLE_KEY`), and no
-  checks: the phone writes only what the shared appliers built. The Postgres column set of a synced
-  table (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks (a
-  timestamp's check enforces the precision of the stored instant, not the text form:
-  `.claude/rules/supabase.md`, "Time"), the rules between two of its columns (`ROW_RULES`: a weight
-  needs its unit), plus the creation time (`rowCreatedShape`); its key, references, defaults,
-  triggers and access are the migration's own SQL, and the client's key of the table is generated
-  from that key (`.claude/rules/supabase.md`, "The client's row-change metadata is generated from
-  SQL"). The catalog's tables, the same on both sides, have their row schemas and their keys in
+  SQLite tables get the column names, storage types, nullability, the key (`TABLE_KEY`) and an index
+  for each unique constraint of the server's table (`TABLE_UNIQUE`), and no checks: the phone writes
+  only what the shared appliers built. The Postgres column set of a synced table
+  (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks (a
+  timestamp's check enforces the precision of the stored instant, not the text form: `.claude/rules/supabase.md`,
+  "Time"), the rules between two of its columns (`ROW_RULES`: a weight needs its unit), plus the
+  creation time (`rowCreatedShape`); its key, references, defaults, triggers and access are the
+  migration's own SQL, and the client's key of the table is generated from that key
+  (`.claude/rules/supabase.md`, "The client's row-change metadata is generated from SQL"). The
+  catalog's tables, the same on both sides, have their row schemas and their keys in
   `CATALOG_TABLES` and the tables that belong to an exercise in `CATALOG_CHILDREN`
   (`packages/shared/src/model/table-shape`), from which the server's reference, the loader, the
   phone's writes and its request are made; which fields an exercise of each type has and what its
