@@ -1126,6 +1126,25 @@ describe('an own exercise', () => {
       expect(countOutbox(h.db).pending).toBe(0);
     });
 
+    it('asks with a wrong number typed too; «Отмена» says why it is not taken, «Удалить» drops it', () => {
+      openOwn(ROW, FIRST);
+      const before = shown(REPS);
+      typeIn(REPS, 'x');
+      tap(Delete);
+      expect(sheet.find(DeleteSheet)).not.toBeNull();
+      expect([shown(REPS), toast()]).toEqual(['x', null]);
+      sheet.tap(CANCEL);
+      expect([shown(REPS), toast()]).toEqual([before, 'toast.wrongWhole']);
+      expect(stored()).toEqual({ exercises: [ROW], sets: [FIRST] });
+      typeIn(REPS, 'x');
+      tap(Delete);
+      sheet.tap(CONFIRM);
+      expect(stored()).toEqual({ exercises: [], sets: [] });
+      m.unmount();
+      expect(toast()).toBe('toast.exerciseDeleted Тяга в Смите');
+      m = mount(<ToastHost />);
+    });
+
     it('goes with its sets to the group it is stored in; «Отменить» brings all back, marked', () => {
       openOwn(ROW, FIRST, SECOND);
       // It takes a mark left before with it.
@@ -1153,11 +1172,13 @@ describe('an own exercise', () => {
     it('says so when it could not be deleted; the form stays and can delete it again', () => {
       openOwn(ROW, FIRST);
       registerDispatcher(null);
+      typeIn(REPS, '12');
       tap(Delete);
       sheet.tap(CONFIRM);
       expect(sheet.find(DeleteSheet)).toBeNull();
       expect(toast()).toBe('toast.gestureFailed');
       expect(router.dismissTo).not.toHaveBeenCalled();
+      expect(shown(REPS)).toBe('12');
       registerDispatcher(h.dispatch, h.gesture);
       tap(Delete);
       sheet.tap(CONFIRM);

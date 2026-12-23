@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useOnLeave } from '@/lib/navigation/use-on-leave';
 import type { StepDirection } from '@/lib/number-entry/step-direction';
 
+import { isTypingDropped } from './focused-field';
+
 export type StepperRules = {
   /** Null is an empty value. */
   readonly value: number | null;
@@ -69,7 +71,9 @@ export const useStepperValue = (rules: StepperRules) => {
     },
     [takeTyped],
   );
-  useOnLeave(settle);
+  useOnLeave(() => {
+    if (!isTypingDropped()) settle();
+  });
   /** The field was left; a held button goes on, and its release ends the gesture. */
   const finishTyping = useCallback(
     (): boolean => (held.current === null ? settle() : true),

@@ -9,7 +9,7 @@ type Take = () => boolean;
 
 /** Of the one field that has the focus. */
 let focused: Take | null = null;
-/** Of the field whose text is not to be taken when it is left. */
+/** Of the field whose text is not to be taken, though it is still there. */
 let dropped: Take | null = null;
 
 /** Ends the typing, before a gesture that depends on it; false when what was typed is refused. */
@@ -19,12 +19,23 @@ export const takeFocusedField = (): boolean => {
   return isTaken;
 };
 
-/** Ends the typing for a gesture that gives up the form: what is typed is not taken, now or later. */
-export const dropFocusedField = (): void => {
-  dropped = focused;
+/**
+ * Ends the typing for a gesture that gives up the form, or asks whether to: what is typed is not taken.
+ * It stays in its field, and the returned take takes it after all.
+ */
+export const dropFocusedField = (): Take => {
+  const take = focused;
+  if (take !== null) dropped = take;
   focused = null;
   Keyboard.dismiss();
+  return () => {
+    if (dropped === take) dropped = null;
+    return take?.() ?? true;
+  };
 };
+
+/** Whether what was typed last was dropped, so that leaving the screen takes it no more than a blur. */
+export const isTypingDropped = (): boolean => dropped !== null;
 
 /**
  * A field whose text is taken when it is left: by Enter, by another field, by a control that asks for
@@ -41,7 +52,13 @@ export const useFocusedField = (take: Take) => {
   const release = useCallback(() => {
     if (focused === takeLatest) focused = null;
   }, [takeLatest]);
-  useEffect(() => release, [release]);
+  useEffect(
+    () => () => {
+      release();
+      if (dropped === takeLatest) dropped = null;
+    },
+    [release, takeLatest],
+  );
   // Android hides the keyboard on Back and keeps the focus: the typed text is taken then too.
   useEffect(() => {
     if (!isFocused) return undefined;
@@ -52,14 +69,13 @@ export const useFocusedField = (take: Take) => {
   }, [isFocused]);
   const onFocus = useCallback(() => {
     focused = takeLatest;
-    if (dropped === takeLatest) dropped = null;
+    dropped = null;
     setFocused(true);
   }, [takeLatest]);
   const onBlur = useCallback(() => {
     release();
     setFocused(false);
-    if (dropped === takeLatest) dropped = null;
-    else takeLatest();
+    if (dropped !== takeLatest) takeLatest();
   }, [release, takeLatest]);
   return { input, isFocused, onFocus, onBlur };
 };

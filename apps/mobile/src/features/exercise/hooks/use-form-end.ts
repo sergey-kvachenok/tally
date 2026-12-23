@@ -66,9 +66,9 @@ export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
     });
   };
 
-  /** A gesture that has an «Отменить»: what is typed in the form and not saved goes too. */
-  const run = (input: DispatchInput, ending: Ending) => {
-    if (isDone.current) return;
+  /** A gesture that has an «Отменить»: what is typed in the form and not saved goes too. False: the form stays. */
+  const run = (input: DispatchInput, ending: Ending): boolean => {
+    if (isDone.current) return true;
     const id = listedId(opened);
     const { ok } = dispatch(input, {
       onUndone: () => {
@@ -78,19 +78,19 @@ export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
     });
     if (!ok) {
       showRefused({ key: MESSAGE_KEY.ToastGestureFailed });
-      return;
+      return false;
     }
     dropFocusedField();
     leave(ending);
+    return true;
   };
 
   const source = COMMAND_SOURCE.Ui;
   /** The form as it was opened: a type or a group chosen in it and not saved is not the exercise's. */
   const gone: Ending = { listed: opened.draft, isKept: false };
   /** «Удалить упражнение» (requirements 4.7), after its sheet. */
-  const remove = () => {
+  const remove = (): boolean =>
     run({ kind: COMMAND_KIND.DeleteExercise, payload: { id: opened.draft.id }, source }, gone);
-  };
   if (origin.kind !== 'catalog') {
     return { save, reset: null, archive: null, remove: origin.kind === 'own' ? remove : null };
   }
