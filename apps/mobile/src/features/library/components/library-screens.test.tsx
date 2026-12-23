@@ -441,6 +441,20 @@ describe('an exercise saved just now', () => {
   });
 });
 
+describe('a saved exercise far down its list', () => {
+  // Where it is scrolled to: into-sight.test.ts. A row can only be measured once it is there.
+  it('is there at once, though a long list mounts its rows part by part', () => {
+    const last = makeExercise({ name: 'Яя последнее', muscleGroup: 'quads' });
+    own(last);
+    m = mount(<GroupScreen group="quads" />);
+    expect(find(LIBRARY_TEST_ID.exercise(last.id))).toBeNull();
+    m.unmount();
+    markExercise(last.id);
+    m = mount(<GroupScreen group="quads" />);
+    expect(find(LIBRARY_TEST_ID.exercise(last.id))).not.toBeNull();
+  });
+});
+
 describe('the catalog behind the screens', () => {
   it('nothing is shown before it is read, and it comes without a tap', () => {
     shownCatalogStore.setState({ catalog: null });

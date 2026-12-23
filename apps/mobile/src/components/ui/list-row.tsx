@@ -4,7 +4,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import { Icon } from './icon';
 import { ICON, type IconName } from './icon-shapes';
-import { Mark } from './mark';
+import { Mark, type ShownView } from './mark';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -70,18 +70,26 @@ type Props = Omit<ContentProps, 'tone' | 'isLink'> & {
   readonly onPress?: (() => void) | undefined;
   /** The row is new here and marked for a moment; called when the mark is gone. */
   readonly onMarkEnd?: (() => void) | undefined;
+  readonly onMarkShown?: ((mark: ShownView) => void) | undefined;
   readonly testID: string;
 };
 
 /** A row of a list: an icon in a box, then a name on as many lines as it needs. */
-export const ListRow = ({ accessibilityLabel, onPress, onMarkEnd, testID, ...rest }: Props) => {
+export const ListRow = ({
+  accessibilityLabel,
+  onPress,
+  onMarkEnd,
+  onMarkShown,
+  testID,
+  ...rest
+}: Props) => {
   const { theme } = useTheme();
   const content = { ...rest, isLink: onPress !== undefined };
   const row = (
     <>
       <Content {...content} tone="text" />
       {onMarkEnd === undefined ? null : (
-        <Mark onEnd={onMarkEnd}>
+        <Mark onEnd={onMarkEnd} onShown={onMarkShown}>
           <Content {...content} tone="onAccentSecondary" />
         </Mark>
       )}

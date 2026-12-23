@@ -1,12 +1,17 @@
-import { type ReactNode, useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet } from 'react-native';
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { MARK_MS } from '@/lib/theme/tokens';
 import { useTheme } from '@/lib/theme/use-theme';
 
+/** A view on the screen, which can be measured. */
+export type ShownView = ComponentRef<typeof View>;
+
 type Props = {
   /** What is marked, in the colours of the mark. */
   readonly children: ReactNode;
+  /** The mark has its place on the screen; it can be measured. */
+  readonly onShown?: ((mark: ShownView) => void) | undefined;
   /** The mark is gone. */
   readonly onEnd: () => void;
 };
@@ -14,8 +19,9 @@ type Props = {
 const FADE = Easing.out((part) => Easing.ease(part));
 
 /** Marks what lies under it for a moment and fades; with reduced motion it stays as long and is gone at once. */
-export const Mark = ({ children, onEnd }: Props) => {
+export const Mark = ({ children, onShown, onEnd }: Props) => {
   const { theme } = useTheme();
+  const place = useRef<ShownView>(null);
   const [opacity] = useState(() => new Animated.Value(1));
   useEffect(() => {
     let isGone = false;
@@ -54,7 +60,14 @@ export const Mark = ({ children, onEnd }: Props) => {
         { opacity, backgroundColor: theme.colors.accentSecondary, pointerEvents: 'none' },
       ]}
     >
-      {children}
+      <View
+        ref={place}
+        onLayout={() => {
+          if (place.current !== null) onShown?.(place.current);
+        }}
+      >
+        {children}
+      </View>
     </Animated.View>
   );
 };

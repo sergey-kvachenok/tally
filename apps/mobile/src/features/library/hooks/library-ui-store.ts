@@ -18,6 +18,7 @@ const useLibraryUi = create<LibraryUi>()(() => ({ filter: null, query: '', marke
 
 export const useTypeFilter = (): TypeFilter => useLibraryUi(({ filter }) => filter);
 export const useQuery = (): string => useLibraryUi(({ query }) => query);
+export const useMarkedId = (): string | null => useLibraryUi(({ markedId }) => markedId);
 export const useIsMarked = (id: string): boolean => useLibraryUi(({ markedId }) => markedId === id);
 
 /** A tap on a type; on the chosen one, it is chosen no more. */
