@@ -154,7 +154,8 @@ with its step (until then an agent keeps the present behaviour working and exten
   «Убрать» brings them back, on both sides alike, and the user deletes them again. Such a set keeps its
   old values also when the waiting save changed the type; the form leaves out what the type does not
   record when it opens (`openedSets`, `packages/shared/src/exercise/exercise-form.ts`), so it can be
-  saved. A read that fails or is incomplete changes nothing, and a toast says so; the
+  saved. Over a waiting save of `EXERCISE_SETS_MAX` sets it is one set too many, and the form is refused
+  until the user deletes one. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
   The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back
