@@ -30,7 +30,8 @@ import { applyTouchedRows, patchSync } from './store-writes';
 import { showUndo } from './toast-store';
 
 // dispatch: the single mutation point (state-model.md). Envelope → Zod → describe → apply on
-// SQLite → outbox in one transaction → store projection → "Undo" toast.
+// SQLite → outbox in one transaction → store projection → "Undo" toast. A command that changed
+// nothing ends after the apply.
 
 /** Store projection, pending counts and the toast after a committed apply. */
 const showApplied = (
@@ -64,9 +65,13 @@ const run = (
   // Describe before apply (the toast names what is about to change), only for a toast.
   const description = undoable ? describeCommand(command, reads) : null;
   const result = applyLocally(deps.db, reads, command, deps.clock, (applied) => {
-    enqueueCommand(deps.db, toSentCommand(command, applied.changes));
+    if (applied.changes.length > 0) {
+      enqueueCommand(deps.db, toSentCommand(command, applied.changes));
+    }
   });
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
+  // It changed nothing: there is nothing to send, to show or to undo.
+  if (result.changes.length === 0) return { ok: true, command, inverse: null };
   // Applied from here on: a failure to start the sync or to show it is reported, and changes
   // neither the answer nor the other.
   try {

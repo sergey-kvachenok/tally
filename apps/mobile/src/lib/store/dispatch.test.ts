@@ -1,9 +1,15 @@
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
-import { TEST_ID, testIsoAt } from '@tally/shared/testing';
+import {
+  columnNamesOf,
+  NO_CATALOG_EDITS,
+  TABLE_NAME,
+  userSettingsSchema,
+} from '@tally/shared/model';
+import { makeCatalog, SQUAT, TEST_ID, testIsoAt } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
+import { storeShippedCatalog } from '../db/catalog-store';
 import { countPending } from '../db/outbox';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { countingDb } from '../db/testing/counting-db';
@@ -73,6 +79,25 @@ describe('dispatch', () => {
     });
     expect(countPending(h.db)).toBe(0);
     expect(h.toasts.getState().current).toBeNull();
+  });
+
+  it('a command that changes nothing succeeds, and is not queued, counted, sent or shown', () => {
+    const h = createHarness();
+    storeShippedCatalog(h.db, makeCatalog(1, SQUAT));
+    let told = 0;
+    h.hook.onEnqueued = () => {
+      told += 1;
+    };
+    const untouched = h.dispatch({
+      kind: COMMAND_KIND.SaveCatalogExercise,
+      source: COMMAND_SOURCE.Ui,
+      payload: { ...NO_CATALOG_EDITS, id: TEST_ID.ExerciseEdits, exerciseSlug: 'squat', sets: [] },
+    });
+    expect(untouched).toMatchObject({ ok: true, inverse: null });
+    expect(countPending(h.db)).toBe(0);
+    expect(h.store.getState().sync.pending).toBe(0);
+    expect(h.toasts.getState().current).toBeNull();
+    expect(told).toBe(0);
   });
 
   it('refuses an invalid payload with issues, never throwing', () => {

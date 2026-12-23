@@ -111,12 +111,14 @@ describe('the edits of a catalog exercise', () => {
     expect(await catalogs()).toEqual(before);
   });
 
-  it('that are none are sent as a command that writes nothing', async () => {
+  it('that are none make no row and no command to send', async () => {
     save({ ...NO_CATALOG_EDITS, id: EDITS, exerciseSlug: 'deadlift', sets: [] });
+    expect(queuedCommands(phone.local)).toEqual([]);
+    expect(phone.store.getState().sync.pending).toBe(0);
     await sync();
     expect(onPhone()).toEqual([]);
     expect(await onServer()).toEqual([]);
-    expect(queuedCommands(phone.local)).toEqual([]);
+    expect(await db.admin('select command_id from public.command_log')).toEqual([]);
   });
 
   it('are the same after the app was killed and started again', async () => {
