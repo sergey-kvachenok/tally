@@ -471,6 +471,26 @@ describe('the catalog', () => {
     expect(reads(phone)).toBe(2);
   });
 
+  it('whose reading fails after a fetch stored it is shown at the next return, reported once', async () => {
+    const db = failingDb(openMigratedNodeDb());
+    const answers = [rowsResponse([RENAMED_ROW]), rowsResponse([])];
+    const phone = start(db, {
+      answer: answering(() => {
+        // Only the statements that read for the screens name a column so; the fetch writes first.
+        db.failOnce('AS exerciseSlug');
+        return answers.shift() ?? Promise.reject(new TypeError('no network'));
+      }),
+    });
+    await open(phone);
+    const stored = storedCatalog(db);
+    expect(stored).toMatchObject({ squat: { version: 2, ru: 'Back squat' } });
+    expect(shownNames(phone)).toEqual(['Присед']);
+    await open(phone);
+    expect(shownNames(phone)).toEqual(['Back squat']);
+    expect(storedCatalog(db)).toEqual(stored);
+    expect(phone.reported).toEqual([SYNC_ERROR_KIND.Local]);
+  });
+
   it.each<[string, Answer, readonly string[]]>([
     ['never answered', () => new Promise(() => undefined), []],
     ['failed without a network', () => Promise.reject(new TypeError('no network')), []],

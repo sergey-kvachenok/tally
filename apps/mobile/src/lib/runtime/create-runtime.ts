@@ -123,7 +123,7 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
     db,
     call,
     report: deps.report,
-    onChanged: showStoredCatalog,
+    show: showStoredCatalog,
   });
   const engine = createSyncEngine({
     runPass: async (onProgress) => {

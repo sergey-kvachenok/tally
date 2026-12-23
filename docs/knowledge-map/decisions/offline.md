@@ -62,6 +62,8 @@ with its step (until then an agent keeps the present behaviour working and exten
   of the language reads nothing. It is filled by a start, right after the shipped copy is stored if it
   has to be, and by a fetch that changed the stored catalog, which reaches an open screen at once
   (`readCatalog`, `apps/mobile/src/lib/db/catalog-store.ts`: one statement per table of the catalog).
+  When reading what a fetch stored fails, the screens keep the catalog they have and the next return
+  reads it again, with a network or without one (`catalog-refresh.ts`); it is reported once.
   A start reads it and not the first opening of the library: the names are needed by every tab that
   shows an exercise, and a screen never waits for them.
 - **Queue.** Every change applies locally first, then enters the outbox. It is sent only while

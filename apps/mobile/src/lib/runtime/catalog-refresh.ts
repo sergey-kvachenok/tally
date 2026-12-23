@@ -12,7 +12,10 @@ import type { ServerCallDeps } from '../sync/server-call';
 // app store never hears of it: it is no part of what is sent.
 
 export type CatalogRefresh = {
-  /** The app started or came to the foreground: the next `run` fetches. */
+  /**
+   * The app started or came to the foreground: the next `run` fetches. A stored catalog the screens
+   * did not get is shown now, with a network or without one. Never throws.
+   */
   readonly ask: () => void;
   /** Fetches if asked since the last time and the phone has an account. Never rejects. */
   readonly run: () => Promise<void>;
@@ -22,22 +25,34 @@ type CatalogRefreshDeps = {
   readonly db: LocalDb;
   readonly call: Omit<ServerCallDeps, 'userId'>;
   readonly report: ReportSyncError;
-  /** The stored catalog is another one now. */
-  readonly onChanged: () => void;
+  /** Reads the stored catalog and gives it to the screens; it may throw. */
+  readonly show: () => void;
 };
 
 export const createCatalogRefresh = (deps: CatalogRefreshDeps): CatalogRefresh => {
-  const { db, call, report, onChanged } = deps;
+  const { db, call, report, show } = deps;
   const incidents = createIncidentReporter(report);
   let isAsked = false;
+  /** The stored catalog is another one than the screens have: true until it was read and shown. */
+  let isToShow = false;
   const failed = (cls: StopClass, detail: string): void => {
     // Without a network the phone keeps the catalog it has: nothing to report.
     if (!isFailure(cls) || cls === SYNC_CLASS.Network) return;
     incidents.failed(SYNC_PHASE.Catalog, null, cls, detail);
   };
+  const showIfChanged = (): void => {
+    if (!isToShow) return;
+    show();
+    isToShow = false;
+  };
   return {
     ask: () => {
       isAsked = true;
+      try {
+        showIfChanged();
+      } catch (error) {
+        failed(SYNC_CLASS.LocalFailure, errorDetail(error));
+      }
     },
     run: async () => {
       if (!isAsked) return;
@@ -50,7 +65,8 @@ export const createCatalogRefresh = (deps: CatalogRefreshDeps): CatalogRefresh =
           failed(result.cls, result.detail);
           return;
         }
-        if (result.isChanged) onChanged();
+        isToShow ||= result.isChanged;
+        showIfChanged();
         incidents.ended(SYNC_PHASE.Catalog);
       } catch (error) {
         failed(SYNC_CLASS.LocalFailure, errorDetail(error));
