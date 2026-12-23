@@ -171,7 +171,9 @@ with its step (until then an agent keeps the present behaviour working and exten
   the copy of a set whose exercise a waiting command deletes. Limit: when the server refuses that delete
   too, the next «Убрать» brings the exercise back without that set, which the server still has. Limit: when an exercise was taken out of the archive,
   the server refused that, and it was archived again meanwhile, «Убрать» would give the exercise a second
-  row in the archive; it changes nothing and says it failed, and «Повторить» sends both. A read that fails or is incomplete changes nothing, and a toast says so; the
+  row in the archive; it changes nothing and says it failed, and «Повторить» sends both. Limit: such sets
+  can add up to an exercise far beyond `EXERCISE_SETS_MAX`; with a long note the restore of its delete then
+  passes the cap of an envelope (`cmd_max_envelope_bytes()`) and the server refuses it. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
   The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back

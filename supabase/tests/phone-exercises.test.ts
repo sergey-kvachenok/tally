@@ -75,6 +75,9 @@ const CREATED = makeExerciseForm({
 /** The form saved: another name, the first set gone, the second first, a new one after it. */
 const SAVED: Form = { ...CREATED, name: 'Жим лёжа', sets: [set(B, 105, 3), set(C, 60, 12)] };
 
+/** The rows as the user knows them: an «Отменить» writes them with a later clock. */
+const unclocked = (rows: readonly Row[]) => rows.map((row) => ({ ...row, clientTs: null }));
+
 describe('an own exercise', () => {
   let db: SchemaDb;
   let phone: Phone;
@@ -265,7 +268,7 @@ describe('an own exercise', () => {
   it('deleted is gone on both sides with its sets, and «Отменить» gives the same rows', async () => {
     write(CreateExercise, CREATED);
     await sync();
-    const before = onPhone().map((row) => ({ ...row, clientTs: null }));
+    const before = unclocked(onPhone());
     remove();
     expect(onPhone()).toEqual([]);
     expect(phone.store.getState()).toMatchObject({
@@ -277,7 +280,7 @@ describe('an own exercise', () => {
     expect(await onServer()).toEqual([]);
     undoLast(phone);
     await sync();
-    expect(onPhone().map((row) => ({ ...row, clientTs: null }))).toEqual(before);
+    expect(unclocked(onPhone())).toEqual(before);
     expect(before).toMatchObject([
       { name: CREATED.name, ownEquipment: 'Смит', ownWeightStep: 7.5, restSec: 0 },
       { id: A, position: 0, weight: 100, reps: 5, isCustomized: false },
@@ -406,13 +409,12 @@ describe('an own exercise', () => {
     const sets = [...savedSets(...given, { ...form, sets: openedSets(...given) })];
     write(SaveExercise, { ...form, name: 'Жим лёжа', sets });
     await sync();
-    const unclocked = (rows: readonly Row[]) => rows.map((row) => ({ ...row, clientTs: null }));
     const [exercise, ...rest] = unclocked(before);
     expect(unclocked(onPhone())).toEqual([{ ...exercise, name: 'Жим лёжа' }, ...rest]);
     expect(await onServer()).toEqual(onPhone());
   });
 
-  it('of the most sets and the longest texts fits into one command', async () => {
+  it('of the most sets and the longest texts fits into one command, and so does its restore', async () => {
     // Every set replaced; a control character is the longest one in the envelope's JSON.
     const largest = (first: number): Form => ({
       ...SAVED,
@@ -424,12 +426,24 @@ describe('an own exercise', () => {
     });
     write(CreateExercise, largest(400));
     write(SaveExercise, largest(600));
-    const [cap] = await db.admin(
-      `select public.cmd_max_envelope_bytes() as cap, pg_catalog.octet_length($1::jsonb::text) as size`,
-      [String(readOutboxEntries(phone.local).at(-1)?.envelope)],
-    );
-    expect(Number(cap?.size)).toBeLessThan(Number(cap?.cap));
+    const expectLastFits = async () => {
+      const [cap] = await db.admin(
+        `select public.cmd_max_envelope_bytes() as cap, pg_catalog.octet_length($1::jsonb::text) as size`,
+        [String(readOutboxEntries(phone.local).at(-1)?.envelope)],
+      );
+      expect(Number(cap?.size)).toBeLessThan(Number(cap?.cap));
+    };
+    await expectLastFits();
     await sync();
+    const saved = onPhone();
+    expect(await onServer()).toEqual(saved);
+    remove();
+    await sync();
+    expect(await onServer()).toEqual([]);
+    undoLast(phone);
+    await expectLastFits();
+    await sync();
+    expect(unclocked(onPhone())).toEqual(unclocked(saved));
     expect(await onServer()).toEqual(onPhone());
   });
 });
