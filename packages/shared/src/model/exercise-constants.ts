@@ -57,12 +57,13 @@ export const SET_TIME_MIN_SEC = 5;
 
 /** The decimals of a stored weight and of a weight step. */
 export const WEIGHT_SCALE = 2;
-/** The least weight step: any number above 0 (requirements 2.3 «Шаг веса»). */
-export const WEIGHT_STEP_MIN = 0.01;
 
-// Upper bounds the requirements do not give: far above any real set, there only so that a slip of
-// the keyboard is refused and a whole exercise fits into one command of the server's size cap
-// (commands.md, "Envelope").
+// Bounds the requirements do not give; the owner has not confirmed them yet. The upper ones are far
+// above any real set, there only so that a slip of the keyboard is refused and a whole exercise fits
+// into one command of the server's size cap (commands.md, "Envelope").
+
+/** The least weight step above 0 (requirements 2.3 «Шаг веса») with the decimals of a weight. */
+export const WEIGHT_STEP_MIN = 0.01;
 export const WEIGHT_MAX = 9_999.99;
 export const REPS_MAX = 9_999;
 export const SET_TIME_MAX_SEC = 86_400;
