@@ -28,13 +28,13 @@ import {
   commandsOf,
   sentIds,
 } from '../../apps/mobile/src/lib/sync/testing/recorded-batches';
-import type { DispatchResult } from '../../apps/mobile/src/lib/store/dispatch-types';
 import { settingsInput } from '../../apps/mobile/src/lib/store/testing/harness';
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { rowsOnPhone, rowsOnServer, syncAll } from './compared-rows';
 import { FAILING_THEME, failWith, injectFailure } from './fail-on-marker';
 import { type Row, SchemaDb } from './harness';
 import {
+  applied,
   createPhone,
   differences,
   edit,
@@ -56,12 +56,6 @@ const REGISTER = CLIENT_RPC.RegisterDevice.name;
 /** The outcomes the server gave in each answer to a batch, in order. */
 const outcomesOf = (phone: Phone) =>
   batchesOf(phone.server.calls).map((call) => (call.answer as ApplyCommandsAnswer).results);
-
-/** What a dispatch that applied gives. */
-const okResult = (result: DispatchResult) => {
-  if (!result.ok) throw new Error(`not applied: ${JSON.stringify(result)}`);
-  return result;
-};
 
 /** A clock that answers the given instants in turn (the runtime's start reads the first). */
 const clockOf = (...instants: string[]): Clock => {
@@ -244,9 +238,9 @@ describe('the phone’s queue on the server', () => {
       edit(phone, { weightUnit: 'lb' });
       edit(phone, { theme: 'night' });
       edit(phone, { theme: 'clay' });
-      const { inverse } = okResult(phone.runtime.dispatch(settingsInput({ distanceUnit: 'mi' })));
+      const { inverse } = applied(phone.runtime.dispatch(settingsInput({ distanceUnit: 'mi' })));
       if (inverse === null) throw new Error('no inverse');
-      okResult(phone.runtime.dispatch({ ...inverse, source: COMMAND_SOURCE.Ui }));
+      applied(phone.runtime.dispatch({ ...inverse, source: COMMAND_SOURCE.Ui }));
       expect(await phone.runtime.syncOnce()).toEqual({ done: true });
       expect(await settingsRow(db, TEST_ID.User)).toMatchObject({
         theme: 'clay',
@@ -267,11 +261,9 @@ describe('the phone’s queue on the server', () => {
       const phone = createPhone(db, clockOf(TEST_NOW, testIsoAt(10), testIsoAt(5)));
       const form = makeExerciseForm({ sets: [newSet(FIRST), newSet(SECOND)] });
       const source = COMMAND_SOURCE.Ui;
-      okResult(
-        phone.runtime.dispatch({ kind: COMMAND_KIND.CreateExercise, source, payload: form }),
-      );
+      applied(phone.runtime.dispatch({ kind: COMMAND_KIND.CreateExercise, source, payload: form }));
       const saved = { ...form, name: 'Жим лёжа', sets: [{ ...newSet(SECOND), reps: 8 }] };
-      okResult(phone.runtime.dispatch({ kind: COMMAND_KIND.SaveExercise, source, payload: saved }));
+      applied(phone.runtime.dispatch({ kind: COMMAND_KIND.SaveExercise, source, payload: saved }));
       await syncAll(phone);
       const tables = [TABLE_NAME.Exercises, TABLE_NAME.ExerciseSets];
       expect(await rowsOnServer(db, tables)).toMatchObject([

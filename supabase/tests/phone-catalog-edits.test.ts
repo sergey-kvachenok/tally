@@ -20,7 +20,7 @@ import catalogSource from '../seed/catalog.json';
 import { catalogLoadSql } from '../seed/catalog-load';
 import { refuseCommand, rowsOnPhone, rowsOnServer, syncAll, undoDiscard } from './compared-rows';
 import { SchemaDb } from './harness';
-import { createPhone, type Phone, startApp } from './phone';
+import { applied, createPhone, type Phone, startApp } from './phone';
 
 // The edits of a catalog exercise with their sets on the phone, on the server and between them, as
 // phone-exercises.test.ts has the own ones; the catalog of both is the one the app ships.
@@ -58,15 +58,13 @@ describe('the edits of a catalog exercise', () => {
   });
   afterEach(async () => db.close());
 
-  const applied = (result: ReturnType<Phone['runtime']['dispatch']>): string => {
-    if (!result.ok) throw new Error(`not applied: ${JSON.stringify(result)}`);
-    return result.command.commandId;
-  };
   const save = (payload: Edits): string =>
-    applied(phone.runtime.dispatch({ kind: SaveCatalogExercise, source, payload }));
+    applied(phone.runtime.dispatch({ kind: SaveCatalogExercise, source, payload })).command
+      .commandId;
   const reset = (): string => {
     const payload = { exerciseSlug: 'deadlift' };
-    return applied(phone.runtime.dispatch({ kind: ResetCatalogExercise, source, payload }));
+    return applied(phone.runtime.dispatch({ kind: ResetCatalogExercise, source, payload })).command
+      .commandId;
   };
   /** «Отменить» of the reset. */
   const undoReset = (): void => {
