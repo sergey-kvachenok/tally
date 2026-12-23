@@ -24,6 +24,7 @@ import {
   rowsOnServer,
   syncAll,
   undoDiscard,
+  unclocked,
   undoLast,
 } from './compared-rows';
 import { SchemaDb } from './harness';
@@ -139,15 +140,14 @@ describe('the edits of a catalog exercise', () => {
   it('reset leave the row and no set; «Отменить» gives the same rows', async () => {
     save(EDITED);
     await sync();
-    const unclocked = () => onPhone().map((row) => ({ ...row, clientTs: null }));
-    const before = unclocked();
+    const before = unclocked(onPhone());
     reset();
     await sync();
     expect(await onServer()).toEqual(onPhone());
     expect(onPhone()).toMatchObject([{ ...NO_CATALOG_EDITS, id: EDITS }]);
     undoLast(phone);
     await sync();
-    expect(unclocked()).toEqual(before);
+    expect(unclocked(onPhone())).toEqual(before);
     expect(await onServer()).toEqual(onPhone());
   });
 

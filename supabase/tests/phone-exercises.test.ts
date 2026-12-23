@@ -40,10 +40,11 @@ import {
   rowsOnServer,
   syncAll,
   undoDiscard,
+  unclocked,
   undoLast,
   deletedByStranger,
 } from './compared-rows';
-import { type Row, SchemaDb } from './harness';
+import { SchemaDb } from './harness';
 import { applied, createPhone, type Phone, startApp } from './phone';
 
 // An own exercise with its sets on the phone, on the server and between them: the phone is the
@@ -74,9 +75,6 @@ const CREATED = makeExerciseForm({
 });
 /** The form saved: another name, the first set gone, the second first, a new one after it. */
 const SAVED: Form = { ...CREATED, name: 'Жим лёжа', sets: [set(B, 105, 3), set(C, 60, 12)] };
-
-/** The rows as the user knows them: an «Отменить» writes them with a later clock. */
-const unclocked = (rows: readonly Row[]) => rows.map((row) => ({ ...row, clientTs: null }));
 
 describe('an own exercise', () => {
   let db: SchemaDb;

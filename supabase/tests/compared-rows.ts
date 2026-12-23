@@ -37,6 +37,10 @@ export const rowsOnServer = async (
   return compared(rows);
 };
 
+/** The rows as the user knows them: an «Отменить» writes them with a later clock. */
+export const unclocked = (rows: readonly Row[]): readonly Row[] =>
+  rows.map((row) => ({ ...row, clientTs: null }));
+
 export const syncAll = async (phone: Phone): Promise<void> => {
   expect(await phone.runtime.syncOnce()).toEqual({ done: true });
 };
