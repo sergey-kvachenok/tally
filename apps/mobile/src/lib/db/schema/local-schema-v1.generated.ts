@@ -134,5 +134,4 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   refusal_reason TEXT
 );`,
   `CREATE INDEX IF NOT EXISTS outbox_order_idx ON outbox (client_ts, seq);`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS exercise_edits_exercise_idx ON exercise_edits (user_id, exercise_slug);`,
 ];

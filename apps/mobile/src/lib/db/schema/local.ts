@@ -1,5 +1,5 @@
 import { commandEnvelopeSchema } from '@tally/shared/commands';
-import { columnNamesOf, ROW_SCHEMAS, TABLE_NAME } from '@tally/shared/model';
+import { columnNamesOf } from '@tally/shared/model';
 import { z } from 'zod';
 
 import type { IndexSpec } from './ddl';
@@ -46,16 +46,7 @@ const C = OUTBOX_COLUMN;
 const OUTBOX_SEND_COLUMNS: readonly string[] = [C.clientTs, C.seq];
 export const OUTBOX_SEND_ORDER = OUTBOX_SEND_COLUMNS.join(', ');
 
-const EDITS = columnNamesOf(ROW_SCHEMAS.exercise_edits);
-
 /** The phone's indexes: a policy of their own, declared over the derived column names. */
 export const LOCAL_INDEXES: readonly IndexSpec[] = [
   { name: 'outbox_order_idx', table: OUTBOX_TABLE, columns: OUTBOX_SEND_COLUMNS, unique: false },
-  {
-    // One row of edits per account and catalog exercise, as on the server.
-    name: 'exercise_edits_exercise_idx',
-    table: TABLE_NAME.ExerciseEdits,
-    columns: [EDITS.userId, EDITS.exerciseSlug],
-    unique: true,
-  },
 ];
