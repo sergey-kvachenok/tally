@@ -22,6 +22,7 @@ export const ICON = {
   Person: 'person',
   Stopwatch: 'stopwatch',
   Heartbeat: 'heartbeat',
+  Bolt: 'bolt',
 } as const;
 export type IconName = (typeof ICON)[keyof typeof ICON];
 
@@ -86,6 +87,7 @@ export const ICON_SHAPE: Readonly<Record<IconName, IconShape>> = {
     circle: { x: 12, y: 13.5, radius: 7.5 },
     paths: ['M12 9.5v4l2.6 1.6M9.5 2.8h5M18.4 6.6l1.4-1.4'],
   },
+  [ICON.Bolt]: { paths: ['M13 3L5 13h6l-1 8 8-10h-6z'] },
   [ICON.Heartbeat]: {
     paths: [
       'M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2.2A4.3 4.3 0 0 1 20 9c0 6-8 11-8 11z',

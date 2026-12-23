@@ -2,6 +2,7 @@ import type { COMMAND_KIND, PayloadOf } from '@tally/shared/commands';
 import {
   newExerciseSets,
   openedSets,
+  recordedForm,
   savedSets,
   type SettingDefaults,
 } from '@tally/shared/exercise';
@@ -74,16 +75,19 @@ export const openStored = (
 
 export const isNamed = ({ name }: Pick<ExerciseDraft, 'name'>): boolean => name.trim() !== '';
 
-/** The payload of a save: the texts without the spaces around them, the untouched weights as they were stored. */
+/**
+ * The payload of a save: only what the exercise records, the texts without the spaces around them, the
+ * untouched numbers as they were stored.
+ */
 export const savedDraft = (
   { draft: opened, stored, defaults }: OpenedForm,
   draft: ExerciseDraft,
 ): ExerciseDraft => {
   const note = draft.note?.trim() ?? '';
-  return {
+  return recordedForm({
     ...draft,
     name: draft.name.trim(),
     note: note === '' ? null : note,
     sets: [...savedSets(opened, stored, defaults, draft.sets)],
-  };
+  });
 };

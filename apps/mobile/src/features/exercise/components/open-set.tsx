@@ -1,22 +1,20 @@
-import { weightIn } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import type { PlannedSet, SetValues, WeightUnit } from '@tally/shared/model';
+import type { PlannedSet, SetValues } from '@tally/shared/model';
 import { View } from 'react-native';
 
 import { NumberStepper } from '@/components/number-stepper';
 import { Icon, ICON, TapArea, UiText } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
-import { WEIGHT_UNIT_LABEL } from '@/lib/i18n/unit-labels';
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { useNameInUnit } from '../hooks/use-name-in-unit';
 import type { SetFieldLook } from '../lib/set-fields';
 
 type Props = {
   readonly set: PlannedSet;
   readonly index: number;
   readonly looks: readonly SetFieldLook[];
-  readonly weightUnit: WeightUnit;
   readonly onChange: (index: number, values: Partial<SetValues>) => void;
   /** Absent for the only set, which stays. */
   readonly onRemove: (() => void) | undefined;
@@ -24,9 +22,10 @@ type Props = {
 };
 
 /** The open set of the list: «Подход N», «Удалить», and a row «− number +» for each number. */
-export const OpenSet = ({ set, index, looks, weightUnit, onChange, onRemove, testID }: Props) => {
+export const OpenSet = ({ set, index, looks, onChange, onRemove, testID }: Props) => {
   const t = useMessages();
   const format = useFormatMessage();
+  const nameIn = useNameInUnit();
   const { theme } = useTheme();
   const { border, hairline, setList } = theme.layout;
   const { open, remove } = setList;
@@ -83,15 +82,15 @@ export const OpenSet = ({ set, index, looks, weightUnit, onChange, onRemove, tes
           </TapArea>
         )}
       </View>
-      {looks.map(({ field, label, rules }, at) => (
+      {looks.map(({ field, label, unit, rules, valuesOf }, at) => (
         <NumberStepper
           key={field}
           testID={`${testID}-${field}`}
-          label={format({ key: label, params: { unit: t(WEIGHT_UNIT_LABEL[weightUnit]) } })}
+          label={nameIn(label, unit)}
           rules={rules}
           value={set[field]}
           onChange={(value) => {
-            onChange(index, field === 'weight' ? weightIn(value, weightUnit) : { [field]: value });
+            onChange(index, valuesOf(value));
           }}
           isLast={at === looks.length - 1}
         />

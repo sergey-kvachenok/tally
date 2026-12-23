@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { cardioFlagsShape } from '../cardio-fields';
 import { LOCALES } from '../constants';
 import { EQUIPMENT, EXERCISE_TYPE, MUSCLE_GROUP } from '../exercise-constants';
 import { snakeOf } from './column-case';
@@ -29,9 +30,7 @@ export const catalogExerciseRowSchema = z.object({
   /** Null: cardio. */
   muscleGroup: z.enum(MUSCLE_GROUP).nullable(),
   /** What a cardio exercise records by default; none of them on the other types. */
-  recordsDistance: z.boolean(),
-  recordsTime: z.boolean(),
-  recordsReps: z.boolean(),
+  ...cardioFlagsShape,
   /** Taken out of the catalog: kept, since what the user recorded names it. */
   isRetired: z.boolean(),
   /** The catalog version that last changed the exercise, its names or its synonyms. */

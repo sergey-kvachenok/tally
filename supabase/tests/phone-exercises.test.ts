@@ -1,5 +1,13 @@
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
-import { newSet, NO_EQUIPMENT, openedSets, savedSets, weightIn } from '@tally/shared/exercise';
+import {
+  distanceIn,
+  newSet,
+  NO_EQUIPMENT,
+  openedSets,
+  recordedForm,
+  savedSets,
+  weightIn,
+} from '@tally/shared/exercise';
 import {
   EXERCISE_NAME_MAX_LENGTH,
   EXERCISE_NOTE_MAX_LENGTH,
@@ -115,6 +123,47 @@ describe('an own exercise', () => {
     ]);
   });
 
+  it('of cardio, made and saved with other fields, is on the server what it is on the phone', async () => {
+    const run = makeExerciseForm({
+      name: 'Бег в парке',
+      type: 'cardio',
+      recordsDistance: true,
+      recordsTime: true,
+      distanceUnit: 'mi',
+      timerMode: 'until_stopped',
+      sets: [
+        { ...newSet(A), ...distanceIn(3.1, 'mi'), timeSec: 1500 },
+        { ...newSet(B), ...distanceIn(0, 'km') },
+      ],
+    });
+    write(CreateExercise, run);
+    await sync();
+    expect(await onServer()).toEqual(onPhone());
+    expect(await onServer()).toMatchObject([
+      {
+        type: 'cardio',
+        muscleGroup: null,
+        recordsDistance: true,
+        recordsTime: true,
+        recordsReps: false,
+        distanceUnit: 'mi',
+        timerMode: 'until_stopped',
+      },
+      { id: A, distance: 3.1, distanceUnit: 'mi', timeSec: 1500, reps: null },
+      { id: B, distance: 0, distanceUnit: 'km', timeSec: null },
+    ]);
+    phone = startApp(phone);
+    write(SaveExercise, recordedForm({ ...run, recordsDistance: false, recordsReps: true }));
+    await sync();
+    const rows = await onServer();
+    expect(rows).toEqual(onPhone());
+    expect(rows).toMatchObject([
+      { recordsDistance: false, recordsTime: true, recordsReps: true, distanceUnit: null },
+      { id: A, distance: null, distanceUnit: null, timeSec: 1500 },
+      { id: B, distance: null, distanceUnit: null, timeSec: null },
+    ]);
+  });
+
   it('is the same after the app was killed and started again', async () => {
     write(CreateExercise, CREATED);
     const { exercises, exerciseSets, exerciseSetIds } = phone.store.getState();
@@ -175,8 +224,13 @@ describe('an own exercise', () => {
     write(CreateExercise, CREATED);
     await sync();
     await refuse(SaveExercise, { ...CREATED, sets: CREATED.sets.slice(0, 1) });
-    const timed = { ...CREATED, ...NO_EQUIPMENT, type: 'time' } as const;
-    write(SaveExercise, { ...timed, sets: [{ ...newSet(A), timeSec: 60 }] });
+    const timed = recordedForm({
+      ...CREATED,
+      ...NO_EQUIPMENT,
+      type: 'time',
+      sets: [{ ...newSet(A), timeSec: 60 }],
+    });
+    write(SaveExercise, timed);
     await phone.runtime.refusal.discard();
     await sync();
     const { exerciseSets, exerciseSetIds, settings } = phone.store.getState();

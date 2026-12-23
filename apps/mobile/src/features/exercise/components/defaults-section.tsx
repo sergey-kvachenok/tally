@@ -1,18 +1,25 @@
-import { hasWeight, resolveSettings } from '@tally/shared/exercise';
+import { hasDistance, hasWeight, resolveSettings } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { EXERCISE_TEST_ID, EXERCISE_TYPE } from '@tally/shared/model';
 import { View } from 'react-native';
 
 import { NumberStepper } from '@/components/number-stepper';
-import { Card, type OpenFold, Section, Switch, takeFocusedField, UiText } from '@/components/ui';
+import { Card, Hint, type OpenFold, Section } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
-import { WEIGHT_UNIT_LABEL, WEIGHT_UNITS } from '@/lib/i18n/unit-labels';
+import {
+  DISTANCE_UNIT_LABEL,
+  DISTANCE_UNITS,
+  WEIGHT_UNIT_LABEL,
+  WEIGHT_UNITS,
+} from '@/lib/i18n/unit-labels';
 import { REST_RULES } from '@/lib/number-entry/rest-rules';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import type { FormRow } from '../constants';
 import type { ExerciseFormModel } from '../hooks/use-exercise-form';
+import { useSetFieldLooks } from '../hooks/use-set-field-looks';
 import { SetEditor } from './set-editor';
+import { UnitSwitch } from './unit-switch';
 import { WeightStepRow } from './weight-step-row';
 
 type Props = {
@@ -26,8 +33,9 @@ export const DefaultsSection = ({ form, fold, onToggle }: Props) => {
   const t = useMessages();
   const { card } = useTheme().theme.layout;
   const { draft, openSet, isRestEmpty } = form.state;
-  const { weightUnit, weightStep, restSec } = resolveSettings(draft, form.defaults);
-  const isWeighted = hasWeight(draft.type);
+  const { weightUnit, distanceUnit, restSec } = resolveSettings(draft, form.defaults);
+  const looks = useSetFieldLooks(draft, form.defaults);
+  const isWeighted = hasWeight(draft);
   const hints = [
     ...(draft.type === EXERCISE_TYPE.Bodyweight ? [t(MESSAGE_KEY.ExerciseHintAddedWeight)] : []),
     t(MESSAGE_KEY.ExerciseHintSets),
@@ -37,14 +45,18 @@ export const DefaultsSection = ({ form, fold, onToggle }: Props) => {
       title={t(MESSAGE_KEY.ExerciseDefaults)}
       aside={
         isWeighted ? (
-          <Switch
-            testID={EXERCISE_TEST_ID.Units}
-            label={t(MESSAGE_KEY.Units)}
-            choices={WEIGHT_UNITS.map((value) => ({ value, label: t(WEIGHT_UNIT_LABEL[value]) }))}
+          <UnitSwitch
+            units={WEIGHT_UNITS}
+            labels={WEIGHT_UNIT_LABEL}
             selected={weightUnit}
-            onChoose={(unit) => {
-              if (takeFocusedField()) form.chooseUnit(unit);
-            }}
+            onChoose={form.chooseWeightUnit}
+          />
+        ) : hasDistance(draft) ? (
+          <UnitSwitch
+            units={DISTANCE_UNITS}
+            labels={DISTANCE_UNIT_LABEL}
+            selected={distanceUnit}
+            onChoose={form.chooseDistanceUnit}
           />
         ) : null
       }
@@ -54,9 +66,7 @@ export const DefaultsSection = ({ form, fold, onToggle }: Props) => {
           <SetEditor
             testID={EXERCISE_TEST_ID.Sets}
             sets={draft.sets}
-            type={draft.type}
-            weightUnit={weightUnit}
-            weightStep={weightStep}
+            looks={looks}
             open={openSet}
             onOpen={form.sets.openSet}
             onChange={form.sets.changeSet}
@@ -90,9 +100,7 @@ export const DefaultsSection = ({ form, fold, onToggle }: Props) => {
           ) : null}
         </Card>
       </View>
-      <UiText size="caption" tone="textSecondary" style={{ marginBottom: card.hintBottom }}>
-        {hints.join(' ')}
-      </UiText>
+      <Hint>{hints.join(' ')}</Hint>
     </Section>
   );
 };

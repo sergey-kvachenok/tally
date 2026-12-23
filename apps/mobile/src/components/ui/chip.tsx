@@ -5,6 +5,8 @@ import { ICON } from './icon-shapes';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
+export type ChipPlace = 'row' | 'section';
+
 type Props = {
   readonly label: string;
   readonly onPress: () => void;
@@ -14,9 +16,15 @@ type Props = {
   readonly accessibilityLabel?: string;
   /** The user's own value, beside the offered ones: a pen, and a dashed border until it is chosen. */
   readonly isOwn?: boolean;
+  /** In a row of a card, or in a section by itself. */
+  readonly place?: ChipPlace;
+  /** One of several that may be chosen together. */
+  readonly isOneOfMany?: boolean;
 };
 
-/** One choice of several; the chosen one is filled. */
+const TEXT_SIZE = { row: 'caption', section: 'small' } as const;
+
+/** One choice of several; a chosen one is filled. */
 export const Chip = ({
   label,
   onPress,
@@ -24,25 +32,30 @@ export const Chip = ({
   selected,
   accessibilityLabel = label,
   isOwn = false,
+  place = 'row',
+  isOneOfMany = false,
 }: Props) => {
   const { theme } = useTheme();
   const { chip, border } = theme.layout;
+  const { height, side, gap } = chip[place];
   const c = theme.colors;
   // The chips of a choice stand this close to each other, in a line and between the lines.
-  const half = chip.gap / 2;
+  const half = gap / 2;
   return (
     <TapArea
       testID={testID}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }}
+      {...(isOneOfMany
+        ? { accessibilityRole: 'checkbox', accessibilityState: { checked: selected } }
+        : { accessibilityState: { selected } })}
       onPress={onPress}
-      drawnHeight={chip.height}
+      drawnHeight={height}
       room={{ top: half, right: half, bottom: half, left: half }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         gap: chip.iconGap,
-        paddingHorizontal: chip.side,
+        paddingHorizontal: side,
         borderWidth: border,
         borderStyle: isOwn && !selected ? 'dashed' : 'solid',
         borderRadius: theme.radii.chip,
@@ -51,7 +64,7 @@ export const Chip = ({
       }}
     >
       {isOwn ? <Icon name={ICON.Pen} color={selected ? c.onAccent : c.text} size="chip" /> : null}
-      <UiText size="caption" weight="semiBold" tone={selected ? 'onAccent' : 'text'}>
+      <UiText size={TEXT_SIZE[place]} weight="semiBold" tone={selected ? 'onAccent' : 'text'}>
         {label}
       </UiText>
     </TapArea>

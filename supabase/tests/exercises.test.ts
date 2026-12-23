@@ -42,7 +42,14 @@ describe('the tables of the own exercises', () => {
     ['name', '', false],
     ['name', ' \u00a0\n', false],
     ['type', 'time', true],
-    ['type', 'cardio', false],
+    ['type', 'cardio', true],
+    ['type', 'swim', false],
+    ['recordsTime', true, true],
+    ['distanceUnit', 'mi', true],
+    ['distanceUnit', 'm', false],
+    ['distanceUnit', null, true],
+    ['timerMode', 'until_stopped', true],
+    ['timerMode', 'forever', false],
     ['muscleGroup', 'lats', true],
     ['muscleGroup', 'neck', false],
     ['muscleGroup', null, true],
@@ -81,6 +88,12 @@ describe('the tables of the own exercises', () => {
     ['weight', -660, true],
     ['weight', -660.01, false],
     ['weight', 2205.01, false],
+    ['distance', 0, true],
+    ['distance', 42.19, true],
+    ['distance', 1000, true],
+    ['distance', 1000.01, false],
+    ['distance', -0.1, false],
+    ['distance', 42.195, false],
     ['reps', REPS_MIN, true],
     ['reps', REPS_MIN - 1, false],
     ['reps', REPS_MAX + 1, false],
@@ -93,7 +106,12 @@ describe('the tables of the own exercises', () => {
     expect(exerciseSetSchema.shape[field].safeParse(value).success).toBe(ok);
     await db.admin(`delete from ${tableOf(TABLE_NAME.Exercises)}`);
     await db.insert(tableOf(TABLE_NAME.Exercises), { ...makeExercise(), ...CLOCKS });
-    const unit = field === 'weight' ? { weightUnit: 'kg' } : {};
+    const unit =
+      field === 'weight'
+        ? { weightUnit: 'kg' }
+        : field === 'distance'
+          ? { distanceUnit: 'km' }
+          : {};
     const row = { ...makeExerciseSet(), ...unit, ...CLOCKS, [field]: value };
     expect(await db.accepts(tableOf(TABLE_NAME.ExerciseSets), row)).toBe(ok);
   });
@@ -109,5 +127,15 @@ describe('the tables of the own exercises', () => {
   ])('no exercise in which %s', async (_name, fields) => {
     const row = { ...makeExercise(), ...CLOCKS, ...fields };
     expect(await db.accepts(tableOf(TABLE_NAME.Exercises), row)).toBe(false);
+  });
+
+  it.each([
+    ['a weight has no unit', { weight: 5 }],
+    ['a unit has no weight', { weightUnit: 'kg' }],
+    ['a distance has no unit', { distance: 5 }],
+    ['a unit has no distance', { distanceUnit: 'km' }],
+  ])('no set in which %s', async (_name, fields) => {
+    const row = { ...makeExerciseSet(), ...CLOCKS, ...fields };
+    expect(await db.accepts(tableOf(TABLE_NAME.ExerciseSets), row)).toBe(false);
   });
 });

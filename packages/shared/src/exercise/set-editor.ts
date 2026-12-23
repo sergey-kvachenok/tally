@@ -1,6 +1,6 @@
-import type { WeightUnit } from '../model/constants';
+import type { DistanceUnit, WeightUnit } from '../model/constants';
 import type { PlannedSet, SetValues } from '../model/exercise';
-import { convertWeight, type Reading } from './convert-weight';
+import { convertDistance, convertWeight, type Reading } from './convert-measure';
 
 // The set editor's rules (requirements 4.6 «По умолчанию»): what a gesture makes of the list of
 // planned sets. A list is never empty, and nothing here changes the one it is given.
@@ -10,6 +10,8 @@ type SetList<S extends PlannedSet> = readonly S[];
 export const EMPTY_SET_VALUES: SetValues = {
   weight: null,
   weightUnit: null,
+  distance: null,
+  distanceUnit: null,
   reps: null,
   timeSec: null,
 };
@@ -24,10 +26,19 @@ export const newSet = (id: string): PlannedSet => ({
 /** A weight with its unit, as a set holds them; an empty weight has none. */
 export const weightIn = (
   weight: number | null,
-  unit: WeightUnit,
+  unit: WeightUnit | null,
 ): Pick<SetValues, 'weight' | 'weightUnit'> => ({
   weight,
   weightUnit: weight === null ? null : unit,
+});
+
+/** A distance with its unit, as a set holds them; an empty distance has none. */
+export const distanceIn = (
+  distance: number | null,
+  unit: DistanceUnit | null,
+): Pick<SetValues, 'distance' | 'distanceUnit'> => ({
+  distance,
+  distanceUnit: distance === null ? null : unit,
 });
 
 /**
@@ -58,13 +69,26 @@ export const removeSet = <S extends PlannedSet>(sets: SetList<S>, index: number)
 export const emptiedSets = <S extends PlannedSet>(sets: SetList<S>, count: number): SetList<S> =>
   sets.slice(0, count).map((set) => ({ ...set, ...EMPTY_SET_VALUES, isCustomized: false }));
 
-/** The sets with every weight read as `reading` says; one already in its unit stays. */
-export const setsInUnit = <S extends PlannedSet>(
-  sets: SetList<S>,
-  reading: Reading<WeightUnit>,
-): SetList<S> =>
-  sets.map((set) =>
-    set.weight === null || set.weightUnit === null
-      ? set
-      : { ...set, ...weightIn(convertWeight(set.weight, set.weightUnit, reading), reading.unit) },
-  );
+/** How the numbers of a set that have a unit are read. */
+export type SetReading = {
+  readonly weight: Reading<WeightUnit>;
+  readonly distance: Reading<DistanceUnit>;
+};
+
+const readWeight = ({ weight, weightUnit }: SetValues, reading: Reading<WeightUnit>) =>
+  weight === null || weightUnit === null
+    ? {}
+    : weightIn(convertWeight(weight, weightUnit, reading), reading.unit);
+
+const readDistance = ({ distance, distanceUnit }: SetValues, reading: Reading<DistanceUnit>) =>
+  distance === null || distanceUnit === null
+    ? {}
+    : distanceIn(convertDistance(distance, distanceUnit, reading), reading.unit);
+
+/** The sets with every weight and distance read as `reading` says; one already in its unit stays. */
+export const setsRead = <S extends PlannedSet>(sets: SetList<S>, reading: SetReading): SetList<S> =>
+  sets.map((set) => ({
+    ...set,
+    ...readWeight(set, reading.weight),
+    ...readDistance(set, reading.distance),
+  }));

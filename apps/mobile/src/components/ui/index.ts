@@ -1,6 +1,6 @@
 export { AddButton } from './add-button';
 export { Card } from './card';
-export { ChoiceCard } from './choice-card';
+export { ChoiceCards } from './choice-cards';
 export { Footer } from './footer';
 export { LinkRow } from './link-row';
 export { OwnChip } from './own-chip';
@@ -16,6 +16,7 @@ export { Icon } from './icon';
 export { ICON, type IconName } from './icon-shapes';
 export { TabButton } from './tab-button';
 export { ChoiceChips, type Choice } from './choice-chips';
+export { Hint } from './hint';
 export { FoldRow } from './fold-row';
 export { FittedNumber } from './fitted-number';
 export { FormScroll } from './form-scroll';

@@ -79,7 +79,7 @@ export const FoldRow = ({
         accessibilityLabel={`${title}: ${value}`}
         accessibilityState={{ expanded: false }}
         onPress={onToggle}
-        drawnHeight={chip.height}
+        drawnHeight={chip.row.height}
         style={{
           flexDirection: 'row',
           alignItems: 'center',

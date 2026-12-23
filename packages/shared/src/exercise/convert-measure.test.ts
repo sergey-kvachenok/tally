@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { convertWeight } from './convert-weight';
+import { convertDistance, convertWeight } from './convert-measure';
 
 const FAR = 10_000;
 
@@ -46,5 +46,21 @@ describe('a planned weight in another unit', () => {
     [-660, 'lb', 'kg', 2.5, 300, -300],
   ] as const)('%s %s in %s by %s, at most %s, reads %s', (weight, from, unit, step, most, read) => {
     expect(convertWeight(weight, from, { unit, step, most })).toBe(read);
+  });
+});
+
+describe('a distance read in another unit', () => {
+  // Requirements 3.2 «Единицы»: to 0.1; the bounds of requirements 2.3.
+  it.each([
+    [5, 'km', 'mi', 621.4, 3.1],
+    [3.1, 'mi', 'km', 1000, 5],
+    [0.05, 'km', 'mi', 621.4, 0],
+    [0, 'mi', 'km', 1000, 0],
+    [42.195, 'km', 'mi', 621.4, 26.2],
+    [1000, 'km', 'mi', 621.4, 621.4],
+    [621.4, 'mi', 'km', 1000, 1000],
+    [5.25, 'km', 'km', 1000, 5.25],
+  ] as const)('%s %s in %s, at most %s, is %s', (distance, from, unit, most, read) => {
+    expect(convertDistance(distance, from, { unit, step: 0.1, most })).toBe(read);
   });
 });

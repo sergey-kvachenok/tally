@@ -128,7 +128,12 @@ export const LAYOUT = {
   /** Between two cards of a section, and what a hint under them keeps free below it. */
   card: { gap: 10, hintBottom: 13 },
   row: { minHeight: 64, gap: 8, openPadding: 12 },
-  chip: { height: 36, side: 10, gap: 4, iconGap: 4 },
+  /** A chip in a row of a card, and one that stands in a section by itself. */
+  chip: {
+    iconGap: 4,
+    row: { height: 36, side: 10, gap: 4 },
+    section: { height: 40, side: 14, gap: 6 },
+  },
   /** The field a chip turns into, for a number and for a name. */
   chipField: { narrow: 72, wide: 140 },
   /** A switch of a few short names beside a section's name. */

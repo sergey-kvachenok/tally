@@ -11,6 +11,11 @@ export type ExerciseType = (typeof EXERCISE_TYPE)[keyof typeof EXERCISE_TYPE];
 
 /** What a set of a cardio exercise may record (requirements 2.1): each records at least one. */
 export const CARDIO_FIELD = { Distance: 'distance', Time: 'time', Reps: 'reps' } as const;
+export type CardioField = (typeof CARDIO_FIELD)[keyof typeof CARDIO_FIELD];
+
+/** What the timer of a timed set does at 0 (requirements 5.4): ends the set, or counts on. */
+export const SET_TIMER_MODE = { Planned: 'planned', UntilStopped: 'until_stopped' } as const;
+export type SetTimerMode = (typeof SET_TIMER_MODE)[keyof typeof SET_TIMER_MODE];
 
 /** The types whose exercises have equipment (requirements 2.3); no other type has any. */
 export const EQUIPMENT_TYPE = {
@@ -51,16 +56,21 @@ export const EXERCISE_NAME_MAX_LENGTH = 60;
 /** An own piece of equipment, for example «Смит» (requirements 2.3 «Снаряд»). */
 export const EQUIPMENT_NAME_MAX_LENGTH = 24;
 
-/** The least each value of a set may be (requirements 4.6 «Ввод с клавиатуры»); weight has none. */
+/** The least each value of a set may be (requirements 4.6 «Ввод с клавиатуры»); a distance may be 0. */
 export const REPS_MIN = 1;
 export const SET_TIME_MIN_SEC = 5;
 
 /** One tap of − or + on them (requirements 4.6 «Шаги кнопок»); a weight's is the weight step. */
 export const REPS_STEP = 1;
 export const SET_TIME_STEP_SEC = 5;
+export const CARDIO_TIME_STEP_SEC = 60;
+export const DISTANCE_STEP = 0.5;
 
-/** The decimals of a stored weight and of a weight step. */
-export const WEIGHT_SCALE = 2;
+/** A distance read in another unit is a multiple of this (requirements 3.2 «Единицы»). */
+export const DISTANCE_PRECISION = 0.1;
+
+/** The decimals of a stored number that has a unit: a weight, a weight step, a distance. */
+export const MEASURE_SCALE = 2;
 
 // The bounds of requirements 2.3; of a number that has a unit: measure-bounds.ts. A whole exercise at
 // its bounds fits into one command of the server's size cap (commands.md, "Envelope").

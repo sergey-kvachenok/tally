@@ -1,4 +1,5 @@
 import {
+  type CardioField,
   EXERCISE_TEST_ID,
   type Exercise,
   EXERCISE_SETS_MAX,
@@ -6,7 +7,7 @@ import {
   type ExerciseSet,
   exerciseSetSchema,
   type MuscleGroup,
-  type OwnExerciseType,
+  type ExerciseType,
   TABLE_NAME,
 } from '@tally/shared/model';
 import {
@@ -96,12 +97,13 @@ const toast = () => {
   return typeof first === 'string' ? `${key} ${first}` : key;
 };
 
-const { Sets, Rest, WeightStep, Equipment, Name, Note, Save, Units } = EXERCISE_TEST_ID;
+const { Sets, Rest, WeightStep, Equipment, Name, Note, Save, Units, Fields } = EXERCISE_TEST_ID;
 const OPEN = `${Sets}-open`;
 const ADD = `${Sets}-add`;
 const WEIGHT = `${OPEN}-weight-field`;
 const REPS = `${OPEN}-reps-field`;
 const TIME = `${OPEN}-timeSec-field`;
+const DISTANCE = `${OPEN}-distance-field`;
 const REST = `${Rest}-field`;
 const STEP_FOLD = `${WeightStep}-toggle`;
 const EQUIPMENT_FOLD = `${Equipment}-toggle`;
@@ -113,7 +115,7 @@ const list = () =>
     .filter((id) => id === OPEN || /-\d+$/.test(id))
     .map((id) =>
       id === OPEN
-        ? [WEIGHT, REPS, TIME]
+        ? [WEIGHT, DISTANCE, TIME, REPS]
             .filter((field) => find(field) !== null)
             .map((field) => shown(field) || '—')
             .join(' ')
@@ -138,12 +140,19 @@ const stored = () => {
       .sort((a, b) => a.position - b.position),
   };
 };
-const chooseType = (type: OwnExerciseType) => {
+const chooseType = (type: ExerciseType) => {
   tap(EXERCISE_TEST_ID.type(type));
 };
 const isChosen = (id: string) => byTestId(id).getAttribute('aria-selected') === 'true';
 
-const NO_VALUES = { weight: null, weightUnit: null, reps: null, timeSec: null };
+const NO_VALUES = {
+  weight: null,
+  weightUnit: null,
+  distance: null,
+  distanceUnit: null,
+  reps: null,
+  timeSec: null,
+};
 
 describe('a new exercise', () => {
   it('of weight and repetitions is stored with everything the form holds', () => {
@@ -172,6 +181,9 @@ describe('a new exercise', () => {
         name: 'Жим в Смите',
         type: 'weight_reps',
         muscleGroup: 'triceps',
+        recordsDistance: false,
+        recordsTime: false,
+        recordsReps: false,
         equipment: 'machine',
         ownEquipment: null,
         usesOwnEquipment: false,
@@ -180,12 +192,14 @@ describe('a new exercise', () => {
         ownWeightStep: null,
         usesOwnWeightStep: false,
         weightStepUnit: 'kg',
+        distanceUnit: null,
+        timerMode: null,
         restSec: 150,
         note: 'Скамья на 3',
         workoutCount: 0,
       },
     ]);
-    const set = { userId: TEST_ID.User, exerciseId: testUuid(601), timeSec: null };
+    const set = { ...NO_VALUES, userId: TEST_ID.User, exerciseId: testUuid(601) };
     const weight = { weight: 102.5, weightUnit: 'kg' };
     expect(sets).toEqual([
       { ...set, ...weight, id: testUuid(602), position: 0, reps: 8, isCustomized: false },
@@ -319,7 +333,7 @@ describe('the field being typed in', () => {
 
 describe('a number that is not taken', () => {
   // Requirements 4.6 «Ввод с клавиатуры», the bounds of 2.3.
-  it.each<[string, OwnExerciseType, string, string, string]>([
+  it.each<[string, ExerciseType, string, string, string]>([
     ['a weight', 'weight_reps', WEIGHT, '1,2,3', 'toast.wrongNumber'],
     ['a weight below 0', 'weight_reps', WEIGHT, '-5', 'toast.wrongNumber'],
     ['a weight over the most', 'weight_reps', WEIGHT, '1000,01', 'toast.tooLarge 1000'],
@@ -332,6 +346,10 @@ describe('a number that is not taken', () => {
     ['a time', 'time', TIME, '1:75', 'toast.wrongTime'],
     ['a time below the least', 'time', TIME, '4', 'toast.tooSmall 0:05'],
     ['a time over the most', 'time', TIME, '1441:00', 'toast.tooLarge 1440:00'],
+    ['a distance', 'cardio', DISTANCE, '-1', 'toast.wrongNumber'],
+    ['a distance of three decimals', 'cardio', DISTANCE, '42,195', 'toast.wrongNumber'],
+    ['a distance over the most', 'cardio', DISTANCE, '1000,1', 'toast.tooLarge 1000'],
+    ['a time of cardio below the least', 'cardio', TIME, '4', 'toast.tooSmall 0:05'],
     ['a rest', 'time', REST, 'x', 'toast.wrongTime'],
     ['a rest below the least', 'time', REST, '3', 'toast.tooSmall 0:05'],
   ])('%s: the number there was stays', (_name, type, field, typed, message) => {
@@ -524,6 +542,216 @@ describe('the unit', () => {
     m = mount(<OwnExercise id={exercise?.id ?? ''} />);
     expect(isChosen(`${Units}-lb`)).toBe(true);
     expect(list()).toEqual(['220 —']);
+  });
+});
+
+describe('a new cardio exercise', () => {
+  /** Chooses just `fields`; a new one has the distance and the time. */
+  const choose = (...fields: readonly CardioField[]) => {
+    for (const field of ['reps', 'time', 'distance'] as const) {
+      const isOn = byTestId(`${Fields}-${field}`).getAttribute('aria-checked') === 'true';
+      if (fields.includes(field) && !isOn) tap(`${Fields}-${field}`);
+    }
+    for (const field of ['reps', 'time', 'distance'] as const) {
+      const isOn = byTestId(`${Fields}-${field}`).getAttribute('aria-checked') === 'true';
+      if (!fields.includes(field) && isOn) tap(`${Fields}-${field}`);
+    }
+  };
+  const columns = () =>
+    [...m.container.querySelectorAll(`[data-testid^="${OPEN}-"] input`)].map((element) =>
+      element.getAttribute('data-testid'),
+    );
+  const openCardio = () => {
+    openNew({ name: 'Бег', group: 'quads' });
+    chooseType('cardio');
+  };
+
+  it('records a distance and a time, and has no group, equipment or weight step', () => {
+    openCardio();
+    expect(columns()).toEqual([DISTANCE, TIME]);
+    const screen = text(EXERCISE_TEST_ID.Screen);
+    for (const said of ['Что записывать', '#кммин:сек', 'Дистанция, км', 'Таймер подхода']) {
+      expect(screen).toContain(said);
+    }
+    expect(screen).not.toContain('Группа');
+    for (const id of [STEP_FOLD, EQUIPMENT_FOLD, WEIGHT]) expect(find(id)).toBeNull();
+    enter(DISTANCE, '5,25');
+    enter(TIME, '30:00');
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({
+      type: 'cardio',
+      muscleGroup: null,
+      recordsDistance: true,
+      recordsTime: true,
+      recordsReps: false,
+      distanceUnit: null,
+      timerMode: null,
+    });
+    expect(stored().sets[0]).toMatchObject({
+      ...NO_VALUES,
+      distance: 5.25,
+      distanceUnit: 'km',
+      timeSec: 1800,
+    });
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/cardio');
+  });
+
+  // Requirements 2.1 and 4.6: each choice shows and saves its fields, in one order.
+  const D = { distance: 5, distanceUnit: 'km' };
+  const T = { timeSec: 600 };
+  const R = { reps: 40 };
+  it.each<[readonly CardioField[], readonly string[], object, boolean, boolean]>([
+    [['distance'], [DISTANCE], D, true, false],
+    [['time'], [TIME], T, false, true],
+    [['reps'], [REPS], R, false, false],
+    [['distance', 'time'], [DISTANCE, TIME], { ...D, ...T }, true, true],
+    [['distance', 'reps'], [DISTANCE, REPS], { ...D, ...R }, true, false],
+    [['time', 'reps'], [TIME, REPS], { ...T, ...R }, false, true],
+    [['distance', 'time', 'reps'], [DISTANCE, TIME, REPS], { ...D, ...T, ...R }, true, true],
+  ])('of %s', (fields, shownFields, values, hasUnit, hasTimer) => {
+    openCardio();
+    tap(`${Fields}-reps`);
+    enter(DISTANCE, '5');
+    enter(TIME, '10:00');
+    enter(REPS, '40');
+    choose(...fields);
+    expect(columns()).toEqual(shownFields);
+    expect(find(`${Units}-mi`) !== null).toBe(hasUnit);
+    expect(find(EXERCISE_TEST_ID.timer('until_stopped')) !== null).toBe(hasTimer);
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({
+      recordsDistance: fields.includes('distance'),
+      recordsTime: fields.includes('time'),
+      recordsReps: fields.includes('reps'),
+    });
+    expect(stored().sets[0]).toMatchObject({ ...NO_VALUES, ...values });
+  });
+
+  it('keeps its last field, and says so', () => {
+    openCardio();
+    tap(`${Fields}-time`);
+    tap(`${Fields}-distance`);
+    expect(toast()).toBe('toast.lastField');
+    expect(columns()).toEqual([DISTANCE]);
+  });
+
+  it('finds the numbers of a field that is chosen again', () => {
+    openCardio();
+    enter(DISTANCE, '5');
+    tap(`${Fields}-distance`);
+    expect(find(DISTANCE)).toBeNull();
+    tap(`${Fields}-distance`);
+    expect(shown(DISTANCE)).toBe('5');
+  });
+
+  it('steps the distance by 0,5 and the time by a minute, down to 0:05', () => {
+    openCardio();
+    press(`${OPEN}-distance-more`);
+    expect(shown(DISTANCE)).toBe('0,5');
+    press(`${OPEN}-distance-less`);
+    press(`${OPEN}-distance-less`);
+    expect(shown(DISTANCE)).toBe('0');
+    press(`${OPEN}-timeSec-more`);
+    expect(shown(TIME)).toBe('1:00');
+    press(`${OPEN}-timeSec-more`);
+    expect(shown(TIME)).toBe('2:00');
+    press(`${OPEN}-timeSec-less`);
+    press(`${OPEN}-timeSec-less`);
+    expect(shown(TIME)).toBe('0:05');
+    tap(`${Fields}-reps`);
+    press(`${OPEN}-reps-more`);
+    press(`${OPEN}-reps-more`);
+    expect(shown(REPS)).toBe('2');
+  });
+
+  it('reads the distance in the other unit, and has the bounds of the shown one', () => {
+    openCardio();
+    enter(DISTANCE, '5');
+    tap(`${Units}-km`);
+    tap(`${Units}-mi`);
+    expect(shown(DISTANCE)).toBe('3,1');
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('#мимин:сек');
+    enter(DISTANCE, '621,5');
+    expect(toast()).toBe('toast.tooLarge 621,4');
+    enter(DISTANCE, '621,4');
+    tap(`${Units}-km`);
+    expect(shown(DISTANCE)).toBe('1000');
+    tap(`${Units}-mi`);
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({ distanceUnit: 'mi', weightUnit: null });
+    expect(stored().sets[0]).toMatchObject({ distance: 621.4, distanceUnit: 'mi' });
+  });
+
+  it('that keeps the shown unit goes on following the settings', () => {
+    openCardio();
+    tap(`${Units}-km`);
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({ distanceUnit: null });
+  });
+
+  it('finds its fields and its timer, and another type its group, after a type there and back', () => {
+    openCardio();
+    tap(`${Fields}-reps`);
+    tap(`${Fields}-distance`);
+    tap(EXERCISE_TEST_ID.timer('until_stopped'));
+    chooseType('weight_reps');
+    expect(isChosen(EXERCISE_TEST_ID.group('quads'))).toBe(true);
+    expect(find(EXERCISE_TEST_ID.timer('until_stopped'))).toBeNull();
+    chooseType('cardio');
+    expect(columns()).toEqual([TIME, REPS]);
+    expect(isChosen(EXERCISE_TEST_ID.timer('until_stopped'))).toBe(true);
+    // The last one again changes nothing that was entered.
+    enter(REPS, '40');
+    chooseType('cardio');
+    expect(shown(REPS)).toBe('40');
+  });
+});
+
+describe('the set timer', () => {
+  const PLANNED = EXERCISE_TEST_ID.timer('planned');
+  const COUNTING = EXERCISE_TEST_ID.timer('until_stopped');
+
+  it('of «Время» shows an example on the time of the first set, as it changes', () => {
+    openNew({ name: 'Вис' });
+    expect(find(PLANNED)).toBeNull();
+    chooseType('time');
+    expect([isChosen(PLANNED), isChosen(COUNTING)]).toEqual([true, false]);
+    expect(text(PLANNED)).toBe('По таймеруРовно 2:00, потом отдых и следующий подход сами');
+    expect(text(COUNTING)).toBe('До остановкиПосле 0 счёт идёт дальше: запишется 2:36');
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('Сигналы: три коротких перед началом');
+    enter(TIME, '1:30');
+    expect(text(PLANNED)).toContain('Ровно 1:30');
+    expect(text(COUNTING)).toContain('запишется 2:06');
+    tap(ADD);
+    enter(TIME, '45');
+    expect(text(PLANNED)).toContain('Ровно 1:30');
+  });
+
+  it('is stored as chosen, for «Время» and for cardio with a time', () => {
+    openNew({ name: 'Вис' });
+    chooseType('time');
+    tap(COUNTING);
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({ type: 'time', timerMode: 'until_stopped' });
+    m.unmount();
+    openOwn(makeExercise({ type: 'cardio', recordsTime: true }), makeExerciseSet());
+    tap(COUNTING);
+    tap(PLANNED);
+    tap(Save);
+    const saved = stored().exercises.find(({ type }) => type === 'cardio');
+    expect(saved).toMatchObject({ timerMode: 'planned' });
+  });
+
+  it('goes with the time of cardio', () => {
+    openOwn(
+      makeExercise({ type: 'cardio', recordsTime: true, timerMode: 'until_stopped' }),
+      makeExerciseSet({ timeSec: 60 }),
+    );
+    tap(`${Fields}-distance`);
+    tap(`${Fields}-time`);
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({ timerMode: null, recordsTime: false });
+    expect(stored().sets[0]).toMatchObject(NO_VALUES);
   });
 });
 
@@ -725,7 +953,25 @@ describe('an own exercise', () => {
       [45, null],
       [45, null],
     ]);
-    expect(stored().exercises[0]).toMatchObject({ usesOwnEquipment: false, ownEquipment: 'Смит' });
+    expect(stored().exercises[0]).toMatchObject({ usesOwnEquipment: false, ownEquipment: null });
+  });
+
+  it('of cardio opens as it is stored, and a save keeps the distance nobody touched', () => {
+    const run = makeExercise({
+      name: 'Бег в парке',
+      type: 'cardio',
+      recordsDistance: true,
+      recordsReps: true,
+      distanceUnit: 'mi',
+    });
+    const set = makeExerciseSet({ distance: 5, distanceUnit: 'km', reps: 3 });
+    openOwn(run, set);
+    expect(isChosen(`${Units}-mi`)).toBe(true);
+    expect(list()).toEqual(['3,1 3']);
+    enter(REPS, '4');
+    tap(Save);
+    expect(stored()).toEqual({ exercises: [run], sets: [{ ...set, reps: 4 }] });
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/cardio');
   });
 
   it('is read once: a change of the rows behind the open form renders nothing of it', () => {

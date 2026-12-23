@@ -6,6 +6,7 @@ export * from './user';
 export * from './event-constants';
 export * from './exercise-constants';
 export * from './measure-bounds';
+export * from './cardio-fields';
 export * from './catalog';
 export * from './exercise';
 export * from './catalog-seed';

@@ -1,4 +1,4 @@
-import { WEIGHT_UNIT, type WeightUnit } from './constants';
+import { DISTANCE_UNIT, type DistanceUnit, WEIGHT_UNIT, type WeightUnit } from './constants';
 
 // The most a measured number of an exercise may be, in each of its units (requirements 2.3): the same
 // real amount, so a number that fits still fits when it is read in the other unit.
@@ -14,6 +14,10 @@ export const ADDED_WEIGHT_MAX: PerUnit<WeightUnit> = {
 export const WEIGHT_STEP_MAX: PerUnit<WeightUnit> = {
   [WEIGHT_UNIT.Kg]: 50,
   [WEIGHT_UNIT.Lb]: 110,
+};
+export const DISTANCE_MAX: PerUnit<DistanceUnit> = {
+  [DISTANCE_UNIT.Km]: 1_000,
+  [DISTANCE_UNIT.Mi]: 621.4,
 };
 
 /** The most in any unit: what a stored field holds alone, without the field of its unit. */

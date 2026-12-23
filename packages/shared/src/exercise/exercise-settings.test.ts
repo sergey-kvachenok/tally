@@ -7,19 +7,36 @@ import {
   withOwnEquipment,
   withoutOwnEquipment,
   withoutOwnWeightStep,
+  withTimerMode,
   withOwnWeightStep,
   withWeightStep,
 } from './exercise-settings';
 
-const KG = { weightUnit: 'kg', defaultRestSec: 90 } as const;
-const LB = { weightUnit: 'lb', defaultRestSec: 120 } as const;
+const KG = { weightUnit: 'kg', distanceUnit: 'km', defaultRestSec: 90 } as const;
+const LB = { weightUnit: 'lb', distanceUnit: 'mi', defaultRestSec: 120 } as const;
 const stepOf = (settings: ExerciseSettings, defaults: typeof KG | typeof LB): number =>
   resolveSettings(settings, defaults).weightStep;
 
 describe('the settings of an exercise', () => {
   it('without its own values are the app’s, and follow them', () => {
-    expect(resolveSettings(EMPTY, KG)).toMatchObject({ weightUnit: 'kg', restSec: 90 });
-    expect(resolveSettings(EMPTY, LB)).toMatchObject({ weightUnit: 'lb', restSec: 120 });
+    expect(resolveSettings(EMPTY, KG)).toMatchObject({
+      weightUnit: 'kg',
+      distanceUnit: 'km',
+      restSec: 90,
+    });
+    expect(resolveSettings(EMPTY, LB)).toMatchObject({
+      weightUnit: 'lb',
+      distanceUnit: 'mi',
+      restSec: 120,
+    });
+  });
+
+  it('time a set as planned until «До остановки» is chosen; the chosen mode again changes nothing', () => {
+    expect(resolveSettings(EMPTY, KG).timerMode).toBe('planned');
+    expect(withTimerMode(EMPTY, 'planned', KG)).toBe(EMPTY);
+    const counting = withTimerMode(EMPTY, 'until_stopped', KG);
+    expect(counting.timerMode).toBe('until_stopped');
+    expect(resolveSettings(withTimerMode(counting, 'planned', KG), KG).timerMode).toBe('planned');
   });
 
   it('are its own once it has them; no rest is a value', () => {

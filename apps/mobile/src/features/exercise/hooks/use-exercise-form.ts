@@ -1,18 +1,27 @@
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
-import { addSet, editSet, removeSet, switchType, switchWeightUnit } from '@tally/shared/exercise';
+import {
+  addSet,
+  editSet,
+  removeSet,
+  switchDistanceUnit,
+  switchType,
+  switchWeightUnit,
+  withToggledCardioField,
+} from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import {
   APP_ROUTES,
-  type OwnExerciseType,
+  type CardioField,
+  type DistanceUnit,
+  type ExerciseType,
   type SetValues,
   type WeightUnit,
-  WITHOUT_GROUP,
 } from '@tally/shared/model';
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
 import { takeFocusedField } from '@/components/ui';
-import { markExercise } from '@/features/library';
+import { listGroupOf, markExercise } from '@/features/library';
 import { newUuid } from '@/lib/store/new-uuid';
 import { showDone, showRefused } from '@/lib/store/show-message';
 import { useDispatch } from '@/lib/store/use-dispatch';
@@ -57,15 +66,24 @@ export const useExerciseForm = (given: OpenedForm) => {
     [change],
   );
 
-  const chooseType = (type: OwnExerciseType) => {
+  const chooseType = (type: ExerciseType) => {
     change((now) =>
       now.draft.type === type
         ? now
         : { ...now, openSet: 0, draft: switchType(now.draft, type, now.keepsSetCount) },
     );
   };
-  const chooseUnit = (unit: WeightUnit) => {
+  const chooseWeightUnit = (unit: WeightUnit) => {
     edit((draft) => switchWeightUnit(draft, unit, opened.defaults));
+  };
+  const chooseDistanceUnit = (unit: DistanceUnit) => {
+    edit((draft) => switchDistanceUnit(draft, unit, opened.defaults));
+  };
+  /** What a set records; its numbers stay in the form, so a field taken back finds them. */
+  const toggleField = (field: CardioField) => {
+    const toggled = withToggledCardioField(latest.current.draft, field);
+    if (toggled === null) showRefused({ key: MESSAGE_KEY.ToastLastField });
+    else edit(() => toggled);
   };
   const changeRest = (restSec: number | null) => {
     change((now) => ({
@@ -122,9 +140,9 @@ export const useExerciseForm = (given: OpenedForm) => {
       return;
     }
     isSaved.current = true;
-    const { id, name, muscleGroup } = payload;
+    const { id, name } = payload;
     markExercise(id);
-    router.dismissTo(APP_ROUTES.libraryGroup(muscleGroup ?? WITHOUT_GROUP));
+    router.dismissTo(APP_ROUTES.libraryGroup(listGroupOf(payload)));
     showDone({
       key: opened.isNew ? MESSAGE_KEY.ToastExerciseCreated : MESSAGE_KEY.ToastExerciseSaved,
       params: { name },
@@ -137,7 +155,9 @@ export const useExerciseForm = (given: OpenedForm) => {
     isNew: opened.isNew,
     edit,
     chooseType,
-    chooseUnit,
+    chooseWeightUnit,
+    chooseDistanceUnit,
+    toggleField,
     changeRest,
     sets: { openSet, changeSet, addSet: addOneSet, removeSet: removeOneSet },
     save,

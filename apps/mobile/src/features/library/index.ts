@@ -3,4 +3,5 @@ export { GroupScreen } from './components/group-screen';
 export { LibraryScreen } from './components/library-screen';
 export { GROUP_LABEL, TYPE_ICON, TYPE_LABEL } from './constants';
 export { markExercise } from './hooks/library-ui-store';
-export { isLibraryGroup, isMuscleGroup, MUSCLE_GROUPS } from './lib/groups';
+export { EXERCISE_TYPES } from './lib/filter';
+export { isLibraryGroup, isMuscleGroup, listGroupOf, MUSCLE_GROUPS } from './lib/groups';

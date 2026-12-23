@@ -1,9 +1,13 @@
 import { MESSAGE_KEY, type MessageKey } from '@tally/shared/i18n';
-import { EXERCISE_TYPE, type ExerciseType, MUSCLE_GROUP, WITHOUT_GROUP } from '@tally/shared/model';
+import {
+  EXERCISE_TYPE,
+  type ExerciseType,
+  type LibraryGroup,
+  MUSCLE_GROUP,
+  WITHOUT_GROUP,
+} from '@tally/shared/model';
 
 import { ICON, type IconName } from '@/components/ui';
-
-import type { ListGroup } from './lib/groups';
 
 export const TYPE_LABEL: Readonly<Record<ExerciseType, MessageKey>> = {
   [EXERCISE_TYPE.WeightReps]: MESSAGE_KEY.TypeWeightReps,
@@ -19,7 +23,7 @@ export const TYPE_ICON: Readonly<Record<ExerciseType, IconName>> = {
   [EXERCISE_TYPE.Cardio]: ICON.Heartbeat,
 };
 
-export const GROUP_LABEL: Readonly<Record<ListGroup, MessageKey>> = {
+export const GROUP_LABEL: Readonly<Record<LibraryGroup, MessageKey>> = {
   [MUSCLE_GROUP.Chest]: MESSAGE_KEY.GroupChest,
   [MUSCLE_GROUP.UpperBack]: MESSAGE_KEY.GroupUpperBack,
   [MUSCLE_GROUP.Lats]: MESSAGE_KEY.GroupLats,

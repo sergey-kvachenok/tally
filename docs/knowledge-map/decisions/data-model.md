@@ -9,7 +9,7 @@ server-clock trigger, the registration tables and `register_device` with the fir
 metadata generated from it (`.claude/rules/supabase.md`, "The client's row-change
 metadata is generated from SQL") and the write path: `command_log`, `apply_commands` and
 `apply_row_changes` (`offline.md`, "Server dispatcher"), the exercise catalog with
-`add_reference_policies` (`0006_catalog.sql`), and the own exercises of the three types without cardio
+`add_reference_policies` (`0006_catalog.sql`), and the own exercises
 with their sets (`0007_exercises.sql`). Every other table, column, function
 and policy helper named below is the target of the step that builds it.
 
@@ -32,16 +32,16 @@ and policy helper named below is the target of the step that builds it.
   creates, and a migration grants only the read a client needs. State changes only through
   `apply_commands`. The phone registers itself through `register_device` (security definer;
   `account.md`), which writes only the caller's registration rows; clients have no privilege on
-  those tables. The registration creates the first settings row of a new account and never
-  touches an existing one (owner, 17 Dec 2026): only for the open phone of an account with no
-  settings row, the phone's own first row as it was created there (never the current one: edits
-  reach the server through their commands), checked as a row change is and by the table's own checks,
-  and read only then (otherwise neither SQL NULL nor a JSON null in its place matters); a refused
-  or missing row fails the registration (`register_device`, `supabase/migrations/0005_write_path.sql`). Server-side
+  those tables. The registration creates the first settings row of a new account and never touches
+  an existing one (owner, 17 Dec 2026): only for the open phone of an account with no settings row,
+  the phone's own first row as it was created there (never the current one: edits reach the server
+  through their commands), checked as a row change is and by the table's own checks, and read only
+  then (otherwise neither SQL NULL nor a JSON null in its place matters); a refused or missing row
+  fails the registration (`register_device`, `supabase/migrations/0005_write_path.sql`). Server-side
   writers: the sign-up trigger, the account functions (`account.md`) and the loader of the exercise
-  catalog (`supabase/seed/catalog-load.ts`). The schema test harness must
-  grant like Supabase's defaults, so that a missing revoke fails a test; the hosted project is
-  checked after deployment (`docs/setup.md`).
+  catalog (`supabase/seed/catalog-load.ts`). The schema test harness must grant like Supabase's
+  defaults, so that a missing revoke fails a test; the hosted project is checked after deployment
+  (`docs/setup.md`).
 - **References stay inside one account.** Every key between two user-owned tables is
   composite, `(ref, user_id)` → `parent (id, user_id)`, keeping its ON DELETE rule (SET NULL
   clears only the reference); a schema test must find a plain one.
@@ -58,23 +58,22 @@ and policy helper named below is the target of the step that builds it.
   and functions a later `create extension` adds are outside that test: grant them explicitly in
   the same migration.
 - **Table shapes have one owner**, the Zod row schema of the table (the command-written tables:
-  `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the phone-only tables:
-  `apps/mobile/src/lib/db`). Two outputs are generated from it. The phone's SQLite tables get
-  the column names, storage types, nullability and the key (`TABLE_KEY`), and no checks: the
-  phone writes only what the shared appliers built. The Postgres column set of a synced table
-  (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks (a
+  `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the
+  phone-only tables: `apps/mobile/src/lib/db`). Two outputs are generated from it. The phone's
+  SQLite tables get the column names, storage types, nullability and the key (`TABLE_KEY`), and no
+  checks: the phone writes only what the shared appliers built. The Postgres column set of a synced
+  table (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks (a
   timestamp's check enforces the precision of the stored instant, not the text form:
   `.claude/rules/supabase.md`, "Time"), the rules between two of its columns (`ROW_RULES`: a weight
-  needs its unit), plus the creation time (`rowCreatedShape`); its key,
-  references, defaults, triggers and access are the migration's own SQL, and the client's key
-  of the table is generated from that key (`.claude/rules/supabase.md`, "The client's row-change
-  metadata is generated from SQL"). The catalog's tables, the same on both sides, have their row
-  schemas and their keys in `CATALOG_TABLES` and the tables that belong to an exercise in
-  `CATALOG_CHILDREN` (`packages/shared/src/model/table-shape`), from which the server's reference, the
-  loader, the phone's writes and its request are made; which fields
-  an exercise of each type has and what its texts may hold is checked on the source, before the one
-  writer loads it, and not again by SQL. How the Postgres shape reaches the migrations and what
-  proves it: `.claude/rules/supabase.md`.
+  needs its unit), plus the creation time (`rowCreatedShape`); its key, references, defaults,
+  triggers and access are the migration's own SQL, and the client's key of the table is generated
+  from that key (`.claude/rules/supabase.md`, "The client's row-change metadata is generated from
+  SQL"). The catalog's tables, the same on both sides, have their row schemas and their keys in
+  `CATALOG_TABLES` and the tables that belong to an exercise in `CATALOG_CHILDREN`
+  (`packages/shared/src/model/table-shape`), from which the server's reference, the loader, the
+  phone's writes and its request are made; which fields an exercise of each type has and what its
+  texts may hold is checked on the source, before the one writer loads it, and not again by SQL. How
+  the Postgres shape reaches the migrations and what proves it: `.claude/rules/supabase.md`.
 - **Enum-like columns are text + check**, a safety net under the `as const` constants of
   `packages/shared` (the owner), generated from them with the table's shape; a deliberate twin
   (`deliberate-twins.md`).
@@ -135,23 +134,32 @@ and policy helper named below is the target of the step that builds it.
   program workout that had both keeps both cards, both naming the chosen exercise.
 
 - **An own exercise is one row and its sets are rows of their own** (`exercises`, `exercise_sets`;
-  their fields: `packages/shared/src/model/exercise.ts`). An empty value is null, and an empty setting
-  follows what applies without it, resolved in one place
-  (`packages/shared/src/exercise/exercise-settings.ts`): the unit and the rest follow the app's
-  settings, the weight step the equipment. A rest of 0 is a value. The chosen and the own weight step
-  carry the unit they are in and say nothing in the other one, so an exercise that follows the app's
-  unit never reads a step of kilograms as pounds. The own step and the own equipment stay on the row
-  while another one is chosen; a flag says which is used. A set keeps the unit of its weight and
-  whether the user changed it by itself (requirements 4.6). The settings and the planned values are
-  shapes of their own (`exerciseSettingsShape`, `plannedSetShape`), which the row of the user's edits
-  of a catalog exercise reuses.
-- **Bounds** of a weight, a step, repetitions, a time, the number of sets and a note: requirements 2.3,
-  named in `packages/shared/src/model/exercise-constants.ts`; of a number that has a unit, per unit, in
-  `measure-bounds.ts` beside it. A value beyond one is refused, never clamped. The bound of the
-  number's own unit, and of an added weight, is the command's
-  (`weightBoundsOf`, `packages/shared/src/exercise/exercise-type.ts`); the column alone does not know the unit and holds the
-  most of any. A conversion rounds to the nearest multiple of the step within the bound, so a number
-  that fits still fits after a change of the unit (requirements 2.3).
+  their fields: `packages/shared/src/model/exercise.ts`). An empty value is null, and an empty
+  setting follows what applies without it, resolved in one place
+  (`packages/shared/src/exercise/exercise-settings.ts`): the units and the rest follow the app's
+  settings, the weight step the equipment, and the set timer runs as planned. A rest of 0 is a
+  value. The chosen and the own weight step carry the unit they are in and say nothing in the other
+  one, so an exercise that follows the app's unit never reads a step of kilograms as pounds. The own
+  step and the own equipment stay on the row while another one is chosen; a flag says which is used.
+  A set keeps the unit of its weight and of its distance, and whether the user changed it by itself
+  (requirements 4.6). The settings and the planned values are shapes of their own
+  (`exerciseSettingsShape`, `plannedSetShape`), which the row of the user's edits of a catalog
+  exercise reuses.
+- **An own exercise holds only what its type records** (requirements 2.1, 2.3), and a cardio exercise
+  only what its chosen fields do: `recordedForm`, `packages/shared/src/exercise/recorded-form.ts`. The
+  open form may hold more, so a choice taken back finds the values that were there; the save leaves the
+  rest out and the command refuses it. What cardio records is a flag per field, the same columns on a
+  catalog entry and on an own exercise (`packages/shared/src/model/cardio-fields.ts`); no flag set means
+  nothing of its own, which an own cardio exercise may not be. Between two columns the tables keep
+  `ROW_RULES` only; what a type records is the command's.
+- **Bounds** of a weight, a step, a distance, repetitions, a time, the number of sets and a note:
+  requirements 2.3, named in `packages/shared/src/model/exercise-constants.ts`; of a number that has
+  a unit, per unit, in `measure-bounds.ts` beside it. A value beyond one is refused, never clamped.
+  The bound of the number's own unit, and of an added weight, is the command's (`weightBoundsOf`,
+  `packages/shared/src/exercise/exercise-type.ts`); the column alone does not know the unit and
+  holds the most of any. A conversion rounds to the nearest multiple of the step within the bound
+  (of a distance: 0.1), so a number that fits still fits after a change of the unit (requirements
+  2.3).
 
 ## Deletes
 

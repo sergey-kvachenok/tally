@@ -1,8 +1,7 @@
 // The only module that knows screen paths and the order of the tabs. UI links consume these
 // builders, never literals. No imports but of types: scripts/screenshots.mjs reads this file directly.
 
-import type { OwnExerciseType } from './exercise';
-import type { ExerciseType, MuscleGroup } from './exercise-constants';
+import type { EXERCISE_TYPE, ExerciseType, MuscleGroup, SetTimerMode } from './exercise-constants';
 
 export const TAB = {
   Today: 'today',
@@ -27,7 +26,8 @@ export const FIRST_TAB: Tab = TABS[0];
 
 /** In the place of a muscle group: the exercises that have none, and are not cardio (requirements 4.1). */
 export const WITHOUT_GROUP = 'none';
-export type LibraryGroup = MuscleGroup | typeof WITHOUT_GROUP;
+/** What an exercise is listed under: cardio has no muscle group, so it is under its type. */
+export type LibraryGroup = MuscleGroup | typeof EXERCISE_TYPE.Cardio | typeof WITHOUT_GROUP;
 
 /** What the form of a new exercise opens with. */
 type NewExerciseParams = { readonly name?: string; readonly group?: MuscleGroup };
@@ -45,7 +45,7 @@ export const APP_ROUTES = {
   /** "/": the start route; it redirects to FIRST_TAB. */
   start: (): string => '/',
   tab: tabPath,
-  /** A group of the library: a muscle group, or the exercises without one. */
+  /** A group of the library: a muscle group, cardio, or the exercises without one. */
   libraryGroup: (group: LibraryGroup): string => `${tabPath(TAB.Library)}/${group}`,
   /** The form of an exercise, over the tabs: of a new one, and of the user's own one. */
   newExercise: (params: NewExerciseParams = {}): string => `/exercise/new${queryOf(params)}`,
@@ -91,6 +91,8 @@ export const LIBRARY_TEST_ID = {
 export const EXERCISE_TEST_ID = {
   Screen: 'screen-exercise',
   Name: 'exercise-name',
+  /** The chips of «Что записывать». */
+  Fields: 'exercise-fields',
   Units: 'exercise-units',
   Sets: 'exercise-sets',
   Rest: 'exercise-rest',
@@ -98,6 +100,7 @@ export const EXERCISE_TEST_ID = {
   Equipment: 'exercise-equipment',
   Note: 'exercise-note',
   Save: 'exercise-save',
-  type: (type: OwnExerciseType): string => `exercise-type-${type}`,
+  type: (type: ExerciseType): string => `exercise-type-${type}`,
+  timer: (mode: SetTimerMode): string => `exercise-timer-${mode}`,
   group: (group: MuscleGroup): string => `exercise-group-${group}`,
 } as const;
