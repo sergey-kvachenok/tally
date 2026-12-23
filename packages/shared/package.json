@@ -6,6 +6,7 @@
   "description": "Contract layer of Tally: domain model, Zod schemas, command vocabulary, pure calculations, i18n keys. No framework imports.",
   "exports": {
     "./model": "./src/model/index.ts",
+    "./exercise": "./src/exercise/index.ts",
     "./commands": "./src/commands/index.ts",
     "./table-shape": "./src/model/table-shape/index.ts",
     "./row-change": "./src/commands/apply/row-change.ts",

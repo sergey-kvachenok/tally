@@ -20,6 +20,7 @@ export const EQUIPMENT = {
   Cable: 'cable',
   Kettlebell: 'kettlebell',
 } as const;
+export type Equipment = (typeof EQUIPMENT)[keyof typeof EQUIPMENT];
 
 /**
  * The muscle groups in the order of requirements 2.2, which is the order of the library's tiles and of

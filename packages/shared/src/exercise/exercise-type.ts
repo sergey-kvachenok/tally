@@ -1,0 +1,29 @@
+import type { OwnExerciseType, SetValues } from '../model/exercise';
+import { EXERCISE_TYPE, WEIGHT_MAX } from '../model/exercise-constants';
+
+// What each type records and has (requirements 2.1, 2.3): the commands refuse a set or an exercise
+// that has anything else, and the form shows only this.
+
+export type SetField = Exclude<keyof SetValues, 'weightUnit'>;
+
+type TypeRules = {
+  /** What a set records, in the order of its columns. */
+  readonly setFields: readonly SetField[];
+  /** The least weight of a set: an added weight may be below 0. */
+  readonly leastWeight: number;
+  readonly hasEquipment: boolean;
+};
+
+export const EXERCISE_TYPE_RULES: Readonly<Record<OwnExerciseType, TypeRules>> = {
+  [EXERCISE_TYPE.WeightReps]: {
+    setFields: ['weight', 'reps'],
+    leastWeight: 0,
+    hasEquipment: true,
+  },
+  [EXERCISE_TYPE.Bodyweight]: {
+    setFields: ['weight', 'reps'],
+    leastWeight: -WEIGHT_MAX,
+    hasEquipment: false,
+  },
+  [EXERCISE_TYPE.Time]: { setFields: ['timeSec'], leastWeight: 0, hasEquipment: false },
+};

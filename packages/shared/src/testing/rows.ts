@@ -1,3 +1,4 @@
+import { newSet } from '../exercise/set-editor';
 import { LOCALE } from '../model/constants';
 import { EMPTY_EXERCISE_SETTINGS, type Exercise, type ExerciseSet } from '../model/exercise';
 import { EXERCISE_TYPE } from '../model/exercise-constants';
@@ -26,14 +27,9 @@ export const makeExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
 
 /** The first set of that exercise, with nothing entered. */
 export const makeExerciseSet = (overrides: Partial<ExerciseSet> = {}): ExerciseSet => ({
-  id: TEST_ID.ExerciseSet,
+  ...newSet(TEST_ID.ExerciseSet),
   userId: TEST_ID.User,
   exerciseId: TEST_ID.Exercise,
   position: 0,
-  weight: null,
-  weightUnit: null,
-  reps: null,
-  timeSec: null,
-  isCustomized: false,
   ...overrides,
 });
