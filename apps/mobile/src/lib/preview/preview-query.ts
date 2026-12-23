@@ -16,6 +16,9 @@ export const PREVIEW_EXERCISE = {
   Cardio: '00000000-0000-4000-8000-000000000103',
 } as const;
 
+/** The exercises of the catalog a preview opens: one as the catalog has it, and one the user renamed and edited. */
+export const PREVIEW_CATALOG = { Untouched: 'deadlift', Edited: 'barbell-bench-press' } as const;
+
 /** What a preview shows of the sync: nothing to say, or a refused change with and without a network. */
 export const PREVIEW_SYNC = {
   Sent: 'sent',
