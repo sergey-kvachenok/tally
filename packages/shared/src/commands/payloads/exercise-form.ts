@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { hasEquipment, mayRecord, SET_FIELDS } from '../../exercise/exercise-type';
 import { WEIGHT_STEPS } from '../../exercise/weight-step';
 import {
+  editedExerciseSchema,
   EXERCISE_SETTINGS_RULES,
-  exerciseSchema,
   PLANNED_SET_RULES,
   plannedSetShape,
 } from '../../model/exercise';
@@ -19,7 +19,7 @@ const WRONG_FORM_MESSAGE = {
 } as const;
 
 const formSchema = z.strictObject({
-  ...exerciseSchema.omit({ userId: true, workoutCount: true }).shape,
+  ...editedExerciseSchema.shape,
   /** In the order of the list: a set's place is its place here. */
   sets: z
     .array(z.strictObject(plannedSetShape).superRefine(keepsRowRules(PLANNED_SET_RULES)))
@@ -64,7 +64,7 @@ const keepsSets: Refine = ({ type, sets }, context) => {
 
 /**
  * CreateExercise and SaveExercise: the whole form of an own exercise with its sets (requirements
- * 4.6, 4.7), one gesture. The account and the number of workouts are not the form's.
+ * 4.6, 4.7), one gesture.
  */
 export const exerciseFormPayloadSchema = formSchema
   .superRefine(keepsRowRules(EXERCISE_SETTINGS_RULES))

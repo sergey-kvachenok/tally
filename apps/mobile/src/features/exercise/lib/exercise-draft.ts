@@ -1,10 +1,10 @@
 import type { COMMAND_KIND, PayloadOf } from '@tally/shared/commands';
 import { newSet, openedSets, savedSets, type SettingDefaults } from '@tally/shared/exercise';
 import {
+  editedExerciseSchema,
   EMPTY_EXERCISE_SETTINGS,
   type Exercise,
   type ExerciseSet,
-  exerciseSchema,
   plannedSetShape,
   EXERCISE_NAME_MAX_LENGTH,
   EXERCISE_TYPE,
@@ -47,8 +47,7 @@ export const openNew = ({ name, muscleGroup, defaults, newId }: Fresh): OpenedFo
   isNew: true,
 });
 
-/** Of the stored rows the form has what it edits. */
-const editedExercise = exerciseSchema.omit({ userId: true, workoutCount: true });
+/** Of a stored set the form has what it edits. */
 const editedSet = z.object(plannedSetShape);
 
 export const openStored = (
@@ -57,7 +56,7 @@ export const openStored = (
   defaults: SettingDefaults,
   newId: () => string,
 ): OpenedForm => {
-  const exercise = editedExercise.parse(row);
+  const exercise = editedExerciseSchema.parse(row);
   const stored = setRows.map((set) => editedSet.parse(set));
   const sets = openedSets(exercise, stored, defaults);
   return {
