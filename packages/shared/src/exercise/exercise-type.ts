@@ -4,7 +4,13 @@ import { EXERCISE_TYPE, WEIGHT_MAX } from '../model/exercise-constants';
 // What each type records and has (requirements 2.1, 2.3): the commands refuse a set or an exercise
 // that has anything else, and the form shows only this.
 
-export type SetField = Exclude<keyof SetValues, 'weightUnit'>;
+/** What a set may record; a weight brings its unit. */
+export const SET_FIELDS = [
+  'weight',
+  'reps',
+  'timeSec',
+] as const satisfies readonly (keyof SetValues)[];
+export type SetField = (typeof SET_FIELDS)[number];
 
 type TypeRules = {
   /** What a set records, in the order of its columns. */

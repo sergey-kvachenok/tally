@@ -4,7 +4,11 @@ import type { ReadModel } from '@tally/shared/commands';
 // read the rows the command is about). Made per command and dropped before the store reads
 // what the command wrote, so it never serves a stale row.
 
-const CACHED = ['getSettings'] as const satisfies readonly (keyof ReadModel)[];
+const CACHED = [
+  'getSettings',
+  'getExercise',
+  'getExerciseSets',
+] as const satisfies readonly (keyof ReadModel)[];
 
 type Reader = (id: string) => unknown;
 

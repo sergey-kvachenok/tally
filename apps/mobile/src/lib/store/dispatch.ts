@@ -48,8 +48,8 @@ const buildCommand = <K extends ImplementedKind>(
     deviceId: deps.deviceId,
     source: input.source,
   };
-  // kind + payload are re-validated by parseCommand.
-  return parseCommand(withEnvelope({ kind: input.kind, payload }, envelope));
+  // kind + payload are re-validated by parseCommand; TypeScript cannot pair them through K.
+  return parseCommand(withEnvelope({ kind: input.kind, payload } as InverseCommand, envelope));
 };
 
 /** Store projection, pending counts and the toast after a committed apply. */

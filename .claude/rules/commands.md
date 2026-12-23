@@ -20,9 +20,8 @@ it: CLAUDE.md, "Invariants". Design decisions:
   discriminated union picks it up;
 - `apply/apply-<kind>.ts` returning `ApplyResult`, pure, clock injected, registered in
   `APPLIERS`;
-- a `DESCRIBERS` row (`describeCommand`). `APPLIERS` and `DESCRIBERS` are keyed by
-  `ImplementedKind`, so the type refuses a missing row; decided target: inverse and describe
-  only for gestures with "Undo";
+- for a gesture with "Undo", its inverse and a `DESCRIBERS` row (`describeCommand`). `APPLIERS` is
+  keyed by `ImplementedKind`, so the type refuses a missing applier;
 - tests of its apply, and of its inverse when it has one;
 - grammar templates and fixtures in ru, en and pl for a command voice may call, once voice is
   built (`decisions/voice.md`);

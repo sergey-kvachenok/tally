@@ -1,11 +1,8 @@
-import { z } from 'zod';
-
 // Text as a column stores it: what Postgres can hold, and what counts as nothing written.
 
 const HIGH_SURROGATE_MIN = 0xd800;
 const LOW_SURROGATE_MIN = 0xdc00;
 const LOW_SURROGATE_END = 0xe000;
-const UNSTORABLE_TEXT_MESSAGE = 'unstorable_text';
 
 /**
  * Text Postgres can store: no NUL and no lone surrogate (text and jsonb refuse both, and the
@@ -23,9 +20,6 @@ export const isStorableText = (text: string): boolean => {
   }
   return true;
 };
-
-/** Every text field a user or a client writes. */
-export const textSchema = z.string().refine(isStorableText, { error: UNSTORABLE_TEXT_MESSAGE });
 
 /**
  * The characters `trim()` takes off the ends of a text. A text of nothing else is blank: the check

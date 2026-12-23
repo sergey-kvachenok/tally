@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { timestampSchema } from '../row-fields';
-import { textSchema } from '../storable-text';
 import {
   decimalBetweenSchema,
   filledTextSchema,
@@ -105,7 +104,7 @@ describe('the storage of a row field', () => {
       timestampSchema.nullable().refine(Boolean),
     ],
     ['a string with a length or a pattern', z.string().min(1).max(9).regex(/^a/)],
-    ['storable text, a refine with no registered domain', textSchema],
+    ['a refine with no registered domain', z.string().refine((value) => value !== '')],
     ['an integer refined with no registered domain', z.int32().refine((n) => n > 0)],
     ['a domain with a check added', domain.max(10)],
     ['a domain with a refine added', domain.refine((n) => n !== 4)],

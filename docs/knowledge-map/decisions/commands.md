@@ -30,7 +30,8 @@ command adds its rules here. History lives in git log, never here. The server si
   phone's SQLite writer and `createMemoryModel` consume the same list with `mergeRowChange`
   (LWW rule: `data-model.md`). Children are deleted explicitly, never by relying on cascades.
 - **Describe before apply.** `describeCommand(command, model)` reads the model the command is
-  about to change (a deleted set is gone afterwards) and returns an i18n key + params.
+  about to change (a deleted set is gone afterwards) and returns an i18n key + params. Only a kind whose gesture has an «Отменить» is
+  described (`DESCRIBERS`); what another one did, its screen says.
 - **Voice flag:** `voice.md`.
 - **Local commands** go through `dispatch` but never to the outbox and have no SQL side. Their
   state lives in phone-only tables, so it survives a restart; they have no inverse. The
@@ -41,6 +42,17 @@ command adds its rules here. History lives in git log, never here. The server si
 - **Restore = the same create command.** A create carries the whole entity (a card with its
   sets as rows), so the inverse of its delete restores it exactly, with its own ids and place.
   A create that is not destructive (a new own exercise) has no inverse.
+- **The form of an own exercise is one command.** `CreateExercise` and `SaveExercise` carry the whole
+  form with its sets in their order (`exerciseFormPayloadSchema`); a set's place is its place in the
+  list, a set the form has no more is deleted. Both write the exercise and every set as whole rows,
+  changed or not, so a save leaves the same rows whether the server took the changes before it or not
+  (`offline.md`, "The user decides about a refusal"). The number of workouts is not the form's: a save
+  writes the one on the row. Neither has an inverse: the requirements give them no «Отменить» (4.6,
+  4.7). What a set of each type records and which type has equipment is the payload's rule
+  (`EXERCISE_TYPE_RULES`), not the tables'.
+- **One set editor.** What a gesture makes of a list of planned sets, and the conversion of a weight,
+  are pure functions of `packages/shared/src/exercise`, over the shape every planned set shares
+  (`plannedSetShape`): the form of an exercise uses them, and the workout will.
 - **Replace and remove keep done sets.** A card with done sets is never deleted by replace or
   remove: its done sets go to history as that exercise's (requirements 5.5). The gesture is one
   command or one gesture group with one "Undo".
@@ -51,9 +63,10 @@ command adds its rules here. History lives in git log, never here. The server si
   anything else, so counts and shifts of two batches (a resend racing a send) cannot cross, and a
   copy of a command id waits for its original and then finds it in the log. A hash collision of
   two accounts only makes one call wait for the other.
-- **Storable text.** Text a payload carries is storable (`textSchema`: no NUL, no lone
-  surrogate, which Postgres refuses for the whole call); validation refuses it, never cleans
-  it.
+- **Storable text.** Text a payload carries is storable (`isStorableText`: no NUL, no lone
+  surrogate, which Postgres refuses for the whole call); a text the user types is a `filledTextSchema`,
+  which bounds its length in characters as well and refuses a blank one: an empty field is null.
+  Validation refuses, it never cleans or trims.
 - **Catalog references.** How a set and a program workout name a catalog exercise:
   `data-model.md`, "A catalog exercise is referred to directly". A command naming an unknown
   catalog entry must be refused on both sides: on the phone against its catalog copy, on the

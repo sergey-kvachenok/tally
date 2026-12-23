@@ -39,16 +39,20 @@ const upsertAll = (db: LocalDb, table: TableName, rows: readonly StoredRow[]): v
   }
 };
 
-/** The current rows of `ids` by id, one statement per SQL_LIST_CHUNK ids. */
+/** The current rows of `ids` by id, one statement per SQL_LIST_CHUNK ids; without them every row. */
 export const readStoredRows = (
   db: LocalDb,
   table: TableName,
-  ids: readonly string[],
+  ids?: readonly string[],
 ): ReadonlyMap<string, StoredRow> => {
   const key = primaryKeyOf(table);
-  const rows = chunked(ids).flatMap((piece) =>
-    db.all(`SELECT * FROM ${table} WHERE ${key} IN (${sqlList(piece)})`, piece),
-  );
+  const select = `SELECT * FROM ${table}`;
+  const rows =
+    ids === undefined
+      ? db.all(select)
+      : chunked(ids).flatMap((piece) =>
+          db.all(`${select} WHERE ${key} IN (${sqlList(piece)})`, piece),
+        );
   return new Map(rows.map((row) => [String(row[key]), fromSqlRow(table, row)]));
 };
 

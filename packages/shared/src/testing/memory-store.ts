@@ -8,7 +8,7 @@ import { type DomainState, projectDomainState, rowKeyOf } from './domain-state';
 export type MemorySeed = { readonly [T in TableName]?: readonly TableRow[T][] };
 
 export type MemoryStore = {
-  rows<T extends TableName>(table: T): readonly TableRow[T][];
+  rows<T extends TableName>(table: T, ids?: readonly string[]): readonly TableRow[T][];
   one<T extends TableName>(table: T, id: string): TableRow[T] | null;
   /** Writes the changes with the production LWW rule (mergeRowChange). */
   commit(changes: readonly RowWrite[]): void;
@@ -25,7 +25,10 @@ export const createMemoryStore = (seed: MemorySeed): MemoryStore => {
   const table = (name: TableName): Map<string, StoredRow> =>
     store.get(name) ?? new Map<string, StoredRow>();
   return {
-    rows: <T extends TableName>(name: T) => [...table(name).values()] as unknown as TableRow[T][],
+    rows: <T extends TableName>(name: T, ids?: readonly string[]) =>
+      [...table(name)]
+        .filter(([id]) => ids === undefined || ids.includes(id))
+        .map(([, row]) => row) as unknown as TableRow[T][],
     one: <T extends TableName>(name: T, id: string) =>
       (table(name).get(id) as TableRow[T] | undefined) ?? null,
     commit: (changes) => {

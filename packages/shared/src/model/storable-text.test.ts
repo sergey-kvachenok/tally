@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BLANK_CHARACTERS, isBlank, isStorableText, lengthOf, textSchema } from './storable-text';
+import { BLANK_CHARACTERS, isBlank, isStorableText, lengthOf } from './storable-text';
 
 // Text Postgres refuses (NUL, a lone surrogate) is refused by validation, never cleaned.
 
@@ -13,7 +13,6 @@ describe('storable text', () => {
     ['a high surrogate at the end', 'a\uD83D', false],
   ])('%s', (_, text, ok) => {
     expect(isStorableText(text)).toBe(ok);
-    expect(textSchema.safeParse(text).success).toBe(ok);
   });
 });
 
