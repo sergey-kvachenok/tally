@@ -36,15 +36,20 @@ export type ToastRequest =
       readonly message: MessageRef;
     };
 
-type ToastState = { readonly current: ToastRequest | null };
+type ToastState = {
+  readonly current: ToastRequest | null;
+  /** Where the shown one begins in the window; null until it has its place. */
+  readonly top: number | null;
+};
 export type ToastStore = StoreApi<ToastState>;
 
 export const createToastStore = (): ToastStore =>
-  createStore<ToastState>()(() => ({ current: null }));
+  createStore<ToastState>()(() => ({ current: null, top: null }));
 
 export const toastStore: ToastStore = createToastStore();
 
 export const selectToast = (state: ToastState): ToastRequest | null => state.current;
+export const selectToastTop = (state: ToastState): number | null => state.top;
 
 type UndoableToast = Exclude<ToastRequest, { kind: 'refusal' | 'done' }>;
 
@@ -58,12 +63,17 @@ const MESSAGE_MS = 2_400;
 export const toastLifetimeMs = (toast: ToastRequest): number =>
   hasUndo(toast) ? UNDO_WINDOW_MS : MESSAGE_MS;
 
-/** Shows a toast; a newer toast replaces the one on screen. */
+/** Shows a toast; a newer toast replaces the one on screen, in its place until it has its own. */
 export const showToast = (store: ToastStore, toast: ToastRequest): void => {
   store.setState({ current: toast });
 };
 
+/** The toast on screen has its place. */
+export const placeToast = (store: ToastStore, top: number): void => {
+  if (store.getState().current !== null) store.setState({ top });
+};
+
 /** Dismisses the toast with this id; a newer toast stays. */
 export const dismissToast = (store: ToastStore, id: string): void => {
-  if (store.getState().current?.id === id) store.setState({ current: null });
+  if (store.getState().current?.id === id) store.setState({ current: null, top: null });
 };
