@@ -12,6 +12,7 @@ export { InactiveAction } from './inactive-action';
 export { Notice } from './notice';
 export { RowGroup } from './row-group';
 export { ListRow } from './list-row';
+export { PART_TEST_ID } from './part-test-ids';
 export { SearchField } from './search-field';
 export { Section } from './section';
 export { SectionTitle } from './section-title';

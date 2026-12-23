@@ -124,10 +124,10 @@ export const LAYOUT = {
   stepper: { button: 46, field: 86, gap: 8 },
   /** An icon that acts alone, one in a box, one beside a value, one that begins a line of small text. */
   icon: { size: { alone: 22, boxed: 20, value: 16, line: 15 }, stroke: 2 },
-  /** A round button that is an icon alone, on a screen and inside a field. */
-  iconButton: { alone: 44, inField: 40 },
+  /** A round button that is an icon alone, on a screen and inside a field, where it is its whole touch zone. */
+  iconButton: { alone: 44, inField: TOUCH.minDp },
   /** The field a search is typed into; `text` is where the text begins, after the icon. */
-  search: { top: 4, side: 16, bottom: 10, height: 50, iconLeft: 16, text: 50, right: 6 },
+  search: { top: 4, side: 16, bottom: 10, height: 50, iconLeft: 16, text: 50, right: 2 },
   /** One choice in a bar of equal segments, an icon over its label. */
   segments: { side: 16, bottom: 12, padding: 3, gap: 3, minHeight: 54, labelGap: 3, least: 60 },
   /** Around what a screen scrolls when it is a list or tiles. */

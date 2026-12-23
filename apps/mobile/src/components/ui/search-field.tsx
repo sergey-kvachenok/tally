@@ -6,6 +6,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 import { Icon } from './icon';
 import { IconButton } from './icon-button';
 import { ICON } from './icon-shapes';
+import { PART_TEST_ID } from './part-test-ids';
 
 type Props = {
   readonly value: string;
@@ -72,17 +73,20 @@ export const SearchField = ({ value, onChangeText, label, clearLabel, testID }: 
         ]}
       />
       {value === '' ? null : (
-        <IconButton
-          testID={`${testID}-clear`}
-          icon={ICON.Close}
-          label={clearLabel}
-          size="inField"
-          tone="textSecondary"
-          onPress={() => {
-            onChangeText('');
-            input.current?.focus();
-          }}
-        />
+        // As high as its touch zone, over the field's borders: the field stays as high as it is.
+        <View style={{ marginVertical: -border }}>
+          <IconButton
+            testID={PART_TEST_ID.clear(testID)}
+            icon={ICON.Close}
+            label={clearLabel}
+            size="inField"
+            tone="textSecondary"
+            onPress={() => {
+              onChangeText('');
+              input.current?.focus();
+            }}
+          />
+        </View>
       )}
     </View>
   );

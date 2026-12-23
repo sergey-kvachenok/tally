@@ -6,6 +6,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import { IconButton } from './icon-button';
 import { ICON } from './icon-shapes';
+import { PART_TEST_ID } from './part-test-ids';
 import { UiText } from './ui-text';
 
 type Props = {
@@ -40,7 +41,7 @@ export const Screen = ({ title, back, children, testID }: Props) => {
       >
         {back === undefined ? null : (
           <IconButton
-            testID={`${testID}-back`}
+            testID={PART_TEST_ID.back(testID)}
             icon={ICON.Back}
             label={back.label}
             onPress={back.onPress}
