@@ -145,9 +145,9 @@ and policy helper named below is the target of the step that builds it.
   whether the user changed it by itself (requirements 4.6). The settings and the planned values are
   shapes of their own (`exerciseSettingsShape`, `plannedSetShape`), which the row of the user's edits
   of a catalog exercise reuses.
-- **Upper bounds are Tally's own.** The requirements give no largest weight, number of repetitions,
-  time, number of sets or length of a note; the bounds are named in
-  `packages/shared/src/model/exercise-constants.ts`, and a value beyond one is refused.
+- **Bounds** of a weight, a step, repetitions, a time, the number of sets and a note: requirements 2.3,
+  named in `packages/shared/src/model/exercise-constants.ts`. A value beyond one is refused, never
+  clamped.
 
 ## Deletes
 
