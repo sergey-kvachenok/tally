@@ -4,13 +4,14 @@ import { UNDO_WINDOW_MS } from '@tally/shared/model';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 // The toast channel: dispatch posts an "Undo" toast; a gesture, an undo, a typed text or a
-// choice that was refused posts a refusal; a discarded refusal posts its own "Undo", which is no
+// choice that was refused posts a refusal; a gesture without an "Undo" says what it did; a discarded refusal posts its own "Undo", which is no
 // command (decisions/offline.md, "System writers never dispatch"). The toast host shows the current
 // one and dismisses it. UI state only, never persisted.
 
 export const TOAST_KIND = {
   Undo: 'undo',
   Refusal: 'refusal',
+  Done: 'done',
   Discarded: 'discarded',
 } as const;
 
@@ -31,7 +32,7 @@ export type ToastRequest =
     }
   | {
       readonly id: string;
-      readonly kind: typeof TOAST_KIND.Refusal;
+      readonly kind: typeof TOAST_KIND.Refusal | typeof TOAST_KIND.Done;
       readonly message: MessageRef;
     };
 
@@ -45,12 +46,17 @@ export const toastStore: ToastStore = createToastStore();
 
 export const selectToast = (state: ToastState): ToastRequest | null => state.current;
 
+type UndoableToast = Exclude<ToastRequest, { kind: 'refusal' | 'done' }>;
+
+export const hasUndo = (toast: ToastRequest): toast is UndoableToast =>
+  toast.kind === TOAST_KIND.Undo || toast.kind === TOAST_KIND.Discarded;
+
 /** How long a message without "Undo" stays, as in the prototype. */
 const MESSAGE_MS = 2_400;
 
 /** How long a toast stays: one with "Undo" for UNDO_WINDOW_MS. */
-export const toastLifetimeMs = ({ kind }: ToastRequest): number =>
-  kind === TOAST_KIND.Refusal ? MESSAGE_MS : UNDO_WINDOW_MS;
+export const toastLifetimeMs = (toast: ToastRequest): number =>
+  hasUndo(toast) ? UNDO_WINDOW_MS : MESSAGE_MS;
 
 /** Shows a toast; a newer toast replaces the one on screen. */
 export const showToast = (store: ToastStore, toast: ToastRequest): void => {

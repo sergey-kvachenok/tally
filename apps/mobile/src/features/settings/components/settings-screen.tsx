@@ -1,6 +1,6 @@
 import { TAB, tabScreenTestId } from '@tally/shared/model';
 
-import { FormScroll, Screen } from '@/components/ui';
+import { FormScroll, Screen, useOpenFold } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { TAB_TITLE } from '@/lib/navigation/tab-titles';
 import { selectSettings } from '@/lib/store/selectors';
@@ -8,7 +8,6 @@ import { useAppStore } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import type { SettingRow } from '../constants';
-import { useOpenFold } from '../hooks/use-open-fold';
 import { AccountSection } from './account-section';
 import { AppSettings } from './app-settings';
 import { WorkoutSettings } from './workout-settings';

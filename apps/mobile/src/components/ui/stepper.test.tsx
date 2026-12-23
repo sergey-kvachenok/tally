@@ -35,11 +35,11 @@ vi.mock('expo-router', async () => {
   };
 });
 
-const committed: number[] = [];
+const committed: (number | null)[] = [];
 let m: Mounted;
 
 const Host = () => {
-  const [value, setValue] = useState(10);
+  const [value, setValue] = useState<number | null>(10);
   return (
     <Stepper
       testID="s"
@@ -49,8 +49,8 @@ const Host = () => {
       keyboardType="default"
       value={value}
       format={String}
-      parse={Number}
-      next={(from, direction) => from + direction}
+      parse={(text) => ({ value: Number(text) })}
+      next={(from, direction) => (from ?? 0) + direction}
       onCommit={(next) => {
         committed.push(next);
         setValue(next);

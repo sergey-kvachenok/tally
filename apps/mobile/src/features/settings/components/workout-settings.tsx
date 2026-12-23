@@ -1,7 +1,7 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import type { UserSettings } from '@tally/shared/model';
 
-import { RowGroup } from '@/components/ui';
+import { type OpenFold, RowGroup } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 
 import {
@@ -14,7 +14,6 @@ import {
   WEIGHT_UNITS,
 } from '../constants';
 import { useChangeSettings } from '../hooks/use-change-settings';
-import type { OpenFold } from '../hooks/use-open-fold';
 import { playSignalExample } from '../lib/play-signal-example';
 import { ChoiceSetting } from './choice-setting';
 import { RestTimerSetting } from './rest-timer-setting';

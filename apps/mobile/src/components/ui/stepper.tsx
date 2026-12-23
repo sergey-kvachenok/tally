@@ -1,12 +1,13 @@
 import { type KeyboardTypeOptions, View } from 'react-native';
 
+import { STEP } from '@/lib/number-entry/step-direction';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { ICON } from './icon-shapes';
 import { LabelRow } from './label-row';
 import { NumberField } from './number-field';
 import { StepperButton } from './stepper-button';
-import { STEP, type StepperRules, useStepperValue } from './use-stepper-value';
+import { type StepperRules, useStepperValue } from './use-stepper-value';
 
 type Props = StepperRules & {
   readonly label: string;
@@ -14,11 +15,24 @@ type Props = StepperRules & {
   readonly lessLabel: string;
   readonly moreLabel: string;
   readonly keyboardType: KeyboardTypeOptions;
+  /** The last row of its group has no line under it. */
+  readonly isLast?: boolean;
   readonly testID: string;
 };
 
+/** Stands for a number that is not there. */
+export const NO_NUMBER = '—';
+
 /** A row "label, −, number, +": the number is stepped, held or typed. */
-export const Stepper = ({ label, lessLabel, moreLabel, keyboardType, testID, ...rules }: Props) => {
+export const Stepper = ({
+  label,
+  lessLabel,
+  moreLabel,
+  keyboardType,
+  isLast = false,
+  testID,
+  ...rules
+}: Props) => {
   const { theme } = useTheme();
   const { stepper, hairline } = theme.layout;
   const { text, type, step, finishTyping, settle } = useStepperValue(rules);
@@ -26,7 +40,7 @@ export const Stepper = ({ label, lessLabel, moreLabel, keyboardType, testID, ...
     <LabelRow
       testID={testID}
       label={label}
-      style={{ borderBottomWidth: hairline, borderBottomColor: theme.colors.line }}
+      style={{ borderBottomWidth: isLast ? 0 : hairline, borderBottomColor: theme.colors.line }}
     >
       <View
         style={{ flexDirection: 'row', alignItems: 'center', gap: stepper.gap, maxWidth: '100%' }}
@@ -45,7 +59,8 @@ export const Stepper = ({ label, lessLabel, moreLabel, keyboardType, testID, ...
           accessibilityLabel={label}
           value={text}
           onChangeText={type}
-          onBlur={finishTyping}
+          placeholder={NO_NUMBER}
+          onLeave={finishTyping}
           keyboardType={keyboardType}
         />
         <StepperButton

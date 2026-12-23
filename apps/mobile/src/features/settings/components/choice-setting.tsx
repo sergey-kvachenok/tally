@@ -1,7 +1,6 @@
-import { type Choice, ChoiceChips, FoldRow } from '@/components/ui';
+import { type Choice, ChoiceChips, FoldRow, type OpenFold } from '@/components/ui';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 
-import type { OpenFold } from '../hooks/use-open-fold';
 import type { SettingRow } from '../constants';
 
 type Props<T extends string> = {

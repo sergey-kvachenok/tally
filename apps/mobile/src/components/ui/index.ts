@@ -19,4 +19,6 @@ export { SectionTitle } from './section-title';
 export { Segments, type Segment } from './segments';
 export { Tile } from './tile';
 export { useCells } from './use-cells';
-export { Stepper } from './stepper';
+export { NO_NUMBER, Stepper } from './stepper';
+export { takeFocusedField } from './focused-field';
+export { type OpenFold, useOpenFold } from './use-open-fold';

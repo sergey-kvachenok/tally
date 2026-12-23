@@ -1,6 +1,4 @@
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
-  Keyboard,
   type KeyboardTypeOptions,
   StyleSheet,
   TextInput,
@@ -10,11 +8,15 @@ import {
 
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { useFocusedField } from './focused-field';
+
 type Props = {
   readonly value: string;
   readonly onChangeText: (text: string) => void;
-  /** Leaving the field, by Enter too. */
-  readonly onBlur: () => void;
+  /** Shown while the field is empty. */
+  readonly placeholder: string;
+  /** Takes what is typed when the field is left (useFocusedField). */
+  readonly onLeave: () => boolean;
   readonly keyboardType: KeyboardTypeOptions;
   readonly accessibilityLabel: string;
   readonly testID: string;
@@ -24,23 +26,15 @@ type Props = {
 export const NumberField = ({
   value,
   onChangeText,
-  onBlur,
+  placeholder,
+  onLeave,
   keyboardType,
   accessibilityLabel,
   testID,
 }: Props) => {
   const { theme } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const [isFocused, setFocused] = useState(false);
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
-  // Android hides the keyboard on Back and keeps the focus: the typed number is taken then too.
-  useEffect(() => {
-    if (!isFocused) return undefined;
-    const hidden = Keyboard.addListener('keyboardDidHide', () => input.current?.blur());
-    return () => {
-      hidden.remove();
-    };
-  }, [isFocused]);
+  const { input, isFocused, onFocus, onBlur } = useFocusedField(onLeave);
   const scale = Math.max(fontScale, 1);
   const { size } = theme.type.number;
   // The input is taller than its number, for the finger; the margins give that height back, so
@@ -63,13 +57,10 @@ export const NumberField = ({
         accessibilityLabel={accessibilityLabel}
         value={value}
         onChangeText={onChangeText}
-        onFocus={() => {
-          setFocused(true);
-        }}
-        onBlur={() => {
-          setFocused(false);
-          onBlur();
-        }}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        placeholder={placeholder}
+        placeholderTextColor={theme.colors.textSecondary}
         keyboardType={keyboardType}
         returnKeyType="done"
         style={{

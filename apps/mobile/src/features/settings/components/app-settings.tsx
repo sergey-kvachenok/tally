@@ -1,9 +1,10 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import type { ThemeName, UserSettings } from '@tally/shared/model';
 
-import { RowGroup } from '@/components/ui';
+import { type OpenFold, RowGroup } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
+import { showRefused } from '@/lib/store/show-message';
 import { isThemeReady } from '@/lib/theme/themes';
 
 import {
@@ -14,8 +15,7 @@ import {
   THEME_MODES,
   THEME_NAMES,
 } from '../constants';
-import { showRefused, useChangeSettings } from '../hooks/use-change-settings';
-import type { OpenFold } from '../hooks/use-open-fold';
+import { useChangeSettings } from '../hooks/use-change-settings';
 import { ChoiceSetting } from './choice-setting';
 
 type Props = { readonly settings: UserSettings; readonly fold: OpenFold<SettingRow> };
