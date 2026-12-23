@@ -57,7 +57,13 @@ command adds its rules here. History lives in git log, never here. The server si
   step of the other unit is only not used (`resolveSettings`).
 - **One set editor.** What a gesture makes of a list of planned sets, and the conversion of a weight,
   are pure functions of `packages/shared/src/exercise`, over the shape every planned set shares
-  (`plannedSetShape`): the form of an exercise uses them, and the workout will.
+  (`plannedSetShape`). The list itself is `SetEditor` (`apps/mobile/src/features/exercise`): it takes
+  the sets and says what the user did, and knows neither a command nor whose sets they are. The form
+  of an exercise uses both, and the workout will.
+- **A form keeps its changes to itself until it is saved.** Nothing of it is a command before «Создать»
+  or «Сохранить», so leaving it needs no undo, and it is not among the actions that ask first
+  (requirements 1 «Общее»). A save takes the field that is still being typed in first, and a value
+  refused there stops the save.
 - **Replace and remove keep done sets.** A card with done sets is never deleted by replace or
   remove: its done sets go to history as that exercise's (requirements 5.5). The gesture is one
   command or one gesture group with one "Undo".

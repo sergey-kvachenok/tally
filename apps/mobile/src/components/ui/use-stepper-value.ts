@@ -1,20 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useOnLeave } from '@/lib/navigation/use-on-leave';
-
-export const STEP = { Down: -1, Up: 1 } as const;
-type StepDirection = (typeof STEP)[keyof typeof STEP];
+import type { StepDirection } from '@/lib/number-entry/step-direction';
 
 export type StepperRules = {
-  readonly value: number;
+  /** Null is an empty value. */
+  readonly value: number | null;
   readonly format: (value: number) => string;
-  /** The number of a typed text, or null when it is refused (the caller says why). */
-  readonly parse: (text: string) => number | null;
+  /** The number of a typed text (null for an empty one), or null when it is refused (the caller says why). */
+  readonly parse: (text: string) => { readonly value: number | null } | null;
   /** The number one step from `value`. */
-  readonly next: (value: number, direction: StepDirection) => number;
+  readonly next: (value: number | null, direction: StepDirection) => number | null;
   /** A finished gesture changed the number: a tap, a whole hold, or a typed text. */
-  readonly onCommit: (value: number) => void;
+  readonly onCommit: (value: number | null) => void;
 };
+
+/** A number the gesture has come to; null in its place: there is none, or it was refused. */
+type Reached = { readonly value: number | null };
+
+const textOf = ({ format }: StepperRules, value: number | null): string =>
+  value === null ? '' : format(value);
 
 /**
  * What a stepper shows between its commits. Steps and typed characters stay here; the number
@@ -23,7 +28,7 @@ export type StepperRules = {
 export const useStepperValue = (rules: StepperRules) => {
   // The gesture in progress: what is typed, or the number the held button has reached.
   const typed = useRef<string | null>(null);
-  const held = useRef<number | null>(null);
+  const held = useRef<Reached | null>(null);
   const [shown, setShown] = useState<string | null>(null);
   const latest = useRef(rules);
   // The number after the last commit, before the new `value` arrives with a render.
@@ -32,50 +37,43 @@ export const useStepperValue = (rules: StepperRules) => {
     latest.current = rules;
     committed.current = rules.value;
   });
-  const show = useCallback((text: string | null) => {
-    setShown(text);
-  }, []);
-  /** The typed text as a number, once; a refused one leaves the number as it was. */
-  const takeTyped = useCallback((): number => {
+  /** The number of the typed text, once; the one there is when nothing new is typed; null: refused. */
+  const takeTyped = useCallback((): Reached | null => {
     const text = typed.current;
     typed.current = null;
-    const { format, parse } = latest.current;
-    const unchanged = text === null || text.trim() === format(committed.current);
-    return unchanged ? committed.current : (parse(text.trim()) ?? committed.current);
+    const isSame = text === null || text.trim() === textOf(latest.current, committed.current);
+    return isSame ? { value: committed.current } : latest.current.parse(text.trim());
   }, []);
-  const commit = useCallback((value: number) => {
+  const commit = useCallback((value: number | null) => {
     if (value === committed.current) return;
     committed.current = value;
     latest.current.onCommit(value);
   }, []);
-  const finish = useCallback(() => {
-    const value = held.current ?? takeTyped();
+  /** Ends the gesture; false when the typed text is refused, which leaves the number as it was. */
+  const settle = useCallback((): boolean => {
+    const reached = held.current ?? takeTyped();
     held.current = null;
-    commit(value);
+    if (reached !== null) commit(reached.value);
+    setShown(null);
+    return reached !== null;
   }, [commit, takeTyped]);
-  const type = useCallback(
-    (text: string) => {
-      typed.current = text;
-      show(text);
-    },
-    [show],
-  );
+  const type = useCallback((text: string) => {
+    typed.current = text;
+    setShown(text);
+  }, []);
   const step = useCallback(
     (direction: StepDirection) => {
-      const { next, format } = latest.current;
-      held.current = next(held.current ?? takeTyped(), direction);
-      show(format(held.current));
+      const { value } = held.current ?? takeTyped() ?? { value: committed.current };
+      held.current = { value: latest.current.next(value, direction) };
+      setShown(textOf(latest.current, held.current.value));
     },
-    [show, takeTyped],
+    [takeTyped],
   );
-  const settle = useCallback(() => {
-    finish();
-    show(null);
-  }, [finish, show]);
   useOnLeave(settle);
   /** The field was left; a held button goes on, and its release ends the gesture. */
-  const finishTyping = useCallback(() => {
-    if (held.current === null) settle();
-  }, [settle]);
-  return { text: shown ?? rules.format(rules.value), type, step, finishTyping, settle };
+  const finishTyping = useCallback(
+    (): boolean => (held.current === null ? settle() : true),
+    [settle],
+  );
+  return { text: shown ?? textOf(rules, rules.value), type, step, finishTyping, settle };
 };

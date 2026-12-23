@@ -4,7 +4,7 @@ import { LOCALES } from '../model/constants';
 import { MESSAGES } from './catalog';
 import { formatMessage, placeholdersOf } from './format';
 import { MESSAGE_KEY } from './keys';
-import { exerciseCountMessage, groupTileMessage } from './library-messages';
+import { exerciseCountMessage, groupTileMessage, withoutGroupMessage } from './library-messages';
 import { discardedMessage, refusedMessage, unsentMessage } from './sync-messages';
 
 describe('formatMessage', () => {
@@ -48,6 +48,11 @@ describe('formatMessage', () => {
     [21, '21 изменение. Сервер их не принял, на телефоне они есть.'],
   ])('says of %s refused changes how many they are', (count, text) => {
     expect(formatMessage('ru', refusedMessage(count))).toBe(`Не сохранено в аккаунте: ${text}`);
+  });
+
+  it('says how many exercises have no group', () => {
+    expect(formatMessage('ru', withoutGroupMessage(1))).toBe('1 упражнение без группы');
+    expect(formatMessage('ru', withoutGroupMessage(2))).toBe('2 упражнения без группы');
   });
 
   it('says how many were discarded', () => {

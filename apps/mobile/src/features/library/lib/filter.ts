@@ -1,6 +1,11 @@
-import { EXERCISE_TYPE, type ExerciseType, type MuscleGroup } from '@tally/shared/model';
+import {
+  EXERCISE_TYPE,
+  type ExerciseType,
+  type LibraryGroup,
+  type MuscleGroup,
+} from '@tally/shared/model';
 
-import { MUSCLE_GROUPS } from './groups';
+import { listGroupOf, MUSCLE_GROUPS } from './groups';
 import type { LibraryExercise } from './library';
 
 // The filter by type (requirements 4.2, 4.4). No type is chosen: null.
@@ -18,8 +23,8 @@ export const ofType = (
 
 export const inGroup = (
   exercises: readonly LibraryExercise[],
-  group: MuscleGroup,
-): readonly LibraryExercise[] => exercises.filter(({ muscleGroup }) => muscleGroup === group);
+  group: LibraryGroup,
+): readonly LibraryExercise[] => exercises.filter((exercise) => listGroupOf(exercise) === group);
 
 /** The types some of `exercises` have. */
 export const typesAmong = (exercises: readonly LibraryExercise[]): readonly ExerciseType[] =>

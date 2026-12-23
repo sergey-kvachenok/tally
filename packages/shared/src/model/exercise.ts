@@ -146,6 +146,9 @@ export const exerciseSchema = z.object({
 });
 export type Exercise = z.infer<typeof exerciseSchema>;
 
+/** What the form of an exercise edits of its row: the account and the number of workouts are not the form's. */
+export const editedExerciseSchema = exerciseSchema.omit({ userId: true, workoutCount: true });
+
 /** A set of an own exercise; its place counts from 0. */
 export const exerciseSetSchema = z.object({
   id: uuidSchema,

@@ -10,6 +10,12 @@ type PreviewQueryKey = (typeof PREVIEW_QUERY)[keyof typeof PREVIEW_QUERY];
 type PreviewSelection = Readonly<Record<PreviewQueryKey, string>>;
 
 /** What a preview shows of the sync: nothing to say, or a refused change with and without a network. */
+/** The own exercises of a preview: one in a group, one without. */
+export const PREVIEW_EXERCISE = {
+  InGroup: '00000000-0000-4000-8000-000000000101',
+  WithoutGroup: '00000000-0000-4000-8000-000000000102',
+} as const;
+
 export const PREVIEW_SYNC = {
   Sent: 'sent',
   Refused: 'refused',

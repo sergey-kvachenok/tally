@@ -1,6 +1,7 @@
 // The only module that knows screen paths and the order of the tabs. UI links consume these
 // builders, never literals. No imports but of types: scripts/screenshots.mjs reads this file directly.
 
+import type { OwnExerciseType } from './exercise';
 import type { ExerciseType, MuscleGroup } from './exercise-constants';
 
 export const TAB = {
@@ -24,14 +25,31 @@ export const TABS = [
 /** The tab a cold start and the start route ("/") open: the first of the tab bar. */
 export const FIRST_TAB: Tab = TABS[0];
 
+/** In the place of a muscle group: the exercises that have none, and are not cardio (requirements 4.1). */
+export const WITHOUT_GROUP = 'none';
+export type LibraryGroup = MuscleGroup | typeof WITHOUT_GROUP;
+
+/** What the form of a new exercise opens with. */
+type NewExerciseParams = { readonly name?: string; readonly group?: MuscleGroup };
+
+const queryOf = (params: Readonly<Record<string, string | undefined>>): string => {
+  const given = Object.entries(params).flatMap(([key, value]) =>
+    value === undefined ? [] : [`${key}=${encodeURIComponent(value)}`],
+  );
+  return given.length === 0 ? '' : `?${given.join('&')}`;
+};
+
 const tabPath = (tab: Tab): string => `/(tabs)/${tab}`;
 
 export const APP_ROUTES = {
   /** "/": the start route; it redirects to FIRST_TAB. */
   start: (): string => '/',
   tab: tabPath,
-  /** A muscle group of the library. */
-  libraryGroup: (group: MuscleGroup): string => `${tabPath(TAB.Library)}/${group}`,
+  /** A group of the library: a muscle group, or the exercises without one. */
+  libraryGroup: (group: LibraryGroup): string => `${tabPath(TAB.Library)}/${group}`,
+  /** The form of an exercise, over the tabs: of a new one, and of the user's own one. */
+  newExercise: (params: NewExerciseParams = {}): string => `/exercise/new${queryOf(params)}`,
+  exercise: (id: string): string => `/exercise/${id}`,
 } as const;
 
 /** The testID of a tab's screen root (the screenshot script waits for it). */
@@ -60,8 +78,26 @@ export const LIBRARY_TEST_ID = {
   GroupScreen: 'screen-library-group',
   Search: 'library-search',
   NothingFound: 'library-nothing-found',
+  /** «Создать «…»» under the search, and the line of the exercises without a group. */
+  Create: 'library-create',
+  WithoutGroup: 'library-without-group',
   /** A type of the filter; null is «Все». */
   type: (type: ExerciseType | null): string => `${LIBRARY_TEST_ID_PREFIX.Type}${type ?? 'all'}`,
   group: (group: MuscleGroup): string => `${LIBRARY_TEST_ID_PREFIX.Group}${group}`,
   exercise: (id: string): string => `${LIBRARY_TEST_ID_PREFIX.Exercise}${id}`,
+} as const;
+
+/** The testIDs of an exercise's form (the screenshot script taps and reads them). */
+export const EXERCISE_TEST_ID = {
+  Screen: 'screen-exercise',
+  Name: 'exercise-name',
+  Units: 'exercise-units',
+  Sets: 'exercise-sets',
+  Rest: 'exercise-rest',
+  WeightStep: 'exercise-weight-step',
+  Equipment: 'exercise-equipment',
+  Note: 'exercise-note',
+  Save: 'exercise-save',
+  type: (type: OwnExerciseType): string => `exercise-type-${type}`,
+  group: (group: MuscleGroup): string => `exercise-group-${group}`,
 } as const;

@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { mount, type Mounted } from '@/testing/render-harness';
+import { gesturesOn } from '@/testing/screen-gestures';
+
+import { FittedNumber } from './fitted-number';
+import { NumberField } from './number-field';
+
+// Requirements 4.6 «Длинное число видно целиком». jsdom lays nothing out: here every sign is 0.6 of the
+// text size wide, and what holds the text is 60 px wide.
+
+const PLACE = 60;
+let m: Mounted;
+
+const sizeOf = (element: Element): number => Number.parseFloat(getComputedStyle(element).fontSize);
+
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const text = this.firstElementChild;
+    const isLine = text !== null && text.childElementCount === 0 && text.textContent !== '';
+    const width = isLine ? text.textContent.length * sizeOf(text) * 0.6 : PLACE;
+    return { width } as DOMRect;
+  });
+});
+afterEach(() => {
+  m.unmount();
+  vi.restoreAllMocks();
+});
+
+const Field = () => {
+  const [text, setText] = useState('60');
+  return (
+    <NumberField
+      testID="field"
+      accessibilityLabel="Weight"
+      value={text}
+      onChangeText={setText}
+      placeholder="—"
+      onLeave={() => true}
+      keyboardType="decimal-pad"
+    />
+  );
+};
+const { byTestId, typeIn } = gesturesOn(() => m.container);
+const drawn = (text: string): number => {
+  m = mount(<FittedNumber text={text} tone="text" />);
+  const found = [...m.container.querySelectorAll('*')].find(
+    (each) => each.childElementCount === 0 && each.textContent === text,
+  );
+  if (found === undefined) throw new Error('no number');
+  return sizeOf(found);
+};
+
+describe('a number wider than its place', () => {
+  it('is smaller in a column by just what it takes', () => {
+    // 60 / (7 signs x 0.6) = 14.28
+    expect(drawn('9999,99')).toBe(14.2);
+  });
+
+  it('keeps the full size when it fits', () => {
+    expect(drawn('60')).toBe(19);
+  });
+
+  it('is smaller in a field while it is typed, and grows back', () => {
+    m = mount(<Field />);
+    const full = sizeOf(byTestId('field'));
+    typeIn('field', '−9999,99');
+    // 60 / (8 signs x 0.6) = 12.5
+    expect(sizeOf(byTestId('field'))).toBe(12.5);
+    typeIn('field', '9');
+    expect([full, sizeOf(byTestId('field'))]).toEqual([22, 22]);
+  });
+});

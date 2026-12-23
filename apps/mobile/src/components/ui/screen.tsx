@@ -5,20 +5,29 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { IconButton } from './icon-button';
-import { ICON } from './icon-shapes';
+import { ICON, type IconName } from './icon-shapes';
 import { PART_TEST_ID } from './part-test-ids';
 import { UiText } from './ui-text';
+
+type HeaderButton = {
+  /** What TalkBack says of it. */
+  readonly label: string;
+  readonly onPress: () => void;
+  readonly icon?: IconName;
+};
 
 type Props = {
   readonly title: string;
   /** The way back, on a screen that was opened from another one. */
-  readonly back?: { readonly label: string; readonly onPress: () => void };
+  readonly back?: HeaderButton;
+  /** The main action of the screen's list, at the end of the header. */
+  readonly action?: HeaderButton;
   readonly children: ReactNode;
   readonly testID: string;
 };
 
 /** A themed full screen under its title, below the status bar. Zero domain knowledge. */
-export const Screen = ({ title, back, children, testID }: Props) => {
+export const Screen = ({ title, back, action, children, testID }: Props) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { top, right, bottom, left, backLeft, gap } = theme.layout.header;
@@ -42,7 +51,7 @@ export const Screen = ({ title, back, children, testID }: Props) => {
         {back === undefined ? null : (
           <IconButton
             testID={PART_TEST_ID.back(testID)}
-            icon={ICON.Back}
+            icon={back.icon ?? ICON.Back}
             label={back.label}
             onPress={back.onPress}
           />
@@ -55,6 +64,15 @@ export const Screen = ({ title, back, children, testID }: Props) => {
         >
           {title}
         </UiText>
+        {action === undefined ? null : (
+          <IconButton
+            testID={PART_TEST_ID.action(testID)}
+            icon={action.icon ?? ICON.Plus}
+            label={action.label}
+            onPress={action.onPress}
+            isFilled
+          />
+        )}
       </View>
       {children}
     </View>
@@ -64,5 +82,6 @@ export const Screen = ({ title, back, children, testID }: Props) => {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center' },
-  title: { flex: 1 },
+  // A long word at a large text size breaks instead of pushing the action off the screen.
+  title: { flex: 1, minWidth: 0 },
 });

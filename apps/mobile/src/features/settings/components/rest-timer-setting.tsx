@@ -1,26 +1,19 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import type { UserSettings } from '@tally/shared/model';
 
-import { ChoiceChips, FoldRow, Stepper } from '@/components/ui';
+import { NumberStepper } from '@/components/number-stepper';
+import { ChoiceChips, FoldRow, type OpenFold } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
+import { formatMinutesSeconds } from '@/lib/number-entry/minutes-seconds';
+import { REST_RULES } from '@/lib/number-entry/rest-rules';
 
 import { REST_TIMER, REST_TIMER_LABEL, REST_TIMERS, type SettingRow } from '../constants';
-import { showRefused, useChangeSettings } from '../hooks/use-change-settings';
-import type { OpenFold } from '../hooks/use-open-fold';
-import { formatMinutesSeconds } from '../lib/minutes-seconds';
-import { nextRest, readRest } from '../lib/rest-seconds';
+import { useChangeSettings } from '../hooks/use-change-settings';
 
 type Props = { readonly settings: UserSettings; readonly fold: OpenFold<SettingRow> };
 
 const ROW: SettingRow = 'restTimerEnabled';
 const TEST_ID = `setting-${ROW}`;
-
-const parseRest = (text: string): number | null => {
-  const typed = readRest(text);
-  if (typed.ok) return typed.sec;
-  showRefused(typed.message);
-  return null;
-};
 
 /** «Таймер отдыха»: on or off, and the default rest while it is on. */
 export const RestTimerSetting = ({ settings, fold }: Props) => {
@@ -49,19 +42,14 @@ export const RestTimerSetting = ({ settings, fold }: Props) => {
         }}
       />
       {isOn ? (
-        <Stepper
+        <NumberStepper
           testID={`${TEST_ID}-rest`}
           label={t(MESSAGE_KEY.Rest)}
-          lessLabel={t(MESSAGE_KEY.Less)}
-          moreLabel={t(MESSAGE_KEY.More)}
-          // Digits with a dot or a comma, which stand for «:» (minutes-seconds.ts).
-          keyboardType="decimal-pad"
+          rules={REST_RULES}
           value={settings.defaultRestSec}
-          format={formatMinutesSeconds}
-          parse={parseRest}
-          next={nextRest}
-          onCommit={(defaultRestSec) => {
-            change({ defaultRestSec });
+          isRequired
+          onChange={(defaultRestSec) => {
+            if (defaultRestSec !== null) change({ defaultRestSec });
           }}
         />
       ) : null}

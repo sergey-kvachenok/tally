@@ -22,6 +22,16 @@ export const isStorableText = (text: string): boolean => {
 };
 
 /**
+ * The start of a text that fits a field of `maxUnits` UTF-16 units, as a field counts them: a
+ * character of two units (an emoji) goes in whole or not at all.
+ */
+export const startOfText = (text: string, maxUnits: number): string => {
+  const last = text.charCodeAt(maxUnits - 1);
+  const isSplit = text.length > maxUnits && last >= HIGH_SURROGATE_MIN && last < LOW_SURROGATE_MIN;
+  return text.slice(0, isSplit ? maxUnits - 1 : maxUnits);
+};
+
+/**
  * The characters `trim()` takes off the ends of a text. A text of nothing else is blank: the check
  * rendered for Postgres is given the same characters, since its own idea of a space is another one.
  */

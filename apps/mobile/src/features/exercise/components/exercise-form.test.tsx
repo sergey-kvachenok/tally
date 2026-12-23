@@ -1,0 +1,751 @@
+import {
+  EXERCISE_TEST_ID,
+  type Exercise,
+  EXERCISE_SETS_MAX,
+  exerciseSchema,
+  type ExerciseSet,
+  exerciseSetSchema,
+  type MuscleGroup,
+  type OwnExerciseType,
+  TABLE_NAME,
+} from '@tally/shared/model';
+import {
+  makeExercise,
+  makeExerciseSet,
+  makeSettings,
+  TEST_ID,
+  testUuid,
+} from '@tally/shared/testing';
+import { router } from 'expo-router';
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { PART_TEST_ID } from '@/components/ui';
+import { countOutbox } from '@/lib/db/outbox';
+import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
+import { seedChanges } from '@/lib/db/testing/seed';
+import { writeRowChanges } from '@/lib/db/write-row-changes';
+import { INITIAL_APP_STATE } from '@/lib/store/app-state';
+import { appStore } from '@/lib/store/app-store';
+import { registerDispatcher } from '@/lib/store/dispatcher-registry';
+import { projectInto } from '@/lib/store/store-writes';
+import { createHarness, type Harness, openSettingsDb } from '@/lib/store/testing/harness';
+import { toastStore } from '@/lib/store/toast-store';
+import { mount, type Mounted } from '@/testing/render-harness';
+import { gesturesOn } from '@/testing/screen-gestures';
+
+import { NewExercise } from './new-exercise';
+import { OwnExercise } from './own-exercise';
+
+// The form of requirements 4.6 and 4.7 over the real dispatcher and SQLite. What is expected is
+// written by hand from the requirements.
+
+const ids = vi.hoisted(() => ({ last: 0 }));
+vi.mock('@/lib/store/new-uuid', async () => {
+  const testing = await import('@tally/shared/testing');
+  return { newUuid: () => testing.testUuid(600 + (ids.last += 1)) };
+});
+
+const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }));
+vi.mock('@/lib/errors/error-sink', () => ({ reportError }));
+
+let m: Mounted;
+let h: Harness;
+
+const seed = (rows: Parameters<typeof seedChanges>[0]) => {
+  writeRowChanges(h.db, seedChanges(rows));
+  projectInto(appStore, createSqliteReadModel(h.db, TEST_ID.User));
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  ids.last = 0;
+  h = createHarness(openSettingsDb(), appStore, toastStore);
+  registerDispatcher(h.dispatch, h.gesture);
+  seed({ [TABLE_NAME.UserSettings]: [makeSettings()] });
+});
+
+afterEach(() => {
+  m.unmount();
+  registerDispatcher(null, (fn) => fn());
+  appStore.setState(INITIAL_APP_STATE);
+  toastStore.setState({ current: null });
+  vi.useRealTimers();
+  reportError.mockReset();
+  vi.mocked(router.dismissTo).mockReset();
+  vi.mocked(router.back).mockReset();
+  vi.mocked(router.replace).mockReset();
+  vi.mocked(router.canGoBack).mockReset();
+});
+
+const { find, byTestId, tap, touch, typeIn, enter } = gesturesOn(() => m.container);
+const text = (id: string) => byTestId(id).textContent;
+/** One tap of − or +, which acts while it is held. */
+const press = (id: string) => {
+  touch(id, 'touchstart');
+  act(() => {
+    vi.advanceTimersByTime(100);
+  });
+  touch(id, 'touchend');
+};
+const toast = () => {
+  const { current } = toastStore.getState();
+  if (current === null) return null;
+  const { key, params = {} } = current.message;
+  const [first] = Object.values(params);
+  return typeof first === 'string' ? `${key} ${first}` : key;
+};
+
+const { Sets, Rest, WeightStep, Equipment, Name, Note, Save, Units } = EXERCISE_TEST_ID;
+const OPEN = `${Sets}-open`;
+const ADD = `${Sets}-add`;
+const WEIGHT = `${OPEN}-weight-field`;
+const REPS = `${OPEN}-reps-field`;
+const TIME = `${OPEN}-timeSec-field`;
+const REST = `${Rest}-field`;
+const STEP_FOLD = `${WeightStep}-toggle`;
+const EQUIPMENT_FOLD = `${Equipment}-toggle`;
+const shown = (id: string) => (byTestId(id) as HTMLInputElement).value;
+/** Each set of the list as it is read: the open one from its fields. */
+const list = () =>
+  [...m.container.querySelectorAll(`[data-testid^="${Sets}-"]`)]
+    .map((element) => element.getAttribute('data-testid') ?? '')
+    .filter((id) => id === OPEN || /-\d+$/.test(id))
+    .map((id) =>
+      id === OPEN
+        ? [WEIGHT, REPS, TIME]
+            .filter((field) => find(field) !== null)
+            .map((field) => shown(field) || '—')
+            .join(' ')
+        : byTestId(id).getAttribute('aria-label'),
+    );
+
+const openNew = (given: { name?: string; group?: MuscleGroup } = {}) => {
+  m = mount(<NewExercise name={given.name ?? ''} muscleGroup={given.group ?? null} />);
+};
+const openOwn = (exercise: Exercise, ...sets: readonly ExerciseSet[]) => {
+  seed({ [TABLE_NAME.Exercises]: [exercise], [TABLE_NAME.ExerciseSets]: sets });
+  m = mount(<OwnExercise id={exercise.id} />);
+};
+const stored = () => {
+  const model = createSqliteReadModel(h.db, TEST_ID.User);
+  return {
+    // The rows' own fields, without their clocks.
+    exercises: model.rows(TABLE_NAME.Exercises).map((row) => exerciseSchema.parse(row)),
+    sets: model
+      .rows(TABLE_NAME.ExerciseSets)
+      .map((row) => exerciseSetSchema.parse(row))
+      .sort((a, b) => a.position - b.position),
+  };
+};
+const chooseType = (type: OwnExerciseType) => {
+  tap(EXERCISE_TEST_ID.type(type));
+};
+const isChosen = (id: string) => byTestId(id).getAttribute('aria-selected') === 'true';
+
+const NO_VALUES = { weight: null, weightUnit: null, reps: null, timeSec: null };
+
+describe('a new exercise', () => {
+  it('of weight and repetitions is stored with everything the form holds', () => {
+    openNew({ group: 'chest' });
+    enter(Name, '  Жим в Смите ');
+    enter(WEIGHT, '102,5');
+    enter(REPS, '8');
+    tap(ADD);
+    enter(REPS, '6');
+    enter(REST, '2.30');
+    tap(STEP_FOLD);
+    tap(`${WeightStep}-5`);
+    tap(EQUIPMENT_FOLD);
+    tap(`${Equipment}-machine`);
+    tap(STEP_FOLD);
+    tap(`${WeightStep}-1`);
+    enter(Note, ' Скамья на 3 \n');
+    tap(EXERCISE_TEST_ID.group('triceps'));
+    tap(Save);
+
+    const { exercises, sets } = stored();
+    expect(exercises).toEqual([
+      {
+        id: testUuid(601),
+        userId: TEST_ID.User,
+        name: 'Жим в Смите',
+        type: 'weight_reps',
+        muscleGroup: 'triceps',
+        equipment: 'machine',
+        ownEquipment: null,
+        usesOwnEquipment: false,
+        weightUnit: null,
+        weightStep: 1,
+        ownWeightStep: null,
+        usesOwnWeightStep: false,
+        weightStepUnit: 'kg',
+        restSec: 150,
+        note: 'Скамья на 3',
+        workoutCount: 0,
+      },
+    ]);
+    const set = { userId: TEST_ID.User, exerciseId: testUuid(601), timeSec: null };
+    const weight = { weight: 102.5, weightUnit: 'kg' };
+    expect(sets).toEqual([
+      { ...set, ...weight, id: testUuid(602), position: 0, reps: 8, isCustomized: false },
+      { ...set, ...weight, id: testUuid(603), position: 1, reps: 6, isCustomized: true },
+    ]);
+    expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/triceps');
+    expect(toast()).toBe('toast.exerciseCreated Жим в Смите');
+    expect(countOutbox(h.db).pending).toBe(1);
+  });
+
+  it('of the body’s own weight takes an added weight on both sides of 0, and no equipment', () => {
+    openNew({ name: 'Подтягивания' });
+    chooseType('bodyweight');
+    expect(find(EQUIPMENT_FOLD)).toBeNull();
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('Довесок, кг');
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('Довесок: + пояс с блином');
+    enter(WEIGHT, '+10');
+    expect(shown(WEIGHT)).toBe('+10');
+    enter(WEIGHT, '-12,5');
+    expect(shown(WEIGHT)).toBe('−12,5');
+    tap(Save);
+    const { exercises, sets } = stored();
+    expect(exercises[0]).toMatchObject({ type: 'bodyweight', muscleGroup: null, restSec: null });
+    expect(sets).toHaveLength(1);
+    expect(sets[0]).toMatchObject({ weight: -12.5, weightUnit: 'kg', reps: null, timeSec: null });
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/none');
+  });
+
+  it('of a time has one number, no unit and no weight step', () => {
+    openNew({ name: 'Вис' });
+    chooseType('time');
+    for (const id of [Units, STEP_FOLD, EQUIPMENT_FOLD, WEIGHT, REPS]) expect(find(id)).toBeNull();
+    enter(TIME, '1,30');
+    expect(shown(TIME)).toBe('1:30');
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({ type: 'time', name: 'Вис' });
+    expect(stored().sets[0]).toMatchObject({ ...NO_VALUES, timeSec: 90 });
+  });
+
+  it('cannot be created without a name', () => {
+    openNew();
+    expect(byTestId(Save).getAttribute('aria-disabled')).toBe('true');
+    enter(Name, '   ');
+    tap(Save);
+    expect(stored().exercises).toEqual([]);
+    enter(Name, 'Ж');
+    expect(byTestId(Save).getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('opens with a typed text of any length as a name that fits', () => {
+    openNew({ name: 'ж'.repeat(80) });
+    expect(shown(Name)).toBe('ж'.repeat(60));
+    m.unmount();
+    // An emoji across the limit is left out whole; half of one could not be stored.
+    openNew({ name: `${'ж'.repeat(59)}💪` });
+    tap(Save);
+    expect(stored().exercises[0]?.name).toBe('ж'.repeat(59));
+    expect((byTestId(Name) as HTMLTextAreaElement).maxLength).toBe(60);
+    expect((byTestId(Note) as HTMLTextAreaElement).maxLength).toBe(2_000);
+  });
+
+  it('has a name of one paragraph', () => {
+    openNew();
+    typeIn(Name, 'Жим\nлёжа');
+    expect(shown(Name)).toBe('Жим лёжа');
+  });
+
+  it('is created once by two fast taps', () => {
+    openNew({ name: 'Жим' });
+    tap(Save);
+    tap(Save);
+    expect(stored().exercises).toHaveLength(1);
+    expect(countOutbox(h.db).pending).toBe(1);
+    expect(router.dismissTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when it could not be stored, and can be saved again', () => {
+    openNew({ name: 'Жим' });
+    registerDispatcher(null);
+    tap(Save);
+    expect(toast()).toBe('toast.gestureFailed');
+    expect(router.dismissTo).not.toHaveBeenCalled();
+    registerDispatcher(h.dispatch, h.gesture);
+    tap(Save);
+    expect(stored().exercises).toHaveLength(1);
+  });
+});
+
+describe('the field being typed in', () => {
+  it('is taken by «Создать»', () => {
+    openNew({ name: 'Жим' });
+    typeIn(WEIGHT, '80');
+    tap(Save);
+    expect(stored().sets[0]).toMatchObject({ weight: 80, weightUnit: 'kg' });
+  });
+
+  it('that is refused stops «Создать», and the message says why', () => {
+    openNew({ name: 'Жим' });
+    typeIn(REPS, '8,5');
+    tap(Save);
+    expect(toast()).toBe('toast.wrongWhole');
+    expect(stored().exercises).toEqual([]);
+    expect(router.dismissTo).not.toHaveBeenCalled();
+    tap(Save);
+    expect(stored().sets[0]).toMatchObject({ reps: null });
+  });
+
+  it('of an own step is taken by «Создать» too', () => {
+    openNew({ name: 'Жим' });
+    tap(STEP_FOLD);
+    tap(`${WeightStep}-own`);
+    typeIn(`${WeightStep}-own-field`, '7,5');
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({ ownWeightStep: 7.5, usesOwnWeightStep: true });
+  });
+
+  it('is taken before a tap that would read or remove it', () => {
+    openNew({ name: 'Жим' });
+    typeIn(WEIGHT, '100');
+    tap(`${Units}-lb`);
+    expect(shown(WEIGHT)).toBe('220');
+    typeIn(WEIGHT, '225');
+    tap(ADD);
+    expect(list()).toEqual(['Подход 1: Вес, lb 225; Повторы —', '225 —']);
+    typeIn(WEIGHT, 'x');
+    tap(`${Sets}-0`);
+    expect(toast()).toBe('toast.wrongNumber');
+    expect(list()).toEqual(['Подход 1: Вес, lb 225; Повторы —', '225 —']);
+  });
+});
+
+describe('a number that is not taken', () => {
+  // Requirements 4.6 «Ввод с клавиатуры», the bounds of 2.3.
+  it.each<[string, OwnExerciseType, string, string, string]>([
+    ['a weight', 'weight_reps', WEIGHT, '1,2,3', 'toast.wrongNumber'],
+    ['a weight below 0', 'weight_reps', WEIGHT, '-5', 'toast.wrongNumber'],
+    ['a weight over the most', 'weight_reps', WEIGHT, '10000', 'toast.tooLarge 9999,99'],
+    ['an added weight', 'bodyweight', WEIGHT, '+-5', 'toast.wrongAddedWeight'],
+    ['an added weight below the least', 'bodyweight', WEIGHT, '-10000', 'toast.tooSmall −9999,99'],
+    ['repetitions', 'weight_reps', REPS, '5,5', 'toast.wrongWhole'],
+    ['no repetitions', 'weight_reps', REPS, '0', 'toast.tooSmall 1'],
+    ['repetitions over the most', 'weight_reps', REPS, '10000', 'toast.tooLarge 9999'],
+    ['a time', 'time', TIME, '1:75', 'toast.wrongTime'],
+    ['a time below the least', 'time', TIME, '4', 'toast.tooSmall 0:05'],
+    ['a time over the most', 'time', TIME, '1441:00', 'toast.tooLarge 1440:00'],
+    ['a rest', 'time', REST, 'x', 'toast.wrongTime'],
+    ['a rest below the least', 'time', REST, '3', 'toast.tooSmall 0:05'],
+  ])('%s: the number there was stays', (_name, type, field, typed, message) => {
+    openNew({ name: 'Жим' });
+    chooseType(type);
+    const before = shown(field);
+    enter(field, typed);
+    expect(toast()).toBe(message);
+    expect(shown(field)).toBe(before);
+  });
+
+  it('an own step: what there was stays', () => {
+    openNew();
+    tap(STEP_FOLD);
+    for (const [typed, message] of [
+      ['x', 'toast.wrongNumber'],
+      ['0', 'toast.tooSmall 0,01'],
+      ['10000', 'toast.tooLarge 9999,99'],
+    ] as const) {
+      tap(`${WeightStep}-own`);
+      enter(`${WeightStep}-own-field`, typed);
+      expect(toast()).toBe(message);
+      expect(text(`${WeightStep}-own`)).toBe('свой');
+      expect(isChosen(`${WeightStep}-2.5`)).toBe(true);
+    }
+  });
+});
+
+describe('the numbers', () => {
+  it('step by their steps, from an empty value and down to the least', () => {
+    openNew();
+    press(`${OPEN}-weight-more`);
+    expect(shown(WEIGHT)).toBe('2,5');
+    press(`${OPEN}-weight-less`);
+    press(`${OPEN}-weight-less`);
+    expect(shown(WEIGHT)).toBe('0');
+    press(`${OPEN}-reps-more`);
+    press(`${OPEN}-reps-less`);
+    expect(shown(REPS)).toBe('1');
+    enter(WEIGHT, '9999');
+    press(`${OPEN}-weight-more`);
+    expect(shown(WEIGHT)).toBe('9999');
+    press(`${Rest}-more`);
+    expect(shown(REST)).toBe('1:45');
+    chooseType('bodyweight');
+    press(`${OPEN}-weight-less`);
+    expect(shown(WEIGHT)).toBe('−2,5');
+    chooseType('time');
+    press(`${OPEN}-timeSec-more`);
+    press(`${OPEN}-timeSec-more`);
+    expect(shown(TIME)).toBe('0:10');
+  });
+
+  it('are empty once their field is', () => {
+    openNew({ name: 'Жим' });
+    enter(WEIGHT, '50');
+    enter(WEIGHT, '');
+    enter(REST, '2:00');
+    enter(REST, '');
+    expect(shown(REST)).toBe('');
+    expect((byTestId(REST) as HTMLInputElement).placeholder).toBe('—');
+    tap(Save);
+    expect(stored().sets[0]).toMatchObject(NO_VALUES);
+    expect(stored().exercises[0]).toMatchObject({ restSec: null });
+  });
+
+  it('a rest may be none', () => {
+    openNew({ name: 'Жим' });
+    enter(REST, '0');
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({ restSec: 0 });
+  });
+});
+
+describe('the list of sets', () => {
+  it('a change reaches the later sets that were not changed by themselves', () => {
+    openNew();
+    enter(WEIGHT, '100');
+    tap(ADD);
+    tap(ADD);
+    tap(`${Sets}-1`);
+    enter(WEIGHT, '90');
+    tap(`${Sets}-0`);
+    enter(REPS, '5');
+    enter(WEIGHT, '105');
+    expect(list()).toEqual([
+      '105 5',
+      'Подход 2: Вес, кг 90; Повторы —',
+      'Подход 3: Вес, кг 105; Повторы 5',
+    ]);
+  });
+
+  it('a removed set gives its place to the next, and the only one stays', () => {
+    openNew();
+    expect(find(`${OPEN}-delete`)).toBeNull();
+    enter(REPS, '5');
+    tap(ADD);
+    enter(REPS, '4');
+    tap(`${Sets}-0`);
+    tap(`${OPEN}-delete`);
+    expect(list()).toEqual(['— 4']);
+    expect(find(`${OPEN}-delete`)).toBeNull();
+  });
+
+  it('takes no more than fifty, and says so', () => {
+    const almostAll = Array.from({ length: EXERCISE_SETS_MAX - 1 }, (_, position) =>
+      makeExerciseSet({ id: testUuid(700 + position), position }),
+    );
+    openOwn(makeExercise(), ...almostAll);
+    expect(byTestId(ADD).getAttribute('aria-disabled')).not.toBe('true');
+    tap(ADD);
+    expect(byTestId(ADD).getAttribute('aria-disabled')).toBe('true');
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('Не больше 50 подходов');
+    tap(ADD);
+    tap(Save);
+    expect(stored().sets).toHaveLength(50);
+  });
+
+  it('renders only the rows a step changes', () => {
+    openNew();
+    tap(ADD);
+    enter(REPS, '5');
+    tap(ADD);
+    tap(ADD);
+    m.reset();
+    enter(REPS, '6');
+    expect(m.renders.get('SetRow') ?? 0).toBe(0);
+  });
+
+  it('another type empties it; the number of sets stays once the user changed it', () => {
+    openNew();
+    enter(REPS, '5');
+    chooseType('time');
+    expect(list()).toEqual(['—']);
+    tap(ADD);
+    chooseType('weight_reps');
+    expect(list()).toEqual(['— —', 'Подход 2: Вес, кг —; Повторы —']);
+  });
+});
+
+describe('the unit', () => {
+  it('reads the weights again by the step of the new unit, and drops the steps of the old', () => {
+    openNew({ name: 'Жим' });
+    enter(WEIGHT, '102,5');
+    tap(STEP_FOLD);
+    tap(`${WeightStep}-1`);
+    expect(text(STEP_FOLD)).toBe('1 кг');
+    tap(`${Units}-lb`);
+    expect(shown(WEIGHT)).toBe('225');
+    expect(text(STEP_FOLD)).toBe('5 lb');
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({ weightUnit: 'lb', weightStep: null });
+    expect(stored().sets[0]).toMatchObject({ weight: 225, weightUnit: 'lb' });
+  });
+
+  it('that is already shown is not chosen by a tap: the exercise goes on following the settings', () => {
+    openNew({ name: 'Жим' });
+    enter(WEIGHT, '100');
+    tap(`${Units}-kg`);
+    tap(Save);
+    const [exercise] = stored().exercises;
+    expect(exercise).toMatchObject({ weightUnit: null });
+    m.unmount();
+    seed({ [TABLE_NAME.UserSettings]: [makeSettings({ weightUnit: 'lb' })] });
+    m = mount(<OwnExercise id={exercise?.id ?? ''} />);
+    expect(isChosen(`${Units}-lb`)).toBe(true);
+    expect(list()).toEqual(['220 —']);
+  });
+});
+
+describe('the folded choices', () => {
+  it('one is open at a time, and a choice or the title folds it', () => {
+    openNew();
+    tap(STEP_FOLD);
+    expect(text(WeightStep)).toContain('Шаг веса, кг');
+    tap(EQUIPMENT_FOLD);
+    expect(find(`${WeightStep}-5`)).toBeNull();
+    expect(find(`${Equipment}-barbell`)).not.toBeNull();
+    tap(EQUIPMENT_FOLD);
+    expect(text(Equipment)).toBe('Снарядне выбран');
+    tap(STEP_FOLD);
+    tap(`${WeightStep}-0.5`);
+    expect(text(WeightStep)).toBe('Шаг веса0,5 кг');
+  });
+
+  it('the equipment decides the step until one is chosen, and a new one decides it again', () => {
+    openNew();
+    tap(EQUIPMENT_FOLD);
+    tap(`${Equipment}-dumbbell`);
+    expect([text(EQUIPMENT_FOLD), text(STEP_FOLD)]).toEqual(['Гантели', '2 кг']);
+    tap(STEP_FOLD);
+    tap(`${WeightStep}-0.5`);
+    tap(EQUIPMENT_FOLD);
+    tap(`${Equipment}-machine`);
+    expect(text(STEP_FOLD)).toBe('5 кг');
+    tap(EQUIPMENT_FOLD);
+    expect(isChosen(`${Equipment}-machine`)).toBe(true);
+    tap(`${Equipment}-machine`);
+    expect([text(EQUIPMENT_FOLD), text(STEP_FOLD)]).toEqual(['не выбран', '2,5 кг']);
+  });
+
+  it('an own step is typed, kept beside a chosen one, chosen again and renamed', () => {
+    openNew();
+    const own = `${WeightStep}-own`;
+    tap(STEP_FOLD);
+    tap(own);
+    expect((byTestId(`${own}-field`) as HTMLInputElement).placeholder).toBe('шаг');
+    enter(`${own}-field`, '7.5');
+    expect(text(STEP_FOLD)).toBe('7,5 кг');
+    tap(STEP_FOLD);
+    expect([text(own), isChosen(own)]).toEqual(['7,5', true]);
+    tap(`${WeightStep}-5`);
+    tap(STEP_FOLD);
+    expect([text(own), isChosen(own), isChosen(`${WeightStep}-5`)]).toEqual(['7,5', false, true]);
+    tap(own);
+    expect(text(STEP_FOLD)).toBe('7,5 кг');
+    tap(STEP_FOLD);
+    tap(own);
+    expect(shown(`${own}-field`)).toBe('7,5');
+    enter(`${own}-field`, '1,25');
+    expect(text(STEP_FOLD)).toBe('1,25 кг');
+  });
+
+  it('an emptied own step is gone, and the step is the equipment’s; without one nothing changes', () => {
+    openNew({ name: 'Жим' });
+    const own = `${WeightStep}-own`;
+    tap(EQUIPMENT_FOLD);
+    tap(`${Equipment}-machine`);
+    tap(STEP_FOLD);
+    tap(`${WeightStep}-1`);
+    tap(STEP_FOLD);
+    tap(own);
+    enter(`${own}-field`, '');
+    expect([text(own), isChosen(`${WeightStep}-1`)]).toEqual(['свой', true]);
+    tap(own);
+    enter(`${own}-field`, '7,5');
+    tap(STEP_FOLD);
+    tap(own);
+    enter(`${own}-field`, '');
+    expect([text(own), isChosen(own), isChosen(`${WeightStep}-5`)]).toEqual(['свой', false, true]);
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({
+      ownWeightStep: null,
+      usesOwnWeightStep: false,
+      weightStep: null,
+    });
+  });
+
+  it('own equipment is typed, kept beside a chosen one, chosen again, renamed and emptied', () => {
+    openNew({ name: 'Жим' });
+    const own = `${Equipment}-own`;
+    const field = `${own}-field`;
+    tap(EQUIPMENT_FOLD);
+    tap(own);
+    enter(field, '');
+    expect(text(own)).toBe('свой');
+    tap(own);
+    expect((byTestId(field) as HTMLInputElement).maxLength).toBe(24);
+    enter(field, '  Смит ');
+    expect(text(EQUIPMENT_FOLD)).toBe('Смит');
+    tap(EQUIPMENT_FOLD);
+    tap(`${Equipment}-barbell`);
+    tap(EQUIPMENT_FOLD);
+    expect([text(own), isChosen(own)]).toEqual(['Смит', false]);
+    tap(own);
+    expect(text(EQUIPMENT_FOLD)).toBe('Смит');
+    tap(STEP_FOLD);
+    tap(`${WeightStep}-1`);
+    tap(EQUIPMENT_FOLD);
+    tap(own);
+    enter(field, '');
+    expect([text(own), isChosen(own)]).toEqual(['свой', false]);
+    tap(EQUIPMENT_FOLD);
+    expect([text(EQUIPMENT_FOLD), text(STEP_FOLD)]).toEqual(['не выбран', '2,5 кг']);
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({
+      equipment: null,
+      ownEquipment: null,
+      usesOwnEquipment: false,
+      weightStep: null,
+    });
+  });
+
+  it('a tap on the title of an open own field takes it and leaves the row folded', () => {
+    openNew();
+    tap(EQUIPMENT_FOLD);
+    tap(`${Equipment}-own`);
+    typeIn(`${Equipment}-own-field`, 'Смит');
+    tap(EQUIPMENT_FOLD);
+    expect(text(Equipment)).toBe('СнарядСмит');
+  });
+});
+
+describe('the group', () => {
+  it('is named in the title, and a second tap takes it away', () => {
+    openNew({ name: 'Жим', group: 'chest' });
+    const chest = EXERCISE_TEST_ID.group('chest');
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('Группа · Грудь');
+    expect([byTestId(chest).getAttribute('aria-label'), isChosen(chest)]).toEqual(['Грудь', true]);
+    tap(chest);
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('Группа · без группы');
+    tap(Save);
+    expect(stored().exercises[0]).toMatchObject({ muscleGroup: null });
+  });
+});
+
+describe('an own exercise', () => {
+  const ROW = makeExercise({
+    name: 'Тяга в Смите',
+    muscleGroup: 'lats',
+    ownEquipment: 'Смит',
+    usesOwnEquipment: true,
+    weightUnit: 'kg',
+    note: 'Лямки',
+    workoutCount: 4,
+  });
+  const FIRST = makeExerciseSet({ weight: 101, weightUnit: 'lb', reps: 8 });
+  const SECOND = makeExerciseSet({
+    id: testUuid(702),
+    position: 1,
+    weight: 60,
+    weightUnit: 'kg',
+    reps: 10,
+    isCustomized: true,
+  });
+
+  it('opens as it is stored, a weight of the other unit read in its own', () => {
+    openOwn(ROW, FIRST, SECOND);
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('Упражнение');
+    expect(text(Save)).toBe('Сохранить');
+    expect([shown(Name), shown(Note), text(EQUIPMENT_FOLD)]).toEqual([
+      'Тяга в Смите',
+      'Лямки',
+      'Смит',
+    ]);
+    // 101 lb is 45,8 kg, by the step of 2,5 kg.
+    expect(list()).toEqual(['45 8', 'Подход 2: Вес, кг 60; Повторы 10']);
+  });
+
+  it('is saved as one change: what was edited, and the untouched weight as it was stored', () => {
+    openOwn(ROW, FIRST, SECOND);
+    enter(Name, 'Тяга к поясу');
+    enter(REPS, '9');
+    enter(Note, '  ');
+    tap(ADD);
+    tap(`${Sets}-1`);
+    tap(`${OPEN}-delete`);
+    tap(Save);
+    const { exercises, sets } = stored();
+    expect(exercises).toEqual([{ ...ROW, name: 'Тяга к поясу', note: null }]);
+    expect(sets).toEqual([
+      { ...FIRST, reps: 9 },
+      { ...SECOND, id: testUuid(601), isCustomized: false },
+    ]);
+    expect(countOutbox(h.db).pending).toBe(1);
+    expect(toast()).toBe('toast.exerciseSaved Тяга к поясу');
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/lats');
+  });
+
+  it('of another type keeps as many sets as it had', () => {
+    openOwn(ROW, FIRST, SECOND);
+    chooseType('time');
+    enter(TIME, '45');
+    tap(Save);
+    expect(stored().sets.map(({ timeSec, weight }) => [timeSec, weight])).toEqual([
+      [45, null],
+      [45, null],
+    ]);
+    expect(stored().exercises[0]).toMatchObject({ usesOwnEquipment: false, ownEquipment: 'Смит' });
+  });
+
+  it('is read once: a change of the rows behind the open form renders nothing of it', () => {
+    openOwn(ROW, FIRST, SECOND);
+    m.reset();
+    act(() => {
+      seed({
+        [TABLE_NAME.Exercises]: [{ ...ROW, name: 'Другое' }],
+        [TABLE_NAME.ExerciseSets]: [{ ...FIRST, reps: 1 }],
+      });
+    });
+    expect(m.renders.get('OwnExercise') ?? 0).toBe(0);
+    expect(shown(Name)).toBe('Тяга в Смите');
+  });
+
+  it('without a set on the phone does not open, is reported, and stays as it is', () => {
+    openOwn(ROW);
+    expect(find(EXERCISE_TEST_ID.Screen)).toBeNull();
+    expect(reportError).toHaveBeenCalledExactlyOnceWith('incomplete_rows', expect.any(String));
+    expect(stored()).toEqual({ exercises: [ROW], sets: [] });
+    expect(countOutbox(h.db).pending).toBe(0);
+  });
+
+  it('that is not there does not open, and that is no error', () => {
+    m = mount(<OwnExercise id={ROW.id} />);
+    expect(find(EXERCISE_TEST_ID.Screen)).toBeNull();
+    expect(reportError).not.toHaveBeenCalled();
+  });
+});
+
+describe('the cross', () => {
+  const CLOSE = PART_TEST_ID.back(EXERCISE_TEST_ID.Screen);
+
+  it('goes back to where the form was opened, and saves nothing', () => {
+    vi.mocked(router.canGoBack).mockReturnValue(true);
+    openNew({ name: 'Жим' });
+    expect(byTestId(CLOSE).getAttribute('aria-label')).toBe('Закрыть');
+    tap(CLOSE);
+    expect(router.back).toHaveBeenCalledOnce();
+    expect(stored().exercises).toEqual([]);
+  });
+
+  it('leads to the library when there is nothing behind the form', () => {
+    openNew();
+    tap(CLOSE);
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith('/(tabs)/library');
+  });
+});

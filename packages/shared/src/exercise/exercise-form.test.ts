@@ -7,7 +7,13 @@ import {
   type PlannedSet,
 } from '../model/exercise';
 import { makeExerciseSet, testUuid } from '../testing';
-import { openedSets, savedSets, switchType, switchWeightUnit } from './exercise-form';
+import {
+  newExerciseSets,
+  openedSets,
+  savedSets,
+  switchType,
+  switchWeightUnit,
+} from './exercise-form';
 import { resolveSettings } from './exercise-settings';
 import { addSet, editSet, newSet, weightIn } from './set-editor';
 
@@ -37,9 +43,20 @@ describe('a change of the unit', () => {
     expect(resolveSettings(switchWeightUnit(after, 'kg', APP), APP).weightStep).toBe(5);
   });
 
-  it('to the one the exercise follows only makes it its own', () => {
+  it('to the one it already reads in changes nothing, whether it is its own or the followed one', () => {
     const before = form({ weightStep: 0.5, weightStepUnit: 'kg' }, weightIn(101.3, 'kg'));
-    expect(switchWeightUnit(before, 'kg', APP)).toEqual({ ...before, weightUnit: 'kg' });
+    expect(switchWeightUnit(before, 'kg', APP)).toEqual(before);
+    const own = { ...before, weightUnit: 'kg' } as const;
+    expect(switchWeightUnit(own, 'kg', APP)).toEqual(own);
+  });
+});
+
+describe('a new exercise', () => {
+  it('begins with one empty set, and has as many after a change of the type', () => {
+    let last = 0;
+    const sets = newExerciseSets(() => testUuid((last += 1)));
+    expect(sets).toEqual([newSet(testUuid(1))]);
+    expect(switchType(form({}, ...sets), 'time', false).sets).toEqual(sets);
   });
 });
 
@@ -130,10 +147,8 @@ describe('a save of the form after the app’s unit became the other one', () =>
     ]);
   });
 
-  it('leaves the step of the other unit to return with it, also under a unit chosen as it is', () => {
+  it('leaves the step of the other unit to return with it', () => {
     expect(resolveSettings(exercise, LB)).toMatchObject({ weightStep: 5, ownWeightStep: null });
-    const chosen = switchWeightUnit({ ...exercise, sets: opened }, 'lb', LB);
-    expect(chosen).toMatchObject({ ownWeightStep: 7.5, weightStepUnit: 'kg' });
     expect(resolveSettings(exercise, APP).weightStep).toBe(7.5);
   });
 });

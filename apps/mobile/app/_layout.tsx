@@ -21,7 +21,8 @@ function RootLayout() {
         <ThemeStatusBar />
         <RuntimeGate>
           <View style={styles.screens}>
-            <Stack screenOptions={{ headerShown: false }}>
+            {/* The screens change at once, as in the prototype. */}
+            <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
               <Stack.Screen name="(tabs)" />
             </Stack>
             <ToastHost />

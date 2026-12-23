@@ -14,7 +14,7 @@ export const EMPTY_SET_VALUES: SetValues = {
   timeSec: null,
 };
 
-/** The first set of a new exercise: nothing entered. */
+/** A set with nothing entered. */
 export const newSet = (id: string): PlannedSet => ({
   id,
   ...EMPTY_SET_VALUES,

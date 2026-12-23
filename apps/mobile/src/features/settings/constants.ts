@@ -7,7 +7,6 @@ import {
   type ThemeName,
   TIMER_SIGNAL,
   type UserSettings,
-  WEIGHT_UNIT,
 } from '@tally/shared/model';
 
 /** The folded rows of the screen. */
@@ -22,7 +21,6 @@ export const REST_TIMERS = Object.values(REST_TIMER);
 export const THEME_NAMES = Object.values(THEME_NAME);
 export const THEME_MODES = Object.values(THEME_MODE);
 export const TIMER_SIGNALS = Object.values(TIMER_SIGNAL);
-export const WEIGHT_UNITS = Object.values(WEIGHT_UNIT);
 export const DISTANCE_UNITS = Object.values(DISTANCE_UNIT);
 export const LOCALE_CHOICES = LOCALE_NAMES.map(({ locale, name }) => ({
   value: locale,
@@ -47,11 +45,6 @@ export const THEME_MODE_LABEL: Labels<ThemeMode> = {
 export const TIMER_SIGNAL_LABEL: Labels<UserSettings['timerSignal']> = {
   [TIMER_SIGNAL.Vibration]: MESSAGE_KEY.SignalVibration,
   [TIMER_SIGNAL.Sound]: MESSAGE_KEY.SignalSound,
-};
-
-export const WEIGHT_UNIT_LABEL: Labels<UserSettings['weightUnit']> = {
-  [WEIGHT_UNIT.Kg]: MESSAGE_KEY.UnitKg,
-  [WEIGHT_UNIT.Lb]: MESSAGE_KEY.UnitLb,
 };
 
 export const DISTANCE_UNIT_LABEL: Labels<UserSettings['distanceUnit']> = {

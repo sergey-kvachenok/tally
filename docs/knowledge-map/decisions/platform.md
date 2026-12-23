@@ -86,16 +86,18 @@
   `src/lib/runtime/use-app-runtime.web.ts` fills the store from `src/lib/preview` (a fixture
   on the shared memory model, picked by `?theme=&mode=&sync=` on any screen: the keys and the page
   state that answers them, `src/lib/preview/preview-query.ts`; the exercise catalog is the one the
-  app ships with); there is no dispatcher. Production logic never branches on the platform; only
-  `.web.ts` files differ.
+  app ships with, and two exercises of the user's own stand beside it, one of them without a group);
+  there is no dispatcher, so the form of an exercise opens and is filled in, and saves nothing.
+  Production logic never branches on the platform; only `.web.ts` files differ.
   Hermes bytecode is not built in the screenshot path.
 - **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script
   (`scripts/screenshots.mjs`) writes every tab × theme × mode, and the tabs that show the state of the sync
-  once more in each of its states, and the library in the states a tap or a search opens. It fails,
-  right before the capture, on a tab without its screen's content, on another theme, mode or state of
-  the sync than it asked for, and on a library in another state: per state the script names the chosen
-  type, an element that must show text and the ones that must be absent (`libraryStates`; the search has
-  its words and its answer per language of the app, and `--locale` takes no other). It first checks that
-  the start route opens the first tab.
+  once more in each of its states, and the library and the form of an exercise in the states a
+  tap, a search or typing opens. It fails, right before the capture, on a tab without its screen's
+  content, on another theme, mode or state of the sync than it asked for, and on a library or a form
+  in another state: per state the script names what is chosen, the elements that must show text and
+  the ones that must be absent (`libraryStates`, `formStates`; the search has its words and its answer
+  per language of the app, and `--locale` takes no other). It first checks that the start route opens
+  the first tab.
   Playwright's Chromium is installed separately (`npx playwright install chromium`) or taken
   from `PLAYWRIGHT_BROWSERS_PATH`.

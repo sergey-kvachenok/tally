@@ -1,25 +1,35 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { LIBRARY_TEST_ID, TAB, tabScreenTestId } from '@tally/shared/model';
-import { useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet } from 'react-native';
+import { APP_ROUTES, LIBRARY_TEST_ID, TAB, tabScreenTestId } from '@tally/shared/model';
+import { router } from 'expo-router';
+import { Keyboard, KeyboardAvoidingView, StyleSheet } from 'react-native';
 
 import { Screen, SearchField } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { TAB_TITLE } from '@/lib/navigation/tab-titles';
 
-import { useTypeFilter } from '../hooks/library-ui-store';
+import { setQuery, useQuery, useTypeFilter } from '../hooks/library-ui-store';
 import { EXERCISE_TYPES } from '../lib/filter';
 import { isSearch } from '../lib/search';
 import { LibraryBody } from './library-body';
 import { TypeRow } from './type-row';
 
+// The name is empty even with a text in the search: «Создать «…»» under it takes the text (requirements 4.6).
+const create = (): void => {
+  Keyboard.dismiss();
+  router.push(APP_ROUTES.newExercise());
+};
+
 /** The «Библиотека» tab (requirements 4.1–4.3): the search, the types and the muscle groups. */
 export const LibraryScreen = () => {
   const t = useMessages();
-  const [query, setQuery] = useState('');
+  const query = useQuery();
   const filter = useTypeFilter();
   return (
-    <Screen testID={tabScreenTestId(TAB.Library)} title={t(TAB_TITLE[TAB.Library])}>
+    <Screen
+      testID={tabScreenTestId(TAB.Library)}
+      title={t(TAB_TITLE[TAB.Library])}
+      action={{ label: t(MESSAGE_KEY.LibraryCreate), onPress: create }}
+    >
       <SearchField
         testID={LIBRARY_TEST_ID.Search}
         label={t(MESSAGE_KEY.LibrarySearch)}

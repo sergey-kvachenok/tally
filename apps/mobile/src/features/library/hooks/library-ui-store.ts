@@ -2,16 +2,39 @@ import { create } from 'zustand';
 
 import type { TypeFilter } from '../lib/filter';
 
-// The chosen type of the library: one for the main screen and the group screens, as in the prototype,
-// so that it is kept when a tile is opened (requirements 4.2). Not stored: a start shows «Все».
+// What the user looks at in the library, for all its screens. Not stored: a start shows «Все» and no
+// search.
 
-type LibraryUi = { readonly filter: TypeFilter };
+type LibraryUi = {
+  /** One for the main screen and the group screens, so it is kept when a tile is opened (requirements 4.2). */
+  readonly filter: TypeFilter;
+  /** The text of the search on the main screen. */
+  readonly query: string;
+  /** The exercise created or saved just now: its row is marked once. */
+  readonly markedId: string | null;
+};
 
-const useLibraryUi = create<LibraryUi>()(() => ({ filter: null }));
+const useLibraryUi = create<LibraryUi>()(() => ({ filter: null, query: '', markedId: null }));
 
 export const useTypeFilter = (): TypeFilter => useLibraryUi(({ filter }) => filter);
+export const useQuery = (): string => useLibraryUi(({ query }) => query);
+export const useMarkedId = (): string | null => useLibraryUi(({ markedId }) => markedId);
+export const useIsMarked = (id: string): boolean => useLibraryUi(({ markedId }) => markedId === id);
 
 /** A tap on a type; on the chosen one, it is chosen no more. */
 export const chooseType = (tapped: TypeFilter): void => {
   useLibraryUi.setState(({ filter }) => ({ filter: tapped === filter ? null : tapped }));
+};
+
+export const setQuery = (query: string): void => {
+  useLibraryUi.setState({ query });
+};
+
+/** The library as it is after an exercise was created or saved: no type, no search, its row marked. */
+export const markExercise = (id: string): void => {
+  useLibraryUi.setState({ filter: null, query: '', markedId: id });
+};
+
+export const unmarkExercise = (): void => {
+  useLibraryUi.setState({ markedId: null });
 };

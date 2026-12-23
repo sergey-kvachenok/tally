@@ -31,6 +31,17 @@ const EXERCISE_TYPE_RULES: Readonly<Record<OwnExerciseType, TypeRules>> = {
   [EXERCISE_TYPE.Time]: { setFields: ['timeSec'], leastWeight: 0 },
 };
 
+/** What a set of the type records, in the order of its columns. */
+export const setFieldsOf = (type: OwnExerciseType): readonly SetField[] =>
+  EXERCISE_TYPE_RULES[type].setFields;
+
+/** The least weight of a set of the type. */
+export const leastWeightOf = (type: OwnExerciseType): number =>
+  EXERCISE_TYPE_RULES[type].leastWeight;
+
+/** Whether the sets of the type have a weight, and so the exercise a unit and a weight step. */
+export const hasWeight = (type: OwnExerciseType): boolean => setFieldsOf(type).includes('weight');
+
 /** Whether a set of the type may hold `value` in `field`; it may always be empty. */
 export const mayRecord = (
   type: OwnExerciseType,

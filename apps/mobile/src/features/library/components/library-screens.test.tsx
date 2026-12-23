@@ -1,13 +1,17 @@
 import {
+  type Exercise,
   LIBRARY_TEST_ID,
   LIBRARY_TEST_ID_PREFIX,
   type Locale,
   MUSCLE_GROUP,
+  TAB,
+  tabScreenTestId,
 } from '@tally/shared/model';
 import {
   fixedClock,
   JUMP_ROPE,
   makeCatalog,
+  makeExercise,
   makeSettings,
   PLANK,
   SQUAT,
@@ -38,8 +42,9 @@ import {
 } from '@/lib/sync/testing/controlled-server';
 import { manualTimers, settle } from '@/lib/sync/testing/manual-timers';
 import { mount, type Mounted } from '@/testing/render-harness';
+import { gesturesOn } from '@/testing/screen-gestures';
 
-import { chooseType } from '../hooks/library-ui-store';
+import { chooseType, markExercise, setQuery, unmarkExercise } from '../hooks/library-ui-store';
 import { GroupScreen } from './group-screen';
 import { LibraryScreen } from './library-screen';
 
@@ -82,6 +87,8 @@ beforeEach(() => {
 afterEach(() => {
   m.unmount();
   chooseType(null);
+  setQuery('');
+  unmarkExercise();
   focus.isHere = true;
   appStore.setState(INITIAL_APP_STATE);
   shownCatalogStore.setState({ catalog: null });
@@ -89,27 +96,13 @@ afterEach(() => {
   vi.mocked(router.back).mockReset();
 });
 
-const find = (id: string) => m.container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const byTestId = (id: string): HTMLElement => {
-  const element = find(id);
-  if (element === null) throw new Error(`no ${id}`);
-  return element;
-};
+const { find, byTestId, tap, typeIn } = gesturesOn(() => m.container);
 /** What stands on the screen under a testID of `prefix`, in order. */
 const all = (prefix: string) => [
   ...m.container.querySelectorAll<HTMLElement>(`[data-testid^="${prefix}"]`),
 ];
-const tap = (id: string) => {
-  act(() => {
-    byTestId(id).dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  });
-};
 const type = (text: string) => {
-  const input = byTestId(LIBRARY_TEST_ID.Search) as HTMLInputElement;
-  act(() => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, text);
-    input.dispatchEvent(new window.Event('input', { bubbles: true }));
-  });
+  typeIn(LIBRARY_TEST_ID.Search, text);
 };
 const { Group: TILE, Exercise: ROW, Type: TYPE } = LIBRARY_TEST_ID_PREFIX;
 const labels = (prefix: string) => all(prefix).map((element) => element.getAttribute('aria-label'));
@@ -285,6 +278,180 @@ describe('a group', () => {
     expect(byTestId(back).getAttribute('aria-label')).toBe('Назад');
     tap(back);
     expect(router.back).toHaveBeenCalledOnce();
+  });
+});
+
+/** The user's own exercises, as the store has them. */
+const own = (...exercises: readonly Exercise[]) => {
+  act(() => {
+    appStore.setState({ exercises: Object.fromEntries(exercises.map((row) => [row.id, row])) });
+  });
+};
+const INCLINE = makeExercise({
+  id: testUuid(701),
+  name: 'Жим на скамье Гаммер',
+  muscleGroup: 'chest',
+});
+const HANG = makeExercise({
+  id: testUuid(702),
+  name: 'Вис на полотенце',
+  type: 'time',
+  muscleGroup: null,
+});
+
+// Requirements 4.1–4.6: the user's own exercises are in the library like those of the catalog.
+describe('own exercises', () => {
+  it('are counted, listed by name among the others and add their type to a group', () => {
+    const pushUp = {
+      name: 'Отжимания на запястьях',
+      type: 'bodyweight',
+      muscleGroup: 'forearms',
+    } as const;
+    own({ ...HANG, muscleGroup: 'forearms' }, { ...INCLINE, ...pushUp });
+    m = mount(<LibraryScreen />);
+    expect(byTestId(LIBRARY_TEST_ID.group('forearms')).textContent).toBe('Предплечья6');
+    m.unmount();
+    m = mount(<GroupScreen group="forearms" />);
+    expect(labels(ROW)).toEqual([
+      'Вис на перекладине, Время',
+      'Вис на полотенце, Время',
+      'Обратные сгибания, Вес',
+      'Отжимания на запястьях, Свой вес',
+      'Прогулка фермера, Время',
+      'Сгибания запястий, Вес',
+    ]);
+    expect(all(TYPE).map(({ textContent }) => textContent)).toEqual([
+      'Все',
+      'Вес',
+      'Свой вес',
+      'Время',
+    ]);
+  });
+
+  it('are found by a search, one without a group after the groups', () => {
+    own(INCLINE, HANG);
+    m = mount(<LibraryScreen />);
+    type('гаммер');
+    expect(labels(ROW)).toEqual(['Жим на скамье Гаммер, Вес']);
+    type('вис на');
+    expect(labels(ROW).at(-1)).toBe('Вис на полотенце, Время');
+    expect(m.container.textContent).toContain('Без группы');
+  });
+
+  it('without a group have a line under the tiles, of the chosen type only, and a list of their own', () => {
+    m = mount(<LibraryScreen />);
+    expect(find(LIBRARY_TEST_ID.WithoutGroup)).toBeNull();
+    own(INCLINE, HANG);
+    expect(byTestId(LIBRARY_TEST_ID.WithoutGroup).textContent).toBe('1 упражнение без группы');
+    expect(labels(TILE)).toHaveLength(12);
+    tap(LIBRARY_TEST_ID.type('weight_reps'));
+    expect(find(LIBRARY_TEST_ID.WithoutGroup)).toBeNull();
+    tap(LIBRARY_TEST_ID.type('time'));
+    tap(LIBRARY_TEST_ID.WithoutGroup);
+    expect(router.push).toHaveBeenCalledWith('/(tabs)/library/none');
+    own(INCLINE, { ...HANG, muscleGroup: 'forearms' });
+    expect(find(LIBRARY_TEST_ID.WithoutGroup)).toBeNull();
+    own(INCLINE, HANG);
+    m.unmount();
+    m = mount(<GroupScreen group="none" />);
+    expect(byTestId(LIBRARY_TEST_ID.GroupScreen).textContent).toContain('Без группы1 упражнение');
+    expect(labels(ROW)).toEqual(['Вис на полотенце, Время']);
+  });
+
+  it('open their form by a tap; a row of the catalog is only read', () => {
+    own(INCLINE);
+    m = mount(<GroupScreen group="chest" />);
+    tap(LIBRARY_TEST_ID.exercise(INCLINE.id));
+    expect(router.push).toHaveBeenCalledWith(`/exercise/${INCLINE.id}`);
+    const others = all(ROW).filter((row) => row !== byTestId(LIBRARY_TEST_ID.exercise(INCLINE.id)));
+    expect(others.filter((row) => row.getAttribute('role') === 'button')).toEqual([]);
+  });
+
+  it('a new one renders no row that was there', () => {
+    own(INCLINE);
+    m = mount(<GroupScreen group="none" />);
+    own(INCLINE, HANG);
+    m.reset();
+    own(INCLINE, HANG, { ...HANG, id: testUuid(703), name: 'Планка на кольцах' });
+    // The one that was last gets a line under it.
+    expect(Object.fromEntries(m.renders)).toEqual({ ExerciseRow: 2 });
+    m.reset();
+    own(INCLINE, HANG, { ...HANG, id: testUuid(703), name: 'Планка на кольцах' });
+    expect(Object.fromEntries(m.renders)).toEqual({});
+  });
+});
+
+describe('the ways to the form', () => {
+  const action = (screen: string) => PART_TEST_ID.action(screen);
+
+  it('«+» on the main screen opens an empty name, even with a search text', () => {
+    m = mount(<LibraryScreen />);
+    type('йога');
+    const plus = action(tabScreenTestId(TAB.Library));
+    expect(byTestId(plus).getAttribute('aria-label')).toBe('Создать упражнение');
+    tap(plus);
+    expect(router.push).toHaveBeenCalledWith('/exercise/new');
+  });
+
+  it('«+» in a group opens the form with that group; in the list without one, with none', () => {
+    m = mount(<GroupScreen group="upper_back" />);
+    tap(action(LIBRARY_TEST_ID.GroupScreen));
+    expect(router.push).toHaveBeenLastCalledWith('/exercise/new?group=upper_back');
+    m.unmount();
+    m = mount(<GroupScreen group="none" />);
+    tap(action(LIBRARY_TEST_ID.GroupScreen));
+    expect(router.push).toHaveBeenLastCalledWith('/exercise/new');
+  });
+
+  it('«Создать «…»» takes the typed text, under what is found and when nothing is', () => {
+    m = mount(<LibraryScreen />);
+    expect(find(LIBRARY_TEST_ID.Create)).toBeNull();
+    type('  жим 50% & «2» ');
+    expect(find(LIBRARY_TEST_ID.NothingFound)).not.toBeNull();
+    expect(byTestId(LIBRARY_TEST_ID.Create).textContent).toBe('Создать «жим 50% & «2»»');
+    tap(LIBRARY_TEST_ID.Create);
+    const [href] = vi.mocked(router.push).mock.lastCall ?? [];
+    expect(new URL(href as string, 'http://x').searchParams.get('name')).toBe('жим 50% & «2»');
+    type('присед');
+    expect(all(ROW).length).toBeGreaterThan(0);
+    expect(byTestId(LIBRARY_TEST_ID.Create).textContent).toBe('Создать «присед»');
+  });
+});
+
+describe('an exercise saved just now', () => {
+  it('is marked in its list, with no type chosen and no search left', () => {
+    chooseType('cardio');
+    setQuery('йога');
+    own(HANG);
+    act(() => {
+      markExercise(HANG.id);
+    });
+    m = mount(<GroupScreen group="none" />);
+    // The row and the mark over it.
+    expect(byTestId(LIBRARY_TEST_ID.exercise(HANG.id)).textContent).toBe(
+      'Вис на полотенцеВис на полотенце',
+    );
+    m.unmount();
+    m = mount(<GroupScreen group="none" />);
+    expect(byTestId(LIBRARY_TEST_ID.exercise(HANG.id)).textContent).toBe('Вис на полотенце');
+    m.unmount();
+    m = mount(<LibraryScreen />);
+    expect(chosen()).toEqual(['Все']);
+    expect((byTestId(LIBRARY_TEST_ID.Search) as HTMLInputElement).value).toBe('');
+  });
+});
+
+describe('a saved exercise far down its list', () => {
+  // Where it is scrolled to: into-sight.test.ts. A row can only be measured once it is there.
+  it('is there at once, though a long list mounts its rows part by part', () => {
+    const last = makeExercise({ name: 'Яя последнее', muscleGroup: 'quads' });
+    own(last);
+    m = mount(<GroupScreen group="quads" />);
+    expect(find(LIBRARY_TEST_ID.exercise(last.id))).toBeNull();
+    m.unmount();
+    markExercise(last.id);
+    m = mount(<GroupScreen group="quads" />);
+    expect(find(LIBRARY_TEST_ID.exercise(last.id))).not.toBeNull();
   });
 });
 

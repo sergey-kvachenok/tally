@@ -75,6 +75,13 @@ export const withOwnWeightStep = <S extends ExerciseSettings>(
   weightStepUnit: unit,
 });
 
+/** The own step is emptied: there is none to offer, and the equipment's applies if it was chosen. */
+export const withoutOwnWeightStep = <S extends ExerciseSettings>(settings: S): S => ({
+  ...settings,
+  ownWeightStep: null,
+  usesOwnWeightStep: false,
+});
+
 /** No equipment is chosen; the own one's name stays. */
 export const NO_EQUIPMENT = {
   equipment: null,
@@ -97,4 +104,11 @@ export const withOwnEquipment = <S extends ExerciseSettings>(settings: S, name: 
   equipment: null,
   ownEquipment: name,
   usesOwnEquipment: true,
+});
+
+/** The own equipment's name is emptied: there is none to offer, and nothing is chosen if it was. */
+export const withoutOwnEquipment = <S extends ExerciseSettings>(settings: S): S => ({
+  ...settings,
+  ...(settings.usesOwnEquipment ? { ...STEP_OF_EQUIPMENT, ...NO_EQUIPMENT } : {}),
+  ownEquipment: null,
 });

@@ -1,3 +1,4 @@
+import { type ComponentRef, useRef } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,16 +12,23 @@ type Props = {
   readonly testID: string;
   /** The action ("Undo"); omitted for a toast that only informs. */
   readonly action?: { readonly label: string; readonly onPress: () => void };
+  /** It has its place: where it begins in the window. */
+  readonly onPlaced?: (top: number) => void;
 };
 
 /** The bottom toast: an inverse surface above the tab bar. The host owns its lifetime. */
-export const UndoToast = ({ message, testID, action }: Props) => {
+export const UndoToast = ({ message, testID, action, onPlaced }: Props) => {
+  const view = useRef<ComponentRef<typeof View>>(null);
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { toast, tabBar } = theme.layout;
   const { size, line } = theme.type.body;
   return (
     <View
+      ref={view}
+      onLayout={() => {
+        view.current?.measureInWindow((_x, y) => onPlaced?.(y));
+      }}
       testID={testID}
       accessibilityLiveRegion="polite"
       style={{

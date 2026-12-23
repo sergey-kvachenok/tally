@@ -11,6 +11,8 @@ export const APP_ERROR_KIND = {
   Signal: 'signal',
   /** Whether the phone has a network could not be read. */
   Network: 'network',
+  /** Rows of the phone that belong together are not all there. */
+  IncompleteRows: 'incomplete_rows',
 } as const;
 
 /** Share of sessions whose performance traces are sent; profiling stays off. */

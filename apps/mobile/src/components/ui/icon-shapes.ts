@@ -15,6 +15,8 @@ export const ICON = {
   Search: 'search',
   Close: 'close',
   Back: 'back',
+  Forward: 'forward',
+  Pen: 'pen',
   Squares: 'squares',
   Barbell: 'barbell',
   Person: 'person',
@@ -60,6 +62,8 @@ export const ICON_SHAPE: Readonly<Record<IconName, IconShape>> = {
   [ICON.Search]: { circle: { x: 11, y: 11, radius: 7 }, paths: ['M20 20l-4-4'] },
   [ICON.Close]: { paths: ['M6 6l12 12M18 6L6 18'] },
   [ICON.Back]: { paths: ['M15 5l-7 7 7 7'] },
+  [ICON.Forward]: { paths: ['M9 5l7 7-7 7'] },
+  [ICON.Pen]: { paths: ['M4 20h4L19 9l-4-4L4 16z', 'M13 7l4 4'] },
   [ICON.Squares]: {
     squares: {
       at: [

@@ -155,7 +155,9 @@ with its step (until then an agent keeps the present behaviour working and exten
   old values also when the waiting save changed the type; the form leaves out what the type does not
   record when it opens (`openedSets`, `packages/shared/src/exercise/exercise-form.ts`), so it can be
   saved. Over a waiting save of `EXERCISE_SETS_MAX` sets it is one set too many, and the form is refused
-  until the user deletes one. A read that fails or is incomplete changes nothing, and a toast says so; the
+  until the user deletes one. Limit: a form open while «Убрать» still reads, or while its «Отменить» is
+  offered, does not know a set either of them brings back; saving it then deletes that set, one the user
+  had deleted or added in the refused change. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
   The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back
@@ -227,12 +229,17 @@ with its step (until then an agent keeps the present behaviour working and exten
 - **Pull** loads the account's rows into the phone (sign-in into an existing account,
   transfer, sign-in after a sign-out). It reads `sync_pull_bound()` once (the start of the oldest
   open transaction, or now) and reads strictly before it; each table after its own cursor,
-  keyset-paged by `(updated_at, key)`, never by offset. Two obligations come with the pull
+  keyset-paged by `(updated_at, key)`, never by offset. Three obligations come with the pull
   (target, step 20): `sync_pull_bound()` floors its cutoff to the stored precision with
   `public.stored_instant()`, because `updated_at` is cut to it and a cutoff inside a stamped
   millisecond would let a pull pass a row an older open transaction commits later in that same
   millisecond; and the phone converts the server's timestamp text (PostgREST writes an offset
-  and may drop trailing zeros) to the form of `timestampSchema` before it stores it. A row an outbox command (waiting or refused) wrote is never overwritten
+  and may drop trailing zeros) to the form of `timestampSchema` before it stores it; and an own
+  exercise and all its sets become visible on the phone in one commit, since an open form of it saves
+  the whole list and deletes the sets it has not (`commands.md`, "The form of an own exercise is one
+  command"). Until then no path leaves an exercise without its sets: the form's own commands and
+  «Убрать» write them in one transaction, the binding changes only their owner, and a form refuses
+  to open without any. A row an outbox command (waiting or refused) wrote is never overwritten
   (Conflicts). A row not written (held by an outbox command, or refused by SQLite: reported
   once) is remembered on the phone and fetched again by id on every pull and flush until
   written. A read that fails, or ends empty or partial for any reason but the server's complete

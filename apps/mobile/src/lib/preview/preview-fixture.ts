@@ -1,15 +1,64 @@
-import { TABLE_NAME } from '@tally/shared/model';
-import { makeSettings, type MemorySeed } from '@tally/shared/testing';
+import {
+  type ExerciseSet,
+  EXERCISE_TYPE,
+  MUSCLE_GROUP,
+  TABLE_NAME,
+  WEIGHT_UNIT,
+} from '@tally/shared/model';
+import {
+  makeExercise,
+  makeExerciseSet,
+  makeSettings,
+  type MemorySeed,
+  testUuid,
+} from '@tally/shared/testing';
 
 import { detectLocale } from '../i18n/use-messages';
 import type { SyncStatus } from '../store/app-state';
 import type { PreviewParams } from './preview-params';
-import { PREVIEW_SYNC, type PreviewSync } from './preview-query';
+import { PREVIEW_EXERCISE, PREVIEW_SYNC, type PreviewSync } from './preview-query';
 
-/** The rows a preview starts from: the settings row that picks its theme and mode; the language is the browser's. */
+const ROW = makeExercise({
+  id: PREVIEW_EXERCISE.InGroup,
+  name: 'Тяга в Смите к поясу',
+  muscleGroup: MUSCLE_GROUP.UpperBack,
+  ownEquipment: 'Смит',
+  usesOwnEquipment: true,
+  weightUnit: WEIGHT_UNIT.Kg,
+  restSec: 120,
+  note: 'Скамья на 3',
+});
+const HANG = makeExercise({
+  id: PREVIEW_EXERCISE.WithoutGroup,
+  name: 'Вис на кольцах',
+  type: EXERCISE_TYPE.Time,
+  muscleGroup: null,
+});
+const kg = (weight: number) => ({ weight, weightUnit: WEIGHT_UNIT.Kg }) as const;
+const setsOf = (
+  exerciseId: string,
+  firstId: number,
+  ...sets: readonly Partial<ExerciseSet>[]
+): readonly ExerciseSet[] =>
+  sets.map((values, position) =>
+    makeExerciseSet({ ...values, id: testUuid(firstId + position), exerciseId, position }),
+  );
+
+/** The rows a preview starts from: two own exercises, and the settings row that picks its theme and mode; the language is the browser's. */
 export const previewSeed = (params: PreviewParams): MemorySeed => ({
   [TABLE_NAME.UserSettings]: [
     makeSettings({ theme: params.theme, themeMode: params.mode, locale: detectLocale() }),
+  ],
+  [TABLE_NAME.Exercises]: [ROW, HANG],
+  [TABLE_NAME.ExerciseSets]: [
+    ...setsOf(
+      ROW.id,
+      200,
+      { ...kg(60), reps: 10 },
+      { ...kg(70), reps: 8, isCustomized: true },
+      { ...kg(70), reps: 6, isCustomized: true },
+    ),
+    ...setsOf(HANG.id, 210, { timeSec: 60 }),
   ],
 });
 

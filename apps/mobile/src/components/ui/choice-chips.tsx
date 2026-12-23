@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useTheme } from '@/lib/theme/use-theme';
@@ -8,9 +9,12 @@ export type Choice<T extends string> = { readonly value: T; readonly label: stri
 
 type Props<T extends string> = {
   readonly choices: readonly Choice<T>[];
-  readonly selected: T;
+  /** Null when none is. */
+  readonly selected: T | null;
   /** Any tap on a chip, the chosen one included. */
   readonly onChoose: (value: T) => void;
+  /** One more chip after them. */
+  readonly children?: ReactNode;
   readonly testID: string;
 };
 
@@ -19,6 +23,7 @@ export const ChoiceChips = <T extends string>({
   choices,
   selected,
   onChoose,
+  children,
   testID,
 }: Props<T>) => {
   const { theme } = useTheme();
@@ -35,6 +40,7 @@ export const ChoiceChips = <T extends string>({
           }}
         />
       ))}
+      {children}
     </View>
   );
 };

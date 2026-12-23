@@ -20,4 +20,6 @@ export const selectUnreachable = ({ sync }: AppState): Exclude<WaitReason, 'refu
 /** What the waiting changes wait for; a server that does not answer counts as no network. */
 export const selectWaitReason = (state: AppState): WaitReason =>
   selectUnreachable(state) ?? (state.sync.refused > 0 ? WAIT_REASON.Refusal : WAIT_REASON.Network);
+/** The user's own exercises by id. */
+export const selectOwnExercises = (state: AppState) => state.exercises;
 export const selectLocale = (state: AppState) => state.settings?.locale;

@@ -11,6 +11,8 @@ import { UiText } from './ui-text';
 
 type Props = {
   readonly title: string;
+  /** The title of an open row, when it says more. */
+  readonly openTitle?: string;
   /** The current value, shown while the row is folded. */
   readonly value: string;
   readonly isOpen: boolean;
@@ -31,6 +33,7 @@ type Props = {
  */
 export const FoldRow = ({
   title,
+  openTitle = title,
   value,
   isOpen,
   onToggle,
@@ -48,7 +51,7 @@ export const FoldRow = ({
       <View testID={testID} style={[line, { gap: row.gap, paddingVertical: row.openPadding }]}>
         <TapArea
           testID={`${testID}-toggle`}
-          accessibilityLabel={title}
+          accessibilityLabel={openTitle}
           accessibilityState={{ expanded: true }}
           onPress={onToggle}
           drawnHeight={theme.type.body.size * theme.type.body.line}
@@ -57,7 +60,7 @@ export const FoldRow = ({
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
           <UiText weight="semiBold" style={{ flexShrink: 1 }}>
-            {title}
+            {openTitle}
           </UiText>
           <Icon name={ICON.Fold} color={c.textSecondary} size="value" />
         </TapArea>

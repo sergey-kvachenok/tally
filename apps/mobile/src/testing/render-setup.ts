@@ -34,7 +34,14 @@ vi.mock('expo-router', async () => {
     useFocusEffect: (effect: () => () => void) => {
       useEffect(effect, [effect]);
     },
-    router: { back: vi.fn(), replace: vi.fn(), push: vi.fn(), canGoBack: () => false },
+    router: {
+      back: vi.fn(),
+      replace: vi.fn(),
+      push: vi.fn(),
+      dismissTo: vi.fn(),
+      canGoBack: vi.fn(() => false),
+    },
+    Redirect: () => null,
   };
 });
 vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'ru' }] }));

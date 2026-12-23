@@ -7,7 +7,7 @@ import {
   type SettingDefaults,
 } from './exercise-settings';
 import { hasEquipment, mayRecord, type SetField } from './exercise-type';
-import { emptiedSets, setsInUnit } from './set-editor';
+import { emptiedSets, newSet, setsInUnit } from './set-editor';
 
 // The changes of an exercise that reach both its settings and its sets (requirements 4.6).
 
@@ -16,17 +16,22 @@ type WithSets = ExerciseSettings & { readonly sets: readonly PlannedSet[] };
 /** «Новое упражнение без настроек» has one set (requirements 2.3). */
 const NEW_SETS_COUNT = 1;
 
+/** The sets a new exercise begins with. */
+export const newExerciseSets = (newId: () => string): readonly PlannedSet[] =>
+  Array.from({ length: NEW_SETS_COUNT }, () => newSet(newId()));
+
 /**
- * The unit is chosen. In another one than now the steps go, and every weight is read in it, rounded
- * to the step the exercise now has.
+ * Another unit is chosen: the steps go, and every weight is read in it, rounded to the step the
+ * exercise now has. The unit it already reads in changes nothing: an exercise without one of its own
+ * goes on following the app's.
  */
 export const switchWeightUnit = <E extends WithSets>(
   exercise: E,
   unit: WeightUnit,
   defaults: SettingDefaults,
 ): E => {
-  const isAnother = resolveSettings(exercise, defaults).weightUnit !== unit;
-  const switched = { ...exercise, ...(isAnother ? NO_WEIGHT_STEP : {}), weightUnit: unit };
+  if (resolveSettings(exercise, defaults).weightUnit === unit) return exercise;
+  const switched = { ...exercise, ...NO_WEIGHT_STEP, weightUnit: unit };
   const { weightStep } = resolveSettings(switched, defaults);
   return { ...switched, sets: setsInUnit(exercise.sets, unit, weightStep) };
 };

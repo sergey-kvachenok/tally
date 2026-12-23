@@ -18,6 +18,7 @@ import {
 } from '@/lib/store/testing/harness';
 import { toastStore } from '@/lib/store/toast-store';
 import { mount, type Mounted } from '@/testing/render-harness';
+import { gesturesOn } from '@/testing/screen-gestures';
 
 import { SettingsScreen } from './settings-screen';
 
@@ -48,26 +49,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const byTestId = (id: string): HTMLElement => {
-  const element = m.container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-  if (element === null) throw new Error(`no ${id}`);
-  return element;
-};
-const isShown = (id: string) => m.container.querySelector(`[data-testid="${id}"]`) !== null;
-const send = (id: string, event: Event) => {
-  act(() => {
-    byTestId(id).dispatchEvent(event);
-  });
-};
-const tap = (id: string) => {
-  send(id, new MouseEvent('click', { bubbles: true }));
-};
-const touch = (id: string, type: 'touchstart' | 'touchend') => {
-  const point = { identifier: 1, target: byTestId(id), pageX: 1, pageY: 1, force: 1 };
-  const touches = type === 'touchstart' ? [point] : [];
-  const event = new window.Event(type, { bubbles: true, cancelable: true });
-  send(id, Object.assign(event, { touches, targetTouches: touches, changedTouches: [point] }));
-};
+const { find, byTestId, tap, touch, typeIn, enter } = gesturesOn(() => m.container);
+const isShown = (id: string) => find(id) !== null;
 /** What the phone does when the user goes to another app: no field loses its focus. */
 const goToBackground = () => {
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
@@ -84,20 +67,6 @@ const goToBackground = () => {
 const pass = (ms: number) => {
   act(() => {
     vi.advanceTimersByTime(ms);
-  });
-};
-const startTyping = (id: string, text: string) => {
-  const input = byTestId(id) as HTMLInputElement;
-  act(() => {
-    input.focus();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, text);
-    input.dispatchEvent(new window.Event('input', { bubbles: true }));
-  });
-};
-const type = (id: string, text: string) => {
-  startTyping(id, text);
-  act(() => {
-    byTestId(id).blur();
   });
 };
 const shownRest = () => (byTestId(`${REST}-rest-field`) as HTMLInputElement).value;
@@ -170,7 +139,7 @@ describe('SettingsScreen', () => {
 
   it('keeps a rest still being typed when the app goes to the background and is ended there', () => {
     tap(`${REST}-toggle`);
-    startTyping(`${REST}-rest-field`, '2:05');
+    typeIn(`${REST}-rest-field`, '2:05');
     const comeBack = goToBackground();
     // The next start of the app reads this database.
     expect(settings()?.defaultRestSec).toBe(125);
@@ -199,7 +168,7 @@ describe('SettingsScreen', () => {
   it('takes a rest typed on the number keyboard with one command, shown with a colon', () => {
     tap(`${REST}-toggle`);
     expect(byTestId(`${REST}-rest-field`).getAttribute('inputmode')).toBe('decimal');
-    type(`${REST}-rest-field`, '2.00');
+    enter(`${REST}-rest-field`, '2.00');
     expect(shownRest()).toBe('2:00');
     expect(settings()?.defaultRestSec).toBe(120);
     expect(commands()).toBe(1);
@@ -212,7 +181,7 @@ describe('SettingsScreen', () => {
     ['x', 'toast.wrongTime'],
   ])('refuses «%s» as the default rest, says why and keeps the previous one', (text, why) => {
     tap(`${REST}-toggle`);
-    type(`${REST}-rest-field`, text);
+    enter(`${REST}-rest-field`, text);
     expect(message()).toBe(why);
     expect(shownRest()).toBe('1:30');
     expect(settings()?.defaultRestSec).toBe(90);

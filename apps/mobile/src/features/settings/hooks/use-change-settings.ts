@@ -1,19 +1,12 @@
 import { COMMAND_KIND, COMMAND_SOURCE, type PayloadOf } from '@tally/shared/commands';
-import { MESSAGE_KEY, type MessageRef } from '@tally/shared/i18n';
+import { MESSAGE_KEY } from '@tally/shared/i18n';
 import type { UserSettings } from '@tally/shared/model';
 import { useCallback } from 'react';
 
-import { showToast, TOAST_KIND, toastStore } from '@/lib/store/toast-store';
+import { showRefused } from '@/lib/store/show-message';
 import { useDispatch } from '@/lib/store/use-dispatch';
 
 type SettingsPatch = PayloadOf<typeof COMMAND_KIND.UpdateSettings>;
-
-const REFUSED_ID = 'settings-refused';
-
-/** Says that a choice or a typed number was not taken; nothing changed. */
-export const showRefused = (message: MessageRef): void => {
-  showToast(toastStore, { id: REFUSED_ID, kind: TOAST_KIND.Refusal, message });
-};
 
 /**
  * Changes settings at once (requirements 8), without a message: the row shows the new value, and

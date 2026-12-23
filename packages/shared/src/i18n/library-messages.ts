@@ -8,6 +8,12 @@ export const exerciseCountMessage = (count: number): MessageRef => ({
   params: { count, exercises: { count, word: EXERCISES } },
 });
 
+/** The line under the tiles: «2 упражнения без группы». */
+export const withoutGroupMessage = (count: number): MessageRef => ({
+  key: MESSAGE_KEY.LibraryWithoutGroup,
+  params: { count: exerciseCountMessage(count) },
+});
+
 /** What TalkBack says of a group's tile: «Грудь, 12 упражнений». */
 export const groupTileMessage = (group: MessageKey, count: number): MessageRef => ({
   key: MESSAGE_KEY.LibraryTile,
