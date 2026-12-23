@@ -12,12 +12,20 @@ type Props = {
   readonly count: string;
 };
 
-/** The head of a group's screen: the figure on its box, and the number of exercises under it. */
+/** The head of a group's screen: the figure on its box, and the number of exercises beside it. */
 export const GroupHead = ({ group, count }: Props) => {
   const { theme } = useTheme();
-  const { gap, box } = theme.layout.listHead;
+  const { side, bottom, gap, box } = theme.layout.listHead;
   return (
-    <View style={{ alignItems: 'center', gap }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap,
+        paddingHorizontal: side,
+        paddingBottom: bottom,
+      }}
+    >
       <View
         style={{
           ...box,
@@ -29,7 +37,7 @@ export const GroupHead = ({ group, count }: Props) => {
       >
         <GroupFigure group={group} size="head" />
       </View>
-      <UiText size="listCount" weight="bold" tone="textSecondary">
+      <UiText weight="semiBold" tone="textSecondary" style={{ flex: 1 }}>
         {count}
       </UiText>
     </View>

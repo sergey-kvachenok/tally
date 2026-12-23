@@ -92,8 +92,6 @@ export const TYPE_SCALE = {
   search: { size: 17, line: 1.3, tracking: 0 },
   /** The name of a list's row. */
   item: { size: 16, line: 1.3, tracking: 0 },
-  /** The number under the figure at the head of a list. */
-  listCount: { size: 14, line: 1.3, tracking: 0 },
   body: { size: 15, line: 1.3, tracking: 0 },
   caption: { size: 13, line: 1.3, tracking: 0 },
   /** The text of a notice and of its small buttons. */
@@ -149,7 +147,8 @@ export const LAYOUT = {
   emptyList: { top: 35, side: 4 },
   /** The body figure, on a tile and at the head of a screen, there on a box of its own. */
   figure: { tile: { width: 40, height: 62 }, head: { width: 44, height: 68 } },
-  listHead: { gap: 2, box: { width: 72, height: 80 } },
+  /** The figure's box at the head of a list, and the number of its rows beside it. */
+  listHead: { side: 20, bottom: 12, gap: 14, box: { width: 72, height: 80 } },
   /** Small text that is not in a card: between its paragraphs, between an icon and its line. */
   note: { gap: 10, iconGap: 6 },
   /**
