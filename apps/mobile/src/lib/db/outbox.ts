@@ -1,6 +1,7 @@
 import { type SentCommand, sentCommandSchema } from '@tally/shared/commands';
 import type { z } from 'zod';
 
+import { keepClientTs } from './client-ts';
 import type { LocalDb, SqlRow, SqlValue } from './local-db';
 import {
   OUTBOX_COLUMN as C,
@@ -48,8 +49,9 @@ export const queuedRowOf = (
 });
 
 /**
- * Queues a command as it is sent, with the next dispatch sequence number. Called inside the
- * dispatch transaction, so a rolled-back gesture takes its number back too.
+ * Queues a command as it is sent, with the next dispatch sequence number, and records its clientTs as
+ * the last one issued. Called inside the dispatch transaction, so a rolled-back gesture takes both
+ * back too.
  */
 export const enqueueCommand = (db: LocalDb, command: SentCommand): void => {
   const row = queuedRowOf(command, nextSyncMetaCount(db, SYNC_META_KEY.OutboxSeq));
@@ -59,6 +61,7 @@ export const enqueueCommand = (db: LocalDb, command: SentCommand): void => {
      VALUES (${sqlList(columns)}) ON CONFLICT (${C.commandId}) DO NOTHING`,
     Object.values(row),
   );
+  keepClientTs(db, command.clientTs);
 };
 
 const SELECT_ENTRIES = `SELECT ${SENT_FIELDS.map((field) => C[field]).join(', ')} FROM ${OUTBOX_TABLE}`;

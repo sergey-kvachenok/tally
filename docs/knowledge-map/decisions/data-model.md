@@ -16,14 +16,14 @@ and policy helper named below is the target of the step that builds it.
 
 ## Access and integrity
 
-- **Every user-owned state table** has `id` (client uuid), `user_id`, `created_at`,
-  `updated_at`, `client_ts` (a table keyed by `user_id` alone has no `id`). The registration
-  tables (`devices`, `account_phones`) are account metadata, not state: no pull and no
-  last-write-wins reads them, so they carry no clock. `updated_at` is the
-  server clock (trigger) and only drives pulls; `client_ts` is the device clock of the last
-  write and decides last-write-wins: a change older than the row's `client_ts` writes only its
-  own fields and never moves a clock back. The rule runs in `mergeRowChange` and in the SQL
-  merge of `apply_row_changes` (`deliberate-twins.md`).
+- **Every user-owned state table** has `id` (client uuid), `user_id`, `created_at`, `updated_at`,
+  `client_ts` (a table keyed by `user_id` alone has no `id`). The registration tables (`devices`,
+  `account_phones`) are account metadata, not state: no pull and no last-write-wins reads them, so
+  they carry no clock. `updated_at` is the server clock (trigger) and only drives pulls; `client_ts`
+  is the `clientTs` of the last write (`offline.md`, "Send order") and decides last-write-wins: a
+  change older than the row's `client_ts` writes only its own fields and never moves a clock back.
+  The rule runs in `mergeRowChange` and in the SQL merge of `apply_row_changes`
+  (`deliberate-twins.md`).
 - **Client reads are RLS policies** (the live set: `pg_policy` after the migrations replay).
   Owner tables use `add_owner_policies`: the owner reads own rows. Reference tables (the
   exercise catalog, the ready programs) use `add_reference_policies`: every signed-in user
@@ -61,9 +61,10 @@ and policy helper named below is the target of the step that builds it.
 - **Table shapes have one owner**, the Zod row schema of the table (the command-written tables:
   `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the
   phone-only tables: `apps/mobile/src/lib/db`). Two outputs are generated from it. The phone's
-  SQLite tables get the column names, storage types, nullability and the key (`TABLE_KEY`), and no
-  checks: the phone writes only what the shared appliers built. The Postgres column set of a synced
-  table (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks (a
+  SQLite tables get the column names, storage types, nullability, the key (`TABLE_KEY`) and an index
+  for each unique constraint of the server's table (`TABLE_UNIQUE`), and no checks: the phone writes
+  only what the shared appliers built. The Postgres column set of a synced table
+  (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks (a
   timestamp's check enforces the precision of the stored instant, not the text form:
   `.claude/rules/supabase.md`, "Time"), the rules between two of its columns (`ROW_RULES`: a weight
   needs its unit), plus the creation time (`rowCreatedShape`); its key, references, defaults,
@@ -89,31 +90,39 @@ and policy helper named below is the target of the step that builds it.
 
 ## Entities
 
-- **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is
-  reference data, versioned: a load stamps an exercise whose own fields, names or synonyms changed
-  with the JSON `catalogVersion`; removed entries are retired, never deleted; a phone pulls the
-  exercises with `catalog_version > local`, each with its names and synonyms. A copy ships inside
-  the app (`offline.md`, "The catalog on the phone"). Own exercises are user rows that no catalog
-  update touches.
-- **A published catalog entry keeps its type and its cardio fields**, from the first install on
-  (`platform.md`, "First install"). They say what a set records, so under others the sets the user gave
-  the exercise would lose numbers at the next save. An exercise that is to record something else is a new
-  entry, and the old one is retired. This is a rule for whoever edits `supabase/seed/catalog.json`; no
-  code checks it.
+- **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is reference
+  data, versioned: a load stamps an exercise whose own fields, names or synonyms changed with the
+  JSON `catalogVersion`; a phone pulls the exercises with `catalog_version > local`, each with its
+  names and synonyms. A copy ships inside the app (`offline.md`, "The catalog on the phone"). Own
+  exercises are user rows that no catalog update touches.
+- **The catalog's source owns retirement** (owner, 23 Dec 2026). A retired entry stays in
+  `supabase/seed/catalog.json`, marked, with its names: a database built anew, the server and the
+  copy in the app all know it from there, so what the user recorded under it keeps its name on any
+  phone. The loader refuses a source without an entry that was loaded before.
+- **A save writes only what its form edits.** A command that saves a form never sends again a column
+  the form does not edit (the archive mark, for one): it would write back an old copy of a fact that
+  has another writer.
+- **A published catalog entry keeps its type and its cardio fields**, a retired one too. They say
+  what a set records, so under others the sets the user gave the exercise would lose numbers at the
+  next save. An exercise that is to record something else is a new entry, and the old one is
+  retired. The loader refuses another type or other cardio fields for an entry the database holds.
+  Before the first install (`platform.md`) the dev database can be emptied and loaded anew instead.
 - **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A set and a program
   workout name a catalog exercise by its catalog entry and an own exercise by its own row
-  (requirements 3.2). The user's edits of a catalog exercise and its number of workouts are one
-  separate user row, which appears at the first edit or the first workout of that exercise. The
-  row is keyed by the account and the catalog exercise: one per pair (requirements 2.3, 3.2). It
+  (requirements 3.2). The user's edits of a catalog exercise are one separate user row, which
+  appears at the first edit of that exercise. The
+  row is keyed by the account and the catalog exercise: one per pair (requirements 2.3). It
   holds only the changed fields of requirements 2.3; «Сбросить свои правки» (requirements 4.7)
-  clears them and leaves the number of workouts. When the same catalog exercise has such a row on
+  clears them and leaves the row. When the same catalog exercise has such a row on
   the phone and in the account at a sign-in with the phone's own data (requirements 8,
   «Вход на телефоне со своими данными»), the two become the account's one row, and the account
   has precedence (owner, 17 Dec 2026): an exercise setting the account has changed keeps the
   account's value, one it has not changed takes the phone's value, and nothing is compared by
-  time; the numbers of workouts of both sides add up; a repeated sign-in doubles nothing.
+  time. The history of both sides is joined, and the number of workouts follows from it; a workout
+  keeps its id, so a repeated sign-in doubles nothing.
   Example: the account has rest 2:00 and 5 workouts of the exercise, the phone renamed it «Жим»
-  and did 2 workouts; after the sign-in the row holds «Жим», rest 2:00 and 7 workouts.
+  and did 2 workouts; after the sign-in the row holds «Жим» and rest 2:00, and 7 workouts are
+  counted.
 - **Ready programs** are reference data versioned like the exercise catalog (the copy in the
   app: `offline.md`); taking one copies it into the user's programs (requirements 6.5).
 - **One group per exercise**, or none (requirements 2.2): a catalog muscle group or an own
@@ -132,9 +141,10 @@ and policy helper named below is the target of the step that builds it.
   duration leaves out (requirements 5.8).
 - **The exercise note is a library field** (requirements 2.3); there is no workout note or note
   per workout card in the first version (requirements 9).
-- **The number of workouts of an exercise** is known offline and is not a statistic
-  (requirements 3.2, 4.7, 4.10). An own exercise keeps it on its row; a catalog exercise: "A
-  catalog exercise is referred to directly".
+- **The number of workouts of an exercise is a statistic** (owner, 23 Dec 2026; requirements 3.2):
+  SQL counts it from the history, and no row, on the server or on the phone, stores it. Offline the
+  phone needs only whether the exercise has any finished workout (requirements 4.7), which the sets
+  it keeps for «Прошлый раз» say (`offline.md`, "What the phone keeps").
 - **A user merge** (requirements 4.10): every set and program workout that named the duplicate
   then names the chosen exercise, by its catalog entry or its own row (above); a past, running or
   program workout that had both keeps both cards, both naming the chosen exercise.
@@ -184,6 +194,9 @@ and policy helper named below is the target of the step that builds it.
 
 ## Deletes
 
+- **A delete never cascades into programs, workouts or history.** Every key from a program, a workout
+  or the history to `exercises` is NO ACTION. The phone deletes the children explicitly
+  (`commands.md`, "Apply seam"); a delete that missed a reference is refused by the server.
 - **Archive, not delete,** for catalog exercises, own exercises with workouts and groups
   (`archived_at`; requirements 4.7, 4.9). Catalog rows are retired, never deleted.
 - **Everything else is deleted for real**: an own exercise without workouts, a program, a

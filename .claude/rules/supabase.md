@@ -10,6 +10,10 @@ integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions)
 the write helpers and the log named below are built (`migrations/0004_row_changes.sql`,
 `0005_write_path.sql`); what of them is not yet: `offline.md`, the list of what is not built.
 
+- **Before every change of the schema** (owner, 23 Dec 2026) say, and show the owner before the code:
+  the one owner of each fact (CLAUDE.md, "One source of truth"; what can be derived is not stored, an
+  exception needs the owner's approval); what each new key does on a delete, and that "Undo" restores
+  it exactly; what happens offline and after a refusal.
 - **Postgres enforces access and persisted integrity authoritatively** (CLAUDE.md, "Who owns
   what"). Client reads go through RLS (the policies: `data-model.md`). Clients write workout
   state through one security-definer entry point, `apply_commands`: it verifies the caller and
@@ -41,8 +45,9 @@ the write helpers and the log named below are built (`migrations/0004_row_change
   SQL is frozen: the first shape change after it gets a forward migration, the block check stops
   applying to shipped files, and the catalog check keeps comparing the end state.
 - **The client's row-change metadata is generated from SQL.** Which tables a command may write,
-  each table's operations, its key and its owner column are owned by the private allowlist
-  `cmd_row_change_tables()`, the tables' primary keys and their foreign keys to `auth.users`;
+  each table's operations, its key, its owner column and what else is unique in it are owned by the
+  private allowlist `cmd_row_change_tables()`, the tables' primary keys, their foreign keys to
+  `auth.users` and their unique constraints;
   `scripts/generate-row-change-metadata.mjs`
   replays the migrations and writes `packages/shared/src/model/row-change-tables.generated.ts`
   (it refuses a key of more than one column, a table without one owner column and an operation

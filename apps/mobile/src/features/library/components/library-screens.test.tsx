@@ -562,7 +562,10 @@ describe('the catalog behind the screens', () => {
   });
 
   it('a retired exercise is neither counted, listed nor found', () => {
-    show(makeCatalog(1, SQUAT, PLANK), makeCatalog(2, SQUAT, JUMP_ROPE));
+    show(
+      makeCatalog(1, SQUAT, PLANK),
+      makeCatalog(2, SQUAT, { ...PLANK, isRetired: true }, JUMP_ROPE),
+    );
     m = mount(<LibraryScreen />);
     expect(byTestId(LIBRARY_TEST_ID.group('core')).textContent).toBe('Пресс0');
     type('планка');

@@ -8,9 +8,11 @@ the file against it and against requirements 2.
   their own version, so a change without it is refused by the load.
 - **A slug is permanent:** what a user records names a catalog exercise by it. A renamed exercise
   keeps its slug.
-- **A published entry keeps its type and its cardio fields**; when, why and what to do instead:
-  `docs/knowledge-map/decisions/data-model.md`, "Entities".
-- To take an exercise out of the catalog, delete its entry: the database and the phones keep it, marked retired.
+- **A published entry keeps its type and its cardio fields**, and the load refuses others; why and
+  what to do instead: `docs/knowledge-map/decisions/data-model.md`, "Entities".
+- To take an exercise out of the catalog, add `"isRetired": true` to its entry and leave the rest:
+  the entry is never deleted (`docs/knowledge-map/decisions/data-model.md`, "Entities"), and the
+  load refuses a file without it.
 
 `pnpm db:catalog` loads it into a database (`catalog-load.ts`: what it writes, stamps and refuses;
 the connection: `docs/setup.md`, "After the first deployment"). `deploy-dev` runs it on every

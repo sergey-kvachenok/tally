@@ -26,7 +26,6 @@ create table public.exercises (
   timer_mode text constraint exercises_timer_mode_check check (timer_mode in ('planned', 'until_stopped')),
   rest_sec integer constraint exercises_rest_sec_check check (rest_sec = 0 or rest_sec >= 5),
   note text constraint exercises_note_check check (pg_catalog.char_length(note) <= 2000 and pg_catalog.btrim(note, E'\u0009\u000a\u000b\u000c\u000d\u0020\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff') <> ''),
-  workout_count integer not null constraint exercises_workout_count_check check (workout_count between 0 and 2147483647),
   client_ts timestamptz not null constraint exercises_client_ts_check check (client_ts is not distinct from public.stored_instant(client_ts)),
   updated_at timestamptz not null constraint exercises_updated_at_check check (updated_at is not distinct from public.stored_instant(updated_at)),
   created_at timestamptz not null constraint exercises_created_at_check check (created_at is not distinct from public.stored_instant(created_at)),

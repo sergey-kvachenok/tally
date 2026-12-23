@@ -15,7 +15,7 @@ export const catalogRowsOf = ({ catalogVersion, exercises }: CatalogSeed): Catal
     equipment: 'equipment' in entry ? entry.equipment : null,
     muscleGroup: entry.type === EXERCISE_TYPE.Cardio ? null : entry.muscleGroup,
     ...cardioFlagsOf(entry.type === EXERCISE_TYPE.Cardio ? entry.cardioFields : []),
-    isRetired: false,
+    isRetired: entry.isRetired ?? false,
     catalogVersion,
   })),
   [CATALOG_TABLE.Names]: exercises.flatMap(({ slug, names }) =>

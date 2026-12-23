@@ -66,10 +66,10 @@ describe('SaveExercise', () => {
     makeExerciseForm({ name: 'Жим', sets: [{ ...newSet(THIRD), reps: 5 }, newSet(FIRST)] }),
   );
 
-  it('makes the exercise and its sets the form’s, and leaves the workouts and other exercises', () => {
+  it('makes the exercise and its sets the form’s, and leaves other exercises', () => {
     const other = makeExerciseSet({ id: testUuid(99), exerciseId: testUuid(61) });
     const model = createMemoryModel({
-      [EXERCISES]: [makeExercise({ note: 'Сиденье на 4', workoutCount: 3 })],
+      [EXERCISES]: [makeExercise({ note: 'Сиденье на 4' })],
       [SETS]: [makeExerciseSet({ reps: 8 }), makeExerciseSet({ id: SECOND, position: 1 }), other],
     });
     const result = model.execute(save, clock);
@@ -77,7 +77,6 @@ describe('SaveExercise', () => {
     expect(model.getExercise(TEST_ID.Exercise)).toMatchObject({
       name: 'Жим',
       note: null,
-      workoutCount: 3,
     });
     expect(model.getExerciseSets(TEST_ID.Exercise)).toMatchObject([
       { id: THIRD, position: 0, reps: 5 },

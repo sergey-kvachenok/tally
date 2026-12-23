@@ -2,13 +2,16 @@ import {
   type ApplyCommandsAnswer,
   type Clock,
   COMMAND_KIND,
+  COMMAND_SOURCE,
   SERVER_REFUSAL,
   toSentCommand,
 } from '@tally/shared/commands';
-import { DEFAULT_SETTINGS } from '@tally/shared/model';
+import { newSet } from '@tally/shared/exercise';
+import { DEFAULT_SETTINGS, TABLE_NAME } from '@tally/shared/model';
 import {
   fixedClock,
   makeCommand,
+  makeExerciseForm,
   TEST_ID,
   TEST_NOW,
   testIsoAt,
@@ -25,10 +28,20 @@ import {
   commandsOf,
   sentIds,
 } from '../../apps/mobile/src/lib/sync/testing/recorded-batches';
+import { settingsInput } from '../../apps/mobile/src/lib/store/testing/harness';
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
+import { rowsOnPhone, rowsOnServer, syncAll } from './compared-rows';
 import { FAILING_THEME, failWith, injectFailure } from './fail-on-marker';
 import { type Row, SchemaDb } from './harness';
-import { createPhone, differences, edit, loseFirstBatchAnswer, type Phone } from './phone';
+import {
+  applied,
+  createPhone,
+  differences,
+  edit,
+  loseFirstBatchAnswer,
+  type Phone,
+  startApp,
+} from './phone';
 import { logOf, settingsRow } from './write-path';
 
 // Acceptance 2v: the phone's queue, sent by the phone's own code, ends on the server in the
@@ -216,16 +229,72 @@ describe('the phone’s queue on the server', () => {
     expect(batchesOf(phone.server.calls)).toHaveLength(1);
   });
 
-  it('keeps the approved limit of a clock moved back: the server keeps the later time', async () => {
-    // Known limitation of the plan ("the phone clock jumped back"): two edits of one field, the
-    // later one stamped earlier, are applied in time order on the server; the phone shows the
-    // later edit. The answer is still a valid one, and every other field converges.
-    const phone = createPhone(db, clockOf(TEST_NOW, testIsoAt(10), testIsoAt(5)));
-    edit(phone, { theme: 'night' });
-    edit(phone, { theme: 'clay' });
-    expect(await phone.runtime.syncOnce()).toEqual({ done: true });
-    expect(phone.settings()).toMatchObject({ theme: 'clay' });
-    expect(await settingsRow(db, TEST_ID.User)).toMatchObject({ theme: 'night' });
-    expect(await differences(db, phone)).toEqual(['theme']);
+  describe('with a clock that went back', () => {
+    it('ends in the phone’s rows: the later edit wins, and an «Отменить» after it', async () => {
+      const phone = createPhone(
+        db,
+        clockOf(testIsoAt(10), testIsoAt(8), testIsoAt(12), testIsoAt(5), testIsoAt(3)),
+      );
+      edit(phone, { weightUnit: 'lb' });
+      edit(phone, { theme: 'night' });
+      edit(phone, { theme: 'clay' });
+      const { inverse } = applied(phone.runtime.dispatch(settingsInput({ distanceUnit: 'mi' })));
+      if (inverse === null) throw new Error('no inverse');
+      applied(phone.runtime.dispatch({ ...inverse, source: COMMAND_SOURCE.Ui }));
+      expect(await phone.runtime.syncOnce()).toEqual({ done: true });
+      expect(await settingsRow(db, TEST_ID.User)).toMatchObject({
+        theme: 'clay',
+        weight_unit: 'lb',
+        distance_unit: 'km',
+      });
+      expect(await differences(db, phone)).toEqual([]);
+      const [batch = []] = batchesOf(phone.server.calls).map(commandsOf);
+      // The first is not earlier than the first settings row either.
+      expect(batch.map(({ clientTs }) => clientTs)).toEqual([
+        testIsoAt(10),
+        ...Array<string>(4).fill(testIsoAt(12)),
+      ]);
+    });
+
+    it('keeps a save after the create it follows: no name and no set of before it', async () => {
+      const [FIRST, SECOND] = [testUuid(170), testUuid(171)];
+      const phone = createPhone(db, clockOf(TEST_NOW, testIsoAt(10), testIsoAt(5)));
+      const form = makeExerciseForm({ sets: [newSet(FIRST), newSet(SECOND)] });
+      const source = COMMAND_SOURCE.Ui;
+      applied(phone.runtime.dispatch({ kind: COMMAND_KIND.CreateExercise, source, payload: form }));
+      const saved = { ...form, name: 'Жим лёжа', sets: [{ ...newSet(SECOND), reps: 8 }] };
+      applied(phone.runtime.dispatch({ kind: COMMAND_KIND.SaveExercise, source, payload: saved }));
+      await syncAll(phone);
+      const tables = [TABLE_NAME.Exercises, TABLE_NAME.ExerciseSets];
+      expect(await rowsOnServer(db, tables)).toMatchObject([
+        { name: 'Жим лёжа' },
+        { id: SECOND, position: 0, reps: 8 },
+      ]);
+      expect(await rowsOnServer(db, tables)).toHaveLength(2);
+      expect(await rowsOnServer(db, tables)).toEqual(rowsOnPhone(phone, tables));
+    });
+
+    it('goes on over a restart, before and after what waited was sent', async () => {
+      // The phone ran two years ahead from its first start on, and was corrected.
+      const ahead = '2028-01-05T10:00:00.000Z';
+      const before = createPhone(db, fixedClock(ahead));
+      edit(before, { theme: 'night', weightUnit: 'lb' });
+      const phone = startApp({ ...before, clock: fixedClock(testIsoAt(5)) });
+      edit(phone, { theme: 'clay' });
+      expect(await phone.runtime.syncOnce()).toEqual({ done: true });
+      expect(await settingsRow(db, TEST_ID.User)).toMatchObject({
+        theme: 'clay',
+        weight_unit: 'lb',
+      });
+      // Nothing waits any more; what the phone issued last is still known.
+      const again = startApp({ ...phone, clock: fixedClock(testIsoAt(6)) });
+      edit(again, { theme: 'chalk' });
+      edit(again, { theme: 'steel' });
+      expect(await again.runtime.syncOnce()).toEqual({ done: true });
+      expect(await settingsRow(db, TEST_ID.User)).toMatchObject({ theme: 'steel' });
+      expect(await differences(db, again)).toEqual([]);
+      expect(again.settings()).toMatchObject({ theme: 'steel', clientTs: ahead });
+      expect(again.reported).toEqual([]);
+    });
   });
 });

@@ -47,10 +47,7 @@ const WRONG_VALUE_MESSAGE = {
   Reps: 'wrong_reps',
   Time: 'wrong_time',
   Position: 'wrong_position',
-  WorkoutCount: 'wrong_workout_count',
 } as const;
-
-const INT32_MAX = 2_147_483_647;
 
 const weightStepSchema = decimalBetweenSchema(
   { min: WEIGHT_STEP_MIN, max: mostInAnyUnit(WEIGHT_STEP_MAX), scale: MEASURE_SCALE },
@@ -162,12 +159,6 @@ export const PLANNED_SET_RULES: readonly RowRule<keyof PlannedSet>[] = [
   { when: 'distanceUnit', field: 'distance', must: 'set' },
 ];
 
-/** The finished workouts that had an exercise (requirements 3.2); known without a network. */
-export const workoutCountSchema = wholeBetweenSchema(
-  { min: 0, max: INT32_MAX },
-  WRONG_VALUE_MESSAGE.WorkoutCount,
-);
-
 export const exerciseSchema = z.object({
   id: uuidSchema,
   userId: uuidSchema,
@@ -175,12 +166,11 @@ export const exerciseSchema = z.object({
   type: z.enum(EXERCISE_TYPE),
   muscleGroup: z.enum(MUSCLE_GROUP).nullable(),
   ...exerciseSettingsShape,
-  workoutCount: workoutCountSchema,
 });
 export type Exercise = z.infer<typeof exerciseSchema>;
 
-/** What the form of an exercise edits of its row: the account and the number of workouts are not the form's. */
-export const editedExerciseSchema = exerciseSchema.omit({ userId: true, workoutCount: true });
+/** What the form of an exercise edits of its row: the account is not the form's. */
+export const editedExerciseSchema = exerciseSchema.omit({ userId: true });
 
 /** What is said of an exercise whoever made it, the user or the catalog. */
 export type ExerciseFields = Omit<z.infer<typeof editedExerciseSchema>, 'id'>;

@@ -7,7 +7,7 @@ import {
   EXERCISE_SETS_MAX,
   REPS_MIN,
 } from '../../model/exercise-constants';
-import { makeCommand, makeExerciseForm, testUuid } from '../../testing';
+import { makeCommand, makeExerciseForm, TEST_ID, testUuid } from '../../testing';
 import { parseCommand } from '../command';
 import { COMMAND_KIND } from '../vocabulary';
 
@@ -159,8 +159,8 @@ describe('the form of an own exercise', () => {
     expect(refusedFor(overrides)).toEqual([field].flat());
   });
 
-  it('does not say whose the exercise is or how many workouts had it', () => {
-    const form = { ...makeExerciseForm(), workoutCount: 3 };
+  it('does not say whose the exercise is', () => {
+    const form = { ...makeExerciseForm(), userId: TEST_ID.User };
     const command = {
       ...makeCommand(COMMAND_KIND.SaveExercise, makeExerciseForm()),
       payload: form,

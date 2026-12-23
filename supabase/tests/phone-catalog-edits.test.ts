@@ -1,5 +1,6 @@
 import { COMMAND_KIND, COMMAND_SOURCE, type PayloadOf } from '@tally/shared/commands';
 import { newSet, weightIn } from '@tally/shared/exercise';
+import { MESSAGE_KEY } from '@tally/shared/i18n';
 import {
   CATALOG_TABLE,
   EXERCISE_NAME_MAX_LENGTH,
@@ -19,7 +20,7 @@ import catalogSource from '../seed/catalog.json';
 import { catalogLoadSql } from '../seed/catalog-load';
 import { refuseCommand, rowsOnPhone, rowsOnServer, syncAll, undoDiscard } from './compared-rows';
 import { SchemaDb } from './harness';
-import { createPhone, type Phone, startApp } from './phone';
+import { applied, createPhone, type Phone, startApp } from './phone';
 
 // The edits of a catalog exercise with their sets on the phone, on the server and between them, as
 // phone-exercises.test.ts has the own ones; the catalog of both is the one the app ships.
@@ -57,15 +58,13 @@ describe('the edits of a catalog exercise', () => {
   });
   afterEach(async () => db.close());
 
-  const applied = (result: ReturnType<Phone['runtime']['dispatch']>): string => {
-    if (!result.ok) throw new Error(`not applied: ${JSON.stringify(result)}`);
-    return result.command.commandId;
-  };
   const save = (payload: Edits): string =>
-    applied(phone.runtime.dispatch({ kind: SaveCatalogExercise, source, payload }));
+    applied(phone.runtime.dispatch({ kind: SaveCatalogExercise, source, payload })).command
+      .commandId;
   const reset = (): string => {
     const payload = { exerciseSlug: 'deadlift' };
-    return applied(phone.runtime.dispatch({ kind: ResetCatalogExercise, source, payload }));
+    return applied(phone.runtime.dispatch({ kind: ResetCatalogExercise, source, payload })).command
+      .commandId;
   };
   /** «Отменить» of the reset. */
   const undoReset = (): void => {
@@ -103,7 +102,6 @@ describe('the edits of a catalog exercise', () => {
         equipment: 'dumbbell',
         restSec: 0,
         note: 'Лямки',
-        workoutCount: 0,
       },
       { id: B, editsId: EDITS, position: 0, weight: 105, weightUnit: 'kg' },
       { id: C, position: 1, weight: 60 },
@@ -137,7 +135,7 @@ describe('the edits of a catalog exercise', () => {
     expect(await onServer()).toEqual(rows);
   });
 
-  it('reset leave the row with its workouts and no set; «Отменить» gives the same rows', async () => {
+  it('reset leave the row and no set; «Отменить» gives the same rows', async () => {
     save(EDITED);
     await sync();
     const unclocked = () => onPhone().map((row) => ({ ...row, clientTs: null }));
@@ -145,7 +143,7 @@ describe('the edits of a catalog exercise', () => {
     reset();
     await sync();
     expect(await onServer()).toEqual(onPhone());
-    expect(onPhone()).toMatchObject([{ ...NO_CATALOG_EDITS, id: EDITS, workoutCount: 0 }]);
+    expect(onPhone()).toMatchObject([{ ...NO_CATALOG_EDITS, id: EDITS }]);
     undoReset();
     await sync();
     expect(unclocked()).toEqual(before);
@@ -161,6 +159,26 @@ describe('the edits of a catalog exercise', () => {
     expect(phone.store.getState()).toMatchObject({ exerciseEdits: {}, exerciseEditSets: {} });
     undoDiscard(phone);
     expect(snapshotLocalDb(phone.local)).toEqual(before);
+  });
+
+  it('made anew after «Убрать» stay: its «Отменить» would give the exercise a second row', async () => {
+    await sync();
+    await refuseCommand(db, phone, save(EDITED));
+    await phone.runtime.refusal.discard();
+    const { current } = phone.toasts.getState();
+    const other = testUuid(161);
+    save({ ...AGAIN, id: other });
+    const before = snapshotLocalDb(phone.local);
+    phone.toasts.setState({ current });
+    undoDiscard(phone);
+    expect(phone.toasts.getState().current).toMatchObject({
+      kind: 'refusal',
+      message: { key: MESSAGE_KEY.ToastUndoFailed },
+    });
+    expect(snapshotLocalDb(phone.local)).toEqual(before);
+    await sync();
+    expect(await onServer()).toEqual(onPhone());
+    expect(await onServer()).toMatchObject([{ id: other, note: 'Лямки' }, { id: B }, { id: C }]);
   });
 
   it('refused when saved again: «Убрать» gives the account’s, «Отменить» the saved ones', async () => {

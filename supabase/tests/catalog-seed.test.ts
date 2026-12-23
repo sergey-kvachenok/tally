@@ -22,6 +22,7 @@ describe('an entry of the catalog source', () => {
     ['bodyweight', { ...common, type: 'bodyweight', muscleGroup: 'lats' }],
     ['time', { ...common, type: 'time', muscleGroup: 'core' }],
     ['cardio', run],
+    ['a retired one, whole as before', { ...press, isRetired: true }],
     ['a name of 60 characters', { ...press, names: localized('x'.repeat(60)) }],
   ])('may be %s', (_, entry) => {
     expect(accepts(entry)).toBe(true);
@@ -35,6 +36,7 @@ describe('an entry of the catalog source', () => {
     ['equipment on cardio', { ...run, equipment: null }],
     ['cardio that records nothing', { ...run, cardioFields: [] }],
     ['cardio that records a field twice', { ...run, cardioFields: ['time', 'time'] }],
+    ['a mark that says it is not retired', { ...press, isRetired: false }],
     ['secondary muscles', { ...press, secondary: [] }],
     ['a name of 61 characters', { ...press, names: localized('x'.repeat(61)) }],
     ['a language without a name', { ...press, names: { ru: 'Name', en: 'Name' } }],

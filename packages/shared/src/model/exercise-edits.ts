@@ -7,7 +7,6 @@ import {
   EXERCISE_SETTINGS_RULES,
   exerciseSettingsShape,
   setRowSchemaOf,
-  workoutCountSchema,
 } from './exercise';
 import { EXERCISE_TYPE, MUSCLE_GROUP } from './exercise-constants';
 import { uuidSchema } from './row-fields';
@@ -59,15 +58,11 @@ export const exerciseEditsSchema = z.object({
   /** The catalog exercise: its slug. */
   exerciseSlug: z.string(),
   ...catalogEditsShape,
-  workoutCount: workoutCountSchema,
 });
 export type ExerciseEdits = z.infer<typeof exerciseEditsSchema>;
 
-/** What the form of a catalog exercise edits of its row: the account and the number of workouts are not the form's. */
-export const editedCatalogExerciseSchema = exerciseEditsSchema.omit({
-  userId: true,
-  workoutCount: true,
-});
+/** What the form of a catalog exercise edits of its row: the account is not the form's. */
+export const editedCatalogExerciseSchema = exerciseEditsSchema.omit({ userId: true });
 
 /** A set the user gave a catalog exercise. The sets are one edit: all of them are here, or none. */
 export const exerciseEditSetSchema = setRowSchemaOf({ editsId: uuidSchema });

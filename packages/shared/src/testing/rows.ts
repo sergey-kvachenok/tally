@@ -19,7 +19,7 @@ export const makeSettings = (overrides: Partial<UserSettings> = {}): UserSetting
   ...overrides,
 });
 
-/** An own exercise nobody set: weight × reps, no group, no workouts. */
+/** An own exercise nobody set: weight × reps, no group. */
 export const makeExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   id: TEST_ID.Exercise,
   userId: TEST_ID.User,
@@ -27,7 +27,6 @@ export const makeExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   type: EXERCISE_TYPE.WeightReps,
   muscleGroup: null,
   ...EMPTY_EXERCISE_SETTINGS,
-  workoutCount: 0,
   ...overrides,
 });
 
@@ -46,7 +45,6 @@ export const makeExerciseEdits = (overrides: Partial<ExerciseEdits> = {}): Exerc
   userId: TEST_ID.User,
   exerciseSlug: SQUAT.slug,
   ...NO_CATALOG_EDITS,
-  workoutCount: 0,
   ...overrides,
 });
 

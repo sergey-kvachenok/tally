@@ -15,7 +15,7 @@ import { applied, refuse, upsertRow } from './row-change-builders';
 import { setChanges } from './set-changes';
 
 // The user's edits of a catalog exercise (requirements 4.7): the row and the sets become what the
-// command says, whole; the catalog and the number of workouts stay as they are.
+// command says, whole; the catalog stays as it is.
 
 type Edits = PayloadOf<typeof COMMAND_KIND.SaveCatalogExercise>;
 
@@ -28,10 +28,10 @@ const writeEdits = (
   const row = model.getExerciseEdits(edits.exerciseSlug);
   if (row === null && !hasCatalogEdits(edits, sets)) return applied([]);
   const { userId } = model;
-  const { id, workoutCount } = row ?? { id: edits.id, workoutCount: 0 };
+  const { id } = row ?? edits;
   const stored = model.getExerciseEditSets(id);
   return applied([
-    upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, id, userId, workoutCount }, command),
+    upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, id, userId }, command),
     ...setChanges(TABLE_NAME.ExerciseEditSets, { userId, editsId: id }, { sets, stored }, command),
   ]);
 };

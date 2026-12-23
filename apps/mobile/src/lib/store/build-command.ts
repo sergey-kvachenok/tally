@@ -10,7 +10,10 @@ import type { DispatchDeps, DispatchInput } from './dispatch-types';
 
 /** The command of a gesture with a fresh envelope, checked by its payload's schema. */
 export const buildCommand = <K extends ImplementedKind>(
-  deps: Pick<DispatchDeps, 'clock' | 'newId' | 'deviceId'>,
+  deps: Pick<DispatchDeps, 'clock' | 'newId' | 'deviceId'> & {
+    /** The clientTs of a command made at `now`. */
+    readonly clientTsAt: (now: string) => string;
+  },
   input: DispatchInput<K>,
 ): ParseResult => {
   const now = deps.clock().toISOString();
@@ -18,7 +21,7 @@ export const buildCommand = <K extends ImplementedKind>(
     typeof input.payload === 'function' ? input.payload({ newId: deps.newId, now }) : input.payload;
   const envelope = {
     commandId: deps.newId(),
-    clientTs: now,
+    clientTs: deps.clientTsAt(now),
     deviceId: deps.deviceId,
     source: input.source,
   };

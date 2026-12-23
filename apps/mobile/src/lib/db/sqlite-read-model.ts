@@ -41,7 +41,7 @@ const { exerciseId: EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.exercise_sets);
 const { editsId: EDITS_ID } = columnNamesOf(ROW_SCHEMAS.exercise_edit_sets);
 const EDITS = columnNamesOf(ROW_SCHEMAS.exercise_edits);
 
-/** The user's row of a catalog exercise; there is one, since a save writes over it, and the server refuses another. */
+/** The user's row of a catalog exercise: the table's unique index (LOCAL_INDEXES) refuses another. */
 const editsOf = (db: LocalDb, userId: string, exerciseSlug: string): ExerciseEdits | null => {
   const table = TABLE_NAME.ExerciseEdits;
   const [row] = db.all(

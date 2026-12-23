@@ -14,7 +14,10 @@ import type { ReportSyncError } from '../sync/report-sync-error';
 import type { AppStore } from './app-store';
 import type { ToastStore } from './toast-store';
 
-/** What a payload builder gets: the dispatch id source and the command's instant. */
+/**
+ * What a payload builder gets: the dispatch id source and the wall clock's time, for a time that is a
+ * fact. It is not the command's clientTs, which only orders (db/client-ts.ts).
+ */
 type PayloadContext = { readonly newId: () => string; readonly now: string };
 
 /** A payload, or a builder for payloads that need new entity ids or the current time. */

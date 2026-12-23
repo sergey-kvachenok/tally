@@ -16,6 +16,8 @@ import { storedCatalog } from './testing/stored-catalog';
 // The copy of the catalog the app ships with, against the one the phone has (catalog-store.ts).
 
 const RENAMED = { ...SQUAT, names: { ...SQUAT.names, ru: 'Приседания' }, synonyms: PLANK.synonyms };
+const RETIRED_PLANK = { ...PLANK, isRetired: true };
+const RETIRED_DEADLIFT = { ...DEADLIFT, isRetired: true };
 
 describe('the shipped catalog', () => {
   it('is stored by the first start, each entry as its rows', () => {
@@ -91,27 +93,37 @@ describe('the shipped catalog', () => {
     expect(snapshotLocalDb(db)).toEqual(before);
   });
 
-  it('a newer one takes the place of the stored one; what it has no more is retired', () => {
+  it('a newer one takes the place of the stored one, its retired exercises with their names', () => {
     const db = openMigratedNodeDb();
     storeShippedCatalog(db, makeCatalog(1, SQUAT, PLANK));
-    storeShippedCatalog(db, makeCatalog(2, RENAMED, JUMP_ROPE));
+    storeShippedCatalog(db, makeCatalog(2, RENAMED, RETIRED_PLANK, JUMP_ROPE));
     expect(storedCatalog(db)).toEqual({
       squat: { version: 2, isRetired: false, ru: 'Приседания', synonyms: ['планка на локтях'] },
-      plank: { version: 1, isRetired: true, ru: 'Планка', synonyms: ['планка на локтях'] },
+      plank: { version: 2, isRetired: true, ru: 'Планка', synonyms: ['планка на локтях'] },
       'jump-rope': { version: 2, isRetired: false, ru: 'Скакалка', synonyms: [] },
     });
+  });
+
+  it('gives a phone that starts with it the exercises retired before', () => {
+    const db = openMigratedNodeDb();
+    storeShippedCatalog(db, makeCatalog(3, SQUAT, RETIRED_PLANK));
+    expect(storedCatalog(db)).toEqual({
+      squat: { version: 3, isRetired: false, ru: 'Присед', synonyms: ["farmer's squat"] },
+      plank: { version: 3, isRetired: true, ru: 'Планка', synonyms: ['планка на локтях'] },
+    });
+    expect(readCatalog(db).map(({ slug }) => slug)).toEqual(['squat']);
   });
 
   it('is stored whole or not at all, and by the next start', () => {
     const db = failingDb(openMigratedNodeDb());
     storeShippedCatalog(db, makeCatalog(1, SQUAT, PLANK));
     const before = snapshotLocalDb(db);
-    db.failOnce('UPDATE catalog_exercises');
+    db.failOnce('INSERT INTO catalog_exercise_synonyms');
     expect(() => {
-      storeShippedCatalog(db, makeCatalog(2, RENAMED));
+      storeShippedCatalog(db, makeCatalog(2, RENAMED, RETIRED_PLANK));
     }).toThrow(INJECTED_FAILURE);
     expect(snapshotLocalDb(db)).toEqual(before);
-    storeShippedCatalog(db, makeCatalog(2, RENAMED));
+    storeShippedCatalog(db, makeCatalog(2, RENAMED, RETIRED_PLANK));
     expect(storedCatalogVersion(db)).toBe(2);
   });
 });
@@ -122,7 +134,7 @@ describe('the catalog the screens read', () => {
   it('is every exercise that is not retired, whole, by one statement per table', () => {
     const db = countingDb(openMigratedNodeDb());
     storeShippedCatalog(db, makeCatalog(1, SQUAT, PLANK, DEADLIFT));
-    storeShippedCatalog(db, makeCatalog(2, SQUAT, PLANK, JUMP_ROPE));
+    storeShippedCatalog(db, makeCatalog(2, SQUAT, PLANK, RETIRED_DEADLIFT, JUMP_ROPE));
     db.reset();
     const catalog = readCatalog(db);
     expect(db.byOp()).toEqual({
@@ -168,7 +180,7 @@ describe('one exercise of the stored catalog', () => {
   it('is read with its names, also once it is retired; another slug is none', () => {
     const db = openMigratedNodeDb();
     storeShippedCatalog(db, makeCatalog(1, SQUAT, DEADLIFT));
-    storeShippedCatalog(db, makeCatalog(2, SQUAT));
+    storeShippedCatalog(db, makeCatalog(2, SQUAT, RETIRED_DEADLIFT));
     expect(readCatalogEntry(db, 'deadlift')).toMatchObject({
       type: 'weight_reps',
       equipment: 'barbell',

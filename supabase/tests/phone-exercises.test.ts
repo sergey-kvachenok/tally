@@ -31,7 +31,7 @@ import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-comm
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
 import { refuseCommand, rowsOnPhone, rowsOnServer, syncAll, undoDiscard } from './compared-rows';
 import { type Row, SchemaDb } from './harness';
-import { createPhone, type Phone, startApp } from './phone';
+import { applied, createPhone, type Phone, startApp } from './phone';
 
 // An own exercise with its sets on the phone, on the server and between them: the phone is the
 // production runtime (phone.ts), the server the replayed migrations. A create and a save are the
@@ -73,11 +73,8 @@ describe('an own exercise', () => {
   });
   afterEach(async () => db.close());
 
-  const write = (kind: Kind, payload: Form): string => {
-    const result = phone.runtime.dispatch({ kind, source: COMMAND_SOURCE.Ui, payload });
-    if (!result.ok) throw new Error(`not applied: ${JSON.stringify(result)}`);
-    return result.command.commandId;
-  };
+  const write = (kind: Kind, payload: Form): string =>
+    applied(phone.runtime.dispatch({ kind, source: COMMAND_SOURCE.Ui, payload })).command.commandId;
   const sync = () => syncAll(phone);
   const onPhone = () => rowsOnPhone(phone, TABLES);
   const onServer = () => rowsOnServer(db, TABLES);
@@ -97,7 +94,7 @@ describe('an own exercise', () => {
     const rows = await onServer();
     expect(rows).toEqual(onPhone());
     expect(rows).toMatchObject([
-      { name: 'Жим лёжа', usesOwnEquipment: true, ownWeightStep: 7.5, restSec: 0, workoutCount: 0 },
+      { name: 'Жим лёжа', usesOwnEquipment: true, ownWeightStep: 7.5, restSec: 0 },
       { id: B, position: 0, weight: 105, weightUnit: 'kg', reps: 3 },
       { id: C, position: 1, weight: 60, reps: 12 },
     ]);
