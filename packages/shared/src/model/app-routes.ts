@@ -1,7 +1,7 @@
 // The only module that knows screen paths and the order of the tabs. UI links consume these
 // builders, never literals. No imports but of types: scripts/screenshots.mjs reads this file directly.
 
-import type { MuscleGroup } from './exercise-constants';
+import type { ExerciseType, MuscleGroup } from './exercise-constants';
 
 export const TAB = {
   Today: 'today',
@@ -48,12 +48,20 @@ export const SYNC_TEST_ID = {
   Unsent: 'unsent',
 } as const;
 
+/** How the testIDs of the library's lists begin: all of a kind are found by it. */
+export const LIBRARY_TEST_ID_PREFIX = {
+  Type: 'library-type-',
+  Group: 'library-group-',
+  Exercise: 'library-exercise-',
+} as const;
+
 /** The testIDs of the library (the screenshot script taps and reads them). */
 export const LIBRARY_TEST_ID = {
   GroupScreen: 'screen-library-group',
   Search: 'library-search',
   NothingFound: 'library-nothing-found',
-  type: (type: string): string => `library-type-${type}`,
-  group: (group: MuscleGroup): string => `library-group-${group}`,
-  exercise: (id: string): string => `library-exercise-${id}`,
+  /** A type of the filter; null is «Все». */
+  type: (type: ExerciseType | null): string => `${LIBRARY_TEST_ID_PREFIX.Type}${type ?? 'all'}`,
+  group: (group: MuscleGroup): string => `${LIBRARY_TEST_ID_PREFIX.Group}${group}`,
+  exercise: (id: string): string => `${LIBRARY_TEST_ID_PREFIX.Exercise}${id}`,
 } as const;

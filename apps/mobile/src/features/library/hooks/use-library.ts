@@ -9,10 +9,16 @@ export const useLibrary = (): Library | null => {
   return useShownCatalog((catalog) => (catalog === null ? null : libraryIn(catalog, locale)));
 };
 
-/** One exercise: its row renders again only when the exercise is another one. */
-export const useLibraryExercise = (id: string): LibraryExercise | undefined => {
+/**
+ * A field of one exercise, a primitive: another catalog renders a row again only when the row shows
+ * something else.
+ */
+export const useExerciseField = <F extends 'name' | 'type'>(
+  id: string,
+  field: F,
+): LibraryExercise[F] | undefined => {
   const locale = useLocale();
   return useShownCatalog((catalog) =>
-    catalog === null ? undefined : libraryIn(catalog, locale).byId.get(id),
+    catalog === null ? undefined : libraryIn(catalog, locale).byId.get(id)?.[field],
   );
 };

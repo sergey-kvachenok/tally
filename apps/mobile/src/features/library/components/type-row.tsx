@@ -11,9 +11,11 @@ import type { TypeFilter } from '../lib/filter';
 const ALL = 'all';
 type Value = ExerciseType | typeof ALL;
 
+const typeOf = (value: Value): TypeFilter => (value === ALL ? null : value);
 const choose = (value: Value): void => {
-  chooseType(value === ALL ? null : value);
+  chooseType(typeOf(value));
 };
+const testIdOf = (value: Value): string => LIBRARY_TEST_ID.type(typeOf(value));
 
 type Props = { readonly types: readonly ExerciseType[]; readonly filter: TypeFilter };
 
@@ -35,7 +37,7 @@ export const TypeRow = ({ types, filter }: Props) => {
       segments={[all, ...segments]}
       selected={filter ?? ALL}
       onChoose={choose}
-      testIdOf={LIBRARY_TEST_ID.type}
+      testIdOf={testIdOf}
     />
   );
 };

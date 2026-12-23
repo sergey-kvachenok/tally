@@ -6,7 +6,7 @@ import { useMessages } from '@/lib/i18n/use-messages';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 
 import { TYPE_ICON, TYPE_LABEL } from '../constants';
-import { useLibraryExercise } from '../hooks/use-library';
+import { useExerciseField } from '../hooks/use-library';
 
 type Props = {
   readonly id: string;
@@ -19,14 +19,15 @@ type Props = {
 export const ExerciseRow = memo(function ExerciseRow({ id, synonym, isLast }: Props) {
   useRenderProbe('ExerciseRow');
   const t = useMessages();
-  const exercise = useLibraryExercise(id);
-  if (exercise === undefined) return null;
-  const said = [exercise.name, synonym, t(TYPE_LABEL[exercise.type])];
+  const name = useExerciseField(id, 'name');
+  const type = useExerciseField(id, 'type');
+  if (name === undefined || type === undefined) return null;
+  const said = [name, synonym, t(TYPE_LABEL[type])];
   return (
     <ListRow
       testID={LIBRARY_TEST_ID.exercise(id)}
-      icon={TYPE_ICON[exercise.type]}
-      title={exercise.name}
+      icon={TYPE_ICON[type]}
+      title={name}
       note={synonym ?? undefined}
       isLast={isLast}
       accessibilityLabel={said.filter((text) => text !== null).join(', ')}

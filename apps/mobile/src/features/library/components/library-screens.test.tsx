@@ -1,4 +1,9 @@
-import { LIBRARY_TEST_ID, type Locale, MUSCLE_GROUP } from '@tally/shared/model';
+import {
+  LIBRARY_TEST_ID,
+  LIBRARY_TEST_ID_PREFIX,
+  type Locale,
+  MUSCLE_GROUP,
+} from '@tally/shared/model';
 import {
   fixedClock,
   JUMP_ROPE,
@@ -13,11 +18,13 @@ import { router } from 'expo-router';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PART_TEST_ID } from '@/components/ui';
 import { readCatalog, type ShippedCatalog, storeShippedCatalog } from '@/lib/db/catalog-store';
 import { SHIPPED_CATALOG } from '@/lib/db/shipped-catalog';
 import { SYNC_META_KEY, writeSyncMeta } from '@/lib/db/sync-meta';
 import { openMigratedNodeDb } from '@/lib/db/testing/node-local-db';
 import { createRuntime } from '@/lib/runtime/create-runtime';
+import { attachRenderSink } from '@/lib/perf/render-probe';
 import { INITIAL_APP_STATE } from '@/lib/store/app-state';
 import { appStore } from '@/lib/store/app-store';
 import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store';
@@ -42,6 +49,18 @@ import { LibraryScreen } from './library-screen';
 
 let m: Mounted;
 
+/** Whether the mounted screen is the one in front. */
+const focus = vi.hoisted(() => ({ isHere: true }));
+vi.mock('expo-router', async () => {
+  const { useEffect } = await import('react');
+  return {
+    useFocusEffect: (effect: () => () => void) => {
+      useEffect(() => (focus.isHere ? effect() : undefined), [effect]);
+    },
+    router: { back: vi.fn(), push: vi.fn() },
+  };
+});
+
 const setLocale = (locale: Locale) => {
   act(() => {
     appStore.setState({ settings: makeSettings({ locale }) });
@@ -64,6 +83,7 @@ beforeEach(() => {
 afterEach(() => {
   m.unmount();
   chooseType(null);
+  focus.isHere = true;
   appStore.setState(INITIAL_APP_STATE);
   shownCatalogStore.setState({ catalog: null });
   vi.mocked(router.push).mockReset();
@@ -92,9 +112,7 @@ const type = (text: string) => {
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
   });
 };
-const TILE = LIBRARY_TEST_ID.group('' as never);
-const ROW = LIBRARY_TEST_ID.exercise('');
-const TYPE = LIBRARY_TEST_ID.type('');
+const { Group: TILE, Exercise: ROW, Type: TYPE } = LIBRARY_TEST_ID_PREFIX;
 const labels = (prefix: string) => all(prefix).map((element) => element.getAttribute('aria-label'));
 const chosen = () =>
   all(TYPE)
@@ -157,7 +175,7 @@ describe('the main screen', () => {
   });
 
   it('says when nothing is found; the cross clears the text and brings back what was there', () => {
-    const cross = `${LIBRARY_TEST_ID.Search}-clear`;
+    const cross = PART_TEST_ID.clear(LIBRARY_TEST_ID.Search);
     expect(find(cross)).toBeNull();
     tap(LIBRARY_TEST_ID.type('bodyweight'));
     type('йога');
@@ -219,11 +237,54 @@ describe('a group', () => {
     expect(all(ROW)).toHaveLength(4);
   });
 
+  /** The type the main screen shows when the user is back on it. */
+  const chosenOnMain = () => {
+    m.unmount();
+    m = mount(<LibraryScreen />);
+    return chosen();
+  };
+
+  it('without the chosen type shows all, and «Все» is chosen on the main screen too', () => {
+    chooseType('time');
+    open('chest');
+    expect(chosen()).toEqual(['Все']);
+    expect(m.container.textContent).toContain('15 упражнений');
+    expect(chosenOnMain()).toEqual(['Все']);
+  });
+
+  it('that loses its last exercise of the chosen type shows the others and «Все»', () => {
+    const plank = { ...PLANK, muscleGroup: SQUAT.muscleGroup };
+    show(makeCatalog(1, SQUAT, plank));
+    chooseType('time');
+    open('quads');
+    expect(labels(ROW)).toEqual(['Планка, Время']);
+    show(makeCatalog(2, SQUAT));
+    expect(labels(ROW)).toEqual(['Присед, Вес']);
+    expect(chosenOnMain()).toEqual(['Все']);
+  });
+
+  it('that becomes empty says so and leaves no type chosen', () => {
+    show(makeCatalog(1, SQUAT, PLANK));
+    chooseType('time');
+    open('core');
+    show(makeCatalog(2, SQUAT));
+    expect(m.container.textContent).toContain('0 упражнений');
+    expect(all(ROW)).toEqual([]);
+    expect(chosenOnMain()).toEqual(['Все']);
+  });
+
+  it('that is not in front leaves the choice alone', () => {
+    focus.isHere = false;
+    chooseType('time');
+    open('chest');
+    expect(chosenOnMain()).toEqual(['Время']);
+  });
+
   it('goes back by the arrow', () => {
     open('chest');
-    const back = byTestId(`${LIBRARY_TEST_ID.GroupScreen}-back`);
-    expect(back.getAttribute('aria-label')).toBe('Назад');
-    tap(`${LIBRARY_TEST_ID.GroupScreen}-back`);
+    const back = PART_TEST_ID.back(LIBRARY_TEST_ID.GroupScreen);
+    expect(byTestId(back).getAttribute('aria-label')).toBe('Назад');
+    tap(back);
     expect(router.back).toHaveBeenCalledOnce();
   });
 });
@@ -245,7 +306,7 @@ describe('the catalog behind the screens', () => {
     expect(find(LIBRARY_TEST_ID.NothingFound)).not.toBeNull();
   });
 
-  it('a change the server sends reaches an open screen; an unchanged row renders no more', async () => {
+  it('a change the server sends reaches an open screen; the row it does not change renders no more', async () => {
     const db = openMigratedNodeDb();
     writeSyncMeta(db, SYNC_META_KEY.UserId, TEST_ID.User);
     const storage = memoryStorage();
@@ -284,7 +345,7 @@ describe('the catalog behind the screens', () => {
       client: testServerClient(storage, server.fetch, timers),
       deviceId: TEST_ID.Device,
       locale: 'ru',
-      shippedCatalog: makeCatalog(1, SQUAT, PLANK),
+      shippedCatalog: makeCatalog(1, PLANK, { ...SQUAT, muscleGroup: PLANK.muscleGroup }),
       clock: fixedClock(),
       newId: () => testUuid((ids += 1)),
       timers,
@@ -295,7 +356,9 @@ describe('the catalog behind the screens', () => {
       isActive: () => true,
     });
     m = mount(<GroupScreen group={MUSCLE_GROUP.Core} />);
-    expect(labels(ROW)).toEqual(['Планка, Время']);
+    expect(labels(ROW)).toEqual(['Планка, Время', 'Присед, Вес']);
+    const rendered: string[] = [];
+    const detach = attachRenderSink((probe) => rendered.push(probe));
     await act(async () => {
       sync.resume();
       timers.advance(0);
@@ -304,7 +367,9 @@ describe('the catalog behind the screens', () => {
       });
       await settle();
     });
-    expect(labels(ROW)).toEqual(['Планка на прямых руках, Время']);
+    detach();
+    expect(labels(ROW)).toEqual(['Планка на прямых руках, Время', 'Присед, Вес']);
+    expect(rendered).toEqual(['ExerciseRow']);
     sync.pause();
   });
 });

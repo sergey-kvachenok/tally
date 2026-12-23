@@ -1,14 +1,14 @@
 import { exerciseCountMessage, MESSAGE_KEY } from '@tally/shared/i18n';
 import { LIBRARY_TEST_ID, type MuscleGroup } from '@tally/shared/model';
-import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo } from 'react';
 
 import { Screen } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 
 import { GROUP_LABEL } from '../constants';
-import { useTypeFilter } from '../hooks/library-ui-store';
+import { chooseType, useTypeFilter } from '../hooks/library-ui-store';
 import { useLibrary } from '../hooks/use-library';
 import { inGroup, ofType, typesAmong } from '../lib/filter';
 import { ExercisesOfType } from './exercises-of-type';
@@ -30,8 +30,15 @@ export const GroupScreen = ({ group }: { readonly group: MuscleGroup }) => {
     [library, group],
   );
   const types = exercises === null ? [] : typesAmong(exercises);
-  // A type the group does not have, by a catalog that came meanwhile, hides nothing.
-  const filter = chosen !== null && types.includes(chosen) ? chosen : null;
+  const isMissing = exercises !== null && chosen !== null && !types.includes(chosen);
+  // A type the group does not have gives way to «Все», for the main screen too (as in the prototype),
+  // but only by the group the user looks at: one under another tab leaves the choice alone.
+  useFocusEffect(
+    useCallback(() => {
+      if (isMissing) chooseType(null);
+    }, [isMissing]),
+  );
+  const filter = isMissing ? null : chosen;
   return (
     <Screen
       testID={LIBRARY_TEST_ID.GroupScreen}
