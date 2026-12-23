@@ -145,6 +145,43 @@ describe('the exercises in the store', () => {
     expect(h.store.getState().exerciseSets).toBe(exerciseSets);
   });
 
+  it('a delete and its «Отменить» run the same few statements, however many the sets', () => {
+    const db = countingDb(openSettingsDb());
+    const h = createHarness(db);
+    const statementsOf = (count: number) => {
+      const sets = Array.from({ length: count }, (_, n) => newSet(testUuid(300 + n)));
+      const form = makeExerciseForm({ sets });
+      expect(h.dispatch(input(COMMAND_KIND.CreateExercise, form)).ok).toBe(true);
+      const payload = { id: form.id };
+      db.reset();
+      const removed = h.dispatch({ kind: COMMAND_KIND.DeleteExercise, source, payload });
+      const deleting = db.byOp();
+      if (!removed.ok || removed.inverse === null) throw new Error('no «Отменить»');
+      db.reset();
+      expect(h.dispatch({ ...removed.inverse, source }, { undoable: false }).ok).toBe(true);
+      const restoring = db.byOp();
+      expect(h.store.getState().exerciseSetIds[form.id]).toHaveLength(count);
+      h.dispatch({ kind: COMMAND_KIND.DeleteExercise, source, payload });
+      return { deleting, restoring };
+    };
+    const few = statementsOf(2);
+    expect(statementsOf(40)).toEqual(few);
+    expect(few).toMatchObject({
+      deleting: {
+        // Describe and apply share one read; then the writer's, the point update's.
+        [`select ${TABLE_NAME.Exercises}`]: 3,
+        [`select ${TABLE_NAME.ExerciseSets}`]: 3,
+        [`delete ${TABLE_NAME.Exercises}`]: 1,
+        [`delete ${TABLE_NAME.ExerciseSets}`]: 1,
+      },
+      restoring: {
+        [`select ${TABLE_NAME.Exercises}`]: 3,
+        [`insert ${TABLE_NAME.Exercises}`]: 1,
+        [`insert ${TABLE_NAME.ExerciseSets}`]: 1,
+      },
+    });
+  });
+
   it('a save reads and writes each table in the same few statements, however many the sets', () => {
     const db = countingDb(openSettingsDb());
     const h = createHarness(db);
