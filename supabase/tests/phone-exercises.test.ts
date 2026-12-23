@@ -7,7 +7,6 @@ import {
   type PlannedSet,
   REPS_MAX,
   TABLE_NAME,
-  WEIGHT_MAX,
 } from '@tally/shared/model';
 import {
   makeExerciseForm,
@@ -228,7 +227,7 @@ describe('an own exercise', () => {
       name: '💪'.repeat(EXERCISE_NAME_MAX_LENGTH),
       note: `а${'\u0001'.repeat(EXERCISE_NOTE_MAX_LENGTH - 1)}`,
       sets: Array.from({ length: EXERCISE_SETS_MAX }, (_, n) =>
-        set(testUuid(first + n), WEIGHT_MAX, REPS_MAX),
+        set(testUuid(first + n), 999.99, REPS_MAX),
       ),
     });
     write(CreateExercise, largest(400));

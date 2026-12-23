@@ -62,12 +62,11 @@ export const SET_TIME_STEP_SEC = 5;
 /** The decimals of a stored weight and of a weight step. */
 export const WEIGHT_SCALE = 2;
 
-// The bounds of requirements 2.3. A whole exercise at its bounds fits into one command of the server's
-// size cap (commands.md, "Envelope").
+// The bounds of requirements 2.3; of a number that has a unit: measure-bounds.ts. A whole exercise at
+// its bounds fits into one command of the server's size cap (commands.md, "Envelope").
 
 /** The least weight step. */
 export const WEIGHT_STEP_MIN = 0.01;
-export const WEIGHT_MAX = 9_999.99;
 export const REPS_MAX = 9_999;
 export const SET_TIME_MAX_SEC = 86_400;
 export const EXERCISE_SETS_MAX = 50;

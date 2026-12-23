@@ -1,4 +1,4 @@
-import { leastWeightOf, type SetField, setFieldsOf } from '@tally/shared/exercise';
+import { isWeightAdded, type SetField, setFieldsOf, weightBoundsOf } from '@tally/shared/exercise';
 import { MESSAGE_KEY, type MessageKey } from '@tally/shared/i18n';
 import {
   exerciseSettingsShape,
@@ -10,14 +10,18 @@ import {
   SET_TIME_MIN_SEC,
   SET_TIME_STEP_SEC,
   setValuesShape,
-  WEIGHT_MAX,
+  WEIGHT_STEP_MAX,
   WEIGHT_STEP_MIN,
+  type WeightUnit,
 } from '@tally/shared/model';
 
 import { NUMBER_KIND } from '@/lib/number-entry/number-kind';
 import type { NumberRules } from '@/lib/number-entry/number-rules';
 
 // How the numbers of a planned set and an own weight step are shown and entered (requirements 4.6).
+
+/** The unit of the weights, and their step in it. */
+type WeightReading = { readonly unit: WeightUnit; readonly step: number };
 
 export type SetFieldLook = {
   readonly field: SetField;
@@ -27,9 +31,8 @@ export type SetFieldLook = {
   readonly rules: NumberRules;
 };
 
-const weightLook = (least: number, step: number): SetFieldLook => {
-  // A weight that may be below 0 is an added one.
-  const isAdded = least < 0;
+const weightLook = (type: OwnExerciseType, { unit, step }: WeightReading): SetFieldLook => {
+  const isAdded = isWeightAdded(type);
   return {
     field: 'weight',
     label: isAdded ? MESSAGE_KEY.SetAddedWeight : MESSAGE_KEY.SetWeight,
@@ -37,8 +40,7 @@ const weightLook = (least: number, step: number): SetFieldLook => {
     rules: {
       kind: isAdded ? NUMBER_KIND.Signed : NUMBER_KIND.Decimal,
       step,
-      least,
-      most: WEIGHT_MAX,
+      ...weightBoundsOf(type, unit),
       schema: setValuesShape.weight,
     },
   };
@@ -73,20 +75,20 @@ const TIME_LOOK: SetFieldLook = {
 /** The numbers of a set of the type, in the order of its columns. */
 export const setFieldLooks = (
   type: OwnExerciseType,
-  weightStep: number,
+  weight: WeightReading,
 ): readonly SetFieldLook[] => {
   const looks: Readonly<Record<SetField, SetFieldLook>> = {
-    weight: weightLook(leastWeightOf(type), weightStep),
+    weight: weightLook(type, weight),
     reps: REPS_LOOK,
     timeSec: TIME_LOOK,
   };
   return setFieldsOf(type).map((field) => looks[field]);
 };
 
-/** An own weight step, which is only typed. */
-export const OWN_STEP_RULES: Omit<NumberRules, 'step'> = {
+/** An own weight step in `unit`, which is only typed. */
+export const ownStepRules = (unit: WeightUnit): Omit<NumberRules, 'step'> => ({
   kind: NUMBER_KIND.Decimal,
   least: WEIGHT_STEP_MIN,
-  most: WEIGHT_MAX,
+  most: WEIGHT_STEP_MAX[unit],
   schema: exerciseSettingsShape.ownWeightStep,
-};
+});

@@ -54,7 +54,10 @@ export const SetEditor = ({
   const t = useMessages();
   const format = useFormatMessage();
   const { setList } = useTheme().theme.layout;
-  const looks = useMemo(() => setFieldLooks(type, weightStep), [type, weightStep]);
+  const looks = useMemo(
+    () => setFieldLooks(type, { unit: weightUnit, step: weightStep }),
+    [type, weightUnit, weightStep],
+  );
   const openRow = useCallback(
     (index: number) => {
       if (takeFocusedField()) onOpen(index);

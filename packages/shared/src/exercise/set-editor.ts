@@ -1,6 +1,6 @@
 import type { WeightUnit } from '../model/constants';
 import type { PlannedSet, SetValues } from '../model/exercise';
-import { convertWeight } from './convert-weight';
+import { convertWeight, type Reading } from './convert-weight';
 
 // The set editor's rules (requirements 4.6 «По умолчанию»): what a gesture makes of the list of
 // planned sets. A list is never empty, and nothing here changes the one it is given.
@@ -58,14 +58,13 @@ export const removeSet = <S extends PlannedSet>(sets: SetList<S>, index: number)
 export const emptiedSets = <S extends PlannedSet>(sets: SetList<S>, count: number): SetList<S> =>
   sets.slice(0, count).map((set) => ({ ...set, ...EMPTY_SET_VALUES, isCustomized: false }));
 
-/** The sets with every weight read in `unit`, rounded to `step` when it was in the other one. */
+/** The sets with every weight read as `reading` says; one already in its unit stays. */
 export const setsInUnit = <S extends PlannedSet>(
   sets: SetList<S>,
-  unit: WeightUnit,
-  step: number,
+  reading: Reading<WeightUnit>,
 ): SetList<S> =>
   sets.map((set) =>
     set.weight === null || set.weightUnit === null
       ? set
-      : { ...set, ...weightIn(convertWeight(set.weight, set.weightUnit, unit, step), unit) },
+      : { ...set, ...weightIn(convertWeight(set.weight, set.weightUnit, reading), reading.unit) },
   );

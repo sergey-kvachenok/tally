@@ -12,12 +12,14 @@ import { parseCommand } from '../command';
 import { COMMAND_KIND } from '../vocabulary';
 
 type Overrides = Parameters<typeof makeExerciseForm>[0];
-/** The fields the phone refuses the form for, none when it takes it. */
+/** The fields the phone refuses the form for, each once; none when it takes it. */
 const refusedFor = (overrides: Overrides): readonly string[] => {
   const parsed = parseCommand(
     makeCommand(COMMAND_KIND.CreateExercise, makeExerciseForm(overrides)),
   );
-  return parsed.ok ? [] : parsed.issues.map(({ path }) => path.replace('payload.', ''));
+  return parsed.ok
+    ? []
+    : [...new Set(parsed.issues.map(({ path }) => path.replace('payload.', '')))];
 };
 const oneSet = (values: object): Overrides => ({ sets: [{ ...newSet(testUuid(70)), ...values }] });
 
@@ -28,6 +30,14 @@ describe('the form of an own exercise', () => {
     ['a weight, repetitions', oneSet({ weight: 0, weightUnit: 'kg', reps: 5 })],
     ['a taken off weight', { type: 'bodyweight', ...oneSet({ weight: -10, weightUnit: 'kg' }) }],
     ['a time', { type: 'time', ...oneSet({ timeSec: 60 }) }],
+    ['the most weight in kilograms', oneSet({ weight: 1000, weightUnit: 'kg' })],
+    ['the most weight in pounds', oneSet({ weight: 2205, weightUnit: 'lb' })],
+    ...([300, -300] as const).map((weight): [string, Overrides] => [
+      `an added weight of ${weight} kg`,
+      { type: 'bodyweight', ...oneSet({ weight, weightUnit: 'kg' }) },
+    ]),
+    ['the largest own step', { ownWeightStep: 50, weightStepUnit: 'kg' }],
+    ['the largest own step in pounds', { ownWeightStep: 110, weightStepUnit: 'lb' }],
     ['no rest', { restSec: 0 }],
     ['an offered step of its unit', { weightStep: 10, weightStepUnit: 'lb' }],
     ['any own step', { ownWeightStep: 0.25, usesOwnWeightStep: true, weightStepUnit: 'kg' }],
@@ -58,6 +68,29 @@ describe('the form of an own exercise', () => {
     ],
     ['one set twice', { sets: [newSet(testUuid(1)), newSet(testUuid(1))] }, 'sets.1.id'],
     ['a weight below 0', oneSet({ weight: -1, weightUnit: 'kg' }), 'sets.0.weight'],
+    // The bound is the one of its own unit and type (requirements 2.3).
+    [
+      'a larger weight in kilograms',
+      oneSet({ weight: 1000.01, weightUnit: 'kg' }),
+      'sets.0.weight',
+    ],
+    ['a larger weight in pounds', oneSet({ weight: 2205.01, weightUnit: 'lb' }), 'sets.0.weight'],
+    [
+      'a larger added weight',
+      { type: 'bodyweight', ...oneSet({ weight: 300.01, weightUnit: 'kg' }) },
+      'sets.0.weight',
+    ],
+    [
+      'a larger weight taken off',
+      { type: 'bodyweight', ...oneSet({ weight: -660.01, weightUnit: 'lb' }) },
+      'sets.0.weight',
+    ],
+    ['a larger own step', { ownWeightStep: 50.01, weightStepUnit: 'kg' }, 'ownWeightStep'],
+    [
+      'a larger own step in pounds',
+      { ownWeightStep: 110.01, weightStepUnit: 'lb' },
+      'ownWeightStep',
+    ],
     ['a weight of no unit', oneSet({ weight: 100 }), 'sets.0.weightUnit'],
     ['no repetitions', oneSet({ reps: REPS_MIN - 1 }), 'sets.0.reps'],
     ['a time of another type', oneSet({ timeSec: 60 }), 'sets.0.timeSec'],

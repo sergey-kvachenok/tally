@@ -6,6 +6,7 @@ import {
   type OwnExerciseType,
   type PlannedSet,
 } from '../model/exercise';
+import type { Equipment } from '../model/exercise-constants';
 import { makeExerciseSet, testUuid } from '../testing';
 import {
   newExerciseSets,
@@ -48,6 +49,25 @@ describe('a change of the unit', () => {
     expect(switchWeightUnit(before, 'kg', APP)).toEqual(before);
     const own = { ...before, weightUnit: 'kg' } as const;
     expect(switchWeightUnit(own, 'kg', APP)).toEqual(own);
+  });
+});
+
+describe('a weight at its bound', () => {
+  // Requirements 2.3: 1000 kg is 2205 lb, an added 300 kg is 660 lb, whatever the default step is.
+  it.each<[OwnExerciseType, Equipment | null, number, number, number]>([
+    ['weight_reps', null, 1000, 2205, 1000],
+    ['weight_reps', 'barbell', 1000, 2205, 1000],
+    ['weight_reps', 'dumbbell', 1000, 2205, 1000],
+    ['weight_reps', 'machine', 1000, 2200, 1000],
+    ['weight_reps', 'cable', 1000, 2205, 1000],
+    ['weight_reps', 'kettlebell', 1000, 2205, 1000],
+    ['bodyweight', null, 300, 660, 300],
+    ['bodyweight', null, -300, -660, -300],
+  ])('of %s with %s: %s kg is %s lb and %s kg', (type, equipment, kg, lb, back) => {
+    const before = { ...form({ equipment }, weightIn(kg, 'kg')), type };
+    const inLb = switchWeightUnit(before, 'lb', APP);
+    expect(inLb.sets[0]).toMatchObject(weightIn(lb, 'lb'));
+    expect(switchWeightUnit(inLb, 'kg', APP).sets[0]).toMatchObject(weightIn(back, 'kg'));
   });
 });
 

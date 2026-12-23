@@ -322,9 +322,10 @@ describe('a number that is not taken', () => {
   it.each<[string, OwnExerciseType, string, string, string]>([
     ['a weight', 'weight_reps', WEIGHT, '1,2,3', 'toast.wrongNumber'],
     ['a weight below 0', 'weight_reps', WEIGHT, '-5', 'toast.wrongNumber'],
-    ['a weight over the most', 'weight_reps', WEIGHT, '10000', 'toast.tooLarge 9999,99'],
+    ['a weight over the most', 'weight_reps', WEIGHT, '1000,01', 'toast.tooLarge 1000'],
     ['an added weight', 'bodyweight', WEIGHT, '+-5', 'toast.wrongAddedWeight'],
-    ['an added weight below the least', 'bodyweight', WEIGHT, '-10000', 'toast.tooSmall −9999,99'],
+    ['an added weight over the most', 'bodyweight', WEIGHT, '301', 'toast.tooLarge +300'],
+    ['an added weight below the least', 'bodyweight', WEIGHT, '-301', 'toast.tooSmall −300'],
     ['repetitions', 'weight_reps', REPS, '5,5', 'toast.wrongWhole'],
     ['no repetitions', 'weight_reps', REPS, '0', 'toast.tooSmall 1'],
     ['repetitions over the most', 'weight_reps', REPS, '10000', 'toast.tooLarge 9999'],
@@ -348,7 +349,7 @@ describe('a number that is not taken', () => {
     for (const [typed, message] of [
       ['x', 'toast.wrongNumber'],
       ['0', 'toast.tooSmall 0,01'],
-      ['10000', 'toast.tooLarge 9999,99'],
+      ['50,01', 'toast.tooLarge 50'],
     ] as const) {
       tap(`${WeightStep}-own`);
       enter(`${WeightStep}-own-field`, typed);
@@ -370,9 +371,9 @@ describe('the numbers', () => {
     press(`${OPEN}-reps-more`);
     press(`${OPEN}-reps-less`);
     expect(shown(REPS)).toBe('1');
-    enter(WEIGHT, '9999');
+    enter(WEIGHT, '999');
     press(`${OPEN}-weight-more`);
-    expect(shown(WEIGHT)).toBe('9999');
+    expect(shown(WEIGHT)).toBe('999');
     press(`${Rest}-more`);
     expect(shown(REST)).toBe('1:45');
     chooseType('bodyweight');
@@ -484,6 +485,31 @@ describe('the unit', () => {
     tap(Save);
     expect(stored().exercises[0]).toMatchObject({ weightUnit: 'lb', weightStep: null });
     expect(stored().sets[0]).toMatchObject({ weight: 225, weightUnit: 'lb' });
+  });
+
+  it('has its own bounds, and a number at one still fits in the other unit', () => {
+    openNew({ name: 'Жим' });
+    enter(WEIGHT, '1000');
+    tap(`${Units}-lb`);
+    expect(shown(WEIGHT)).toBe('2205');
+    enter(WEIGHT, '2206');
+    expect(toast()).toBe('toast.tooLarge 2205');
+    tap(STEP_FOLD);
+    tap(`${WeightStep}-own`);
+    enter(`${WeightStep}-own-field`, '111');
+    expect(toast()).toBe('toast.tooLarge 110');
+    tap(`${Units}-kg`);
+    expect(shown(WEIGHT)).toBe('1000');
+    tap(Save);
+    expect(stored().sets[0]).toMatchObject({ weight: 1000, weightUnit: 'kg' });
+    m.unmount();
+    openNew({ name: 'Подтягивания' });
+    chooseType('bodyweight');
+    enter(WEIGHT, '-300');
+    tap(`${Units}-lb`);
+    expect(shown(WEIGHT)).toBe('−660');
+    enter(WEIGHT, '661');
+    expect(toast()).toBe('toast.tooLarge +660');
   });
 
   it('that is already shown is not chosen by a tap: the exercise goes on following the settings', () => {

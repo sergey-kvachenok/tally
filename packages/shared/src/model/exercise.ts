@@ -13,10 +13,10 @@ import {
   REPS_MIN,
   SET_TIME_MAX_SEC,
   SET_TIME_MIN_SEC,
-  WEIGHT_MAX,
   WEIGHT_SCALE,
   WEIGHT_STEP_MIN,
 } from './exercise-constants';
+import { ADDED_WEIGHT_MAX, mostInAnyUnit, WEIGHT_MAX, WEIGHT_STEP_MAX } from './measure-bounds';
 import { restSecondsSchema, uuidSchema } from './row-fields';
 import type { RowRule } from './table-shape/row-rules';
 import {
@@ -26,8 +26,8 @@ import {
 } from './table-shape/scalar-domain';
 
 // The user's own exercise and its sets as they are stored (requirements 2.3). An empty value is
-// null. What a set of each type records, and which types have equipment, is the commands' rule
-// (exercise/exercise-type.ts).
+// null. What a set of each type records, which types have equipment, and the bound of a number in its
+// own unit are the commands' rules (exercise/exercise-type.ts): a field alone holds the most of any unit.
 
 const WRONG_VALUE_MESSAGE = {
   EquipmentName: 'wrong_equipment_name',
@@ -43,7 +43,7 @@ const WRONG_VALUE_MESSAGE = {
 const INT32_MAX = 2_147_483_647;
 
 const weightStepSchema = decimalBetweenSchema(
-  { min: WEIGHT_STEP_MIN, max: WEIGHT_MAX, scale: WEIGHT_SCALE },
+  { min: WEIGHT_STEP_MIN, max: mostInAnyUnit(WEIGHT_STEP_MAX), scale: WEIGHT_SCALE },
   WRONG_VALUE_MESSAGE.WeightStep,
 );
 
@@ -104,7 +104,11 @@ export const EMPTY_EXERCISE_SETTINGS: ExerciseSettings = {
 export const setValuesShape = {
   /** The weight, or the added weight of a bodyweight set, which may be below 0. */
   weight: decimalBetweenSchema(
-    { min: -WEIGHT_MAX, max: WEIGHT_MAX, scale: WEIGHT_SCALE },
+    {
+      min: -mostInAnyUnit(ADDED_WEIGHT_MAX),
+      max: mostInAnyUnit(WEIGHT_MAX),
+      scale: WEIGHT_SCALE,
+    },
     WRONG_VALUE_MESSAGE.Weight,
   ).nullable(),
   weightUnit: z.enum(WEIGHT_UNIT).nullable(),

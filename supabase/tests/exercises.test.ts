@@ -12,7 +12,6 @@ import {
   SET_TIME_MAX_SEC,
   SET_TIME_MIN_SEC,
   TABLE_NAME,
-  WEIGHT_MAX,
   WEIGHT_STEP_MIN,
 } from '@tally/shared/model';
 import { makeExercise, makeExerciseSet, TEST_ID, TEST_NOW } from '@tally/shared/testing';
@@ -21,7 +20,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SchemaDb, tableOf } from './harness';
 
 // The row-local domains of an own exercise and its sets refuse in Postgres exactly what the row
-// schemas refuse: independent examples, run in both runtimes. The rules between two fields run on
+// schemas refuse: independent examples, run in both runtimes. A column holds the most of any unit;
+// the bound of its own unit is the payload's. The rules between two fields run on
 // the phone in the payload (packages/shared/src/commands/payloads), here in the table.
 
 const CLOCKS = { clientTs: TEST_NOW, updatedAt: TEST_NOW };
@@ -65,8 +65,8 @@ describe('the tables of the own exercises', () => {
     ['weightStep', 0, false],
     ['ownWeightStep', WEIGHT_STEP_MIN, true],
     ['ownWeightStep', WEIGHT_STEP_MIN / 10, false],
-    ['ownWeightStep', WEIGHT_MAX, true],
-    ['ownWeightStep', WEIGHT_MAX + 1, false],
+    ['ownWeightStep', 110, true],
+    ['ownWeightStep', 110.01, false],
   ] as const)('a step in a unit, %s = %s: accepted %s by both', async (field, value, ok) => {
     expect(exerciseSchema.shape[field].safeParse(value).success).toBe(ok);
     const row = { ...makeExercise({ weightStepUnit: 'kg' }), ...CLOCKS, [field]: value };
@@ -77,8 +77,10 @@ describe('the tables of the own exercises', () => {
     ['weight', 102.5, true],
     ['weight', -10, true],
     ['weight', 0.1 + 0.2, false],
-    ['weight', -WEIGHT_MAX, true],
-    ['weight', WEIGHT_MAX + 1, false],
+    ['weight', 2205, true],
+    ['weight', -660, true],
+    ['weight', -660.01, false],
+    ['weight', 2205.01, false],
     ['reps', REPS_MIN, true],
     ['reps', REPS_MIN - 1, false],
     ['reps', REPS_MAX + 1, false],

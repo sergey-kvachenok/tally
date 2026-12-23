@@ -66,12 +66,15 @@ describe('the set editor', () => {
       { ...set(2, 5), ...weightIn(47, 'lb') },
       set(3, 5),
     ];
-    expect(setsInUnit(sets, 'lb', 5).map(({ weight, weightUnit }) => [weight, weightUnit])).toEqual(
-      [
-        [225, 'lb'],
-        [47, 'lb'],
-        [null, null],
-      ],
-    );
+    expect(
+      setsInUnit(sets, { unit: 'lb', step: 5, most: 2205 }).map(({ weight, weightUnit }) => [
+        weight,
+        weightUnit,
+      ]),
+    ).toEqual([
+      [225, 'lb'],
+      [47, 'lb'],
+      [null, null],
+    ]);
   });
 });

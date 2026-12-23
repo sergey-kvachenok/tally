@@ -146,8 +146,12 @@ and policy helper named below is the target of the step that builds it.
   shapes of their own (`exerciseSettingsShape`, `plannedSetShape`), which the row of the user's edits
   of a catalog exercise reuses.
 - **Bounds** of a weight, a step, repetitions, a time, the number of sets and a note: requirements 2.3,
-  named in `packages/shared/src/model/exercise-constants.ts`. A value beyond one is refused, never
-  clamped.
+  named in `packages/shared/src/model/exercise-constants.ts`; of a number that has a unit, per unit, in
+  `measure-bounds.ts` beside it. A value beyond one is refused, never clamped. The bound of the
+  number's own unit, and of an added weight, is the command's
+  (`weightBoundsOf`, `packages/shared/src/exercise/exercise-type.ts`); the column alone does not know the unit and holds the
+  most of any. A conversion rounds to the nearest multiple of the step within the bound, so a number
+  that fits still fits after a change of the unit (requirements 2.3).
 
 ## Deletes
 

@@ -9,11 +9,13 @@ import {
   plannedSetShape,
 } from '../../model/exercise';
 import { EXERCISE_SETS_MAX } from '../../model/exercise-constants';
+import { WEIGHT_STEP_MAX } from '../../model/measure-bounds';
 import { keepsRowRules } from '../../model/table-shape/row-rules';
 
 const WRONG_FORM_MESSAGE = {
   EquipmentOfType: 'equipment_of_another_type',
   StepNotOffered: 'weight_step_not_offered',
+  StepTooLarge: 'weight_step_too_large',
   ValueOfType: 'value_of_another_type',
   RepeatedSet: 'repeated_set',
 } as const;
@@ -37,13 +39,13 @@ const keepsSettings: Refine = (form, context) => {
   if (!hasEquipment(form.type) && (form.equipment !== null || form.usesOwnEquipment)) {
     issue('equipment', WRONG_FORM_MESSAGE.EquipmentOfType);
   }
-  const { weightStep, weightStepUnit } = form;
-  if (
-    weightStep !== null &&
-    weightStepUnit !== null &&
-    !WEIGHT_STEPS[weightStepUnit].includes(weightStep)
-  ) {
+  const { weightStep, ownWeightStep, weightStepUnit } = form;
+  if (weightStepUnit === null) return;
+  if (weightStep !== null && !WEIGHT_STEPS[weightStepUnit].includes(weightStep)) {
     issue('weightStep', WRONG_FORM_MESSAGE.StepNotOffered);
+  }
+  if (ownWeightStep !== null && ownWeightStep > WEIGHT_STEP_MAX[weightStepUnit]) {
+    issue('ownWeightStep', WRONG_FORM_MESSAGE.StepTooLarge);
   }
 };
 
@@ -55,7 +57,7 @@ const keepsSets: Refine = ({ type, sets }, context) => {
       context.addIssue({ code: 'custom', path: ['sets', at, field], message });
     };
     for (const field of SET_FIELDS) {
-      if (!mayRecord(type, field, set[field])) issue(field, WRONG_FORM_MESSAGE.ValueOfType);
+      if (!mayRecord(type, set, field)) issue(field, WRONG_FORM_MESSAGE.ValueOfType);
     }
     if (ids.has(set.id)) issue('id', WRONG_FORM_MESSAGE.RepeatedSet);
     ids.add(set.id);
