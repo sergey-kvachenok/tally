@@ -36,7 +36,7 @@ import {
 // eslint-disable-next-line no-restricted-imports -- see above
 import { EXERCISE_TYPE, MUSCLE_GROUP } from '../packages/shared/src/model/exercise-constants.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
-import { LOCALE, THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
+import { LOCALE, LOCALES, THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
 import {
   PREVIEW_QUERY,
   PREVIEW_SYNC,
@@ -146,8 +146,11 @@ const dist = resolve(arg('dist', join(MOBILE, 'dist', 'web')));
 const out = resolve(arg('out', join(ROOT, 'docs', 'screenshots', 'previews')));
 const locale = arg('locale', 'ru-RU');
 const [language] = locale.split('-');
-if (!(language in FOUND_BY_SYNONYM)) {
-  throw new Error(`--locale ${locale}: the app speaks ${Object.keys(FOUND_BY_SYNONYM).join(', ')}`);
+if (!LOCALES.includes(language)) {
+  throw new Error(`--locale ${locale}: the app speaks ${LOCALES.join(', ')}`);
+}
+if (!Object.hasOwn(FOUND_BY_SYNONYM, language)) {
+  throw new Error(`--locale ${locale}: FOUND_BY_SYNONYM has no search example in ${language}`);
 }
 
 const exportWeb = () => {
