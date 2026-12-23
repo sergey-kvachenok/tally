@@ -1,12 +1,18 @@
 import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
-import { newSet, weightIn } from '@tally/shared/exercise';
+import { newSet, NO_EQUIPMENT, openedSets, weightIn } from '@tally/shared/exercise';
 import {
   EXERCISE_NOTE_MAX_LENGTH,
   EXERCISE_SETS_MAX,
   type PlannedSet,
   TABLE_NAME,
 } from '@tally/shared/model';
-import { makeExerciseForm, TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
+import {
+  makeExerciseForm,
+  makeSettings,
+  TEST_ID,
+  testIsoAt,
+  testUuid,
+} from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { readOutboxEntries } from '../../apps/mobile/src/lib/db/outbox';
@@ -160,6 +166,33 @@ describe('an own exercise', () => {
     await sync();
     const rows = onPhone();
     expect(rows).toMatchObject([{ name: 'Жим лёжа' }, { id: B, reps: 3 }, { id: C, reps: 12 }]);
+    expect(await onServer()).toEqual(rows);
+  });
+
+  it('a set «Убрать» brought back under another type does not keep the form from being saved', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    await refuse(SaveExercise, { ...CREATED, sets: CREATED.sets.slice(0, 1) });
+    const timed = { ...CREATED, ...NO_EQUIPMENT, type: 'time' } as const;
+    write(SaveExercise, { ...timed, sets: [{ ...newSet(A), timeSec: 60 }] });
+    await phone.runtime.refusal.discard();
+    await sync();
+    const { exerciseSets, exerciseSetIds, settings } = phone.store.getState();
+    const stored = (exerciseSetIds[CREATED.id] ?? []).flatMap((id) => exerciseSets[id] ?? []);
+    // The set the refused save had deleted, with its weight, in an exercise that records a time.
+    expect(stored).toMatchObject([
+      { id: A, timeSec: 60 },
+      { id: B, weight: 102.5, reps: 3 },
+    ]);
+    const sets = openedSets(timed, stored, settings ?? makeSettings());
+    write(SaveExercise, { ...timed, sets: [...sets] });
+    await sync();
+    const rows = onPhone();
+    expect(rows).toMatchObject([
+      { type: 'time' },
+      { id: A, timeSec: 60 },
+      { id: B, weight: null, weightUnit: null, reps: null, timeSec: null },
+    ]);
     expect(await onServer()).toEqual(rows);
   });
 

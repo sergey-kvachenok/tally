@@ -19,7 +19,7 @@ type TypeRules = {
   readonly leastWeight: number;
 };
 
-export const EXERCISE_TYPE_RULES: Readonly<Record<OwnExerciseType, TypeRules>> = {
+const EXERCISE_TYPE_RULES: Readonly<Record<OwnExerciseType, TypeRules>> = {
   [EXERCISE_TYPE.WeightReps]: {
     setFields: ['weight', 'reps'],
     leastWeight: 0,
@@ -29,6 +29,18 @@ export const EXERCISE_TYPE_RULES: Readonly<Record<OwnExerciseType, TypeRules>> =
     leastWeight: -WEIGHT_MAX,
   },
   [EXERCISE_TYPE.Time]: { setFields: ['timeSec'], leastWeight: 0 },
+};
+
+/** Whether a set of the type may hold `value` in `field`; it may always be empty. */
+export const mayRecord = (
+  type: OwnExerciseType,
+  field: SetField,
+  value: SetValues[SetField],
+): boolean => {
+  const { setFields, leastWeight } = EXERCISE_TYPE_RULES[type];
+  return (
+    value === null || (setFields.includes(field) && (field !== 'weight' || value >= leastWeight))
+  );
 };
 
 export const hasEquipment = (type: OwnExerciseType): boolean =>

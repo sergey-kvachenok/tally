@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { EXERCISE_TYPE_RULES, hasEquipment, SET_FIELDS } from '../../exercise/exercise-type';
+import { hasEquipment, mayRecord, SET_FIELDS } from '../../exercise/exercise-type';
 import { WEIGHT_STEPS } from '../../exercise/weight-step';
 import {
   EXERCISE_SETTINGS_RULES,
@@ -15,7 +15,6 @@ const WRONG_FORM_MESSAGE = {
   EquipmentOfType: 'equipment_of_another_type',
   StepNotOffered: 'weight_step_not_offered',
   ValueOfType: 'value_of_another_type',
-  WeightTooLow: 'weight_too_low',
   RepeatedSet: 'repeated_set',
 } as const;
 
@@ -50,19 +49,13 @@ const keepsSettings: Refine = (form, context) => {
 
 /** Each set records only what the type does (requirements 2.1), and is there once. */
 const keepsSets: Refine = ({ type, sets }, context) => {
-  const { setFields, leastWeight } = EXERCISE_TYPE_RULES[type];
   const ids = new Set<string>();
   for (const [at, set] of sets.entries()) {
     const issue = (field: string, message: string): void => {
       context.addIssue({ code: 'custom', path: ['sets', at, field], message });
     };
     for (const field of SET_FIELDS) {
-      if (set[field] !== null && !setFields.includes(field)) {
-        issue(field, WRONG_FORM_MESSAGE.ValueOfType);
-      }
-    }
-    if (set.weight !== null && set.weight < leastWeight) {
-      issue('weight', WRONG_FORM_MESSAGE.WeightTooLow);
+      if (!mayRecord(type, field, set[field])) issue(field, WRONG_FORM_MESSAGE.ValueOfType);
     }
     if (ids.has(set.id)) issue('id', WRONG_FORM_MESSAGE.RepeatedSet);
     ids.add(set.id);

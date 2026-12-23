@@ -151,7 +151,10 @@ with its step (until then an agent keeps the present behaviour working and exten
   while an update of it would write nothing. Of a table whose rows no command makes (`TABLE_OPS` has no
   upsert: the settings) the account has every row the phone has, so there a missing row is an
   incomplete read. Limit: a waiting save does not know the sets a refused save before it had deleted;
-  «Убрать» brings them back, on both sides alike. A read that fails or is incomplete changes nothing, and a toast says so; the
+  «Убрать» brings them back, on both sides alike, and the user deletes them again. Such a set keeps its
+  old values also when the waiting save changed the type; the form leaves out what the type does not
+  record when it opens (`openedSets`, `packages/shared/src/exercise/exercise-form.ts`), so it can be
+  saved. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
   The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back

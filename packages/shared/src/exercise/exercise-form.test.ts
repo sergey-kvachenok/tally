@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY_EXERCISE_SETTINGS, type ExerciseSettings, type PlannedSet } from '../model/exercise';
-import { testUuid } from '../testing';
-import { switchType, switchWeightUnit } from './exercise-form';
+import {
+  EMPTY_EXERCISE_SETTINGS,
+  type ExerciseSettings,
+  type OwnExerciseType,
+  type PlannedSet,
+} from '../model/exercise';
+import { makeExerciseSet, testUuid } from '../testing';
+import { openedSets, switchType, switchWeightUnit } from './exercise-form';
 import { resolveSettings } from './exercise-settings';
 import { newSet, weightIn } from './set-editor';
 
@@ -60,5 +65,24 @@ describe('a change of the type', () => {
       note: 'Сиденье на 4',
     });
     expect(switchType(before, 'weight_reps', true).usesOwnEquipment).toBe(true);
+  });
+});
+
+describe('the stored sets in the form', () => {
+  const opened = (type: OwnExerciseType, values: Partial<PlannedSet>) =>
+    openedSets({ ...form({ weightUnit: 'lb' }), type }, [makeExerciseSet(values)], APP);
+  const id = makeExerciseSet().id;
+
+  it('have their weights in the unit of the exercise and nothing of the row', () => {
+    expect(opened('weight_reps', { ...weightIn(100, 'kg'), reps: 5, isCustomized: true })).toEqual([
+      { ...newSet(id), ...weightIn(220, 'lb'), reps: 5, isCustomized: true },
+    ]);
+  });
+
+  it('have only what the type records', () => {
+    const lifted = { ...weightIn(-10, 'lb'), reps: 5 };
+    expect(opened('bodyweight', lifted)).toEqual([{ ...newSet(id), ...lifted }]);
+    expect(opened('weight_reps', lifted)).toEqual([{ ...newSet(id), reps: 5 }]);
+    expect(opened('time', lifted)).toEqual([newSet(id)]);
   });
 });
