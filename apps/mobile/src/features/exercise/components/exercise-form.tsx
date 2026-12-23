@@ -40,6 +40,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 import type { FormRow } from '../constants';
 import { useExerciseForm } from '../hooks/use-exercise-form';
 import { isNamed, type OpenedForm } from '../lib/exercise-draft';
+import { DeleteButton } from './delete-button';
 import { DefaultsSection } from './defaults-section';
 import { EquipmentRow } from './equipment-row';
 import { FieldsSection } from './fields-section';
@@ -168,6 +169,18 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
             icon={ICON.Restore}
             onPress={form.reset}
           />
+        )}
+        {form.archive === null ? null : (
+          <OutlinedButton
+            testID={EXERCISE_TEST_ID.Archive}
+            label={t(MESSAGE_KEY.ExerciseArchive)}
+            icon={ICON.Box}
+            tone="warning"
+            onPress={form.archive}
+          />
+        )}
+        {form.remove === null ? null : (
+          <DeleteButton name={opened.draft.name} onDelete={form.remove} />
         )}
       </FormScroll>
     </Screen>

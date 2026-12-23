@@ -102,6 +102,10 @@ export const EXERCISE_TEST_ID = {
   Note: 'exercise-note',
   Save: 'exercise-save',
   Reset: 'exercise-reset',
+  /** «Удалить упражнение» with its sheet, or «Убрать в архив». */
+  Delete: 'exercise-delete',
+  DeleteSheet: 'exercise-delete-sheet',
+  Archive: 'exercise-archive',
   type: (type: ExerciseType): string => `exercise-type-${type}`,
   timer: (mode: SetTimerMode): string => `exercise-timer-${mode}`,
   group: (group: MuscleGroup): string => `exercise-group-${group}`,

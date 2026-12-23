@@ -13,7 +13,7 @@ const catalog = shippedCatalogView();
 
 /** What a search in the shipped catalog lists: per group, the names, with the synonym after a «~». */
 const find = (query: string, locale: Locale = 'ru') => {
-  const { exercises } = libraryIn({ catalog, own: {}, edits: {} }, locale);
+  const { exercises } = libraryIn({ catalog, own: {}, edits: {}, archived: {} }, locale);
   return search(exercises, query).map(({ group, found }) => [
     group,
     ...found.map(({ id, synonym }) => {

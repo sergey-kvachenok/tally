@@ -8,7 +8,10 @@ import { type LibraryExercise, libraryIn } from './library';
 // Requirements 4.1, 4.2 and 4.4 on the catalog the app ships; the counts were made by hand from
 // supabase/seed/catalog.json, version 2.
 
-const { exercises } = libraryIn({ catalog: shippedCatalogView(), own: {}, edits: {} }, 'ru');
+const { exercises } = libraryIn(
+  { catalog: shippedCatalogView(), own: {}, edits: {}, archived: {} },
+  'ru',
+);
 const tiles = (...args: Parameters<typeof groupTiles>) =>
   groupTiles(...args).map(({ group, count }) => `${group} ${String(count)}`);
 
@@ -56,7 +59,8 @@ describe('the lists', () => {
   it('are by name in the alphabet of the language', () => {
     const cardio = (locale: 'ru' | 'en' | 'pl') =>
       ofType(
-        libraryIn({ catalog: shippedCatalogView(), own: {}, edits: {} }, locale).exercises,
+        libraryIn({ catalog: shippedCatalogView(), own: {}, edits: {}, archived: {} }, locale)
+          .exercises,
         'cardio',
       ).map(({ name }) => name);
     expect(cardio('ru')).toEqual([

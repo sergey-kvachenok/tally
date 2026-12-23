@@ -1,6 +1,7 @@
 import { catalogFields, exerciseAsEdited } from '@tally/shared/exercise';
 import { compareNames } from '@tally/shared/i18n';
 import type {
+  ArchivedExercise,
   Exercise,
   ExerciseEdits,
   ExerciseType,
@@ -26,6 +27,9 @@ export type OwnExercises = RowsById<Exercise>;
 /** The user's edits of catalog exercises by the id of their row, as the store has them. */
 export type CatalogEditsRows = RowsById<ExerciseEdits>;
 
+/** The catalog exercises in the archive by the id of their row, as the store has them. */
+export type ArchivedRows = RowsById<ArchivedExercise>;
+
 export type Library = {
   /** By name, in the alphabet of the language: every list of exercises keeps this order. */
   readonly exercises: readonly LibraryExercise[];
@@ -40,6 +44,20 @@ const madeOnce = <K extends object, V>(make: (key: K) => V): ((key: K) => V) => 
     return known.value;
   };
 };
+
+const notArchived = madeOnce((catalog: Catalog) =>
+  madeOnce((archived: ArchivedRows): Catalog => {
+    const slugs = new Set(Object.values(archived).map(({ exerciseSlug }) => exerciseSlug));
+    return slugs.size === 0 ? catalog : catalog.filter(({ slug }) => !slugs.has(slug));
+  }),
+);
+
+/**
+ * The catalog without the exercises in the archive: they are in no list, count, search or choice
+ * (requirements 4.9). The one place that joins the two; the same object while both are.
+ */
+export const catalogOutsideArchive = (catalog: Catalog, archived: ArchivedRows): Catalog =>
+  notArchived(catalog)(archived);
 
 type InLocale<T> = (locale: Locale) => T;
 
@@ -124,19 +142,23 @@ export type LibrarySources = {
   readonly catalog: Catalog;
   readonly own: OwnExercises;
   readonly edits: CatalogEditsRows;
+  readonly archived: ArchivedRows;
 };
 
 /** The library in a language, made once: the same object while its sources and the language are the same. */
-export const libraryIn = ({ catalog, own, edits }: LibrarySources, locale: Locale): Library =>
-  libraries(catalog)(own)(edits)(locale);
+export const libraryIn = (
+  { catalog, own, edits, archived }: LibrarySources,
+  locale: Locale,
+): Library => libraries(catalogOutsideArchive(catalog, archived))(own)(edits)(locale);
 
 /** One exercise of the library. */
 export const exerciseIn = (
-  { catalog, own, edits }: LibrarySources,
+  { catalog, own, edits, archived }: LibrarySources,
   id: string,
   locale: Locale,
 ): LibraryExercise | undefined => {
   const row = own[id];
   if (row !== undefined) return ofOwn(row);
-  return ofEdits(catalog)(edits)(locale).get(id) ?? ofCatalog(catalog)(locale).get(id);
+  const listed = catalogOutsideArchive(catalog, archived);
+  return ofEdits(listed)(edits)(locale).get(id) ?? ofCatalog(listed)(locale).get(id);
 };
