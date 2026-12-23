@@ -693,6 +693,19 @@ describe('an own exercise', () => {
     expect(stored().exercises[0]).toMatchObject({ usesOwnEquipment: false, ownEquipment: 'Смит' });
   });
 
+  it('is read once: a change of the rows behind the open form renders nothing of it', () => {
+    openOwn(ROW, FIRST, SECOND);
+    m.reset();
+    act(() => {
+      seed({
+        [TABLE_NAME.Exercises]: [{ ...ROW, name: 'Другое' }],
+        [TABLE_NAME.ExerciseSets]: [{ ...FIRST, reps: 1 }],
+      });
+    });
+    expect(m.renders.get('OwnExercise') ?? 0).toBe(0);
+    expect(shown(Name)).toBe('Тяга в Смите');
+  });
+
   it('whose sets have not come yet opens with one empty set', () => {
     openOwn(ROW);
     expect(list()).toEqual(['— —']);

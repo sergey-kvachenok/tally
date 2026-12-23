@@ -13,6 +13,10 @@ import { selectToast, type ToastRequest, toastStore } from './toast-store';
 /** A stored slice, row or primitive; re-renders when it changes by identity. */
 export const useAppStore = <T>(selector: (state: AppState) => T): T => useStore(appStore, selector);
 
+/** What the store has now, for a screen that opens with it and does not follow it afterwards. */
+export const readAppState = <T>(selector: (state: AppState) => T): T =>
+  selector(appStore.getState());
+
 /** The toast on screen, or null (the toast channel is a store of its own). */
 export const useToast = (): ToastRequest | null => useStore(toastStore, selectToast);
 
