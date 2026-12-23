@@ -10,6 +10,10 @@ integrity), `offline.md` (dispatcher, sync) and `account.md` (account functions)
 the write helpers and the log named below are built (`migrations/0004_row_changes.sql`,
 `0005_write_path.sql`); what of them is not yet: `offline.md`, the list of what is not built.
 
+- **Before every change of the schema** (owner, 23 Dec 2026) say, and show the owner before the code:
+  the one owner of each fact (CLAUDE.md, "One source of truth"; what can be derived is not stored, an
+  exception needs the owner's approval); what each new key does on a delete, and that "Undo" restores
+  it exactly; what happens offline and after a refusal.
 - **Postgres enforces access and persisted integrity authoritatively** (CLAUDE.md, "Who owns
   what"). Client reads go through RLS (the policies: `data-model.md`). Clients write workout
   state through one security-definer entry point, `apply_commands`: it verifies the caller and

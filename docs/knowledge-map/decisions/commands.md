@@ -42,22 +42,23 @@ command adds its rules here. History lives in git log, never here. The server si
 - **Restore = the same create command.** A create carries the whole entity (a card with its
   sets as rows), so the inverse of its delete restores it exactly, with its own ids and place.
   A create that is not destructive (a new own exercise) has no inverse.
-- **The form of an own exercise is one command.** `CreateExercise` and `SaveExercise` carry the whole
-  form with its sets in their order (`exerciseFormPayloadSchema`); a set's place is its place in the
-  list, a set the form has no more is deleted. Both write the exercise and every set as whole rows,
-  changed or not, so a save leaves the same rows whether the server took the changes before it or not
-  (`offline.md`, "The user decides about a refusal"). Neither has an inverse: the requirements give them no «Отменить» (4.6,
-  4.7). What a set of each type records and which type has equipment is the payload's rule
-  (`packages/shared/src/exercise/exercise-type.ts`), not the tables'.
-- **The form of a catalog exercise is saved as its edits.** The form and its save are those of an own
-  exercise; `SaveCatalogExercise` then carries every edit of the exercise and, when they are edited,
-  every set, again whole (`catalogEditsOf`: `data-model.md`, "The catalog and the edits are joined in
-  one place"). The row there is keeps its id; an exercise without a row and
-  without an edit gets none. The applier refuses edits that over the phone's copy of the catalog do not
-  make an exercise a form could save (`exerciseFormPayloadSchema`). It has no inverse, as
-  `SaveExercise`. `ResetCatalogExercise` clears the edits and deletes their sets; its inverse,
-  `RestoreCatalogExercise`, says all of them again, and is not checked against the catalog, so that a
-  change of the catalog never keeps an «Отменить» from bringing back what was there.
+- **The form of an own exercise is one command.** `CreateExercise` and `SaveExercise` carry the
+  whole form with its sets in their order (`exerciseFormPayloadSchema`); a set's place is its place
+  in the list, a set the form has no more is deleted. Both write the exercise and every set as whole
+  rows, changed or not, so a save leaves the same rows whether the server took the changes before it
+  or not (`offline.md`, "The user decides about a refusal"). Neither has an inverse: the
+  requirements give them no «Отменить» (4.6, 4.7). What a set of each type records and which type
+  has equipment is the payload's rule (`packages/shared/src/exercise/exercise-type.ts`), not the
+  tables'.
+- **The form of a catalog exercise is saved as its edits.** The form and its save are those of an
+  own exercise; `SaveCatalogExercise` then carries every edit of the exercise and, when they are
+  edited, every set, again whole (`catalogEditsOf`: `data-model.md`, "The catalog and the edits are
+  joined in one place"). The row there is keeps its id; an exercise without a row and without an
+  edit gets none. The applier refuses edits that over the phone's copy of the catalog do not make an
+  exercise a form could save (`exerciseFormPayloadSchema`). It has no inverse, as `SaveExercise`.
+  `ResetCatalogExercise` clears the edits and deletes their sets; its inverse,
+  `RestoreCatalogExercise`, says all of them again, and is not checked against the catalog, so that
+  a change of the catalog never keeps an «Отменить» from bringing back what was there.
 - **What the form shows is not what it saves.** A weight stored in the other unit is shown converted and
   rounded, so the form takes the stored sets through `openedSets` and gives them to the command through
   `savedSets` (`packages/shared/src/exercise/exercise-form.ts`): a weight that is still the one it
