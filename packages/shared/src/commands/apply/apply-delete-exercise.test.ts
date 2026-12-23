@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { formatMessage } from '../../i18n/format';
+import { EXERCISE_SETS_MAX } from '../../model/exercise-constants';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
@@ -79,8 +80,9 @@ describe('DeleteExercise', () => {
   it.each([
     [
       'more sets than a form saves',
-      Array.from({ length: 51 }, (_, n) =>
-        makeExerciseSet({ id: testUuid(300 + n), position: Math.min(n, 49) }),
+      Array.from({ length: EXERCISE_SETS_MAX + 1 }, (_, n) =>
+        // The set over the most has no place of its own.
+        makeExerciseSet({ id: testUuid(300 + n), position: Math.min(n, EXERCISE_SETS_MAX - 1) }),
       ),
     ],
     [
