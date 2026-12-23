@@ -1,5 +1,5 @@
 // Generated from the SQL allowlist (cmd_row_change_tables), the primary keys, the foreign keys to
-// auth.users and the unique constraints of the replayed migrations. Never edit by hand.
+// auth.users, the unique constraints and the cascades of the replayed migrations. Never edit by hand.
 
 export const TABLE_NAME = {
   ArchivedExercises: 'archived_exercises',
@@ -44,4 +44,13 @@ export const TABLE_UNIQUE = {
   exercise_sets: [],
   exercises: [],
   user_settings: [],
+} as const;
+
+export const TABLE_CASCADE = {
+  archived_exercises: {},
+  exercise_edit_sets: { editsId: 'exercise_edits' },
+  exercise_edits: {},
+  exercise_sets: { exerciseId: 'exercises' },
+  exercises: {},
+  user_settings: {},
 } as const;

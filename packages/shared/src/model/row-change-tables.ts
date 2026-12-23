@@ -1,4 +1,5 @@
 import {
+  TABLE_CASCADE,
   TABLE_KEY,
   TABLE_NAME,
   TABLE_OPS,
@@ -7,11 +8,11 @@ import {
 } from './row-change-tables.generated';
 
 // The tables a command's row changes may write, each table's key, the field that names its owner,
-// the operations it accepts and the fields only one row of it may hold together: generated from the
-// server's SQL allowlist and the tables' own keys
+// the operations it accepts, the fields only one row of it may hold together and the fields that name
+// a row the server deletes it with: generated from the server's SQL allowlist and the tables' own keys
 // (row-change-tables.generated.ts; how it is regenerated: .claude/rules/supabase.md).
 
-export { TABLE_KEY, TABLE_NAME, TABLE_OPS, TABLE_OWNER, TABLE_UNIQUE };
+export { TABLE_CASCADE, TABLE_KEY, TABLE_NAME, TABLE_OPS, TABLE_OWNER, TABLE_UNIQUE };
 
 export type TableName = (typeof TABLE_NAME)[keyof typeof TABLE_NAME];
 

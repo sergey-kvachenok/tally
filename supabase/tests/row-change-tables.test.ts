@@ -12,7 +12,7 @@ import {
 
 // The client's row-change metadata has one owner, the SQL allowlist and the tables' keys
 // (.claude/rules/supabase.md, "The client's row-change metadata is generated from SQL"): the committed module must be
-// what the replayed migrations give, and a key, an owner or an operation the client cannot carry stops it.
+// what the replayed migrations give, and a key, an owner, a cascade or an operation the client cannot carry stops it.
 
 const ALLOWLIST_AS = (values: string) => `
   create or replace function public.cmd_row_change_tables()
@@ -43,6 +43,7 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [['user_id', 'exercise_slug']],
+        cascade: [],
       },
       {
         table: 'exercise_edit_sets',
@@ -50,6 +51,7 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [],
+        cascade: [{ column: 'edits_id', parent: 'exercise_edits' }],
       },
       {
         table: 'exercise_edits',
@@ -57,6 +59,7 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [['user_id', 'exercise_slug']],
+        cascade: [],
       },
       {
         table: 'exercise_sets',
@@ -64,6 +67,7 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [],
+        cascade: [{ column: 'exercise_id', parent: 'exercises' }],
       },
       {
         table: 'exercises',
@@ -71,8 +75,16 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [],
+        cascade: [],
       },
-      { table: 'user_settings', ops: ['update'], key: ['user_id'], owner: ['user_id'], unique: [] },
+      {
+        table: 'user_settings',
+        ops: ['update'],
+        key: ['user_id'],
+        owner: ['user_id'],
+        unique: [],
+        cascade: [],
+      },
     ]);
   });
 
@@ -85,6 +97,20 @@ describe('reading the allowlist', () => {
     await pg.exec('create table public.unowned (id uuid primary key)');
     await pg.exec(ALLOWLIST_AS(`('unowned', array['update'])`));
     await expect(readAllowlist(pg)).rejects.toThrow(/unowned has 0 columns/);
+  });
+
+  it('refuses a table deleted with a row it does not name by its key', async () => {
+    await pg.exec(`create table public.unnamed (
+      id uuid primary key,
+      user_id uuid not null references auth.users (id),
+      exercise_slug text not null,
+      foreign key (user_id, exercise_slug)
+        references public.archived_exercises (user_id, exercise_slug) on delete cascade
+    )`);
+    await pg.exec(
+      ALLOWLIST_AS(`('unnamed', array['update']), ('archived_exercises', array['upsert'])`),
+    );
+    await expect(readAllowlist(pg)).rejects.toThrow(/unnamed is deleted with a row of archived/);
   });
 
   it('refuses an operation RowChange does not have', async () => {
