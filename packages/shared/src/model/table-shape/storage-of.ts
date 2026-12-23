@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { timestampSchema } from '../row-fields';
-import { noneOrAtLeastOf } from './scalar-domain';
+import { DOMAIN_KIND, type ScalarDomain, scalarDomainOf } from './scalar-domain';
 
 // How a row field is stored, read from its Zod schema: the one reader of Zod's internals. The
 // kinds and checks name no database, so every DDL renderer (SQLite on the phone, Postgres on the
@@ -12,6 +12,8 @@ export const STORAGE_KIND = {
   Uuid: 'uuid',
   Timestamp: 'timestamp',
   Integer: 'integer',
+  /** A number with decimals; how many, its domain says. */
+  Decimal: 'decimal',
   Boolean: 'boolean',
 } as const;
 export type StorageKind = (typeof STORAGE_KIND)[keyof typeof STORAGE_KIND];
@@ -19,17 +21,13 @@ export type StorageKind = (typeof STORAGE_KIND)[keyof typeof STORAGE_KIND];
 /** The row-local domains a renderer can enforce as a check (deliberate-twins.md, Allowed). */
 export const COLUMN_CHECK = {
   OneOf: 'one_of',
-  NoneOrAtLeast: 'none_or_at_least',
   StoredInstant: 'stored_instant',
+  ...DOMAIN_KIND,
 } as const;
 export type ColumnCheck =
   | { readonly kind: typeof COLUMN_CHECK.OneOf; readonly values: readonly string[] }
   | { readonly kind: typeof COLUMN_CHECK.StoredInstant }
-  | {
-      readonly kind: typeof COLUMN_CHECK.NoneOrAtLeast;
-      readonly none: number;
-      readonly min: number;
-    };
+  | ScalarDomain;
 
 export type Storage = {
   readonly kind: StorageKind;
@@ -43,6 +41,14 @@ const UUID_FORMAT = 'uuid';
 const INT32_FORMAT = 'int32';
 
 type StringDef = { readonly format?: string; readonly version?: string };
+
+/** What a value of each registered domain is stored as. */
+const DOMAIN_STORAGE: Readonly<Record<ScalarDomain['kind'], StorageKind>> = {
+  [DOMAIN_KIND.NoneOrAtLeast]: STORAGE_KIND.Integer,
+  [DOMAIN_KIND.WholeBetween]: STORAGE_KIND.Integer,
+  [DOMAIN_KIND.DecimalBetween]: STORAGE_KIND.Decimal,
+  [DOMAIN_KIND.FilledText]: STORAGE_KIND.Text,
+};
 
 const refuse = (type: string, why: string): never => {
   throw new TypeError(`A row field of type ${type} ${why}`);
@@ -64,8 +70,8 @@ const stringStorage = (field: z.core.$ZodType, type: string): Omit<Storage, 'nul
 
 /**
  * The storage of one row field. It supports only the forms the row schemas use: plain strings,
- * uuids, the stored timestamp (timestampSchema), enums of strings, booleans and 32-bit integers, each
- * optionally nullable. Every other form is refused loudly, never guessed, and so is every check
+ * uuids, the stored timestamp (timestampSchema), enums of strings, booleans, 32-bit integers and the
+ * registered domains (scalar-domain.ts), each optionally nullable. Every other form is refused loudly, never guessed, and so is every check
  * no renderer would enforce (a length, a pattern, a refine without a registered domain, a check
  * that changes the value): the stored domain would then differ from the schema's.
  * storage-of.test.ts probes each form, so a Zod update that changes them fails there.
@@ -88,6 +94,12 @@ export const storageOf = (field: z.core.$ZodType): Storage => {
     if (checks.length > 0) refuse(type, 'has a check no renderer enforces');
     return { kind, nullable, check: null };
   };
+  const domain = scalarDomainOf(inner);
+  if (domain !== undefined) {
+    // The domain's own refine is its one check; one on a nullable wrapper would go unrendered.
+    if (checks.length !== 1) refuse(type, 'adds a check to its domain');
+    return { kind: DOMAIN_STORAGE[domain.kind], nullable, check: domain };
+  }
   if (type === 'string') return { ...plain(STORAGE_KIND.Text), ...stringStorage(inner, type) };
   if (type === 'boolean') return plain(STORAGE_KIND.Boolean);
   if (inner instanceof z.ZodEnum) {
@@ -96,12 +108,7 @@ export const storageOf = (field: z.core.$ZodType): Storage => {
     return { ...plain(STORAGE_KIND.Text), check: { kind: COLUMN_CHECK.OneOf, values } };
   }
   if (inner instanceof z.ZodNumber && inner.format === INT32_FORMAT) {
-    const domain = noneOrAtLeastOf(inner);
-    if (domain === undefined) return plain(STORAGE_KIND.Integer);
-    // The domain's own refine is its one check; one on a nullable wrapper would go unrendered.
-    if (checks.length !== 1) refuse(type, 'adds a check to its domain');
-    const check = { kind: COLUMN_CHECK.NoneOrAtLeast, none: domain.none, min: domain.min };
-    return { kind: STORAGE_KIND.Integer, nullable, check };
+    return plain(STORAGE_KIND.Integer);
   }
   return refuse(type, 'has no storage kind');
 };

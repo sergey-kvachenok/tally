@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { textSchema, timestampSchema } from '../row-fields';
-import { type NoneOrAtLeast, noneOrAtLeastSchema } from './scalar-domain';
+import { timestampSchema } from '../row-fields';
+import { textSchema } from '../storable-text';
+import {
+  decimalBetweenSchema,
+  filledTextSchema,
+  type NoneOrAtLeast,
+  noneOrAtLeastSchema,
+  wholeBetweenSchema,
+} from './scalar-domain';
 import { storageOf } from './storage-of';
 
+const text = filledTextSchema({ maxLength: 3 }, 'wrong_text');
+const decimal = decimalBetweenSchema({ min: -9.99, max: 9.99, scale: 2 }, 'wrong_number');
+const whole = wholeBetweenSchema({ min: 1, max: 9 }, 'wrong_number');
 const domain = noneOrAtLeastSchema({ none: 0, min: 3 }, 'too_short');
 
 describe('the storage of a row field', () => {
@@ -37,6 +47,25 @@ describe('the storage of a row field', () => {
       'a nullable registered domain',
       domain.nullable(),
       { kind: 'integer', nullable: true, check: { kind: 'none_or_at_least', none: 0, min: 3 } },
+    ],
+    [
+      'a bounded text',
+      text,
+      { kind: 'text', nullable: false, check: { kind: 'filled_text', maxLength: 3 } },
+    ],
+    [
+      'a nullable decimal number',
+      decimal.nullable(),
+      {
+        kind: 'decimal',
+        nullable: true,
+        check: { kind: 'decimal_between', min: -9.99, max: 9.99, scale: 2 },
+      },
+    ],
+    [
+      'a bounded whole number',
+      whole,
+      { kind: 'integer', nullable: false, check: { kind: 'whole_between', min: 1, max: 9 } },
     ],
     ['a nullable string', z.string().nullable(), { kind: 'text', nullable: true, check: null }],
     ['a nullable integer', z.int32().nullable(), { kind: 'integer', nullable: true, check: null }],
@@ -80,6 +109,8 @@ describe('the storage of a row field', () => {
     ['an integer refined with no registered domain', z.int32().refine((n) => n > 0)],
     ['a domain with a check added', domain.max(10)],
     ['a domain with a refine added', domain.refine((n) => n !== 4)],
+    ['a bounded text with a check added', text.max(2)],
+    ['a decimal number with a check added', decimal.min(0)],
     ['a hand-built look-alike of a domain', z.int32().refine((n) => n === 0 || n >= 3)],
     [
       'a refine registered with a descriptor elsewhere',
@@ -104,5 +135,16 @@ describe('a registered domain', () => {
     input.min = 10;
     expect(built.safeParse(5).success).toBe(true);
     expect(storageOf(built).check).toEqual({ kind: 'none_or_at_least', none: 0, min: 3 });
+  });
+});
+
+describe('the values of a registered domain', () => {
+  it.each([
+    [decimal, [0, 9.99, -9.99, 1.1, 0.01], [9.999, 10, -10, 0.005, Number.NaN, '1']],
+    [whole, [1, 9], [0, 10, 1.5]],
+    [text, ['abc', ' a ', '💪💪💪'], ['', '  ', '\u00a0', 'abcd', 'a\u0000']],
+  ] as const)('%#: takes the ones inside and refuses the others', (schema, inside, outside) => {
+    for (const value of inside) expect(schema.safeParse(value).success, String(value)).toBe(true);
+    for (const value of outside) expect(schema.safeParse(value).success, String(value)).toBe(false);
   });
 });

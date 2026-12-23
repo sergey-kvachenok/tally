@@ -1,5 +1,6 @@
 export * from './constants';
 export * from './app-routes';
+export * from './storable-text';
 export * from './row-fields';
 export * from './user';
 export * from './event-constants';

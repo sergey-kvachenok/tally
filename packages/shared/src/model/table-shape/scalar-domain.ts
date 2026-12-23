@@ -1,42 +1,101 @@
 import { z } from 'zod';
 
-// A row-local domain that a Zod refine cannot show to a renderer, held as data: the factory
-// freezes one descriptor, builds the refine from it, and remembers the schema and that refine; the
-// storage mapper reads the descriptor back only for a schema whose one check is that refine
+import { isBlank, isStorableText, lengthOf } from '../storable-text';
+
+// A row-local domain that a Zod refine cannot show to a renderer, held as data: a factory freezes
+// one descriptor, builds the refine from it, and remembers the schema and that refine; the storage
+// mapper reads the descriptor back only for a schema whose one check is that refine
 // (decisions/deliberate-twins.md, Allowed, "Row-local scalar domains").
+
+export const DOMAIN_KIND = {
+  NoneOrAtLeast: 'none_or_at_least',
+  WholeBetween: 'whole_between',
+  DecimalBetween: 'decimal_between',
+  FilledText: 'filled_text',
+} as const;
 
 /** A whole number that is either `none` or at least `min`. */
 export type NoneOrAtLeast = { readonly none: number; readonly min: number };
+/** A whole number from `min` to `max`, both included. */
+export type WholeBetween = { readonly min: number; readonly max: number };
+/** A number from `min` to `max` of at most `scale` decimals: more are refused, never rounded. */
+export type DecimalBetween = WholeBetween & { readonly scale: number };
+/** Text that is not blank, of at most `maxLength` characters (lengthOf). */
+export type FilledText = { readonly maxLength: number };
 
-type Built = { readonly descriptor: NoneOrAtLeast; readonly check: z.core.$ZodCheck };
+export type ScalarDomain =
+  | ({ readonly kind: typeof DOMAIN_KIND.NoneOrAtLeast } & NoneOrAtLeast)
+  | ({ readonly kind: typeof DOMAIN_KIND.WholeBetween } & WholeBetween)
+  | ({ readonly kind: typeof DOMAIN_KIND.DecimalBetween } & DecimalBetween)
+  | ({ readonly kind: typeof DOMAIN_KIND.FilledText } & FilledText);
 
-/** The schemas noneOrAtLeastSchema built; private, so nothing else can register one. */
+type Built = { readonly domain: ScalarDomain; readonly check: z.core.$ZodCheck };
+
+/** The schemas the factories built; private, so nothing else can register one. */
 const BUILT = new WeakMap<z.core.$ZodType, Built>();
 
-/**
- * A 32-bit integer (the range a Postgres integer holds) that is `domain.none` or at least
- * `domain.min`; anything else is refused with `error`.
- */
-export const noneOrAtLeastSchema = (domain: NoneOrAtLeast, error: string): z.ZodNumberFormat => {
-  const descriptor: NoneOrAtLeast = Object.freeze({ none: domain.none, min: domain.min });
-  const schema = z
-    .int32()
-    .refine((value) => value === descriptor.none || value >= descriptor.min, { error });
+/** Remembers `schema`, which refine() made of one that had no check, with its domain. */
+const built = <S extends z.ZodType>(schema: S, domain: ScalarDomain): S => {
   const [check] = schema._zod.def.checks ?? [];
-  // refine() appends exactly one check to a schema that had none.
   if (check === undefined) throw new TypeError('The domain refine added no check');
-  BUILT.set(schema, { descriptor, check });
+  BUILT.set(schema, { domain, check });
   return schema;
 };
 
 /**
- * The descriptor of a schema noneOrAtLeastSchema built, when its checks are exactly the refine it
- * built; undefined for every other schema (a hand-built look-alike, a copy with a check added).
+ * A 32-bit integer (the range a Postgres integer holds) that is `none` or at least `min`; anything
+ * else is refused with `error`.
  */
-export const noneOrAtLeastOf = (field: z.core.$ZodType): NoneOrAtLeast | undefined => {
-  const built = BUILT.get(field);
+export const noneOrAtLeastSchema = (
+  { none, min }: NoneOrAtLeast,
+  error: string,
+): z.ZodNumberFormat =>
+  built(
+    z.int32().refine((value) => value === none || value >= min, { error }),
+    Object.freeze({ kind: DOMAIN_KIND.NoneOrAtLeast, none, min }),
+  );
+
+/** A 32-bit integer from `min` to `max`. */
+export const wholeBetweenSchema = ({ min, max }: WholeBetween, error: string): z.ZodNumberFormat =>
+  built(
+    z.int32().refine((value) => value >= min && value <= max, { error }),
+    Object.freeze({ kind: DOMAIN_KIND.WholeBetween, min, max }),
+  );
+
+const hasDecimals = (value: number, scale: number): boolean =>
+  Number(value.toFixed(scale)) === value;
+
+/** A number from `min` to `max` with at most `scale` decimals. */
+export const decimalBetweenSchema = (
+  { min, max, scale }: DecimalBetween,
+  error: string,
+): z.ZodNumber =>
+  built(
+    z
+      .number()
+      .refine((value) => value >= min && value <= max && hasDecimals(value, scale), { error }),
+    Object.freeze({ kind: DOMAIN_KIND.DecimalBetween, min, max, scale }),
+  );
+
+/** Storable text (storable-text.ts) that is not blank and no longer than `maxLength`. */
+export const filledTextSchema = ({ maxLength }: FilledText, error: string): z.ZodString =>
+  built(
+    z
+      .string()
+      .refine((text) => isStorableText(text) && !isBlank(text) && lengthOf(text) <= maxLength, {
+        error,
+      }),
+    Object.freeze({ kind: DOMAIN_KIND.FilledText, maxLength }),
+  );
+
+/**
+ * The domain of a schema a factory built, when its checks are exactly the refine it built;
+ * undefined for every other schema (a hand-built look-alike, a copy with a check added).
+ */
+export const scalarDomainOf = (field: z.core.$ZodType): ScalarDomain | undefined => {
+  const known = BUILT.get(field);
   const checks = field._zod.def.checks ?? [];
-  return built !== undefined && checks.length === 1 && checks[0] === built.check
-    ? built.descriptor
+  return known !== undefined && checks.length === 1 && checks[0] === known.check
+    ? known.domain
     : undefined;
 };

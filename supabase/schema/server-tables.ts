@@ -10,7 +10,7 @@ import {
 } from '@tally/shared/table-shape';
 import type { z } from 'zod';
 
-import type { TableReference } from './postgres-ddl';
+import type { TableExtras } from './postgres-ddl';
 
 // The server tables whose shape is generated. Every synced table: its stored row schema (ROW_SCHEMAS)
 // plus the server's creation time; which tables these are, and their names, are the row-schema
@@ -24,11 +24,9 @@ export const SERVER_ROW_SCHEMAS = Object.entries(ROW_SCHEMAS).map(([name, schema
   schema: schema.extend(rowCreatedShape),
 }));
 
-export type ServerTableShape = {
+export type ServerTableShape = TableExtras & {
   readonly name: string;
   readonly columns: readonly ColumnSpec[];
-  /** The table each row belongs to, by the one column of that table's key. */
-  readonly parent?: TableReference;
 };
 
 const EXERCISES = CATALOG_TABLE.Exercises;
