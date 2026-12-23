@@ -155,12 +155,19 @@ describe('ResetCatalogExercise', () => {
     expect(after).toEqual(before);
   });
 
-  it('is undone also when the catalog has changed what the exercise is', () => {
+  it('is undone whatever the catalog says: no form is checked, only that the exercise is there', () => {
+    // Not a change a catalog makes: a published entry keeps its type (decisions/data-model.md). It is
+    // the one under which a save of the same edits is refused.
     const model = createMemoryModel(
       seed,
       TEST_ID.User,
       makeCatalog(2, { ...JUMP_ROPE, slug: 'squat' }),
     );
+    const saved = save({
+      name: 'Приседания',
+      sets: [{ ...newSet(SECOND), weight: 101, weightUnit: 'lb' }],
+    });
+    expect(model.execute(saved, clock)).toEqual({ ok: false, refusal: 'invalid_payload' });
     const { before, after } = roundTrip(model, reset, clock);
     expect(after).toEqual(before);
   });
