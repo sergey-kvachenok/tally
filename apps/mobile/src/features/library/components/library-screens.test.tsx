@@ -1,5 +1,6 @@
 import {
   type Exercise,
+  type ExerciseEdits,
   LIBRARY_TEST_ID,
   LIBRARY_TEST_ID_PREFIX,
   type Locale,
@@ -12,6 +13,7 @@ import {
   JUMP_ROPE,
   makeCatalog,
   makeExercise,
+  makeExerciseEdits,
   makeSettings,
   PLANK,
   SQUAT,
@@ -388,13 +390,13 @@ describe('own exercises', () => {
     expect(router.push).toHaveBeenLastCalledWith(`/exercise/${RUN.id}`);
   });
 
-  it('open their form by a tap; a row of the catalog is only read', () => {
+  it('open their form by a tap, and so does an exercise of the catalog', () => {
     own(INCLINE);
     m = mount(<GroupScreen group="chest" />);
     tap(LIBRARY_TEST_ID.exercise(INCLINE.id));
     expect(router.push).toHaveBeenCalledWith(`/exercise/${INCLINE.id}`);
-    const others = all(ROW).filter((row) => row !== byTestId(LIBRARY_TEST_ID.exercise(INCLINE.id)));
-    expect(others.filter((row) => row.getAttribute('role') === 'button')).toEqual([]);
+    tap(LIBRARY_TEST_ID.exercise('barbell-bench-press'));
+    expect(router.push).toHaveBeenLastCalledWith('/exercise/barbell-bench-press');
   });
 
   it('a new one renders no row that was there', () => {
@@ -408,6 +410,66 @@ describe('own exercises', () => {
     m.reset();
     own(INCLINE, HANG, { ...HANG, id: testUuid(703), name: 'Планка на кольцах' });
     expect(Object.fromEntries(m.renders)).toEqual({});
+  });
+});
+
+// Requirements 2.3, 4.3: the library shows a catalog exercise as the user has it.
+describe('an edited exercise of the catalog', () => {
+  const edit = (...rows: readonly Partial<ExerciseEdits>[]) => {
+    const edits = rows.map((row, n) =>
+      makeExerciseEdits({ id: testUuid(800 + n), exerciseSlug: 'plank', ...row }),
+    );
+    act(() => {
+      appStore.setState({ exerciseEdits: Object.fromEntries(edits.map((row) => [row.id, row])) });
+    });
+  };
+  const PLANK_ROW = LIBRARY_TEST_ID.exercise('plank');
+
+  it('stands where its group and its type say, in the counts too', () => {
+    m = mount(<LibraryScreen />);
+    const countOf = (group: 'core' | 'chest') =>
+      Number(/\d+$/.exec(byTestId(LIBRARY_TEST_ID.group(group)).textContent)?.[0]);
+    const [core, chest] = [countOf('core'), countOf('chest')];
+    edit({ muscleGroup: 'chest', changesMuscleGroup: true, type: 'bodyweight' });
+    expect([countOf('core'), countOf('chest')]).toEqual([core - 1, chest + 1]);
+    edit({ changesMuscleGroup: true });
+    expect(byTestId(LIBRARY_TEST_ID.WithoutGroup).textContent).toBe('1 упражнение без группы');
+    m.unmount();
+    edit({ type: 'cardio', changesCardioFields: true, recordsTime: true });
+    m = mount(<GroupScreen group="cardio" />);
+    expect(byTestId(PLANK_ROW).getAttribute('aria-label')).toBe('Планка, Кардио');
+  });
+
+  it('stands in the alphabet by its new name, and is found by it and by the catalog’s, which is shown', () => {
+    edit({ name: 'Ёлочка' });
+    m = mount(<GroupScreen group="core" />);
+    const names = labels(ROW);
+    expect(names).toContain('Ёлочка, Время');
+    expect(names.indexOf('Ёлочка, Время')).toBeLessThan(
+      names.indexOf('Подъём ног в висе, Свой вес'),
+    );
+    m.unmount();
+    m = mount(<LibraryScreen />);
+    type('елочка');
+    expect(labels(ROW)).toEqual(['Ёлочка, Время']);
+    type('планка');
+    expect(labels(ROW)).toEqual(['Боковая планка, Время', 'Ёлочка, Планка, Время']);
+    // By a synonym of the catalog as before.
+    type('на локтях');
+    expect(labels(ROW)).toEqual(['Ёлочка, планка на локтях, Время']);
+    type('');
+    setLocale('en');
+    type('plank');
+    expect(labels(ROW)).toContain('Ёлочка, Plank, Time');
+  });
+
+  it('renders no other row, and none when the row shows the same', () => {
+    m = mount(<GroupScreen group="core" />);
+    m.reset();
+    edit({ restSec: 60 });
+    expect(Object.fromEntries(m.renders)).toEqual({});
+    edit({ restSec: 60, type: 'bodyweight' });
+    expect(Object.fromEntries(m.renders)).toEqual({ ExerciseRow: 1 });
   });
 });
 

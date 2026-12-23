@@ -23,10 +23,11 @@ import {
   type Dispatch,
   DISPATCH_FAILURE,
   type DispatchDeps,
+  type DispatchOptions,
   type DispatchResult,
 } from './dispatch-types';
 import { applyTouchedRows, patchSync } from './store-writes';
-import { showToast, TOAST_KIND } from './toast-store';
+import { showUndo } from './toast-store';
 
 // dispatch: the single mutation point (state-model.md). Envelope → Zod → describe → apply on
 // SQLite → outbox in one transaction → store projection → "Undo" toast.
@@ -40,6 +41,7 @@ const showApplied = (
     changes: readonly RowChange[];
     inverse: InverseCommand | undefined;
     message: MessageRef | null;
+    onUndone: DispatchOptions['onUndone'];
   },
 ): void => {
   deps.store.batch(() => {
@@ -47,21 +49,13 @@ const showApplied = (
     // One more pending command: counted, not queried (the outbox may hold thousands).
     patchSync(deps.store, { pending: deps.store.getState().sync.pending + 1 });
   });
-  if (applied.inverse !== undefined && applied.message !== null) {
-    const { inverse, message } = applied;
-    showToast(deps.toasts, {
-      id: command.commandId,
-      kind: TOAST_KIND.Undo,
-      message,
-      inverses: [inverse],
-    });
-  }
+  showUndo(deps.toasts, { commandId: command.commandId, ...applied });
 };
 
 const run = (
   deps: DispatchDeps,
   command: Command,
-  undoable: boolean,
+  { undoable = true, onUndone }: DispatchOptions,
   report: ReportSyncError,
 ): DispatchResult => {
   const model = createSqliteReadModel(deps.db, deps.userId);
@@ -87,6 +81,7 @@ const run = (
       changes: result.changes,
       inverse: result.inverse,
       message,
+      onUndone,
     };
     showApplied(deps, command, shown);
   } catch (error) {
@@ -102,7 +97,7 @@ export const createDispatcher = (deps: DispatchDeps): Dispatch => {
     try {
       const parsed = buildCommand(deps, input);
       if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
-      return run(deps, parsed.command, options.undoable ?? true, report);
+      return run(deps, parsed.command, options, report);
     } catch (error) {
       // Thrown before or inside applyLocally, which rolled back: nothing was written.
       const detail = `${input.kind}: ${errorDetail(error)}`;

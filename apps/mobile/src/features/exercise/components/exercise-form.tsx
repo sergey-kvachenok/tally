@@ -26,6 +26,7 @@ import {
   Footer,
   FormScroll,
   ICON,
+  OutlinedButton,
   PrimaryButton,
   Screen,
   Section,
@@ -53,7 +54,7 @@ const close = (): void => {
   else router.replace(APP_ROUTES.tab(TAB.Library));
 };
 
-/** The form of a new exercise, and of the user's own one (requirements 4.6, 4.7). */
+/** The form of a new exercise, of the user's own one and of one of the catalog (requirements 4.6, 4.7). */
 export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
   const t = useMessages();
   const { theme } = useTheme();
@@ -160,6 +161,14 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
             }}
           />
         </Section>
+        {form.reset === null ? null : (
+          <OutlinedButton
+            testID={EXERCISE_TEST_ID.Reset}
+            label={t(MESSAGE_KEY.ResetEdits)}
+            icon={ICON.Restore}
+            onPress={form.reset}
+          />
+        )}
       </FormScroll>
     </Screen>
   );

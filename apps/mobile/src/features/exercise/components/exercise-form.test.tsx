@@ -1,19 +1,29 @@
 import {
   type CardioField,
+  CATALOG_TABLE,
   EXERCISE_TEST_ID,
   type Exercise,
   EXERCISE_SETS_MAX,
+  exerciseEditSetSchema,
+  exerciseEditsSchema,
   exerciseSchema,
   type ExerciseSet,
   exerciseSetSchema,
+  LIBRARY_TEST_ID,
   type MuscleGroup,
   type ExerciseType,
   TABLE_NAME,
 } from '@tally/shared/model';
 import {
+  DEADLIFT,
+  JUMP_ROPE,
+  makeCatalog,
   makeExercise,
+  makeExerciseEdits,
+  makeExerciseEditSet,
   makeExerciseSet,
   makeSettings,
+  SQUAT,
   TEST_ID,
   testUuid,
 } from '@tally/shared/testing';
@@ -21,7 +31,9 @@ import { router } from 'expo-router';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PART_TEST_ID } from '@/components/ui';
+import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
+import { ToastHost } from '@/components/toast-host';
+import { readCatalog, storeShippedCatalog } from '@/lib/db/catalog-store';
 import { countOutbox } from '@/lib/db/outbox';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
 import { seedChanges } from '@/lib/db/testing/seed';
@@ -29,14 +41,16 @@ import { writeRowChanges } from '@/lib/db/write-row-changes';
 import { INITIAL_APP_STATE } from '@/lib/store/app-state';
 import { appStore } from '@/lib/store/app-store';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
+import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store';
 import { projectInto } from '@/lib/store/store-writes';
 import { createHarness, type Harness, openSettingsDb } from '@/lib/store/testing/harness';
 import { toastStore } from '@/lib/store/toast-store';
+import { GroupScreen } from '@/features/library';
 import { mount, type Mounted } from '@/testing/render-harness';
 import { gesturesOn } from '@/testing/screen-gestures';
 
 import { NewExercise } from './new-exercise';
-import { OwnExercise } from './own-exercise';
+import { StoredExercise } from './stored-exercise';
 
 // The form of requirements 4.6 and 4.7 over the real dispatcher and SQLite. What is expected is
 // written by hand from the requirements.
@@ -128,7 +142,7 @@ const openNew = (given: { name?: string; group?: MuscleGroup } = {}) => {
 };
 const openOwn = (exercise: Exercise, ...sets: readonly ExerciseSet[]) => {
   seed({ [TABLE_NAME.Exercises]: [exercise], [TABLE_NAME.ExerciseSets]: sets });
-  m = mount(<OwnExercise id={exercise.id} />);
+  m = mount(<StoredExercise id={exercise.id} />);
 };
 const stored = () => {
   const model = createSqliteReadModel(h.db, TEST_ID.User);
@@ -548,7 +562,7 @@ describe('the unit', () => {
     expect(exercise).toMatchObject({ weightUnit: null });
     m.unmount();
     seed({ [TABLE_NAME.UserSettings]: [makeSettings({ weightUnit: 'lb' })] });
-    m = mount(<OwnExercise id={exercise?.id ?? ''} />);
+    m = mount(<StoredExercise id={exercise?.id ?? ''} />);
     expect(isChosen(`${Units}-lb`)).toBe(true);
     expect(list()).toEqual(['220 —']);
   });
@@ -976,7 +990,7 @@ describe('an own exercise', () => {
     tap(Save);
     expect(stored().sets).toMatchObject([{ weight: 300, weightUnit: 'kg', reps: null }]);
     m.unmount();
-    m = mount(<OwnExercise id={exercise.id} />);
+    m = mount(<StoredExercise id={exercise.id} />);
     expect(isChosen(EXERCISE_TEST_ID.type('bodyweight'))).toBe(true);
     expect(list()).toEqual(['+300 —']);
   });
@@ -1008,7 +1022,7 @@ describe('an own exercise', () => {
         [TABLE_NAME.ExerciseSets]: [{ ...FIRST, reps: 1 }],
       });
     });
-    expect(m.renders.get('OwnExercise') ?? 0).toBe(0);
+    expect(m.renders.get('StoredExercise') ?? 0).toBe(0);
     expect(shown(Name)).toBe('Тяга в Смите');
   });
 
@@ -1021,7 +1035,213 @@ describe('an own exercise', () => {
   });
 
   it('that is not there does not open, and that is no error', () => {
-    m = mount(<OwnExercise id={ROW.id} />);
+    m = mount(<StoredExercise id={ROW.id} />);
+    expect(find(EXERCISE_TEST_ID.Screen)).toBeNull();
+    expect(reportError).not.toHaveBeenCalled();
+  });
+});
+
+// Requirements 4.7, 2.3: the same form over the catalog and the user's edits of it.
+describe('an exercise of the catalog', () => {
+  const { Reset } = EXERCISE_TEST_ID;
+  const showStored = () => {
+    showCatalog(shownCatalogStore, readCatalog(h.db));
+  };
+  const openCatalog = (slug: string, seeded: Parameters<typeof seed>[0] = {}) => {
+    seed(seeded);
+    m = mount(<StoredExercise id={slug} />);
+  };
+  const edits = () => {
+    const model = createSqliteReadModel(h.db, TEST_ID.User);
+    return {
+      rows: model.rows(TABLE_NAME.ExerciseEdits).map((row) => exerciseEditsSchema.parse(row)),
+      sets: model
+        .rows(TABLE_NAME.ExerciseEditSets)
+        .map((row) => exerciseEditSetSchema.parse(row))
+        .sort((a, b) => a.position - b.position),
+    };
+  };
+  const catalogRows = () =>
+    Object.values(CATALOG_TABLE).map((table) => h.db.all(`SELECT * FROM ${table} ORDER BY 1, 2`));
+  /** Whether the row of «Присед» is marked in the group of the catalog; the mark is shown once. */
+  const isMarked = () => {
+    const screen = mount(<GroupScreen group="quads" />);
+    const row = screen.container.querySelector(
+      `[data-testid="${LIBRARY_TEST_ID.exercise('squat')}"]`,
+    );
+    const { textContent } = row ?? {};
+    screen.unmount();
+    // The row and the mark over it.
+    return textContent === 'ПриседПрисед';
+  };
+  const undo = () => {
+    act(() => {
+      byTestId(PART_TEST_ID.action(TOAST_TEST_ID)).click();
+    });
+  };
+
+  beforeEach(() => {
+    storeShippedCatalog(h.db, makeCatalog(1, SQUAT, DEADLIFT, JUMP_ROPE));
+    showStored();
+  });
+  afterEach(() => {
+    shownCatalogStore.setState({ catalog: null });
+  });
+
+  it('opens as the catalog has it, with one empty set and nothing to reset', () => {
+    openCatalog('deadlift');
+    const screen = text(EXERCISE_TEST_ID.Screen);
+    expect(screen).toContain('Упражнение');
+    expect(text(Save)).toBe('Сохранить');
+    expect(shown(Name)).toBe('Становая тяга');
+    expect(isChosen(EXERCISE_TEST_ID.type('weight_reps'))).toBe(true);
+    expect(isChosen(EXERCISE_TEST_ID.group('hamstrings'))).toBe(true);
+    expect(text(EQUIPMENT_FOLD)).toContain('Штанга');
+    expect(list()).toEqual(['— —']);
+    expect(find(Reset)).toBeNull();
+    m.unmount();
+    openCatalog('jump-rope');
+    expect(byTestId(`${Fields}-distance`).getAttribute('aria-checked')).toBe('false');
+    expect(list()).toEqual(['— —']);
+  });
+
+  it('saved untouched is not edited, and says it is saved', () => {
+    openCatalog('deadlift');
+    tap(Save);
+    expect(edits()).toEqual({ rows: [], sets: [] });
+    expect(toast()).toBe('toast.exerciseSaved Становая тяга');
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/hamstrings');
+  });
+
+  it('is saved as one change with only what was edited; the catalog stays as it is', () => {
+    const before = catalogRows();
+    openCatalog('deadlift');
+    enter(Name, 'Тяга');
+    tap(EXERCISE_TEST_ID.group('glutes'));
+    enter(WEIGHT, '100');
+    tap(ADD);
+    tap(Save);
+    expect(edits()).toEqual({
+      rows: [
+        makeExerciseEdits({
+          id: testUuid(602),
+          exerciseSlug: 'deadlift',
+          name: 'Тяга',
+          muscleGroup: 'glutes',
+          changesMuscleGroup: true,
+        }),
+      ],
+      sets: [601, 603].map((id, position) =>
+        makeExerciseEditSet({
+          id: testUuid(id),
+          editsId: testUuid(602),
+          position,
+          weight: 100,
+          weightUnit: 'kg',
+        }),
+      ),
+    });
+    expect(catalogRows()).toEqual(before);
+    expect(countOutbox(h.db).pending).toBe(1);
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/glutes');
+    expect(toast()).toBe('toast.exerciseSaved Тяга');
+    m.unmount();
+    openCatalog('deadlift');
+    expect(shown(Name)).toBe('Тяга');
+    expect(find(Reset)).not.toBeNull();
+    // The name and the group of the catalog, and one empty set: nothing is edited again.
+    enter(Name, 'Становая тяга');
+    tap(EXERCISE_TEST_ID.group('hamstrings'));
+    enter(WEIGHT, '');
+    tap(`${Sets}-1`);
+    tap(`${OPEN}-delete`);
+    tap(Save);
+    expect(edits()).toEqual({
+      rows: [makeExerciseEdits({ id: testUuid(602), exerciseSlug: 'deadlift' })],
+      sets: [],
+    });
+    m.unmount();
+    openCatalog('deadlift');
+    expect(find(Reset)).toBeNull();
+  });
+
+  it('of another type keeps one set until the user added some, as a new one does', () => {
+    openCatalog('deadlift');
+    chooseType('time');
+    enter(TIME, '45');
+    tap(Save);
+    expect(edits()).toMatchObject({
+      rows: [{ type: 'time', name: null, muscleGroup: null, changesMuscleGroup: false }],
+      sets: [{ timeSec: 45, weight: null }],
+    });
+  });
+
+  const EDITED = makeExerciseEdits({
+    name: 'Присед в Смите',
+    muscleGroup: 'glutes',
+    changesMuscleGroup: true,
+    note: 'Пояс',
+    restSec: 180,
+    workoutCount: 2,
+  });
+  const EDITED_ROWS = {
+    [TABLE_NAME.ExerciseEdits]: [EDITED],
+    [TABLE_NAME.ExerciseEditSets]: [
+      makeExerciseEditSet({ weight: 101, weightUnit: 'lb', reps: 5 }),
+      makeExerciseEditSet({ id: testUuid(91), position: 1, reps: 3, isCustomized: true }),
+    ],
+  };
+  const openEdited = () => {
+    openCatalog('squat', EDITED_ROWS);
+    m.unmount();
+    m = mount(
+      <>
+        <StoredExercise id="squat" />
+        <ToastHost />
+      </>,
+    );
+  };
+
+  it('saved with one more edit keeps the rest of them, an untouched weight and the workouts', () => {
+    openEdited();
+    expect(list()[0]).toBe('45 5');
+    enter(Note, 'Пояс и стойки');
+    tap(Save);
+    expect(edits()).toEqual({
+      rows: [{ ...EDITED, note: 'Пояс и стойки' }],
+      sets: EDITED_ROWS[TABLE_NAME.ExerciseEditSets],
+    });
+  });
+
+  it('is reset at once to the group of the catalog, the typed text dropped; «Отменить» brings all back', () => {
+    openEdited();
+    const before = edits();
+    enter(Name, 'Не сохранено');
+    // Refused if it were taken, which would say so over the message of the reset.
+    typeIn(REST, 'abc');
+    expect(text(Reset)).toBe('Сбросить свои правки');
+    tap(Reset);
+    tap(Reset);
+    act(() => {
+      byTestId(REST).blur();
+    });
+    expect(edits()).toEqual({
+      rows: [makeExerciseEdits({ workoutCount: 2 })],
+      sets: [],
+    });
+    expect(countOutbox(h.db).pending).toBe(1);
+    expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/quads');
+    expect(toast()).toBe('toast.asInCatalog Присед');
+    expect([isMarked(), isMarked()]).toEqual([true, false]);
+    undo();
+    expect(edits()).toEqual(before);
+    seed({ [TABLE_NAME.ExerciseEdits]: [makeExerciseEdits()] });
+    expect(isMarked()).toBe(true);
+    expect(router.dismissTo).toHaveBeenCalledOnce();
+  });
+
+  it('that is not in the catalog does not open', () => {
+    openCatalog('flying');
     expect(find(EXERCISE_TEST_ID.Screen)).toBeNull();
     expect(reportError).not.toHaveBeenCalled();
   });

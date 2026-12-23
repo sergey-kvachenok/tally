@@ -229,7 +229,7 @@ export const LAYOUT = {
     reasonTop: 6,
   },
   /** A bordered button across the screen; `reasonGap` is above the reason it is inactive. */
-  outlinedButton: { minHeight: 52, reasonGap: 8 },
+  outlinedButton: { minHeight: 52, gap: 8, reasonGap: 8 },
   tabBar: { minHeight: 70, bottom: 4, gap: 4, pill: { width: 52, height: 30 } },
   toast: {
     side: 14,

@@ -20,13 +20,12 @@ type Props = {
   readonly onMarkShown: (mark: ShownView) => void;
 };
 
-/** An exercise in a list: the icon of its type and its name. A tap on the user's own opens its form. */
+/** An exercise in a list: the icon of its type and its name. A tap opens its form. */
 export const ExerciseRow = memo(function ExerciseRow({ id, synonym, isLast, onMarkShown }: Props) {
   useRenderProbe('ExerciseRow');
   const t = useMessages();
   const name = useExerciseField(id, 'name');
   const type = useExerciseField(id, 'type');
-  const isOwn = useExerciseField(id, 'isOwn');
   const isMarked = useIsMarked(id);
   const open = useCallback(() => {
     Keyboard.dismiss();
@@ -41,7 +40,7 @@ export const ExerciseRow = memo(function ExerciseRow({ id, synonym, isLast, onMa
       title={name}
       note={synonym ?? undefined}
       isLast={isLast}
-      onPress={isOwn === true ? open : undefined}
+      onPress={open}
       onMarkEnd={isMarked ? unmarkExercise : undefined}
       onMarkShown={onMarkShown}
       accessibilityLabel={said.filter((text) => text !== null).join(', ')}

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { PART_TEST_ID } from './part-test-ids';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -52,7 +53,7 @@ export const UndoToast = ({ message, testID, action, onPlaced }: Props) => {
       </UiText>
       {action ? (
         <TapArea
-          testID={`${testID}-action`}
+          testID={PART_TEST_ID.action(testID)}
           accessibilityLabel={action.label}
           onPress={action.onPress}
           drawnHeight={size * line + 2 * toast.actionPadding}

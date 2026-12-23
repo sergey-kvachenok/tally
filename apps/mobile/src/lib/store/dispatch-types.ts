@@ -30,12 +30,14 @@ export type DispatchInput<K extends ImplementedKind = ImplementedKind> = {
 /** Any one kind's input (a distributive union): lists of inputs for dispatchGroup. */
 export type AnyDispatchInput = { [K in ImplementedKind]: DispatchInput<K> }[ImplementedKind];
 
-type DispatchOptions = {
+export type DispatchOptions = {
   /**
    * false shows no "Undo" toast: for the toast's own inverse, and for a change the user undoes by
    * choosing again (a setting).
    */
   readonly undoable?: boolean;
+  /** What the screen does once the toast's "Undo" was applied. */
+  readonly onUndone?: () => void;
 };
 
 export const DISPATCH_FAILURE = {
