@@ -7,9 +7,8 @@ import { patchRows, type RowsById } from './stable-rows';
 import type { TouchedRow } from './touched-rows';
 
 // The slices of the own exercises, of the edits of the catalog's, of the sets of both and of the
-// archive. The full
-// projection and the point updates differ only in which rows they read again; what the slices make of
-// them is written here once.
+// archive. The full projection and the point updates differ only in which rows they read again; what the
+// slices make of them is written here once.
 
 type ExerciseSlices = Omit<Projection, 'settings'>;
 type ExerciseTable = Exclude<TableName, typeof TABLE_NAME.UserSettings>;

@@ -10,8 +10,8 @@ import {
 import { exerciseIn, type Library, type LibraryExercise, libraryIn } from '../lib/library';
 
 /**
- * The catalog as the user has it, without the archive, and the user's own exercises, in the language of the interface; null
- * until the catalog is read.
+ * The catalog as the user has it, without the archive, and the user's own exercises, in the language of
+ * the interface; null until the catalog is read.
  */
 export const useLibrary = (): Library | null => {
   const locale = useLocale();

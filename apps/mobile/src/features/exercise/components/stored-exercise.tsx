@@ -72,9 +72,9 @@ const OpenedExercise = ({ id }: { readonly id: string }) => {
 
 /**
  * The form of an exercise of the library, as it was stored when the form was opened: of an own one by
- * its id, of a catalog one by its slug. The library when it is not there, in the archive, or not whole. Nothing changes
- * an open form from outside but the «Отменить» of a reset: the user asked for the edits back, so the
- * form opens again with them, and what was typed in it since is given up.
+ * its id, of a catalog one by its slug. The library when it is not there, in the archive, or not
+ * whole. Nothing changes an open form from outside but the «Отменить» of a reset: the user asked for
+ * the edits back, so the form opens again with them, and what was typed in it since is given up.
  */
 export const StoredExercise = ({ id }: { readonly id: string }) => {
   useRenderProbe('StoredExercise');

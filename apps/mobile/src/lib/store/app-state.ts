@@ -10,8 +10,8 @@ import type {
 import type { RowsById } from './stable-rows';
 
 // What screens read: the settings, the user's own exercises, their edits of the catalog's, what of it is
-// in the archive, and the state of the outbox. Written only through store-writes.ts: a command patches exactly the rows it touched;
-// the runtime start projects everything.
+// in the archive, and the state of the outbox. Written only through store-writes.ts: a command patches
+// exactly the rows it touched; the runtime start projects everything.
 
 export type SyncStatus = {
   /** Unconfirmed commands that are not refused. */

@@ -34,8 +34,8 @@ type Ending = {
 
 /**
  * How the form of an exercise ends: its one save, the reset of the user's edits, or the exercise
- * leaving the library. `draft` reads the
- * form as it is now, with what the field taken a moment ago has changed.
+ * leaving the library. `draft` reads the form as it is now, with what the field taken a moment ago has
+ * changed.
  */
 export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
   const dispatch = useDispatch();
