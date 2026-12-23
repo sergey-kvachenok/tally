@@ -1,3 +1,13 @@
+export { AddButton } from './add-button';
+export { Card } from './card';
+export { ChoiceCard } from './choice-card';
+export { Footer } from './footer';
+export { LinkRow } from './link-row';
+export { OwnChip } from './own-chip';
+export { PictureChoice } from './picture-choice';
+export { Switch } from './switch';
+export { TextField } from './text-field';
+export { TapArea } from './tap-area';
 export { Screen } from './screen';
 export { PrimaryButton } from './primary-button';
 export { UndoToast } from './undo-toast';

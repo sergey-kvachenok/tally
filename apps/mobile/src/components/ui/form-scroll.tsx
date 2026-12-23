@@ -17,10 +17,12 @@ import { offsetToReveal } from './offset-to-reveal';
 type Props = {
   readonly children: ReactNode;
   readonly contentContainerStyle: StyleProp<ViewStyle>;
+  /** Stays under what scrolls, and above the keyboard. */
+  readonly footer?: ReactNode;
 };
 
 /** What scrolls under a screen's header; the field being typed in stays above the keyboard. */
-export const FormScroll = ({ children, contentContainerStyle }: Props) => {
+export const FormScroll = ({ children, contentContainerStyle, footer }: Props) => {
   const { theme } = useTheme();
   const scroll = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
@@ -51,6 +53,7 @@ export const FormScroll = ({ children, contentContainerStyle }: Props) => {
       >
         {children}
       </ScrollView>
+      {footer}
     </KeyboardAvoidingView>
   );
 };

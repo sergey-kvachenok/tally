@@ -1,5 +1,7 @@
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { Icon } from './icon';
+import { ICON } from './icon-shapes';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -8,10 +10,21 @@ type Props = {
   readonly onPress: () => void;
   readonly testID: string;
   readonly selected: boolean;
+  /** What TalkBack says, when it is more than the label. */
+  readonly accessibilityLabel?: string;
+  /** The user's own value, beside the offered ones: a pen, and a dashed border until it is chosen. */
+  readonly isOwn?: boolean;
 };
 
 /** One choice of several; the chosen one is filled. */
-export const Chip = ({ label, onPress, testID, selected }: Props) => {
+export const Chip = ({
+  label,
+  onPress,
+  testID,
+  selected,
+  accessibilityLabel = label,
+  isOwn = false,
+}: Props) => {
   const { theme } = useTheme();
   const { chip, border } = theme.layout;
   const c = theme.colors;
@@ -20,19 +33,24 @@ export const Chip = ({ label, onPress, testID, selected }: Props) => {
   return (
     <TapArea
       testID={testID}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
       onPress={onPress}
       drawnHeight={chip.height}
       room={{ top: half, right: half, bottom: half, left: half }}
       style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: chip.iconGap,
         paddingHorizontal: chip.side,
         borderWidth: border,
+        borderStyle: isOwn && !selected ? 'dashed' : 'solid',
         borderRadius: theme.radii.chip,
         borderColor: selected ? c.accent : c.line,
         backgroundColor: selected ? c.accent : undefined,
       }}
     >
+      {isOwn ? <Icon name={ICON.Pen} color={selected ? c.onAccent : c.text} size="chip" /> : null}
       <UiText size="caption" weight="semiBold" tone={selected ? 'onAccent' : 'text'}>
         {label}
       </UiText>

@@ -3,31 +3,28 @@ import { View } from 'react-native';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { Icon } from './icon';
-import type { IconName } from './icon-shapes';
+import { ICON, type IconName } from './icon-shapes';
+import { Mark } from './mark';
+import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
-type Props = {
+type ContentProps = {
   readonly icon: IconName;
   readonly title: string;
   /** Small, under the title. */
   readonly note?: string | undefined;
   /** The last row of its section has no line under it. */
   readonly isLast: boolean;
-  /** What TalkBack says of the whole row, the icon included. */
-  readonly accessibilityLabel: string;
-  readonly testID: string;
+  readonly tone: 'text' | 'onAccentSecondary';
+  readonly isLink: boolean;
 };
 
-/** A row of a list: an icon in a box, then a name on as many lines as it needs. */
-export const ListRow = ({ icon, title, note, isLast, accessibilityLabel, testID }: Props) => {
+const Content = ({ icon, title, note, isLast, tone, isLink }: ContentProps) => {
   const { theme } = useTheme();
   const { listRow, border, hairline } = theme.layout;
   const c = theme.colors;
   return (
     <View
-      testID={testID}
-      accessible
-      accessibilityLabel={accessibilityLabel}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -49,10 +46,10 @@ export const ListRow = ({ icon, title, note, isLast, accessibilityLabel, testID 
           borderRadius: theme.radii.control,
         }}
       >
-        <Icon name={icon} color={c.text} size="boxed" />
+        <Icon name={icon} color={c[tone]} size="boxed" />
       </View>
       <View style={{ flex: 1 }}>
-        <UiText size="item" weight="semiBold">
+        <UiText size="item" weight="semiBold" tone={tone}>
           {title}
         </UiText>
         {note === undefined ? null : (
@@ -61,6 +58,49 @@ export const ListRow = ({ icon, title, note, isLast, accessibilityLabel, testID 
           </UiText>
         )}
       </View>
+      {isLink ? <Icon name={ICON.Forward} color={c.textSecondary} size="end" /> : null}
     </View>
+  );
+};
+
+type Props = Omit<ContentProps, 'tone' | 'isLink'> & {
+  /** What TalkBack says of the whole row, the icon included. */
+  readonly accessibilityLabel: string;
+  /** Opens what the row names; without it the row is only read. */
+  readonly onPress?: (() => void) | undefined;
+  /** The row is new here and marked for a moment; called when the mark is gone. */
+  readonly onMarkEnd?: (() => void) | undefined;
+  readonly testID: string;
+};
+
+/** A row of a list: an icon in a box, then a name on as many lines as it needs. */
+export const ListRow = ({ accessibilityLabel, onPress, onMarkEnd, testID, ...rest }: Props) => {
+  const { theme } = useTheme();
+  const content = { ...rest, isLink: onPress !== undefined };
+  const row = (
+    <>
+      <Content {...content} tone="text" />
+      {onMarkEnd === undefined ? null : (
+        <Mark onEnd={onMarkEnd}>
+          <Content {...content} tone="onAccentSecondary" />
+        </Mark>
+      )}
+    </>
+  );
+  if (onPress === undefined)
+    return (
+      <View testID={testID} accessible accessibilityLabel={accessibilityLabel}>
+        {row}
+      </View>
+    );
+  return (
+    <TapArea
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      pressedStyle={{ backgroundColor: theme.colors.surface }}
+    >
+      {row}
+    </TapArea>
   );
 };

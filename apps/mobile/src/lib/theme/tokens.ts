@@ -14,6 +14,8 @@ export type Palette = {
   /** The icon of a chosen thing, on `accent` (requirements 10). */
   readonly onAccentIcon: string;
   readonly accentSecondary: string;
+  /** Text on `accentSecondary`. */
+  readonly onAccentSecondary: string;
   readonly success: string;
   readonly warning: string;
   readonly line: string;
@@ -88,6 +90,14 @@ export const TYPE_SCALE = {
   action: { size: 17, line: 1.3, tracking: 0 },
   /** The label of an outlined button. */
   outlined: { size: 16, line: 1.3, tracking: 0 },
+  /** The text typed into a form: a name that is its title, and a note. */
+  fieldTitle: { size: 19, line: 1.3, tracking: 0 },
+  fieldNote: { size: 16, line: 1.4, tracking: 0 },
+  /** The numbers of a set in the list, and the names over their columns. */
+  setNumber: { size: 19, line: 1.3, tracking: 0 },
+  column: { size: 12, line: 1.3, tracking: 0 },
+  /** The label of a small switch, and the value beside a section's name. */
+  small: { size: 14, line: 1.3, tracking: 0 },
   /** The text typed into a search field. */
   search: { size: 17, line: 1.3, tracking: 0 },
   /** The name of a list's row. */
@@ -115,13 +125,19 @@ export const LAYOUT = {
   content: { top: 6, side: 32, bottom: 44, gap: 22 },
   /** A bordered group of rows under its section's name. */
   group: { side: 12, labelGap: 8 },
+  /** A second card under the first one of a section, and the hint under a card. */
+  card: { gap: 10, hintTop: 8 },
   row: { minHeight: 64, gap: 8, openPadding: 12 },
-  chip: { height: 36, side: 10, gap: 4 },
+  chip: { height: 36, side: 10, gap: 4, iconGap: 4 },
+  /** The field a chip turns into, for a number and for a name. */
+  chipField: { narrow: 72, wide: 140 },
+  /** A switch of a few short names beside a section's name. */
+  switch: { padding: 2, radius: 12, option: { height: 36, minWidth: 42, side: 8, radius: 9 } },
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
   stepper: { button: 46, field: 86, gap: 8 },
-  /** An icon that acts alone, one in a box, one beside a value, one that begins a line of small text. */
-  icon: { size: { alone: 22, boxed: 20, value: 16, line: 15 }, stroke: 2 },
+  /** An icon that acts alone, one in a box, one that ends a row, one beside a value, one that begins a line of small text, one in a chip. */
+  icon: { size: { alone: 22, boxed: 20, end: 18, value: 16, line: 15, chip: 14 }, stroke: 2 },
   /** A round button that is an icon alone, on a screen and inside a field, where it is its whole touch zone. */
   iconButton: { alone: 44, inField: TOUCH.minDp },
   /** The field a search is typed into; `text` is where the text begins, after the icon. */
@@ -143,10 +159,48 @@ export const LAYOUT = {
     cornerRight: 10,
     pressedScale: 0.97,
   },
+  /** A dashed button that adds one more: across a screen's list, and in a card. */
+  addButton: {
+    list: { minHeight: 54, gap: 8, side: 12, padding: 6 },
+    card: { minHeight: 48, gap: 6, side: 12, padding: 6 },
+  },
+  /** Around the button that adds an exercise under a list. */
+  listEnd: { top: 6 },
+  /** A dashed row that leads to one more list. */
+  linkRow: { top: 12, minHeight: 52, side: 14, gap: 10 },
+  /** A card of a choice of two in a line: an icon, a name and an example. */
+  choiceCards: { gap: 8, inLine: 2, least: 130 },
+  choiceCard: { minHeight: 96, padding: 12, gap: 6 },
+  /** A choice of small pictures; a chosen one has a border of `chosenBorder`. */
+  pictures: { gap: 6, inLine: 6, padding: 8, radius: 14, chosenBorder: 2.5 },
+  /** A field of several lines: a name that is the title of the form, and a note. */
+  textField: {
+    side: 16,
+    padding: 14,
+    title: { minHeight: 56 },
+    note: { minHeight: 96 },
+    focusBorder: 2.5,
+  },
+  /** The bar under a form with its button. */
+  footer: { top: 10, side: 16, bottom: 16 },
+  /** The list of sets: the columns between the set's number and the end, a row, and the open set. */
+  setList: {
+    first: 32,
+    end: 28,
+    headMinHeight: 34,
+    rowMinHeight: 52,
+    open: { vertical: 4, outside: 7, side: 10, radius: 14, headMinHeight: 42 },
+    remove: { gap: 4, padding: 6, side: 8, radius: 10 },
+    add: { top: 10, bottom: 12 },
+  },
   listRow: { minHeight: 58, padding: 7, gap: 12, box: 38 },
-  emptyList: { top: 35, side: 4 },
+  emptyList: { top: 35, side: 4, bottom: 4 },
   /** The body figure, on a tile and at the head of a screen, there on a box of its own. */
-  figure: { tile: { width: 40, height: 62 }, head: { width: 44, height: 68 } },
+  figure: {
+    choice: { width: 24, height: 38 },
+    tile: { width: 40, height: 62 },
+    head: { width: 44, height: 68 },
+  },
   /** The figure's box at the head of a list, and the number of its rows beside it. */
   listHead: { side: 20, bottom: 12, gap: 14, box: { width: 72, height: 80 } },
   /** Small text that is not in a card: between its paragraphs, between an icon and its line. */
@@ -187,6 +241,8 @@ export const LAYOUT = {
  */
 export const MAX_FONT_SCALE = { tab: 1.08 } as const;
 /** Opacity of pressed and of inactive controls. */
-export const OPACITY = { pressed: 0.85, inactive: 0.4 } as const;
+export const OPACITY = { pressed: 0.85, inactive: 0.4, chosenDetail: 0.7 } as const;
+/** How long a thing that is new on the screen is marked. */
+export const MARK_MS = 1_800;
 /** WCAG AA for text; every palette is tested against it (contrast.test.ts). */
 export const MIN_TEXT_CONTRAST = 4.5;
