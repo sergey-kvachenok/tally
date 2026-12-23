@@ -11,6 +11,7 @@ const CACHED = [
   'getCatalogEntry',
   'getExerciseEdits',
   'getExerciseEditSets',
+  'getArchivedExercise',
 ] as const satisfies readonly (keyof ReadModel)[];
 
 type Reader = (id: string) => unknown;

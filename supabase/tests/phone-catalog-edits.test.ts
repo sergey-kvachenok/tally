@@ -18,7 +18,14 @@ import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-comm
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
 import catalogSource from '../seed/catalog.json';
 import { catalogLoadSql } from '../seed/catalog-load';
-import { refuseCommand, rowsOnPhone, rowsOnServer, syncAll, undoDiscard } from './compared-rows';
+import {
+  refuseCommand,
+  rowsOnPhone,
+  rowsOnServer,
+  syncAll,
+  undoDiscard,
+  undoLast,
+} from './compared-rows';
 import { SchemaDb } from './harness';
 import { applied, createPhone, type Phone, startApp } from './phone';
 
@@ -65,12 +72,6 @@ describe('the edits of a catalog exercise', () => {
     const payload = { exerciseSlug: 'deadlift' };
     return applied(phone.runtime.dispatch({ kind: ResetCatalogExercise, source, payload })).command
       .commandId;
-  };
-  /** «Отменить» of the reset. */
-  const undoReset = (): void => {
-    const { current } = phone.toasts.getState();
-    if (current?.kind !== 'undo') throw new Error('no «Отменить»');
-    for (const inverse of current.inverses) applied(phone.runtime.dispatch({ ...inverse, source }));
   };
   const sync = () => syncAll(phone);
   const onPhone = () => rowsOnPhone(phone, TABLES);
@@ -144,7 +145,7 @@ describe('the edits of a catalog exercise', () => {
     await sync();
     expect(await onServer()).toEqual(onPhone());
     expect(onPhone()).toMatchObject([{ ...NO_CATALOG_EDITS, id: EDITS }]);
-    undoReset();
+    undoLast(phone);
     await sync();
     expect(unclocked()).toEqual(before);
     expect(await onServer()).toEqual(onPhone());
@@ -232,7 +233,7 @@ describe('the edits of a catalog exercise', () => {
     save(largest(600));
     // The longest one: the undo of a reset says every set again.
     reset();
-    undoReset();
+    undoLast(phone);
     const sizes = await db.admin(
       `select pg_catalog.octet_length(e::jsonb::text) < public.cmd_max_envelope_bytes() as fits
        from unnest($1::text[]) as e`,

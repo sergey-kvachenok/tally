@@ -62,12 +62,23 @@ describe('the exercises in the store', () => {
       /** Edits of a catalog exercise with the same sets, or their reset. */
       const changeCatalog = () => {
         const exerciseSlug = [SQUAT.slug, DEADLIFT.slug][pick(2)] ?? '';
+        const archived = Object.values(before.archivedExercises).some(
+          (inArchive) => inArchive.exerciseSlug === exerciseSlug,
+        );
         const row = Object.values(before.exerciseEdits).find(
           (edits) => edits.exerciseSlug === exerciseSlug,
         );
-        if (row !== undefined && hasCatalogEdits(row, []) && pick(2) === 0) {
+        if (!archived && row !== undefined && hasCatalogEdits(row, []) && pick(2) === 0) {
           const payload = { exerciseSlug };
           return h.dispatch({ kind: COMMAND_KIND.ResetCatalogExercise, source, payload });
+        }
+        if (archived) {
+          const kind = COMMAND_KIND.UnarchiveCatalogExercise;
+          return h.dispatch({ kind, source, payload: { exerciseSlug } });
+        }
+        if (pick(3) === 0) {
+          const kind = COMMAND_KIND.ArchiveCatalogExercise;
+          return h.dispatch({ kind, source, payload: { id: testUuid(600 + step), exerciseSlug } });
         }
         const payload = {
           ...NO_CATALOG_EDITS,
@@ -84,7 +95,13 @@ describe('the exercises in the store', () => {
         return h.dispatch({ kind: COMMAND_KIND.SaveCatalogExercise, source, payload });
       };
       const kind = id in before.exercises ? COMMAND_KIND.SaveExercise : COMMAND_KIND.CreateExercise;
+      /** Deletes the exercise when it is there; else its form makes it. */
+      const removeOrMake = () =>
+        id in before.exercises
+          ? h.dispatch({ kind: COMMAND_KIND.DeleteExercise, source, payload: { id } })
+          : h.dispatch(input(kind, form));
       const gestures = [
+        removeOrMake,
         () => h.dispatch(settingsInput({ defaultRestSec: 15 * (1 + pick(9)) })),
         changeCatalog,
         changeCatalog,
@@ -116,9 +133,16 @@ describe('the exercises in the store', () => {
     expect(after.exercises[first]).toBe(before.exercises[first]);
     expect(after.exerciseSets[setId(0, 0)]).toBe(before.exerciseSets[setId(0, 0)]);
     expect(after.exerciseSetIds[second]).toBe(before.exerciseSetIds[second]);
+    // A delete takes the rows of its exercise out of every slice, and leaves the others' objects.
+    const payload = { id: second };
+    h.dispatch({ kind: COMMAND_KIND.DeleteExercise, source, payload });
+    const { exercises, exerciseSets, exerciseSetIds } = h.store.getState();
+    expect([Object.keys(exercises), Object.keys(exerciseSetIds)]).toEqual([[first], [first]]);
+    expect(Object.keys(exerciseSets)).toEqual([setId(0, 0), setId(0, 1)]);
+    expect(exercises[first]).toBe(before.exercises[first]);
     h.dispatch(settingsInput({ theme: 'night' }));
-    expect(h.store.getState().exercises).toBe(after.exercises);
-    expect(h.store.getState().exerciseSets).toBe(after.exerciseSets);
+    expect(h.store.getState().exercises).toBe(exercises);
+    expect(h.store.getState().exerciseSets).toBe(exerciseSets);
   });
 
   it('a save reads and writes each table in the same few statements, however many the sets', () => {

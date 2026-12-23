@@ -32,6 +32,7 @@ export const PHONE_SYNCED_TABLES = [
   TABLE_NAME.ExerciseSets,
   TABLE_NAME.ExerciseEdits,
   TABLE_NAME.ExerciseEditSets,
+  TABLE_NAME.ArchivedExercises,
 ] as const satisfies readonly TableName[];
 
 export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [

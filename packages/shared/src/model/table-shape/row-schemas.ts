@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 
+import { archivedExerciseSchema } from '../archived-exercise';
 import {
   EXERCISE_SETTINGS_RULES,
   exerciseSchema,
@@ -28,6 +29,7 @@ export const ROW_SCHEMAS = {
   exercise_sets: exerciseSetSchema.extend(rowClockShape),
   exercise_edits: exerciseEditsSchema.extend(rowClockShape),
   exercise_edit_sets: exerciseEditSetSchema.extend(rowClockShape),
+  archived_exercises: archivedExerciseSchema.extend(rowClockShape),
 } as const satisfies AllowlistedHaveRowSchemas;
 
 /** The rules between the fields of a row, for the tables that have any. */

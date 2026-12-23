@@ -1,4 +1,5 @@
 import type {
+  ArchivedExercise,
   Exercise,
   ExerciseEdits,
   ExerciseEditSet,
@@ -8,8 +9,8 @@ import type {
 
 import type { RowsById } from './stable-rows';
 
-// What screens read: the settings, the user's own exercises, their edits of the catalog's and the state
-// of the outbox. Written only through store-writes.ts: a command patches exactly the rows it touched;
+// What screens read: the settings, the user's own exercises, their edits of the catalog's, what of it is
+// in the archive, and the state of the outbox. Written only through store-writes.ts: a command patches exactly the rows it touched;
 // the runtime start projects everything.
 
 export type SyncStatus = {
@@ -43,6 +44,8 @@ export type Projection = {
   readonly exerciseEdits: RowsById<ExerciseEdits>;
   readonly exerciseEditSets: RowsById<ExerciseEditSet>;
   readonly exerciseEditSetIds: IdLists;
+  /** The catalog exercises in the archive, by the id of the row that says so. */
+  readonly archivedExercises: RowsById<ArchivedExercise>;
 };
 
 export type AppState = Projection & { readonly sync: SyncStatus };
@@ -55,6 +58,7 @@ export const EMPTY_PROJECTION: Projection = {
   exerciseEdits: {},
   exerciseEditSets: {},
   exerciseEditSetIds: {},
+  archivedExercises: {},
 };
 
 export const INITIAL_APP_STATE: AppState = {

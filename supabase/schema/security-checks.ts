@@ -32,6 +32,7 @@ const READ_TABLES = [
   'exercise_sets',
   'exercise_edits',
   'exercise_edit_sets',
+  'archived_exercises',
   'catalog_exercises',
   'catalog_exercise_names',
   'catalog_exercise_synonyms',

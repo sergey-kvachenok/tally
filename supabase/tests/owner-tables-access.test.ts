@@ -1,5 +1,6 @@
 import { TABLE_NAME, type TableName } from '@tally/shared/model';
 import {
+  makeArchivedExercise,
   makeCatalog,
   makeExercise,
   makeExerciseEdits,
@@ -50,6 +51,10 @@ const ROWS: Readonly<Record<TableName, readonly Row[]>> = {
   [TABLE_NAME.ExerciseEditSets]: [
     makeExerciseEditSet(),
     makeExerciseEditSet({ id: testUuid(191), userId: STRANGER, editsId: STRANGER_EDITS }),
+  ],
+  [TABLE_NAME.ArchivedExercises]: [
+    makeArchivedExercise(),
+    makeArchivedExercise({ id: testUuid(196), userId: STRANGER }),
   ],
 };
 const TABLES = Object.keys(ROWS) as TableName[];

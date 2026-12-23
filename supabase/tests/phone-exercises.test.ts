@@ -1,4 +1,9 @@
-import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
+import {
+  COMMAND_KIND,
+  COMMAND_SOURCE,
+  REFUSAL_REASON,
+  SERVER_REFUSAL,
+} from '@tally/shared/commands';
 import {
   distanceIn,
   newSet,
@@ -29,7 +34,15 @@ import { openStored, savedDraft } from '../../apps/mobile/src/features/exercise/
 import { readOutboxEntries } from '../../apps/mobile/src/lib/db/outbox';
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
-import { refuseCommand, rowsOnPhone, rowsOnServer, syncAll, undoDiscard } from './compared-rows';
+import {
+  refuseCommand,
+  rowsOnPhone,
+  rowsOnServer,
+  syncAll,
+  undoDiscard,
+  undoLast,
+  deletedByStranger,
+} from './compared-rows';
 import { type Row, SchemaDb } from './harness';
 import { applied, createPhone, type Phone, startApp } from './phone';
 
@@ -75,6 +88,14 @@ describe('an own exercise', () => {
 
   const write = (kind: Kind, payload: Form): string =>
     applied(phone.runtime.dispatch({ kind, source: COMMAND_SOURCE.Ui, payload })).command.commandId;
+  const remove = (id = CREATED.id): string =>
+    applied(
+      phone.runtime.dispatch({
+        kind: COMMAND_KIND.DeleteExercise,
+        source: COMMAND_SOURCE.Ui,
+        payload: { id },
+      }),
+    ).command.commandId;
   const sync = () => syncAll(phone);
   const onPhone = () => rowsOnPhone(phone, TABLES);
   const onServer = () => rowsOnServer(db, TABLES);
@@ -239,6 +260,92 @@ describe('an own exercise', () => {
       { id: B, weight: null, weightUnit: null, reps: null, timeSec: null },
     ]);
     expect(await onServer()).toEqual(rows);
+  });
+
+  it('deleted is gone on both sides with its sets, and «Отменить» gives the same rows', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    const before = onPhone().map((row) => ({ ...row, clientTs: null }));
+    remove();
+    expect(onPhone()).toEqual([]);
+    expect(phone.store.getState()).toMatchObject({
+      exercises: {},
+      exerciseSets: {},
+      exerciseSetIds: {},
+    });
+    await sync();
+    expect(await onServer()).toEqual([]);
+    undoLast(phone);
+    await sync();
+    expect(onPhone().map((row) => ({ ...row, clientTs: null }))).toEqual(before);
+    expect(before).toMatchObject([
+      { name: CREATED.name, ownEquipment: 'Смит', ownWeightStep: 7.5, restSec: 0 },
+      { id: A, position: 0, weight: 100, reps: 5, isCustomized: false },
+      { id: B, position: 1, weight: 102.5, reps: 3, isCustomized: true },
+    ]);
+    expect(await onServer()).toEqual(onPhone());
+  });
+
+  it('made and deleted without a network is on neither side; with «Отменить» it is on both', async () => {
+    write(CreateExercise, CREATED);
+    remove();
+    undoLast(phone);
+    const rows = onPhone();
+    expect(rows).toHaveLength(3);
+    phone = startApp(phone);
+    expect(onPhone()).toEqual(rows);
+    await sync();
+    expect(await onServer()).toEqual(rows);
+    write(CreateExercise, { ...CREATED, id: testUuid(161), sets: [set(C, 60, 5)] });
+    remove(testUuid(161));
+    remove();
+    await sync();
+    expect(onPhone()).toEqual([]);
+    expect(await onServer()).toEqual([]);
+  });
+
+  it('refused when deleted: «Убрать» brings it back, «Отменить» deletes it again', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    const account = onPhone();
+    await refuseCommand(db, phone, remove());
+    const before = snapshotLocalDb(phone.local);
+    await phone.runtime.refusal.discard();
+    expect(onPhone()).toEqual(account);
+    expect(await onServer()).toEqual(account);
+    undo();
+    expect(snapshotLocalDb(phone.local)).toEqual(before);
+    expect(onPhone()).toEqual([]);
+  });
+
+  it('refused when deleted and put back since: «Убрать» leaves one of it, on both sides', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    const id = remove();
+    const { current } = phone.toasts.getState();
+    await refuseCommand(db, phone, id);
+    phone.toasts.setState({ current });
+    undoLast(phone);
+    await phone.runtime.refusal.discard();
+    await sync();
+    expect(onPhone()).toMatchObject([{ name: CREATED.name }, { id: A }, { id: B }]);
+    expect(await onServer()).toEqual(onPhone());
+  });
+
+  it('of an account is not deleted by a command of another one', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    const before = await onServer();
+    expect(before).toHaveLength(3);
+    const aimed = [
+      { table: TABLE_NAME.ExerciseSets, id: A },
+      { table: TABLE_NAME.Exercises, id: CREATED.id },
+    ];
+    expect(await deletedByStranger(db, COMMAND_KIND.DeleteExercise, aimed)).toEqual([
+      SERVER_REFUSAL.InvalidPayload,
+      SERVER_REFUSAL.InvalidPayload,
+    ]);
+    expect(await onServer()).toEqual(before);
   });
 
   it('saved under another name after the app’s unit changed keeps its weights and its step', async () => {

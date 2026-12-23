@@ -19,6 +19,8 @@ export const REFUSAL_REASON = {
   ExerciseExists: 'exercise_exists',
   CatalogExerciseNotFound: 'catalog_exercise_not_found',
   NothingEdited: 'nothing_edited',
+  ExerciseArchived: 'exercise_archived',
+  ExerciseNotArchived: 'exercise_not_archived',
   ...SERVER_REFUSAL,
 } as const;
 export type RefusalReason = (typeof REFUSAL_REASON)[keyof typeof REFUSAL_REASON];

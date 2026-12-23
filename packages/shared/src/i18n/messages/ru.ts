@@ -175,4 +175,6 @@ export const ru: Messages = {
   [MESSAGE_KEY.ToastExerciseCreated]: 'Создано: {name}',
   [MESSAGE_KEY.ToastExerciseSaved]: 'Сохранено: {name}',
   [MESSAGE_KEY.ToastAsInCatalog]: 'Как в каталоге: {name}',
+  [MESSAGE_KEY.ToastExerciseDeleted]: 'Удалено: {name}',
+  [MESSAGE_KEY.ToastExerciseArchived]: 'В архиве: {name}',
 };

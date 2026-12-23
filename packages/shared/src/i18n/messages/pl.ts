@@ -176,4 +176,6 @@ export const pl: Messages = {
   [MESSAGE_KEY.ToastExerciseCreated]: 'Utworzono: {name}',
   [MESSAGE_KEY.ToastExerciseSaved]: 'Zapisano: {name}',
   [MESSAGE_KEY.ToastAsInCatalog]: 'Jak w katalogu: {name}',
+  [MESSAGE_KEY.ToastExerciseDeleted]: 'Usunięto: {name}',
+  [MESSAGE_KEY.ToastExerciseArchived]: 'W archiwum: {name}',
 };

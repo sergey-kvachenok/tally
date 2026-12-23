@@ -50,6 +50,10 @@ export const createMemoryModel = (
         .rows(TABLE_NAME.ExerciseEditSets)
         .filter((set) => set.editsId === editsId)
         .sort(inSetOrder),
+    getArchivedExercise: (exerciseSlug) =>
+      store
+        .rows(TABLE_NAME.ArchivedExercises)
+        .find((row) => row.userId === userId && row.exerciseSlug === exerciseSlug) ?? null,
     execute: (command, clock) => {
       const result = applyCommand(model, command, clock);
       if (result.ok) store.commit(result.changes);

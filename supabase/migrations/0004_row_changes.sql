@@ -2,8 +2,8 @@
 -- server-owned allowlist (decisions/offline.md, "Row changes"), never taken from the client. The
 -- client's table names, keys and operation types are generated from it and from the tables'
 -- primary keys (packages/shared/src/model/row-change-tables.generated.ts). The settings row is
--- only ever updated by a command; an own exercise, the edits of a catalog exercise and the sets of
--- both are written whole.
+-- only ever updated by a command; every other row is written whole, and the row of a catalog
+-- exercise's edits is never deleted: a reset clears it.
 create function public.cmd_row_change_tables()
 returns table (table_name text, ops text[])
 language sql
@@ -12,10 +12,11 @@ set search_path = ''
 as $$
   values
     ('user_settings', array['update']),
-    ('exercises', array['upsert']),
+    ('exercises', array['upsert', 'delete']),
     ('exercise_sets', array['upsert', 'delete']),
     ('exercise_edits', array['upsert']),
-    ('exercise_edit_sets', array['upsert', 'delete'])
+    ('exercise_edit_sets', array['upsert', 'delete']),
+    ('archived_exercises', array['upsert', 'delete'])
 $$;
 revoke all on function public.cmd_row_change_tables() from public, anon, authenticated;
 
@@ -214,7 +215,13 @@ as $$
     ('exercise_edit_sets', null, 'isCustomized', 'is_customized', 'boolean', false, true, false, false, false, false),
     ('exercise_edit_sets', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
     ('exercise_edit_sets', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
-    ('exercise_edit_sets', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true)
+    ('exercise_edit_sets', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('archived_exercises', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('archived_exercises', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('archived_exercises', null, 'exerciseSlug', 'exercise_slug', 'string', false, true, false, false, false, false),
+    ('archived_exercises', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('archived_exercises', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('archived_exercises', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true)
 $$;
 revoke all on function public.cmd_wire_fields() from public, anon, authenticated;
 create type public.cmd_envelope as (

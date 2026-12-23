@@ -1,3 +1,4 @@
+import type { ArchivedExercise } from '../../model/archived-exercise';
 import type { Exercise, ExerciseSet } from '../../model/exercise';
 import type { ExerciseEdits, ExerciseEditSet } from '../../model/exercise-edits';
 import type { TABLE_NAME, TableName } from '../../model/row-change-tables';
@@ -22,6 +23,8 @@ export type ReadModel = {
   getExerciseEdits(exerciseSlug: string): ExerciseEdits | null;
   /** The sets the user gave it, in their order (inSetOrder). */
   getExerciseEditSets(editsId: string): readonly ExerciseEditSet[];
+  /** The row that says a catalog exercise is in the archive; null: it is not. */
+  getArchivedExercise(exerciseSlug: string): ArchivedExercise | null;
   /** The rows of a table with the keys `ids`, or all of them, in no order: what a store projects. */
   rows<T extends TableName>(table: T, ids?: readonly string[]): readonly TableRow[T][];
 };
@@ -33,4 +36,5 @@ export type TableRow = {
   [TABLE_NAME.ExerciseSets]: ExerciseSet;
   [TABLE_NAME.ExerciseEdits]: ExerciseEdits;
   [TABLE_NAME.ExerciseEditSets]: ExerciseEditSet;
+  [TABLE_NAME.ArchivedExercises]: ArchivedExercise;
 };
