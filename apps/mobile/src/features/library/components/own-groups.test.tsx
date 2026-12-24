@@ -47,6 +47,7 @@ const tiles = () =>
   [...document.body.querySelectorAll(`[data-testid^="${LIBRARY_TEST_ID_PREFIX.Group}"]`)].map(
     (tile) => tile.getAttribute('aria-label'),
   );
+const isInactive = () => byTestId(CREATE).hasAttribute('disabled');
 const pressEnter = (id: string) => {
   act(() => {
     byTestId(id).dispatchEvent(
@@ -188,12 +189,15 @@ describe('«Новая группа»', () => {
   });
 
   it('takes no empty name, and no longer one than the limit', () => {
-    tap(CREATE);
+    expect(isInactive()).toBe(true);
     typeIn(GroupName, '   ');
+    expect(isInactive()).toBe(true);
     tap(CREATE);
     pressEnter(GroupName);
     expect(find(GroupSheet)).not.toBeNull();
     expect(app.rows(TABLE_NAME.OwnGroups)).toEqual([]);
+    typeIn(GroupName, 'К');
+    expect(isInactive()).toBe(false);
     expect(byTestId(GroupName).getAttribute('maxlength')).toBe(String(GROUP_NAME_MAX_LENGTH));
   });
 

@@ -1,7 +1,7 @@
 import { COMMAND_KIND, COMMAND_SOURCE, type ImplementedKind } from '@tally/shared/commands';
 import { listOf } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { APP_ROUTES } from '@tally/shared/model';
+import { APP_ROUTES, isBlank } from '@tally/shared/model';
 import { router } from 'expo-router';
 import { useRef } from 'react';
 
@@ -25,7 +25,6 @@ import { useGesture } from '@/lib/store/use-gesture';
 import {
   type ExerciseDraft,
   isEditedCatalog,
-  isNamed,
   listedId,
   type OpenedForm,
   savedDraft,
@@ -70,7 +69,7 @@ export const useFormEnd = (
     router.dismissTo(APP_ROUTES.libraryGroup(listed));
   };
   const save = () => {
-    if (isDone.current || !takeFocusedField() || !isNamed(draft())) return;
+    if (isDone.current || !takeFocusedField() || isBlank(draft().name)) return;
     const saved = savedDraft(opened, draft());
     // Each save is one kind's own shape; the union of them joins Dispatch's generic.
     const input = { ...saveOf(opened, saved), source } as DispatchInput;

@@ -149,8 +149,6 @@ export const isEditedCatalog = (
   origin.edits !== undefined &&
   hasCatalogEdits(origin.edits, stored, isGroupArchived(groups, origin.catalog));
 
-export const isNamed = ({ name }: Pick<ExerciseDraft, 'name'>): boolean => name.trim() !== '';
-
 /**
  * What a save leaves of the form: only the fields the exercise records, the texts without the spaces
  * around them, the untouched numbers as they were stored.

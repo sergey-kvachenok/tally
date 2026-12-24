@@ -17,6 +17,7 @@ import {
   groupFieldsOf,
   type GroupKey,
   groupKeyOf,
+  isBlank,
   NO_GROUP,
   type SetTimerMode,
   TAB,
@@ -44,7 +45,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import type { FormRow } from '../constants';
 import { useExerciseForm } from '../hooks/use-exercise-form';
-import { isNamed, type OpenedForm } from '../lib/exercise-draft';
+import type { OpenedForm } from '../lib/exercise-draft';
 import { ArchivedHint } from './archived-hint';
 import { DeleteButton } from './delete-button';
 import { DefaultsSection } from './defaults-section';
@@ -128,7 +129,7 @@ export const ExerciseForm = ({ opened, inArchive }: Props) => {
               <PrimaryButton
                 testID={EXERCISE_TEST_ID.Save}
                 label={t(isNew ? MESSAGE_KEY.Create : MESSAGE_KEY.Save)}
-                isInactive={!isNamed(draft)}
+                isInactive={isBlank(draft.name)}
                 onPress={form.save}
               />
             ) : (

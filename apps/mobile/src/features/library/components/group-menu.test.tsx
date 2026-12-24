@@ -92,7 +92,11 @@ describe('«⋯» of a group', () => {
     expect(find(Menu)).toBeNull();
     expect(byTestId(GroupSheet).textContent).toContain('Переименовать группу');
     expect((byTestId(GroupName) as HTMLInputElement).value).toBe('Мои базовые');
+    const save = byTestId(PART_TEST_ID.action(GroupSheet));
+    typeIn(GroupName, ' ');
+    expect(save.hasAttribute('disabled')).toBe(true);
     typeIn(GroupName, 'База');
+    expect(save.hasAttribute('disabled')).toBe(false);
     tapTwice(PART_TEST_ID.action(GroupSheet));
     expect(find(GroupSheet)).toBeNull();
     expect(app.rows(TABLE_NAME.OwnGroups)).toMatchObject([{ id: MINE.id, name: 'База' }]);

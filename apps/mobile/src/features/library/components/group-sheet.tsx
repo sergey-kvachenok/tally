@@ -1,5 +1,5 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { GROUP_NAME_MAX_LENGTH, LIBRARY_TEST_ID } from '@tally/shared/model';
+import { GROUP_NAME_MAX_LENGTH, isBlank, LIBRARY_TEST_ID } from '@tally/shared/model';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
@@ -15,7 +15,7 @@ type Props = {
   readonly onSave: (name: string) => boolean;
 };
 
-/** «Новая группа» and «Переименовать группу» (requirements 4.8): the name and one button, which Enter is too. */
+/** «Новая группа» and «Переименовать группу» (requirements 4.8): the name and one button, which Enter is too. Without a name both do nothing. */
 export const GroupSheet = ({ name: given, onClose, onSave }: Props) => {
   const t = useMessages();
   const { form } = useTheme().theme.layout.sheet;
@@ -25,9 +25,8 @@ export const GroupSheet = ({ name: given, onClose, onSave }: Props) => {
   // A second fast tap comes before the sheet is gone.
   const isSaved = useRef(false);
   const save = () => {
-    const typed = name.trim();
-    if (isSaved.current || typed === '') return;
-    isSaved.current = onSave(typed);
+    if (isSaved.current || isBlank(name)) return;
+    isSaved.current = onSave(name.trim());
   };
   const testID = LIBRARY_TEST_ID.GroupSheet;
   return (
@@ -63,6 +62,7 @@ export const GroupSheet = ({ name: given, onClose, onSave }: Props) => {
         <PrimaryButton
           testID={PART_TEST_ID.action(testID)}
           label={t(given === null ? MESSAGE_KEY.Create : MESSAGE_KEY.Save)}
+          isInactive={isBlank(name)}
           onPress={save}
         />
       </View>
