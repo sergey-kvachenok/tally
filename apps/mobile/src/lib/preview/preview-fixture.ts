@@ -1,10 +1,10 @@
-import { distanceIn } from '@tally/shared/exercise';
+import { distanceIn, nextGroupPlace } from '@tally/shared/exercise';
 import {
   DISTANCE_UNIT,
   type ExerciseSet,
   EXERCISE_TYPE,
+  type GroupPlace,
   MUSCLE_GROUP,
-  MUSCLE_GROUPS,
   TABLE_NAME,
   WEIGHT_UNIT,
 } from '@tally/shared/model';
@@ -62,6 +62,19 @@ const OWN_GROUPS = [
   makeOwnGroup({ id: PREVIEW_GROUP.Empty, name: 'Зал у дома' }),
   makeOwnGroup({ id: PREVIEW_GROUP.Archived, name: PREVIEW_NAME.ArchivedGroup }),
 ];
+/** Each stands after those before it, as when it was created. */
+const OWN_PLACES = OWN_GROUPS.reduce<readonly GroupPlace[]>(
+  (places, { id: ownGroupId }) => [
+    ...places,
+    makeGroupPlace({
+      id: testUuid(240 + places.length),
+      muscleGroup: null,
+      ownGroupId,
+      position: nextGroupPlace(places),
+    }),
+  ],
+  [],
+);
 const PRESS = makeExercise({
   id: PREVIEW_EXERCISE.InOwnGroup,
   name: 'Жим гири стоя',
@@ -99,14 +112,7 @@ export const previewSeed = (params: PreviewParams): MemorySeed => ({
   ],
   [TABLE_NAME.Exercises]: [ROW, HANG, RUN, PRESS, SWING],
   [TABLE_NAME.OwnGroups]: OWN_GROUPS,
-  [TABLE_NAME.GroupPlaces]: OWN_GROUPS.map(({ id: ownGroupId }, index) =>
-    makeGroupPlace({
-      id: testUuid(240 + index),
-      muscleGroup: null,
-      ownGroupId,
-      position: MUSCLE_GROUPS.length + index,
-    }),
-  ),
+  [TABLE_NAME.GroupPlaces]: OWN_PLACES,
   [TABLE_NAME.ArchivedGroups]: [
     makeArchivedGroup({
       id: testUuid(250),
