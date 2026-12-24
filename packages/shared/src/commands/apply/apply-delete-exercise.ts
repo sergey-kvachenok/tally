@@ -4,11 +4,15 @@ import { restoreExercisePayloadOf } from '../payloads/delete-exercise';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
+import { cardsRemoved, cardsRestored } from './card-changes';
 import { knownGroups } from './known-groups';
 import { applied, deleteRow, refuse, upsertRow } from './row-change-builders';
 import { setChanges } from './set-changes';
 
-/** «Удалить упражнение» (requirements 4.7): the user's own exercise and every set of it. */
+/**
+ * «Удалить упражнение» (requirements 4.7): the user's own exercise with every set of it, and with its
+ * cards in the running workout.
+ */
 export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = (
   model,
   command,
@@ -18,12 +22,21 @@ export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = 
   if (exercise === null) return refuse(REFUSAL_REASON.ExerciseNotFound);
   if (isGroupArchived(knownGroups(model), exercise)) return refuse(REFUSAL_REASON.GroupArchived);
   const sets = model.getExerciseSets(id);
+  const running = model.getRunningWorkout(model.userId);
+  const { changes, removed } =
+    running === null
+      ? { changes: [], removed: [] }
+      : cardsRemoved(model, running.id, ({ exerciseId }) => exerciseId === id, command);
   return applied(
     [
+      ...changes,
       ...sets.map((set) => deleteRow(TABLE_NAME.ExerciseSets, set.id, command)),
       deleteRow(TABLE_NAME.Exercises, id, command),
     ],
-    { kind: COMMAND_KIND.RestoreExercise, payload: restoreExercisePayloadOf(exercise, sets) },
+    {
+      kind: COMMAND_KIND.RestoreExercise,
+      payload: restoreExercisePayloadOf(exercise, sets, removed),
+    },
   );
 };
 
@@ -32,9 +45,13 @@ export const applyRestoreExercise: Applier<typeof COMMAND_KIND.RestoreExercise> 
   model,
   command,
 ) => {
-  const { sets, ...exercise } = command.payload;
+  const { sets, cards, ...exercise } = command.payload;
   if (model.getExercise(exercise.id) !== null) return refuse(REFUSAL_REASON.ExerciseExists);
   const { userId } = model;
+  const running = model.getRunningWorkout(userId);
+  if (cards.some(({ workoutId }) => workoutId !== running?.id)) {
+    return refuse(REFUSAL_REASON.WorkoutNotFound);
+  }
   return applied([
     upsertRow(TABLE_NAME.Exercises, { ...exercise, userId }, command),
     ...setChanges(
@@ -43,5 +60,6 @@ export const applyRestoreExercise: Applier<typeof COMMAND_KIND.RestoreExercise> 
       { sets, stored: [] },
       command,
     ),
+    ...(running === null ? [] : cardsRestored(model, running.id, cards, command)),
   ]);
 };

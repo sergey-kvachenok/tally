@@ -13,7 +13,7 @@ import { openNodeLocalDb } from './testing/node-local-db';
 // SQLite types themselves are checked apart, by literal examples (sqlite-read-model.test.ts).
 
 type TableInfo = { name: string; type: string; notnull: number; pk: number; dflt_value: unknown };
-type IndexList = { name: string; unique: number; origin: string };
+type IndexList = { name: string; unique: number; origin: string; partial: number };
 type IndexInfo = { seqno: number; name: string };
 
 /** CREATE INDEX statements, not the indexes SQLite adds for a primary key. */
@@ -36,6 +36,12 @@ const replayedColumns = (db: LocalDb, table: string) =>
     ({ name, type, notnull, pk, dflt_value }) => ({ name, type, notnull, pk, dflt_value }),
   );
 
+/** The column whose missing value a partial index is for, from the statement that made it. */
+const nullColumnOf = (db: LocalDb, index: string): string | undefined => {
+  const [made] = db.all("select sql from sqlite_master where type = 'index' and name = ?", [index]);
+  return /WHERE (\w+) IS NULL$/i.exec(String(made?.sql))?.[1];
+};
+
 const replayedIndexes = (db: LocalDb, table: string) =>
   (db.all(`PRAGMA index_list(${table})`) as unknown as IndexList[])
     .filter((index) => index.origin === CREATED_INDEX)
@@ -46,6 +52,7 @@ const replayedIndexes = (db: LocalDb, table: string) =>
         .sort((a, b) => a.seqno - b.seqno)
         .map((column) => column.name),
       unique: index.unique === 1,
+      ...(index.partial === 1 ? { whileNull: nullColumnOf(db, index.name) } : {}),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 

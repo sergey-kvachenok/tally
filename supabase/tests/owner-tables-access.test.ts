@@ -10,6 +10,9 @@ import {
   makeGroupPlace,
   makeOwnGroup,
   makeSettings,
+  makeWorkout,
+  makeWorkoutExercise,
+  makeWorkoutSet,
   SQUAT,
   TEST_ID,
   TEST_NOW,
@@ -35,6 +38,8 @@ const noUser = { role: CLIENT_ROLE.Authenticated, userId: null };
 const STRANGER_GROUP = testUuid(140);
 const STRANGER_EXERCISE = testUuid(161);
 const STRANGER_EDITS = testUuid(181);
+const STRANGER_WORKOUT = testUuid(120);
+const STRANGER_CARD = testUuid(121);
 
 /** One row of each account per table, a parent before the rows that name it. */
 const ROWS: Readonly<Record<TableName, readonly Row[]>> = {
@@ -68,6 +73,21 @@ const ROWS: Readonly<Record<TableName, readonly Row[]>> = {
   [TABLE_NAME.ArchivedExercises]: [
     makeArchivedExercise(),
     makeArchivedExercise({ id: testUuid(196), userId: STRANGER }),
+  ],
+  // Both accounts have a running workout.
+  [TABLE_NAME.Workouts]: [makeWorkout(), makeWorkout({ id: STRANGER_WORKOUT, userId: STRANGER })],
+  [TABLE_NAME.WorkoutExercises]: [
+    makeWorkoutExercise(),
+    makeWorkoutExercise({
+      id: STRANGER_CARD,
+      userId: STRANGER,
+      workoutId: STRANGER_WORKOUT,
+      exerciseId: STRANGER_EXERCISE,
+    }),
+  ],
+  [TABLE_NAME.WorkoutSets]: [
+    makeWorkoutSet(),
+    makeWorkoutSet({ id: testUuid(122), userId: STRANGER, workoutExerciseId: STRANGER_CARD }),
   ],
 };
 const TABLES = Object.keys(ROWS) as TableName[];

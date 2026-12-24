@@ -49,10 +49,26 @@ command adds its rules here. History lives in git log, never here. The server si
   exercise has an inverse of its own kind, `RestoreExercise` (below): its create is a form, which checks
   more than the tables do.
 - **An own exercise is deleted with its sets by one command.** `DeleteExercise` names every set the
-  phone has of it (above, "Apply seam"). `RestoreExercise` says the rows as they were, each set at its
+  phone has of it (above, "Apply seam"), and every card it has in the running workout with its sets, done
+  ones too (requirements 4.7); the other cards close up. `RestoreExercise` puts each card back at its
+  place; it is refused once that workout runs no more. `RestoreExercise` says the rows as they were, each set at its
   place, and is held to the tables' rules only: after «Убрать» an exercise may have a set too many, two
   sets at one place or a set of another type (`offline.md`, "The user decides about a refusal"), which
   `CreateExercise` would refuse or number anew, and an «Отменить» brings back what was there.
+- **A workout is written by its gestures** (requirements 5.1, 5.2). `StartWorkout` and
+  `CompleteWorkoutSet` carry the time of the tap, taken when the command is made: `clientTs` only orders
+  commands. `AddWorkoutExercise` carries the numbers its sets start with in the units they were entered in,
+  chosen in one place (`startSets`, `packages/shared/src/workout/entry.ts`); the applier takes the rest of
+  the card from the library as the phone has it, and converts the numbers. `EditWorkoutSet` is one
+  command per completed gesture and names the numbers that changed. An empty number that is filled fills
+  the later sets that are not done where it is empty, and nothing else passes on (`changedSets`,
+  `packages/shared/src/workout/card-sets.ts`). A set that is done is neither done again nor changed by
+  these commands. Which set is next is said by `nextTurn` (`packages/shared/src/workout/turns.ts`), and
+  no command stores it. None of them has an inverse: the requirements give them no «Отменить». Each writes
+  whole rows (`offline.md`, "The user decides about a refusal").
+- **An exercise with a time enters a workout from step 10b**, with the timer of a set. Until then the list
+  does not offer it and the command refuses it, by one predicate (`entersWorkout`,
+  `packages/shared/src/workout/entry.ts`), which goes with that step.
 - **The form of an own exercise is one command.** `CreateExercise` and `SaveExercise` carry the
   whole form with its sets in their order (`exerciseFormPayloadSchema`); a set's place is its place
   in the list, a set the form has no more is deleted. Both write the exercise and every set as whole
@@ -101,7 +117,9 @@ command adds its rules here. History lives in git log, never here. The server si
   are pure functions of `packages/shared/src/exercise`, over the shape every planned set shares
   (`plannedSetShape`). The list itself is `SetEditor` (`apps/mobile/src/features/exercise`): it takes
   the sets and says what the user did, and knows neither a command nor whose sets they are. The form
-  of an exercise uses both, and the workout will.
+  of an exercise uses both. The open set of a workout takes its numbers and their buttons from there; what
+  a gesture does to the sets of a card is the workout's (above), since nothing passes on to a set that has
+  a number.
 - **A form keeps its changes to itself until it is saved.** Nothing of it is a command before «Создать»
   or «Сохранить», so leaving it needs no undo, and it is not among the actions that ask first
   (requirements 1 «Общее»). A save takes the field that is still being typed in first, and a value
@@ -123,7 +141,7 @@ command adds its rules here. History lives in git log, never here. The server si
   surrogate, which Postgres refuses for the whole call); a text the user types is a `filledTextSchema`,
   which bounds its length in characters as well and refuses a blank one: an empty field is null.
   Validation refuses, it never cleans or trims.
-- **Catalog references.** How a set and a program workout name a catalog exercise:
+- **Catalog references.** How a card of a workout and a program workout name a catalog exercise:
   `data-model.md`, "A catalog exercise is referred to directly". A command naming an unknown
   catalog entry is refused on both sides: on the phone against its catalog copy
   (`getCatalogEntry`), on the server against the catalog, by the key of the row.

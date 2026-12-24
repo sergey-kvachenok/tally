@@ -187,7 +187,16 @@ with its step (until then an agent keeps the present behaviour working and exten
   refused too: its command goes before the one that then makes the group. To keep it the user saves it again
   and only then discards its refused creation. Limit: the sets
   «Убрать» brings back can add up to an exercise far beyond `EXERCISE_SETS_MAX`; with a long note the restore of its delete, or
-  of the reset of a catalog one, then passes the cap of an envelope (`cmd_max_envelope_bytes()`) and the server refuses it. A read that fails or is incomplete changes nothing, and a toast says so; the
+  of the reset of a catalog one, then passes the cap of an envelope (`cmd_max_envelope_bytes()`) and the server refuses it. Limit: the restore of
+  an exercise deleted with its sets in the running workout passes the same cap from 79 of those sets on
+  (measured 24 Dec 2026: 16 cards, 5 sets in the library, no note; from 41 with 50 sets in the library and
+  a note of 300 letters). Two running workouts are never on the phone: where «Убрать» or its «Отменить»
+  would make a second one, of a refused finish while the next workout runs or of a removed start once
+  another was made, the index of the phone's table refuses (`data-model.md`, "A workout is a row"), so it
+  changes nothing and says it failed. Limit: once a refused start is discarded, the server has no such
+  workout, so every later change of it is refused as well, one after another, and the cards that
+  waited stay on the phone, shown nowhere; after a discarded finish the changes made since are refused the
+  same way where the server's copy of the workout does not take them. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
   The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back

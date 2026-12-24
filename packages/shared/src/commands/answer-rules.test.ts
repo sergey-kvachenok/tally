@@ -49,6 +49,12 @@ describe('validateAnswer accepts what the server can answer', () => {
       1,
       1,
     ],
+    [
+      'a logged refusal of a second running workout again',
+      answer(refusedOutcome(0, A, 'active_workout_exists', true)),
+      0,
+      0,
+    ],
     ['an unknown code', answer(refusedOutcome(0, A, 'a_code_from_a_newer_server')), 0, 0],
     ['the early unreadable command', answer(refusedOutcome(2, null, 'invalid_payload')), 0, 2],
   ])('%s', (_, given, appliedCount, terminalIndex) => {

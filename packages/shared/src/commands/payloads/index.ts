@@ -18,6 +18,12 @@ import {
   unarchiveGroupPayloadSchema,
 } from './groups';
 import { updateSettingsPayloadSchema } from './update-settings';
+import {
+  addWorkoutExercisePayloadSchema,
+  completeWorkoutSetPayloadSchema,
+  editWorkoutSetPayloadSchema,
+  startWorkoutPayloadSchema,
+} from './workout';
 
 // Payload schema per implemented kind. A kind joins the typed union by one row here and one
 // applier in APPLIERS (the type system refuses a missing one), and, when its gesture has an «Отменить»,
@@ -40,6 +46,10 @@ export const COMMAND_PAYLOADS = {
   [COMMAND_KIND.ArchiveGroup]: archiveGroupPayloadSchema,
   [COMMAND_KIND.UnarchiveGroup]: unarchiveGroupPayloadSchema,
   [COMMAND_KIND.OrderGroups]: orderGroupsPayloadSchema,
+  [COMMAND_KIND.StartWorkout]: startWorkoutPayloadSchema,
+  [COMMAND_KIND.AddWorkoutExercise]: addWorkoutExercisePayloadSchema,
+  [COMMAND_KIND.EditWorkoutSet]: editWorkoutSetPayloadSchema,
+  [COMMAND_KIND.CompleteWorkoutSet]: completeWorkoutSetPayloadSchema,
 } as const;
 
 export type ImplementedKind = keyof typeof COMMAND_PAYLOADS;

@@ -20,7 +20,10 @@ as $$
     ('exercise_sets', array['upsert', 'delete']),
     ('exercise_edits', array['upsert']),
     ('exercise_edit_sets', array['upsert', 'delete']),
-    ('archived_exercises', array['upsert', 'delete'])
+    ('archived_exercises', array['upsert', 'delete']),
+    ('workouts', array['upsert']),
+    ('workout_exercises', array['upsert', 'delete']),
+    ('workout_sets', array['upsert', 'delete'])
 $$;
 revoke all on function public.cmd_row_change_tables() from public, anon, authenticated;
 
@@ -248,7 +251,44 @@ as $$
     ('archived_exercises', null, 'exerciseSlug', 'exercise_slug', 'string', false, true, false, false, false, false),
     ('archived_exercises', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
     ('archived_exercises', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
-    ('archived_exercises', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true)
+    ('archived_exercises', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('workouts', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('workouts', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('workouts', null, 'startedAt', 'started_at', 'string', false, true, false, false, false, true),
+    ('workouts', null, 'finishedAt', 'finished_at', 'string', true, true, false, false, false, true),
+    ('workouts', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('workouts', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('workouts', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('workout_exercises', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('workout_exercises', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('workout_exercises', null, 'workoutId', 'workout_id', 'string', false, true, false, false, true, false),
+    ('workout_exercises', null, 'position', 'position', 'number', false, true, false, false, false, false),
+    ('workout_exercises', null, 'exerciseSlug', 'exercise_slug', 'string', true, true, false, false, false, false),
+    ('workout_exercises', null, 'exerciseId', 'exercise_id', 'string', true, true, false, false, true, false),
+    ('workout_exercises', null, 'type', 'type', 'string', false, true, false, false, false, false),
+    ('workout_exercises', null, 'recordsDistance', 'records_distance', 'boolean', false, true, false, false, false, false),
+    ('workout_exercises', null, 'recordsTime', 'records_time', 'boolean', false, true, false, false, false, false),
+    ('workout_exercises', null, 'recordsReps', 'records_reps', 'boolean', false, true, false, false, false, false),
+    ('workout_exercises', null, 'weightUnit', 'weight_unit', 'string', false, true, false, false, false, false),
+    ('workout_exercises', null, 'distanceUnit', 'distance_unit', 'string', false, true, false, false, false, false),
+    ('workout_exercises', null, 'weightStep', 'weight_step', 'number', false, true, false, false, false, false),
+    ('workout_exercises', null, 'ownWeightStep', 'own_weight_step', 'number', true, true, false, false, false, false),
+    ('workout_exercises', null, 'usesOwnWeightStep', 'uses_own_weight_step', 'boolean', false, true, false, false, false, false),
+    ('workout_exercises', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('workout_exercises', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('workout_exercises', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('workout_sets', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('workout_sets', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('workout_sets', null, 'workoutExerciseId', 'workout_exercise_id', 'string', false, true, false, false, true, false),
+    ('workout_sets', null, 'position', 'position', 'number', false, true, false, false, false, false),
+    ('workout_sets', null, 'weight', 'weight', 'number', true, true, false, false, false, false),
+    ('workout_sets', null, 'distance', 'distance', 'number', true, true, false, false, false, false),
+    ('workout_sets', null, 'reps', 'reps', 'number', true, true, false, false, false, false),
+    ('workout_sets', null, 'timeSec', 'time_sec', 'number', true, true, false, false, false, false),
+    ('workout_sets', null, 'doneAt', 'done_at', 'string', true, true, false, false, false, true),
+    ('workout_sets', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('workout_sets', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('workout_sets', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true)
 $$;
 revoke all on function public.cmd_wire_fields() from public, anon, authenticated;
 create type public.cmd_envelope as (

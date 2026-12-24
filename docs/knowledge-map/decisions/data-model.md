@@ -11,8 +11,8 @@ metadata is generated from SQL") and the write path: `command_log`, `apply_comma
 `apply_row_changes` (`offline.md`, "Server dispatcher"), the exercise catalog with
 `add_reference_policies` (`0006_catalog.sql`), the groups
 of the library (`0007_groups.sql`), the own exercises with their sets (`0008_exercises.sql`), the
-user's edits of catalog exercises with theirs (`0009_exercise_edits.sql`) and the exercises in the
-archive (`0010_archive.sql`). Every other table, column, function
+user's edits of catalog exercises with theirs (`0009_exercise_edits.sql`), the exercises in the
+archive (`0010_archive.sql`) and the workouts with their cards and sets (`0011_workouts.sql`). Every other table, column, function
 and policy helper named below is the target of the step that builds it.
 
 ## Access and integrity
@@ -63,7 +63,8 @@ and policy helper named below is the target of the step that builds it.
   `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the
   phone-only tables: `apps/mobile/src/lib/db`). Two outputs are generated from it. The phone's
   SQLite tables get the column names, storage types, nullability, the key (`TABLE_KEY`) and an index
-  for each unique constraint of the server's table (`TABLE_UNIQUE`), and no checks: the phone writes
+  for each unique constraint of the server's table (`TABLE_UNIQUE`) and each of its unique indexes over
+  the rows where a column is null (`TABLE_UNIQUE_WHILE_NULL`), and no checks: the phone writes
   only what the shared appliers built. The Postgres column set of a synced table
   (owner, 17 Dec 2026) gets the column names, types, nullability and the row-local checks (a
   timestamp's check enforces the precision of the stored instant, not the text form:
@@ -109,9 +110,9 @@ and policy helper named below is the target of the step that builds it.
   next save. An exercise that is to record something else is a new entry, and the old one is
   retired. The loader refuses another type or other cardio fields for an entry the database holds.
   Before the first install (`platform.md`) the dev database can be emptied and loaded anew instead.
-- **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A set and a program
-  workout name a catalog exercise by its catalog entry and an own exercise by its own row
-  (requirements 3.2). The user's edits of a catalog exercise are one separate user row, which
+- **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A card of a workout and
+  a program workout name a catalog exercise by its catalog entry and an own exercise by its own row
+  (requirements 3.2); a set names its card only. The user's edits of a catalog exercise are one separate user row, which
   appears at the first edit of that exercise. The
   row is keyed by the account and the catalog exercise: one per pair (requirements 2.3). It
   holds only the changed fields of requirements 2.3; «Сбросить свои правки» (requirements 4.7)
@@ -152,6 +153,20 @@ and policy helper named below is the target of the step that builds it.
   moves it for everyone who did not edit its group, into an archived group or out of one too.
 - **Units and types are stored as recorded**: requirements 3.2 «Единицы» and «Тип в истории»
   say what each number and each past workout keep; body weight: requirements 7.1.
+- **A workout is a row, its cards are rows and their sets are rows** (`workouts`, `workout_exercises`,
+  `workout_sets`; `packages/shared/src/model/workout.ts`; owner, 24 Dec 2026).
+  - A workout has its start and its end; without an end it runs. An account has one running workout: the
+    partial unique index `workouts_active_idx`, which the phone's own table has too. Its title and its
+    duration are not stored: they are read from its cards and its two times.
+  - A card names its exercise (above; the same one may stand in a workout twice) and keeps what the
+    exercise was when it entered: its type, what cardio records, the units, and the steps of a weight. All
+    of it is resolved then (`cardSettingsOf`, `packages/shared/src/workout/entry.ts`), so nothing in a
+    running workout or in the history follows a later change of the library or of the app's settings.
+  - A set has its place, its numbers and the time of its «Готово», which a later edit never moves;
+    without it the set is not done. Its numbers are in the units of its card, so the set names none and
+    every value is converted before it enters a card.
+  - The places of the cards and of the sets are not unique in the tables: they are the commands' rule
+    (`commands.md`, "Cards stay at positions 0..n-1").
 - **Programs store differences only.** A program workout names the exercise as "A catalog
   exercise is referred to directly" says and stores only what differs from the library
   (requirements 3.2, 6.3). Each program keeps its own place in its round and the round's done
@@ -166,7 +181,7 @@ and policy helper named below is the target of the step that builds it.
   SQL counts it from the history, and no row, on the server or on the phone, stores it. Offline the
   phone needs only whether the exercise has any finished workout (requirements 4.7), which the sets
   it keeps for «Прошлый раз» say (`offline.md`, "What the phone keeps").
-- **A user merge** (requirements 4.10): every set and program workout that named the duplicate
+- **A user merge** (requirements 4.10): every card and program workout that named the duplicate
   then names the chosen exercise, by its catalog entry or its own row (above); a past, running or
   program workout that had both keeps both cards, both naming the chosen exercise.
 
@@ -226,9 +241,11 @@ and policy helper named below is the target of the step that builds it.
 
 ## Deletes
 
-- **A delete never cascades into programs, workouts or history.** Every key from a program, a workout
-  or the history to `exercises` is NO ACTION. The phone deletes the children explicitly
-  (`commands.md`, "Apply seam"); a delete that missed a reference is refused by the server.
+- **The delete of an exercise never cascades into programs, workouts or history.** Every key from a
+  program or a card of a workout to `exercises` is NO ACTION, so a delete that missed a reference is
+  refused by the server. A row that is a part of another one goes with it (a set with its exercise or its
+  card, a card with its workout), and the command still names every one of them (`commands.md`, "Apply
+  seam").
 - **Archive, not delete,** for catalog exercises, own exercises with workouts and groups
   (requirements 4.7, 4.9; how it is stored: "The archive is rows of its own"). Catalog rows are retired, never deleted.
 - **Everything else is deleted for real**: an own exercise without workouts, a program, a

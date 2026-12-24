@@ -13,6 +13,7 @@ export * from './exercise';
 export * from './catalog-exercise-row';
 export * from './exercise-edits';
 export * from './archived-exercise';
+export * from './workout';
 export * from './catalog-seed';
 export * from './catalog-rows';
 export * from './row-change-tables';

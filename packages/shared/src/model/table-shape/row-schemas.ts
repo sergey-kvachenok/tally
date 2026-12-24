@@ -7,6 +7,12 @@ import { archivedGroupSchema, GROUP_ROW_RULES, groupPlaceSchema, ownGroupSchema 
 import type { TableName } from '../row-change-tables';
 import { rowClockShape } from '../row-fields';
 import { userSettingsSchema } from '../user';
+import {
+  WORKOUT_EXERCISE_RULES,
+  workoutExerciseSchema,
+  workoutSchema,
+  workoutSetSchema,
+} from '../workout';
 import type { RowRule } from './row-rules';
 
 // Per synced table: the schema of its stored row (the row schema plus the row clocks), under the
@@ -29,6 +35,9 @@ export const ROW_SCHEMAS = {
   exercise_edits: exerciseEditsSchema.extend(rowClockShape),
   exercise_edit_sets: exerciseEditSetSchema.extend(rowClockShape),
   archived_exercises: archivedExerciseSchema.extend(rowClockShape),
+  workouts: workoutSchema.extend(rowClockShape),
+  workout_exercises: workoutExerciseSchema.extend(rowClockShape),
+  workout_sets: workoutSetSchema.extend(rowClockShape),
 } as const satisfies AllowlistedHaveRowSchemas;
 
 /** The rules between the fields of a row, for the tables that have any. */
@@ -39,4 +48,5 @@ export const ROW_RULES: { readonly [T in keyof typeof ROW_SCHEMAS]?: readonly Ro
   exercise_sets: PLANNED_SET_RULES,
   exercise_edits: CATALOG_EDITS_RULES,
   exercise_edit_sets: PLANNED_SET_RULES,
+  workout_exercises: WORKOUT_EXERCISE_RULES,
 };

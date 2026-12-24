@@ -86,7 +86,10 @@ const readDistance = ({ distance, distanceUnit }: SetValues, reading: Reading<Di
     : distanceIn(convertDistance(distance, distanceUnit, reading), reading.unit);
 
 /** The sets with every weight and distance read as `reading` says; one already in its unit stays. */
-export const setsRead = <S extends PlannedSet>(sets: SetList<S>, reading: SetReading): SetList<S> =>
+export const setsRead = <S extends SetValues>(
+  sets: readonly S[],
+  reading: SetReading,
+): readonly S[] =>
   sets.map((set) => ({
     ...set,
     ...readWeight(set, reading.weight),

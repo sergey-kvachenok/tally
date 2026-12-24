@@ -8,12 +8,15 @@ import type {
   GroupPlace,
   OwnGroup,
   UserSettings,
+  Workout,
+  WorkoutExercise,
+  WorkoutSet,
 } from '@tally/shared/model';
 
 import type { RowsById } from './stable-rows';
 
 // What screens read: the settings, the groups, the user's own exercises, their edits of the catalog's,
-// the archive, and the state of the outbox. Written only through store-writes.ts: a command patches
+// the archive, the workouts, and the state of the outbox. Written only through store-writes.ts: a command patches
 // exactly the rows it touched; the runtime start projects everything.
 
 export type SyncStatus = {
@@ -53,6 +56,12 @@ export type Projection = {
   readonly exerciseEditSetIds: IdLists;
   /** The catalog exercises in the archive, by the id of the row that says so. */
   readonly archivedExercises: RowsById<ArchivedExercise>;
+  /** The workouts by id, their cards by id and per workout in their order, the sets as well per card. */
+  readonly workouts: RowsById<Workout>;
+  readonly workoutExercises: RowsById<WorkoutExercise>;
+  readonly workoutExerciseIds: IdLists;
+  readonly workoutSets: RowsById<WorkoutSet>;
+  readonly workoutSetIds: IdLists;
 };
 
 export type AppState = Projection & { readonly sync: SyncStatus };
@@ -69,6 +78,11 @@ export const EMPTY_PROJECTION: Projection = {
   exerciseEditSets: {},
   exerciseEditSetIds: {},
   archivedExercises: {},
+  workouts: {},
+  workoutExercises: {},
+  workoutExerciseIds: {},
+  workoutSets: {},
+  workoutSetIds: {},
 };
 
 export const INITIAL_APP_STATE: AppState = {

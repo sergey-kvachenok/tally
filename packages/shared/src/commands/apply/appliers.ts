@@ -21,6 +21,12 @@ import {
 } from './apply-groups';
 import type { Applier } from './apply-result';
 import { applyUpdateSettings } from './apply-update-settings';
+import {
+  applyAddWorkoutExercise,
+  applyCompleteWorkoutSet,
+  applyEditWorkoutSet,
+  applyStartWorkout,
+} from './apply-workout';
 
 /** Applier per implemented kind; the mapped type refuses a kind without one. */
 export const APPLIERS: { readonly [K in ImplementedKind]: Applier<K> } = {
@@ -40,4 +46,8 @@ export const APPLIERS: { readonly [K in ImplementedKind]: Applier<K> } = {
   [COMMAND_KIND.ArchiveGroup]: applyArchiveGroup,
   [COMMAND_KIND.UnarchiveGroup]: applyUnarchiveGroup,
   [COMMAND_KIND.OrderGroups]: applyOrderGroups,
+  [COMMAND_KIND.StartWorkout]: applyStartWorkout,
+  [COMMAND_KIND.AddWorkoutExercise]: applyAddWorkoutExercise,
+  [COMMAND_KIND.EditWorkoutSet]: applyEditWorkoutSet,
+  [COMMAND_KIND.CompleteWorkoutSet]: applyCompleteWorkoutSet,
 };

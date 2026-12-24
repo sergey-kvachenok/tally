@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { REST_MIN_SEC, REST_NONE_SEC } from './constants';
-import { noneOrAtLeastSchema } from './table-shape/scalar-domain';
+import { noneOrAtLeastSchema, wholeBetweenSchema } from './table-shape/scalar-domain';
 
 // Field schemas shared by every row schema.
 
@@ -14,6 +14,13 @@ export const restSecondsSchema = noneOrAtLeastSchema(
   { none: REST_NONE_SEC, min: REST_MIN_SEC },
   REST_TOO_SHORT_MESSAGE,
 );
+
+/** The most a Postgres integer holds. */
+const PLACE_MAX = 2_147_483_647;
+
+/** The place in a list the requirements do not bound, counted from 0. */
+export const placeSchemaOf = (error: string): z.ZodNumberFormat =>
+  wholeBetweenSchema({ min: 0, max: PLACE_MAX }, error);
 
 /** The fraction digits of a stored timestamp: milliseconds, what Date.toISOString() writes. */
 export const TIMESTAMP_FRACTION_DIGITS = 3;

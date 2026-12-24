@@ -6,7 +6,7 @@ export * from './weight-step';
 export * from './exercise-settings';
 export * from './exercise-type';
 export * from './set-editor';
-export * from './set-order';
+export * from './place-order';
 export * from './recorded-form';
 export * from './exercise-form';
 export * from './catalog-edits';
