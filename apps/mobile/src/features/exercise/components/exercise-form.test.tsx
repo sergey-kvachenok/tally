@@ -42,6 +42,7 @@ import { ToastHost } from '@/components/toast-host';
 import { readCatalog, storeShippedCatalog } from '@/lib/db/catalog-store';
 import { countOutbox } from '@/lib/db/outbox';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
+import { appStore } from '@/lib/store/app-store';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
 import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store';
 import { toastStore } from '@/lib/store/toast-store';
@@ -269,6 +270,24 @@ describe('a group that is in the archive', () => {
     tap(Save);
     expect(editsOfGroup()).toEqual([[null, null, true, null]]);
     expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/none');
+  });
+
+  it('gets the exercise of an open form by a new catalog, and what was typed stays', () => {
+    openSquat({});
+    // «Квадрицепс» is live, and the group the next catalog has the squat in is not.
+    seed({
+      [TABLE_NAME.ArchivedGroups]: [{ ...QUADS, muscleGroup: 'chest' }],
+    });
+    m.unmount();
+    m = mount(<StoredExercise id="squat" />);
+    enter(Note, 'Пояс');
+    act(() => {
+      storeShippedCatalog(h.db, makeCatalog(2, { ...SQUAT, muscleGroup: 'chest' }));
+      showCatalog(shownCatalogStore, readCatalog(h.db));
+      appStore.setState(({ sync }) => ({ sync: { ...sync, isOnline: !sync.isOnline } }));
+    });
+    expect(find(EXERCISE_TEST_ID.Archived)).toBeNull();
+    expect(shown(Note)).toBe('Пояс');
   });
 
   it('is left by an open form when it goes there, and the save is taken', () => {

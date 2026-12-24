@@ -1,6 +1,7 @@
 import type { Group } from '@tally/shared/exercise';
 import type { GroupKey } from '@tally/shared/model';
 
+import type { Catalog } from '@/lib/db/catalog-view';
 import { useLocale } from '@/lib/i18n/use-messages';
 import {
   readAppState,
@@ -30,12 +31,12 @@ export const useLibrary = (): Library | null => {
 };
 
 /**
- * What an exercise is in the archive with: its group's key, null for by itself, undefined when it is not
- * there or there is no such exercise.
+ * What an exercise is in the archive with by a `catalog` that does not change: its group's key, null for by
+ * itself, undefined when it is not there or there is no such exercise.
  */
-export const useInArchive = (id: string): GroupKey | null | undefined =>
+export const useInArchive = (catalog: Catalog, id: string): GroupKey | null | undefined =>
   useAppStore((rows) => {
-    const inArchive = archiveOf(readShownCatalog() ?? [], rows, id);
+    const inArchive = archiveOf(catalog, rows, id);
     if (inArchive === null) return undefined;
     return inArchive.kind === 'group' ? inArchive.group.key : null;
   });
