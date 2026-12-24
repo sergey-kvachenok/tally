@@ -1,16 +1,15 @@
 import type { PlannedSet } from '../../model/exercise';
 import type { TABLE_NAME } from '../../model/row-change-tables';
 import type { Command } from '../command';
+import type { StoredSet } from '../payloads/stored-sets';
 import type { TableRow } from './read-model';
 import type { RowChange } from './row-change';
 import { deleteRow, upsertRow } from './row-change-builders';
 
 type SetTable = typeof TABLE_NAME.ExerciseSets | typeof TABLE_NAME.ExerciseEditSets;
 
-type PlacedSet = PlannedSet & { readonly position: number };
-
 /** The sets of a form: the place of each is its place in the list. */
-export const placed = (sets: readonly PlannedSet[]): readonly PlacedSet[] =>
+export const placed = (sets: readonly PlannedSet[]): readonly StoredSet[] =>
   sets.map((set, position) => ({ ...set, position }));
 
 /**
@@ -19,8 +18,8 @@ export const placed = (sets: readonly PlannedSet[]): readonly PlacedSet[] =>
  */
 export const setChanges = <T extends SetTable>(
   table: T,
-  parent: Omit<TableRow[T], keyof PlacedSet>,
-  { sets, stored }: { readonly sets: readonly PlacedSet[]; readonly stored: readonly PlannedSet[] },
+  parent: Omit<TableRow[T], keyof StoredSet>,
+  { sets, stored }: { readonly sets: readonly StoredSet[]; readonly stored: readonly PlannedSet[] },
   command: Command,
 ): readonly RowChange[] => {
   const kept = new Set(sets.map(({ id }) => id));

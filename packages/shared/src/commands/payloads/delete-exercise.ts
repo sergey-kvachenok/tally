@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { editedExerciseSchema, EXERCISE_RULES } from '../../model/exercise';
 import { keepsRowRules } from '../../model/table-shape/row-rules';
-import { storedSetsOf, storedSetsSchema } from './stored-sets';
+import { type StoredSet, storedSetsOf, storedSetsSchema } from './stored-sets';
 
 /** DeleteExercise: which of the user's own. */
 export const deleteExercisePayloadSchema = z.strictObject(
@@ -20,7 +20,7 @@ export const restoreExercisePayloadSchema = z
 /** The payload that brings the stored rows back, without their owner and their clocks. */
 export const restoreExercisePayloadOf = (
   exercise: z.input<typeof editedExerciseSchema>,
-  sets: Parameters<typeof storedSetsOf>[0],
+  sets: readonly StoredSet[],
 ): z.infer<typeof restoreExercisePayloadSchema> => ({
   ...editedExerciseSchema.parse(exercise),
   sets: storedSetsOf(sets),

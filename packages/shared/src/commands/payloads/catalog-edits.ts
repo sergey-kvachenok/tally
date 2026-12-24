@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { CATALOG_EDITS_RULES, editedCatalogExerciseSchema } from '../../model/exercise-edits';
 import { keepsRowRules } from '../../model/table-shape/row-rules';
 import { formSetsSchema, keepsSteps } from './exercise-form';
-import { storedSetsOf, storedSetsSchema } from './stored-sets';
+import { type StoredSet, storedSetsOf, storedSetsSchema } from './stored-sets';
 
 /**
  * SaveCatalogExercise: all the edits of a catalog exercise with the sets the
@@ -23,7 +23,7 @@ export const restoreCatalogExercisePayloadSchema = z
 /** The payload that brings the stored rows back, without their owner and their clocks. */
 export const restoreCatalogExercisePayloadOf = (
   edits: z.input<typeof editedCatalogExerciseSchema>,
-  sets: Parameters<typeof storedSetsOf>[0],
+  sets: readonly StoredSet[],
 ): z.infer<typeof restoreCatalogExercisePayloadSchema> => ({
   ...editedCatalogExerciseSchema.parse(edits),
   sets: storedSetsOf(sets),

@@ -5,7 +5,7 @@ import { keepsRowRules } from '../../model/table-shape/row-rules';
 
 /** A set as it is stored; whose it is, the row beside it says. */
 const storedSetSchema = exerciseSetSchema.omit({ userId: true, exerciseId: true });
-type StoredSet = z.infer<typeof storedSetSchema>;
+export type StoredSet = z.infer<typeof storedSetSchema>;
 
 /**
  * The sets of a command that brings stored rows back, each at its place. What a table holds is taken, not
