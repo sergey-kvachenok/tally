@@ -7,7 +7,7 @@ import {
   type PlannedSet,
 } from '../model/exercise';
 import { type CatalogEdits, NO_CATALOG_EDITS } from '../model/exercise-edits';
-import { NO_GROUP } from '../model/group';
+import { groupPartOf, NO_GROUP } from '../model/group';
 import type { CatalogEntry } from '../model/table-shape/catalog-tables';
 import { areNewSets } from './exercise-form';
 import { EXERCISE_PART, type ExercisePart, picked, withEquipmentOfType } from './exercise-parts';
@@ -59,8 +59,7 @@ const joined = (catalog: ExerciseFields, edits: CatalogEdits): ExerciseFields =>
       ...settingsOf(edits),
       name: edits.name ?? catalog.name,
       type: edits.type ?? catalog.type,
-      muscleGroup: edits.muscleGroup,
-      ownGroupId: edits.ownGroupId,
+      ...groupPartOf(edits),
     },
   );
 

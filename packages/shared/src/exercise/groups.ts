@@ -76,6 +76,13 @@ export const groupOf = (groups: readonly Group[], fields: GroupFields): Group | 
 export const isGroupArchived = (groups: readonly Group[], fields: GroupFields): boolean =>
   groupOf(groups, fields)?.isArchived ?? false;
 
+/**
+ * Where an exercise of a list goes when it comes back from the archive by itself: not to a group that is
+ * in the archive too (requirements 4.9).
+ */
+export const listAfterReturn = (list: Group): Group =>
+  list.isArchived ? WITHOUT_GROUP_LIST : list;
+
 /** Where the library lists an exercise: its group, those without one, or cardio. */
 export const listOf = (
   groups: readonly Group[],

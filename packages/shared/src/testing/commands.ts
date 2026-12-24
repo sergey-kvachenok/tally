@@ -14,6 +14,7 @@ import { type SentCommand, toSentCommand } from '../commands/wire';
 import type { COMMAND_KIND } from '../commands/vocabulary';
 import { newSet } from '../exercise/set-editor';
 import { EMPTY_EXERCISE_SETTINGS } from '../model/exercise';
+import { groupPartOf } from '../model/group';
 import { fixedClock, TEST_NOW } from './clock';
 import { TEST_ID } from './ids';
 import { makeExercise } from './rows';
@@ -36,10 +37,18 @@ type ExerciseForm = PayloadOf<typeof COMMAND_KIND.SaveExercise>;
 
 /** The form of an own exercise nobody set, with one empty set (makeExercise, makeExerciseSet). */
 export const makeExerciseForm = (overrides: Partial<ExerciseForm> = {}): ExerciseForm => {
-  const { id, name, type, muscleGroup, ownGroupId } = makeExercise();
+  const exercise = makeExercise();
+  const { id, name, type } = exercise;
   const sets = [newSet(TEST_ID.ExerciseSet)];
-  const group = { muscleGroup, ownGroupId };
-  return { id, name, type, ...group, ...EMPTY_EXERCISE_SETTINGS, sets, ...overrides };
+  return {
+    id,
+    name,
+    type,
+    ...groupPartOf(exercise),
+    ...EMPTY_EXERCISE_SETTINGS,
+    sets,
+    ...overrides,
+  };
 };
 
 /** The inverse of an applied result as a dispatchable command, or null when there is none. */

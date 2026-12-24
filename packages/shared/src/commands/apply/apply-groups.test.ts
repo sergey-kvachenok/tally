@@ -58,8 +58,8 @@ describe('CreateGroup', () => {
   it('takes a name of the length the requirements give and refuses a longer or an empty one', () => {
     const isParsed = (name: string) => parseCommand(create(testUuid(50), name)).ok;
     expect(GROUP_NAME_MAX_LENGTH).toBe(24);
-    expect(isParsed('а'.repeat(24))).toBe(true);
-    expect(isParsed('а'.repeat(25))).toBe(false);
+    expect(isParsed('а'.repeat(GROUP_NAME_MAX_LENGTH))).toBe(true);
+    expect(isParsed('а'.repeat(GROUP_NAME_MAX_LENGTH + 1))).toBe(false);
     expect(isParsed('  ')).toBe(false);
   });
 });

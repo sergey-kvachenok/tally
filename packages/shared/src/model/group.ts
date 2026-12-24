@@ -20,6 +20,12 @@ export type GroupFields = z.infer<z.ZodObject<typeof groupShape>>;
 /** «Без группы». */
 export const NO_GROUP: GroupFields = { muscleGroup: null, ownGroupId: null };
 
+/** The fields of the group among those of what is in it. */
+export const groupPartOf = ({ muscleGroup, ownGroupId }: GroupFields): GroupFields => ({
+  muscleGroup,
+  ownGroupId,
+});
+
 /** What is in a group is in one, or in none. */
 export const GROUP_RULES: readonly RowRule<keyof GroupFields>[] = [
   { when: 'muscleGroup', field: 'ownGroupId', must: 'empty' },

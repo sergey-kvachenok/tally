@@ -9,7 +9,7 @@ import { groupRefusal, knownGroups } from './known-groups';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
 import { applied, refuse, upsertRow } from './row-change-builders';
-import { setChanges } from './set-changes';
+import { placed, setChanges } from './set-changes';
 
 type FormCommand = CommandOf<typeof COMMAND_KIND.CreateExercise | typeof COMMAND_KIND.SaveExercise>;
 
@@ -27,7 +27,7 @@ const formChanges = (
   const parent = { userId, exerciseId: fields.id };
   return [
     upsertRow(TABLE_NAME.Exercises, { ...fields, userId }, command),
-    ...setChanges(TABLE_NAME.ExerciseSets, parent, { sets, stored }, command),
+    ...setChanges(TABLE_NAME.ExerciseSets, parent, { sets: placed(sets), stored }, command),
   ];
 };
 

@@ -176,9 +176,10 @@ with its step (until then an agent keeps the present behaviour working and exten
   stay on the phone and are listed without a group (`listOf`, `packages/shared/src/exercise/groups.ts`);
   their form opens without one, and a save names none. The server has no such group, so its key refuses
   the command of such an exercise: it becomes a refused change of its own, and «Повторить» or «Убрать»
-  decides about it. Limit: such sets
-  can add up to an exercise far beyond `EXERCISE_SETS_MAX`; with a long note the restore of its delete then
-  passes the cap of an envelope (`cmd_max_envelope_bytes()`) and the server refuses it. A read that fails or is incomplete changes nothing, and a toast says so; the
+  decides about it. Limit: a refused creation of a group that was renamed while it waited comes back
+  without its place and stands last; only the order suffers. Limit: the sets
+  «Убрать» brings back can add up to an exercise far beyond `EXERCISE_SETS_MAX`; with a long note the restore of its delete, or
+  of the reset of a catalog one, then passes the cap of an envelope (`cmd_max_envelope_bytes()`) and the server refuses it. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
   The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back

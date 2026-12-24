@@ -1,5 +1,5 @@
 import { catalogFields, exerciseAsEdited } from '../../exercise/catalog-edits';
-import { groupOf, listOf, WITHOUT_GROUP_LIST } from '../../exercise/groups';
+import { groupOf, listAfterReturn, listOf, WITHOUT_GROUP_LIST } from '../../exercise/groups';
 import { groupName } from '../../i18n/group-names';
 import { MESSAGE_KEY } from '../../i18n/keys';
 import { FALLBACK_LOCALE, type Locale } from '../../model/constants';
@@ -50,13 +50,11 @@ export const DESCRIBERS: { readonly [Kind in ImplementedKind]?: Describer<Kind> 
       ? { ok: false, refusal: REFUSAL_REASON.CatalogExerciseNotFound }
       : say(M.ToastExerciseArchived, { name: exercise.name });
   },
-  // Where it comes back to: not to a group that is in the archive (requirements 4.9).
   [K.UnarchiveCatalogExercise]: ({ payload: { exerciseSlug } }, model) => {
     const exercise = shownExercise(model, exerciseSlug);
     if (exercise === null) return { ok: false, refusal: REFUSAL_REASON.CatalogExerciseNotFound };
-    const list = listOf(knownGroups(model), exercise);
-    const isWithoutGroup = list.isArchived || list === WITHOUT_GROUP_LIST;
-    const group = isWithoutGroup ? { key: M.GroupNotChosen } : groupName(list);
+    const list = listAfterReturn(listOf(knownGroups(model), exercise));
+    const group = list === WITHOUT_GROUP_LIST ? { key: M.GroupNotChosen } : groupName(list);
     return say(M.ToastExerciseReturned, { name: exercise.name, group });
   },
   [K.UnarchiveGroup]: ({ payload }, model) => {

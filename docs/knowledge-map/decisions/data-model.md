@@ -129,8 +129,10 @@ and policy helper named below is the target of the step that builds it.
   app: `offline.md`); taking one copies it into the user's programs (requirements 6.5).
 - **One group per exercise**, or none (requirements 2.2): a catalog muscle group or an own
   group. Two columns name it, of which at most one is filled, on an own exercise and on the edits of
-  a catalog one; `packages/shared/src/model/group.ts` owns them, the rule between them
-  (`GROUP_ROW_RULES`) and the one key a group has on the phone (`groupKeyOf`). A muscle group is a value
+  a catalog one; `packages/shared/src/model/group.ts` owns them, the one key a group has
+  on the phone (`groupKeyOf`) and the two rules between them: `GROUP_RULES`, at most one, for what is in a
+  group (an own exercise, the edits), and `GROUP_ROW_RULES`, exactly one, for a row about a group (its
+  place, its archive). A muscle group is a value
   of a list, not a row; an own group is a row (`own_groups`) with a name of the user's. Every list of
   groups takes both kinds from one place, `packages/shared/src/exercise/groups.ts`: which there are,
   their order, which are in the archive, and under which list an exercise stands.
@@ -143,7 +145,8 @@ and policy helper named below is the target of the step that builds it.
   group back deletes it. Nothing is written to its exercises, and which went with it is not stored: they
   are the ones of the group, and the exercises archived one by one have their own rows (below), so the
   group comes back without them (requirements 4.9). The number of exercises of a group and the counter
-  of «Архив» are counted from the rows.
+  of «Архив» are counted from the rows. So an update of the catalog that moves an exercise to another group
+  moves it for everyone who did not edit its group, into an archived group or out of one too.
 - **Units and types are stored as recorded**: requirements 3.2 «Единицы» and «Тип в истории»
   say what each number and each past workout keep; body weight: requirements 7.1.
 - **Programs store differences only.** A program workout names the exercise as "A catalog

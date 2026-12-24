@@ -1,4 +1,5 @@
 import { withoutGroup } from '../../exercise/catalog-edits';
+import { listAfterReturn } from '../../exercise/groups';
 import { editedCatalogExerciseSchema, NO_CATALOG_EDITS } from '../../model/exercise-edits';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import { REFUSAL_REASON } from '../refusal';
@@ -40,7 +41,7 @@ export const applyUnarchiveCatalogExercise: Applier<
   if (row === null) return refuse(REFUSAL_REASON.ExerciseNotArchived);
   const { id } = row;
   const out = deleteRow(TABLE_NAME.ArchivedExercises, id, command);
-  if (!found.list.isArchived) {
+  if (listAfterReturn(found.list) === found.list) {
     return applied([out], {
       kind: COMMAND_KIND.ArchiveCatalogExercise,
       payload: { id, exerciseSlug },

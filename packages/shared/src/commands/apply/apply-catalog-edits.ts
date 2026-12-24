@@ -5,10 +5,10 @@ import {
   saysAnything,
 } from '../../exercise/catalog-edits';
 import { newExerciseSets } from '../../exercise/exercise-form';
-import { type ExerciseFields, plannedSetOf } from '../../model/exercise';
-import { editedCatalogExerciseSchema } from '../../model/exercise-edits';
+import type { ExerciseFields } from '../../model/exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import type { Command, PayloadOf } from '../command';
+import { restoreCatalogExercisePayloadOf } from '../payloads/catalog-edits';
 import { exerciseFormPayloadSchema } from '../payloads/exercise-form';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
@@ -17,17 +17,18 @@ import { openCatalogExerciseOf } from './catalog-exercise-of';
 import { groupRefusal } from './known-groups';
 import type { ReadModel } from './read-model';
 import { applied, refuse, upsertRow } from './row-change-builders';
-import { setChanges } from './set-changes';
+import { placed, setChanges } from './set-changes';
 
 // The user's edits of a catalog exercise (requirements 4.7): the row and the sets become what the
 // command says, whole; the catalog stays as it is.
 
 type Edits = PayloadOf<typeof COMMAND_KIND.SaveCatalogExercise>;
+type StoredEdits = PayloadOf<typeof COMMAND_KIND.RestoreCatalogExercise>;
 
 /** The row there is keeps its id: an account has one of each catalog exercise. */
 const writeEdits = (
   model: ReadModel,
-  { sets, ...edits }: Edits,
+  { sets, ...edits }: StoredEdits,
   command: Command,
 ): ApplySuccess => {
   const row = model.getExerciseEdits(edits.exerciseSlug);
@@ -58,7 +59,13 @@ export const applySaveCatalogExercise: Applier<typeof COMMAND_KIND.SaveCatalogEx
   if (!found.ok) return found;
   const exercise = exerciseAsEdited(found.catalog, command.payload);
   if (!isForm(exercise, command.payload)) return refuse(REFUSAL_REASON.InvalidPayload);
-  return groupRefusal(found.groups, exercise) ?? writeEdits(model, command.payload, command);
+  const { sets, ...edits } = command.payload;
+  // An edited group is stored whatever the type is; one that is not is the catalog's, if the type has any.
+  const group = edits.changesGroup ? edits : exercise;
+  return (
+    groupRefusal(found.groups, group) ??
+    writeEdits(model, { ...edits, sets: [...placed(sets)] }, command)
+  );
 };
 
 /** «Сбросить свои правки»: no edit is left. The inverse says all of them again. */
@@ -77,13 +84,14 @@ export const applyResetCatalogExercise: Applier<typeof COMMAND_KIND.ResetCatalog
   const none = { id: row.id, exerciseSlug, ...resetEdits(isCatalogGroupArchived), sets: [] };
   return applied(writeEdits(model, none, command).changes, {
     kind: COMMAND_KIND.RestoreCatalogExercise,
-    payload: { ...editedCatalogExerciseSchema.parse(row), sets: stored.map(plannedSetOf) },
+    payload: restoreCatalogExercisePayloadOf(row, stored),
   });
 };
 
 /**
- * The «Отменить» of a reset: the edits as they were. They are not checked against the catalog, which
- * may have changed since they were saved, nor against the archive, which holds no edits.
+ * The «Отменить» of a reset: the rows as they were, whether a form could save them or not. They are not
+ * checked against the catalog, which may have changed since they were saved, nor against the archive,
+ * which holds no edits.
  */
 export const applyRestoreCatalogExercise: Applier<typeof COMMAND_KIND.RestoreCatalogExercise> = (
   model,

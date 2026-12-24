@@ -33,7 +33,9 @@ command adds its rules here. History lives in git log, never here. The server si
   about to change (a deleted set is gone afterwards) and returns an i18n key + params. Only a kind whose gesture has an «Отменить» is
   described (`DESCRIBERS`); what another one did, its screen says. A gesture whose toast says what no
   command knows gives the text itself (`DispatchOptions.message`): how many exercises went to the archive
-  with a group is what the library lists in it (`ArchiveGroup`).
+  with a group is what the library lists in it (`ArchiveGroup`). `toastMessageOf`
+  (`apps/mobile/src/lib/store/toast-message.ts`) decides between the two, and that a gesture without an
+  «Отменить» has neither.
 - **Voice flag:** `voice.md`.
 - **Local commands** go through `dispatch` but never to the outbox and have no SQL side. Their
   state lives in phone-only tables, so it survives a restart; they have no inverse. The
@@ -66,7 +68,8 @@ command adds its rules here. History lives in git log, never here. The server si
   edit gets none. The applier refuses edits that over the phone's copy of the catalog do not make an
   exercise a form could save (`exerciseFormPayloadSchema`). It has no inverse, as `SaveExercise`.
   `ResetCatalogExercise` clears the edits and deletes their sets; its inverse,
-  `RestoreCatalogExercise`, says all of them again, and is not checked against the catalog, so that
+  `RestoreCatalogExercise`, says all of them as the rows were, the sets in the shape `RestoreExercise` has
+  (`storedSetsSchema`: a set too many and two at one place too), and is not checked against the catalog, so that
   a change of the catalog never keeps an «Отменить» from bringing back what was there.
 - **The archive is no edit.** `ArchiveCatalogExercise` and its inverse `UnarchiveCatalogExercise` write
   and delete one row of their own (`data-model.md`, "The archive is rows of its own"), never the edits,
