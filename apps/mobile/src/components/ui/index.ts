@@ -34,6 +34,7 @@ export { ListRow } from './list-row';
 export { LinkButton } from './link-button';
 export { ListSheet } from './list-sheet';
 export { SignBox } from './sign-box';
+export { SteadyText } from './steady-text';
 export { SmallAction } from './small-action';
 export { TapCard } from './tap-card';
 export { OneAtATimeContext, useOneAtATime } from './use-one-at-a-time';

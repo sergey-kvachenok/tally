@@ -34,7 +34,7 @@ export const WorkoutScreen = () => {
         testID={WORKOUT_TEST_ID.Screen}
         title={t(MESSAGE_KEY.WorkoutUntitled)}
         back={{ label: t(MESSAGE_KEY.Back), onPress: goBack }}
-        aside={<WorkoutClock startedAt={workout.startedAt} />}
+        aside={<WorkoutClock startedAt={workout.startedAt} place="header" />}
       >
         <FormScroll
           contentContainerStyle={{

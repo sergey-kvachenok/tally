@@ -29,7 +29,7 @@ export const RunningCard = ({ startedAt, onPress }: Props) => {
       <UiText size="running" weight="heading">
         {name}
       </UiText>
-      <WorkoutClock startedAt={startedAt} />
+      <WorkoutClock startedAt={startedAt} place="line" />
     </TapCard>
   );
 };

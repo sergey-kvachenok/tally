@@ -27,7 +27,10 @@ type Props = {
   readonly menu?: Omit<HeaderButton, 'icon'>;
   /** What ends the state the screen is in, at the end of the header, in words. */
   readonly done?: Omit<HeaderButton, 'icon'>;
-  /** What is read at the end of the header. */
+  /**
+   * What is read at the end of the header, of one width whatever it shows (SteadyText): where the title
+   * does not fit beside it, it stands on a line of its own, and a change of it moves nothing.
+   */
   readonly aside?: ReactElement;
   readonly children: ReactNode;
   readonly testID: string;
@@ -38,6 +41,16 @@ export const Screen = ({ title, back, action, menu, done, aside, children, testI
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { top, right, bottom, left, backLeft, gap } = theme.layout.header;
+  const name = (
+    <UiText
+      size={back === undefined ? 'title' : 'innerTitle'}
+      weight="heading"
+      heading
+      style={aside === undefined ? styles.title : styles.titleBeside}
+    >
+      {title}
+    </UiText>
+  );
   return (
     <View
       testID={testID}
@@ -63,15 +76,14 @@ export const Screen = ({ title, back, action, menu, done, aside, children, testI
             onPress={back.onPress}
           />
         )}
-        <UiText
-          size={back === undefined ? 'title' : 'innerTitle'}
-          weight="heading"
-          heading
-          style={styles.title}
-        >
-          {title}
-        </UiText>
-        {aside}
+        {aside === undefined ? (
+          name
+        ) : (
+          <View style={[styles.lines, { columnGap: gap }]}>
+            {name}
+            <View style={styles.aside}>{aside}</View>
+          </View>
+        )}
         {action === undefined ? null : (
           <IconButton
             testID={PART_TEST_ID.action(testID)}
@@ -108,4 +120,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center' },
   // A long word at a large text size breaks instead of pushing the action off the screen.
   title: { flex: 1, minWidth: 0 },
+  lines: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  // As wide as its words: that decides whether there is room for the rest of the line.
+  titleBeside: { flexGrow: 1, flexShrink: 1, maxWidth: '100%' },
+  aside: { marginLeft: 'auto' },
 });
