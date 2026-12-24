@@ -1,3 +1,4 @@
+import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import {
   EXERCISE_TYPE,
   MUSCLE_GROUP,
@@ -10,6 +11,7 @@ import {
   makeArchivedExercise,
   makeCatalog,
   makeExercise,
+  makeExerciseForm,
   makeExerciseSet,
   makeSettings,
   makeWorkout,
@@ -18,9 +20,10 @@ import {
   TEST_ID,
   testUuid,
 } from '@tally/shared/testing';
+import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { TOAST_TEST_ID } from '@/components/ui';
+import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
 import { restartIds } from '@/testing/counted-ids';
 import { mountWithToasts } from '@/testing/mount-with-toasts';
@@ -130,4 +133,29 @@ it('an exercise of the catalog nobody set starts with one empty set', () => {
     { exerciseSlug: DEADLIFT.slug, exerciseId: null },
   ]);
   expect(app.rows(TABLE_NAME.WorkoutSets)).toMatchObject([{ weight: null, reps: null }]);
+});
+
+it('the card keeps its unit and its step when the exercise changes in the library', () => {
+  tap(FoldAll);
+  tap(offered(PAUSED.id));
+  act(() => {
+    app.dispatch({
+      kind: COMMAND_KIND.SaveExercise,
+      source: COMMAND_SOURCE.Ui,
+      payload: makeExerciseForm({
+        id: PAUSED.id,
+        name: PAUSED.name,
+        muscleGroup: MUSCLE_GROUP.Quads,
+        weightUnit: WEIGHT_UNIT.Lb,
+        weightStep: 1,
+        weightStepUnit: WEIGHT_UNIT.Lb,
+      }),
+    });
+  });
+  expect(app.rows(TABLE_NAME.Exercises)).toContainEqual(
+    expect.objectContaining({ id: PAUSED.id, weightUnit: 'lb', weightStep: 1 }),
+  );
+  tap(PART_TEST_ID.more(`${WORKOUT_TEST_ID.Set}-weight`));
+  expect(app.rows(TABLE_NAME.WorkoutSets)).toMatchObject([{ weight: 62.5, reps: 5 }]);
+  expect(byTestId(WORKOUT_TEST_ID.Set).textContent).toContain('Вес, кг');
 });

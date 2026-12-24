@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { EMPTY_SET_VALUES, newSet } from '../../exercise/set-editor';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
@@ -14,6 +15,7 @@ import {
   makeCommand,
   makeExercise,
   makeExerciseEdits,
+  makeExerciseForm,
   makeSettings,
   makeWorkout,
   makeWorkoutExercise,
@@ -43,11 +45,9 @@ const start = (id: string = TEST_ID.Workout) =>
   makeCommand(COMMAND_KIND.StartWorkout, { id, startedAt: testIsoAt(-1) });
 
 type Added = PayloadOf<typeof COMMAND_KIND.AddWorkoutExercise>;
-const EMPTY = { weight: null, weightUnit: null, distance: null, distanceUnit: null, reps: null };
 const startSet = (n: number, values: Partial<Added['sets'][number]> = {}) => ({
   id: testUuid(n),
-  ...EMPTY,
-  timeSec: null,
+  ...EMPTY_SET_VALUES,
   ...values,
 });
 const add = (id: string, card: Partial<Added>) =>
@@ -194,22 +194,38 @@ describe('AddWorkoutExercise', () => {
     ]);
   });
 
-  it('leaves the card as it was when the library changes', () => {
+  it('leaves the card as it was when the library and the settings change', () => {
     const model = modelOf({ [Workouts]: [makeWorkout()], [Exercises]: [makeExercise()] });
-    model.execute(add(testUuid(200), { exerciseId: TEST_ID.Exercise }), clock);
-    const before = [model.rows(WorkoutExercises), model.rows(WorkoutSets)];
-    const row = makeExercise({ type: 'bodyweight', weightUnit: 'lb', weightStep: 1 });
-    model.commit([
-      { table: Exercises, op: 'upsert', id: row.id, row, clientTs: testIsoAt(5) },
-      {
-        table: UserSettings,
-        op: 'update',
-        id: USER,
-        patch: { distanceUnit: 'mi' },
-        clientTs: testIsoAt(5),
-      },
-    ]);
-    expect([model.rows(WorkoutExercises), model.rows(WorkoutSets)]).toEqual(before);
+    const run = (command: Parameters<typeof model.execute>[0]) => {
+      expect(model.execute(command, clock).ok).toBe(true);
+    };
+    const sets = [startSet(300, { weight: 60, weightUnit: 'kg', reps: 8 })];
+    run(add(TEST_ID.WorkoutExercise, { exerciseId: TEST_ID.Exercise, sets }));
+    const settings = {
+      type: 'weight_reps',
+      weightUnit: 'kg',
+      weightStep: 2.5,
+      ownWeightStep: null,
+      usesOwnWeightStep: false,
+      distanceUnit: 'km',
+    };
+    expect(model.rows(WorkoutExercises)).toMatchObject([settings]);
+    run(
+      makeCommand(
+        COMMAND_KIND.SaveExercise,
+        makeExerciseForm({
+          type: 'bodyweight',
+          weightUnit: 'lb',
+          weightStep: 1,
+          weightStepUnit: 'lb',
+          sets: [newSet(TEST_ID.ExerciseSet), newSet(testUuid(302))],
+        }),
+      ),
+    );
+    run(makeCommand(COMMAND_KIND.UpdateSettings, { weightUnit: 'lb', distanceUnit: 'mi' }));
+    expect(model.rows(Exercises)).toMatchObject([{ type: 'bodyweight', weightUnit: 'lb' }]);
+    expect(model.rows(WorkoutExercises)).toMatchObject([settings]);
+    expect(model.rows(WorkoutSets)).toMatchObject([{ id: testUuid(300), weight: 60, reps: 8 }]);
   });
 
   it.each([

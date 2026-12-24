@@ -23,6 +23,7 @@ import {
   rowsOnPhone,
   rowsOnServer,
   syncAll,
+  undoDiscard,
   unclocked,
   undoLast,
 } from './compared-rows';
@@ -69,17 +70,53 @@ describe('a running workout', () => {
     ...EMPTY_SET_VALUES,
     ...values,
   });
-  const edit = (payload: PayloadOf<typeof COMMAND_KIND.EditWorkoutSet>): void => {
-    applied(phone.runtime.dispatch({ kind: COMMAND_KIND.EditWorkoutSet, source, payload }));
-  };
-  const complete = (id: string): void => {
+  const edit = (payload: PayloadOf<typeof COMMAND_KIND.EditWorkoutSet>): string =>
+    applied(phone.runtime.dispatch({ kind: COMMAND_KIND.EditWorkoutSet, source, payload })).command
+      .commandId;
+  const complete = (id: string): string =>
     applied(
       phone.runtime.dispatch({
         kind: COMMAND_KIND.CompleteWorkoutSet,
         source,
         payload: ({ now }) => ({ id, doneAt: now }),
       }),
-    );
+    ).command.commandId;
+  const removeExercise = (): string =>
+    applied(
+      phone.runtime.dispatch({
+        kind: COMMAND_KIND.DeleteExercise,
+        source,
+        payload: { id: TEST_ID.Exercise },
+      }),
+    ).command.commandId;
+  /**
+   * «Завершить» comes with step 9v: a stored command of another kind stands for it, and what it writes is
+   * the workout's row with its end.
+   */
+  const finish = (): string => {
+    const [workout] = rowsOnPhone(phone, [Workouts]);
+    const clientTs = testIsoAt(40);
+    const row = { ...makeWorkout(), ...workout, finishedAt: clientTs };
+    const change = {
+      table: Workouts,
+      op: ROW_CHANGE_OP.Upsert,
+      id: TEST_ID.Workout,
+      row,
+      clientTs,
+    } as const;
+    const commandId = testUuid(240);
+    writeRowChanges(phone.local, [change]);
+    enqueueCommand(phone.local, {
+      commandId,
+      clientTs,
+      deviceId: TEST_ID.Device,
+      kind: COMMAND_KIND.StartWorkout,
+      source,
+      payload: {},
+      changes: [change],
+    });
+    phone = startApp(phone);
+    return commandId;
   };
   /** «Жим в Смите» of the user, 60 × 8, and «Становая тяга» of the catalog without numbers. */
   const begin = (): void => {
@@ -148,13 +185,7 @@ describe('a running workout', () => {
     begin();
     await sync();
     const before = unclocked(onPhone());
-    applied(
-      phone.runtime.dispatch({
-        kind: COMMAND_KIND.DeleteExercise,
-        source,
-        payload: { id: TEST_ID.Exercise },
-      }),
-    );
+    removeExercise();
     await sync();
     expect(await onServer()).toEqual(onPhone());
     expect(await rowsOnServer(db, [WorkoutExercises])).toMatchObject([{ id: PULL, position: 0 }]);
@@ -162,6 +193,97 @@ describe('a running workout', () => {
     await sync();
     expect(await onServer()).toEqual(onPhone());
     expect(unclocked(onPhone())).toEqual(before);
+  });
+
+  // PRESS is the first card, with a done set; PULL the second one.
+  describe('a refused change over rows the server has', () => {
+    const REPS = { id: PULL_SETS[1], reps: 6 };
+    const editLater = (): string => edit(REPS);
+    /** An exercise of its own: a finished workout takes no change. */
+    const createLater = (): string =>
+      applied(
+        phone.runtime.dispatch({
+          kind: COMMAND_KIND.CreateExercise,
+          source,
+          payload: makeExerciseForm({ id: testUuid(250), sets: [newSet(testUuid(251))] }),
+        }),
+      ).command.commandId;
+    const cardPlaces = () =>
+      rowsOnPhone(phone, [WorkoutExercises]).map(({ id, position }) => [id, position]);
+
+    it.each([
+      [
+        'of the workout: its end',
+        finish,
+        createLater,
+        () => {
+          expect(rowsOnPhone(phone, [Workouts])).toMatchObject([{ finishedAt: testIsoAt(40) }]);
+        },
+      ],
+      [
+        'of the cards: one deleted with its done set, the other moved up',
+        removeExercise,
+        editLater,
+        () => {
+          expect(cardPlaces()).toEqual([[PULL, 0]]);
+        },
+      ],
+      [
+        'of a set: done',
+        () => complete(PULL_SETS[0]),
+        editLater,
+        () => {
+          expect(phone.store.getState().workoutSets[PULL_SETS[0]]?.doneAt).not.toBeNull();
+        },
+      ],
+    ])('%s goes with «Убрать» and comes back with «Отменить»', async (_, act, later, isThere) => {
+      begin();
+      await sync();
+      const account = await onServer();
+      const refused = act();
+      const waiting = later();
+      await refuseCommand(db, phone, refused);
+      const queue = [
+        [refused, SERVER_REFUSAL.InvalidPayload],
+        [waiting, null],
+      ];
+      expect(queuedCommands(phone.local)).toEqual(queue);
+      isThere();
+      const before = snapshotLocalDb(phone.local);
+
+      await phone.runtime.refusal.discard();
+      undoDiscard(phone);
+      expect(snapshotLocalDb(phone.local)).toEqual(before);
+      const { workouts, workoutExerciseIds, workoutSets } = phone.store.getState();
+      phone = startApp(phone);
+      expect(snapshotLocalDb(phone.local)).toEqual(before);
+      expect(phone.store.getState()).toMatchObject({ workouts, workoutExerciseIds, workoutSets });
+      isThere();
+
+      await phone.runtime.refusal.discard();
+      /** The server's rows, and over them what the waiting change wrote. */
+      const isAccount = () => {
+        const changed = later === editLater ? [REPS.id] : [testUuid(250), testUuid(251)];
+        const others = (rows: Awaited<ReturnType<typeof onServer>>) =>
+          rows.filter(({ id }) => !changed.includes(String(id)));
+        expect(others(onPhone())).toEqual(others(account));
+        expect(cardPlaces()).toEqual([
+          [PRESS, 0],
+          [PULL, 1],
+        ]);
+        expect(phone.store.getState().workoutSets[REPS.id]).toMatchObject({
+          reps: later === editLater ? 6 : 5,
+          doneAt: null,
+        });
+        expect(queuedCommands(phone.local)).toEqual([[waiting, null]]);
+      };
+      isAccount();
+      phone = startApp(phone);
+      isAccount();
+      await sync();
+      expect(await onServer()).toEqual(onPhone());
+      expect(queuedCommands(phone.local)).toEqual([]);
+    });
   });
 
   it('of an account is not touched by a command of another one', async () => {
@@ -222,35 +344,12 @@ describe('a running workout', () => {
       expect(toast()).toMatchObject({ message: { key: MESSAGE_KEY.ToastUndoFailed } });
     });
 
-    // «Завершить» comes with step 9v: a stored command of another kind stands for it, and what it writes
-    // is the workout's row with its end.
     it('is not made by «Убрать» of a refused finish', async () => {
       start();
       await sync();
-      const [workout] = rowsOnPhone(phone, [Workouts]);
-      const clientTs = testIsoAt(40);
-      const row = { ...makeWorkout(), ...workout, finishedAt: clientTs };
-      const change = {
-        table: Workouts,
-        op: ROW_CHANGE_OP.Upsert,
-        id: TEST_ID.Workout,
-        row,
-        clientTs,
-      } as const;
-      const finish = testUuid(240);
-      writeRowChanges(phone.local, [change]);
-      enqueueCommand(phone.local, {
-        commandId: finish,
-        clientTs,
-        deviceId: TEST_ID.Device,
-        kind: COMMAND_KIND.StartWorkout,
-        source,
-        payload: {},
-        changes: [change],
-      });
-      phone = startApp(phone);
+      const finished = finish();
       start(NEXT);
-      await refuseCommand(db, phone, finish);
+      await refuseCommand(db, phone, finished);
       const before = snapshotLocalDb(phone.local);
       await phone.runtime.refusal.discard();
       expect(snapshotLocalDb(phone.local)).toEqual(before);
