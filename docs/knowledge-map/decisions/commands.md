@@ -42,7 +42,9 @@ command adds its rules here. History lives in git log, never here. The server si
   vocabulary has none now.
 - **Cards stay at positions 0..n-1.** A card entering at p moves the cards at or after p down
   by one, a card leaving p moves the cards after it up by one; a reorder names every
-  card once. So adding and removing a card are exact inverses.
+  card once. So adding and removing a card are exact inverses. The one exception is what «Убрать» leaves:
+  two cards at one place, or a place without a card, until the next command that moves them (`offline.md`,
+  "The user decides about a refusal").
 - **Restore = the same create command.** A create carries the whole entity (a card with its
   sets as rows), so the inverse of its delete restores it exactly, with its own ids and place.
   A create that is not destructive (a new own exercise) has no inverse. The delete of an own

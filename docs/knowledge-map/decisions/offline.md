@@ -195,7 +195,10 @@ with its step (until then an agent keeps the present behaviour working and exten
   a note of 300 letters). Two running workouts are never on the phone: where «Убрать» or its «Отменить»
   would make a second one, of a refused finish while the next workout runs or of a removed start once
   another was made, the index of the phone's table refuses (`data-model.md`, "A workout is a row"), so it
-  changes nothing and says it failed. Limit: once a refused start is discarded, the server has no such
+  changes nothing and says it failed. Limit: the cards of a workout
+  are not numbered anew. The card of a refused delete returns to the place an exercise added meanwhile has
+  (the two stand by their keys), and a refused exercise leaves its place empty; the «Отменить» of a delete
+  made then may put its card on the other side of a neighbour. Limit: once a refused start is discarded, the server has no such
   workout, so every later change of it is refused as well, one after another, and the cards that
   waited stay on the phone, shown nowhere; after a discarded finish the changes made since are refused the
   same way where the server's copy of the workout does not take them. A read that fails or is incomplete changes nothing, and a toast says so; the
