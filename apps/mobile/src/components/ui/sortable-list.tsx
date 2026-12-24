@@ -10,7 +10,10 @@ type Look = {
   /** The parent of the elements and the view around each, side by side or one under another (useCells). */
   readonly line: ViewStyle;
   readonly cell: ViewStyle;
-  /** The same function between renders, or every element is drawn again. */
+  /**
+   * The same function between renders, or every element is drawn again. What it draws has `flexGrow: 1`:
+   * that gives it the width of its cell while it is measured, and the height of it afterwards.
+   */
   readonly renderItem: (id: string, isLifted: boolean) => ReactNode;
 };
 
@@ -53,6 +56,13 @@ const Sorted = ({
   );
 };
 
+/**
+ * Only a device shows why: in a cell that is a column, an element that grows is measured on Android as high
+ * as the space the screen has, not as its content (react-native-web does not do that). In a row it grows
+ * in width, and its height stays its own.
+ */
+const MEASURED_CELL: ViewStyle = { flexDirection: 'row', alignItems: 'flex-start' };
+
 /** The elements as the layout puts them, each as high as it is by itself, until all of them are measured. */
 const MeasuredList = (props: Props) => {
   const { ids, line, cell, renderItem } = props;
@@ -65,7 +75,8 @@ const MeasuredList = (props: Props) => {
   if (measured !== null) return <Sorted {...props} measured={measured} />;
   return (
     <View
-      style={[line, { alignItems: 'flex-start' }]}
+      // Side by side each is as high as it is by itself; one under another each is as wide as the list.
+      style={[line, line.flexDirection === 'row' ? { alignItems: 'flex-start' } : null]}
       onLayout={({ nativeEvent }) => {
         setWidth(nativeEvent.layout.width);
       }}
@@ -73,7 +84,7 @@ const MeasuredList = (props: Props) => {
       {ids.map((id) => (
         <View
           key={id}
-          style={cell}
+          style={[cell, MEASURED_CELL]}
           onLayout={({ nativeEvent }) => {
             const { width: wide, height: high } = nativeEvent.layout;
             setSizes((known) => new Map(known).set(id, { width: wide, height: high }));

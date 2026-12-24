@@ -2,9 +2,9 @@ import { isLiveGroup } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { LIBRARY_TEST_ID } from '@tally/shared/model';
 import { useCallback, useMemo } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Screen, SortableList, UiText } from '@/components/ui';
+import { DragScroll, Screen, SortableList, UiText } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useOnTab } from '@/lib/navigation/use-on-tab';
 import { useSystemBack } from '@/lib/navigation/use-system-back';
@@ -54,7 +54,7 @@ export const GroupsOrder = ({ onDone, onLeave }: Props) => {
           {t(MESSAGE_KEY.GroupsOrderHint)}
         </UiText>
       </View>
-      <ScrollView contentContainerStyle={around}>
+      <DragScroll contentContainerStyle={around}>
         <SortableList
           ids={keys}
           line={line}
@@ -62,7 +62,7 @@ export const GroupsOrder = ({ onDone, onLeave }: Props) => {
           renderItem={renderItem}
           onReorder={order}
         />
-      </ScrollView>
+      </DragScroll>
     </Screen>
   );
 };

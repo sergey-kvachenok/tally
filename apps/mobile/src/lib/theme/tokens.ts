@@ -312,7 +312,15 @@ export const OPACITY = {
 } as const;
 /** How long a thing that is new on the screen is marked. */
 export const MARK_MS = 1_800;
+/** How often a list that is watched says how far it is scrolled: every frame. */
+export const SCROLL_EVENT_MS = 16;
 /** How long an element of a list takes to its new place. */
 export const MOVE_MS = 150;
+/**
+ * How a list scrolls by itself while an element of it is held near its top or its bottom edge: how near,
+ * and how fast at the edge itself. `after`: how far the finger goes first, so that a mere touch of an
+ * element at the edge scrolls nothing. `longestFrameMs`: a frame that came later scrolls no further.
+ */
+export const EDGE_SCROLL = { zone: 64, perSecond: 600, after: 8, longestFrameMs: 50 } as const;
 /** WCAG AA for text; every palette is tested against it (contrast.test.ts). */
 export const MIN_TEXT_CONTRAST = 4.5;

@@ -1,5 +1,5 @@
 export type Size = { readonly width: number; readonly height: number };
-type Point = { readonly x: number; readonly y: number };
+export type Point = { readonly x: number; readonly y: number };
 export type Frame = Point & Size;
 
 /** What a list knows of its elements: the size each has by itself, and the width of the list. */

@@ -81,7 +81,8 @@ const { find, byTestId, all, labels, menuLines, tap, tapTwice, typeIn, drag } = 
 const names = () => labels(LIBRARY_TEST_ID_PREFIX.Group);
 const toast = () => find(TOAST_TEST_ID)?.textContent ?? null;
 /** Where the tile of a group is drawn. */
-const placeOf = (key: string) => byTestId(tile(key)).parentElement?.parentElement?.style.transform;
+const placeOf = (key: string) =>
+  byTestId(tile(key)).parentElement?.parentElement?.parentElement?.style.transform;
 
 const show = (screen: React.JSX.Element) => {
   m = mountWithToasts(screen);
