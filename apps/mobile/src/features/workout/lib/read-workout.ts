@@ -4,7 +4,7 @@ import {
   type WorkoutExercise,
   type WorkoutSet,
 } from '@tally/shared/model';
-import { begunCard, openingSet, type TurnCard, turnNow } from '@tally/shared/workout';
+import { begunCard, openingCard, openingSet, type TurnCard } from '@tally/shared/workout';
 
 import type { AppState } from '@/lib/store/app-state';
 
@@ -31,14 +31,14 @@ export const readSets = (state: AppState, cardId: string): readonly WorkoutSet[]
 export const readTurnCards = (state: AppState, workoutId: string): readonly TurnCard[] =>
   selectCardIds(state, workoutId).map((id) => ({ id, sets: readSets(state, id) }));
 
-/** The open card: the one that was opened, while the workout has it, and otherwise the one whose turn it is. */
+/** The open card: the one that was opened, while the workout has it, and otherwise the one it opens at. */
 export const selectOpenCardId = (
   state: AppState,
   workoutId: string,
   openedId: string | null,
 ): string | null => {
   if (openedId !== null && selectCardIds(state, workoutId).includes(openedId)) return openedId;
-  return turnNow(readTurnCards(state, workoutId))?.cardId ?? null;
+  return openingCard(readTurnCards(state, workoutId));
 };
 
 /** The open set of the open card; null: every set of it is done. */

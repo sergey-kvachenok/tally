@@ -17,7 +17,8 @@ type Props = {
   readonly set: SetNumbers;
   readonly index: number;
   readonly looks: readonly SetFieldLook[];
-  readonly onChange: (look: SetFieldLook, value: number | null) => void;
+  /** False: the change was not made (NumberStepper). */
+  readonly onChange: (look: SetFieldLook, value: number | null) => boolean;
   /** A number being typed (NumberStepper). */
   readonly onTyping?: (field: SetField, value: number | null | undefined) => void;
   /** Absent for the only set, which stays. */
@@ -104,9 +105,7 @@ export const OpenSet = ({
           label={nameIn(look.label, look.unit)}
           rules={look.rules}
           value={set[look.field]}
-          onChange={(value) => {
-            onChange(look, value);
-          }}
+          onChange={(value) => onChange(look, value)}
           {...(onTyping && {
             onTyping: (value: number | null | undefined) => {
               onTyping(look.field, value);

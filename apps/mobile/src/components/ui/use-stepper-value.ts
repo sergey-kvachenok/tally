@@ -13,8 +13,11 @@ export type StepperRules = {
   readonly parse: (text: string) => { readonly value: number | null } | null;
   /** The number one step from `value`. */
   readonly next: (value: number | null, direction: StepDirection) => number | null;
-  /** A finished gesture changed the number: a tap, a whole hold, or a typed text. */
-  readonly onCommit: (value: number | null) => void;
+  /**
+   * A finished gesture changed the number: a tap, a whole hold, or a typed text. False: the change was
+   * not made, and the number is the one before.
+   */
+  readonly onCommit: (value: number | null) => boolean;
   /** The text being typed, before it is taken; null: the typing ended. */
   readonly onTyping?: ((text: string | null) => void) | undefined;
 };
@@ -45,22 +48,26 @@ export const useStepperValue = (rules: StepperRules) => {
   const takeTyped = useCallback((): Reached | null => {
     const text = typed.current;
     typed.current = null;
+    if (text !== null) latest.current.onTyping?.(null);
     const isSame = text === null || text.trim() === textOf(latest.current, committed.current);
     return isSame ? { value: committed.current } : latest.current.parse(text.trim());
   }, []);
-  const commit = useCallback((value: number | null) => {
-    if (value === committed.current) return;
+  /** False when the change was not made. */
+  const commit = useCallback((value: number | null): boolean => {
+    const before = committed.current;
+    if (value === before) return true;
     committed.current = value;
-    latest.current.onCommit(value);
+    const isMade = latest.current.onCommit(value);
+    if (!isMade) committed.current = before;
+    return isMade;
   }, []);
-  /** Ends the gesture; false when the typed text is refused, which leaves the number as it was. */
+  /** Ends the gesture; false when the typed text or the change is refused: the number is as it was. */
   const settle = useCallback((): boolean => {
-    if (typed.current !== null) latest.current.onTyping?.(null);
     const reached = held.current ?? takeTyped();
     held.current = null;
-    if (reached !== null) commit(reached.value);
+    const isTaken = reached !== null && commit(reached.value);
     setShown(null);
-    return reached !== null;
+    return isTaken;
   }, [commit, takeTyped]);
   const type = useCallback((text: string) => {
     typed.current = text;

@@ -16,13 +16,12 @@ export const useSetGestures = (workoutId: string, setId: string) => {
   // «Готово» of the next set comes under the finger: a second fast tap was not meant for it.
   const oneAtATime = useContext(OneAtATimeContext);
   const change = useCallback(
-    (field: SetField, value: number | null) => {
+    (field: SetField, value: number | null): boolean =>
       gesture({
         kind: COMMAND_KIND.EditWorkoutSet,
         source: COMMAND_SOURCE.Ui,
         payload: { id: setId, [field]: value },
-      });
-    },
+      }),
     [gesture, setId],
   );
   const complete = useCallback(() => {

@@ -2,6 +2,7 @@ import type { CatalogSeed, TableName } from '@tally/shared/model';
 import { TEST_ID } from '@tally/shared/testing';
 
 import { readCatalog, storeShippedCatalog } from '@/lib/db/catalog-store';
+import type { LocalDb } from '@/lib/db/local-db';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
 import { seedChanges } from '@/lib/db/testing/seed';
 import { writeRowChanges } from '@/lib/db/write-row-changes';
@@ -15,8 +16,8 @@ import { toastStore } from '@/lib/store/toast-store';
 
 // Tests only: the app's own stores over the real dispatcher and an in-memory SQLite, for screens.
 
-export const startAppHarness = (catalog?: CatalogSeed) => {
-  const h = createHarness(openSettingsDb(), appStore, toastStore);
+export const startAppHarness = (catalog?: CatalogSeed, db: LocalDb = openSettingsDb()) => {
+  const h = createHarness(db, appStore, toastStore);
   registerDispatcher(h.dispatch, h.gesture);
   if (catalog !== undefined) {
     storeShippedCatalog(h.db, catalog);

@@ -4,7 +4,7 @@ import { newSet } from '../exercise/set-editor';
 import { makeWorkoutExercise, TEST_NOW, testIsoAt, testUuid } from '../testing';
 import { isCardDone, isFilled, withUnits } from './card-sets';
 import { startSets } from './entry';
-import { begunCard, nextTurn, openingSet, type TurnCard, turnNow } from './turns';
+import { begunCard, nextTurn, openingCard, openingSet, type TurnCard, turnNow } from './turns';
 
 /** Cards of sets that are done (a time) or not: «1.0» is the first set of the second. */
 const cardsOf = (...sets: (string | null)[][]): TurnCard[] =>
@@ -31,6 +31,12 @@ describe('whose turn it is', () => {
     expect(turnNow(cards)).toEqual({ cardId: 'card1', setId: '1.2' });
     expect(turnNow(cardsOf([null], [null]))).toEqual({ cardId: 'card0', setId: '0.0' });
     expect(turnNow([])).toBeNull();
+  });
+
+  it('opens at the card of the turn, and with every set done at the one done last', () => {
+    expect(openingCard(cardsOf([testIsoAt(5)], [null]))).toBe('card1');
+    expect(openingCard(cardsOf([testIsoAt(5)], [testIsoAt(9)], [testIsoAt(7)]))).toBe('card1');
+    expect(openingCard([])).toBeNull();
   });
 
   it('opens a card at its first set that is not done', () => {

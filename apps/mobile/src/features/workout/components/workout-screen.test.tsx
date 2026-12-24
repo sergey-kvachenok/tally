@@ -14,9 +14,11 @@ import {
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PART_TEST_ID } from '@/components/ui';
+import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { DOUBLE_TAP_MS } from '@/components/ui/use-one-at-a-time';
 import { catalogOf } from '@/lib/db/catalog-view';
+import { failingDb } from '@/lib/db/testing/failing-db';
+import { openSettingsDb } from '@/lib/store/testing/harness';
 import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store';
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
 import { restartIds } from '@/testing/counted-ids';
@@ -36,6 +38,7 @@ const { card } = WORKOUT_TEST_ID;
 const WEIGHT = `${SET}-weight`;
 const REPS = `${SET}-reps`;
 
+let db: ReturnType<typeof failingDb>;
 let app: AppHarness;
 let m: Mounted;
 const { find, byTestId, tap, tapTwice, typeIn } = gesturesOn(() => document.body);
@@ -73,6 +76,7 @@ const seedCard = (place: number, exerciseSlug: string, sets: readonly SetRow[], 
     ),
   });
 };
+const isInactive = () => byTestId(Complete).getAttribute('aria-disabled') === 'true';
 const doneSets = () =>
   app
     .rows(TABLE_NAME.WorkoutSets)
@@ -84,7 +88,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   restartIds();
   openCard('');
-  app = startAppHarness(makeCatalog(1, SQUAT, DEADLIFT, PLANK));
+  db = failingDb(openSettingsDb());
+  app = startAppHarness(makeCatalog(1, SQUAT, DEADLIFT, PLANK), db);
   app.seed({
     [TABLE_NAME.UserSettings]: [makeSettings({ distanceUnit: DISTANCE_UNIT.Km })],
     [TABLE_NAME.Workouts]: [makeWorkout()],
@@ -180,7 +185,6 @@ describe('«Готово»', () => {
       [null, 8],
     ]);
     open();
-    const isInactive = () => byTestId(Complete).getAttribute('aria-disabled') === 'true';
     expect(isInactive()).toBe(true);
     typeIn(`${WEIGHT}-field`, 'x');
     expect(isInactive()).toBe(true);
@@ -193,6 +197,46 @@ describe('«Готово»', () => {
     expect(doneSets()).toEqual([testUuid(701)]);
     // The number passed on to the empty set after it.
     expect(byTestId(Line).textContent).toBe('82,5×8 · 82,5×8');
+  });
+
+  it('does nothing when the number typed before it could not be written', () => {
+    seedCard(0, SQUAT.slug, [[80, 8]]);
+    open();
+    typeIn(`${WEIGHT}-field`, '82,5');
+    db.failOnce(`INSERT INTO ${TABLE_NAME.WorkoutSets}`);
+    complete();
+    expect(app.rows(TABLE_NAME.WorkoutSets)).toMatchObject([{ weight: 80, reps: 8, doneAt: null }]);
+    expect(byTestId(TOAST_TEST_ID).textContent).not.toBe('');
+    // The number typed again is a change again.
+    typeIn(`${WEIGHT}-field`, '82,5');
+    complete();
+    expect(app.rows(TABLE_NAME.WorkoutSets)).toMatchObject([{ weight: 82.5, reps: 8 }]);
+    expect(doneSets()).toEqual([testUuid(701)]);
+  });
+
+  it.each(['', 'x'])('is active again once a step follows the typed «%s»', (text) => {
+    seedCard(0, SQUAT.slug, [[80, 8]]);
+    open();
+    typeIn(`${WEIGHT}-field`, text);
+    expect(isInactive()).toBe(true);
+    tap(PART_TEST_ID.more(WEIGHT));
+    expect(isInactive()).toBe(false);
+    complete();
+    expect(doneSets()).toEqual([testUuid(701)]);
+  });
+
+  it('of the last set leaves its exercise open, right after a start of the app and after the next', () => {
+    seedCard(0, SQUAT.slug, [[80, 8]]);
+    seedCard(1, DEADLIFT.slug, [[100, 5]], 1);
+    open();
+    complete();
+    const isFirstOpen = () => labelOf(byTestId(card(0))) === null && find(SET) === null;
+    expect(isFirstOpen()).toBe(true);
+    expect(labelOf(byTestId(card(1)))).toBe('Становая тяга, сделан 1 из 1 подхода');
+    m.unmount();
+    openCard('');
+    open();
+    expect(isFirstOpen()).toBe(true);
   });
 
   it('a number is stepped in the units and by the step of the card', () => {

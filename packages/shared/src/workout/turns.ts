@@ -27,15 +27,22 @@ export const nextTurn = (cards: readonly TurnCard[], setId: string): Turn | null
   return firstOpen(all.slice(after)) ?? firstOpen(all.slice(0, after));
 };
 
-/** Whose turn it is in a workout just opened: after the set done last, and in a new one the first. */
-export const turnNow = (cards: readonly TurnCard[]): Turn | null => {
-  const last = steps(cards).reduce<Step | null>(
+const doneLast = (cards: readonly TurnCard[]): Turn | null =>
+  steps(cards).reduce<Step | null>(
     (latest, step) =>
       step.doneAt !== null && step.doneAt >= (latest?.doneAt ?? '') ? step : latest,
     null,
   );
+
+/** Whose turn it is in a workout just opened: after the set done last, and in a new one the first. */
+export const turnNow = (cards: readonly TurnCard[]): Turn | null => {
+  const last = doneLast(cards);
   return last === null ? firstOpen(steps(cards)) : nextTurn(cards, last.setId);
 };
+
+/** The card such a workout opens at: the one whose turn it is, and with every set done the one done last. */
+export const openingCard = (cards: readonly TurnCard[]): string | null =>
+  (turnNow(cards) ?? doneLast(cards))?.cardId ?? null;
 
 /** The set a card opens at: the first that is not done; null: all of them are. */
 export const openingSet = (sets: readonly TurnSet[]): string | null =>

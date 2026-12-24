@@ -38,9 +38,7 @@ export const CurrentSet = ({ card, set, index, looks, onOpenCard, frame }: Props
         set={set}
         index={index}
         looks={looks}
-        onChange={({ field }, value) => {
-          change(field, value);
-        }}
+        onChange={({ field }, value) => change(field, value)}
         onTyping={(field, value) => {
           setTyping(value === undefined ? null : { field, value });
         }}

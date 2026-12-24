@@ -80,7 +80,10 @@ export const DefaultsSection = ({ form, fold, onToggle }: Props) => {
             label={t(MESSAGE_KEY.Rest)}
             rules={REST_RULES}
             value={isRestEmpty ? null : restSec}
-            onChange={form.changeRest}
+            onChange={(value) => {
+              form.changeRest(value);
+              return true;
+            }}
             isLast={!isWeighted}
           />
           {isWeighted ? (

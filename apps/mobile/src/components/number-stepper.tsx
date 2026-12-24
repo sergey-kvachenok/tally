@@ -10,8 +10,8 @@ type Props = {
   readonly rules: NumberRules;
   /** Null is an empty value. */
   readonly value: number | null;
-  /** A finished gesture changed the number. */
-  readonly onChange: (value: number | null) => void;
+  /** A finished gesture changed the number; false: the change was not made. */
+  readonly onChange: (value: number | null) => boolean;
   /** The number being typed, null for a text that is none; undefined: the typing ended. */
   readonly onTyping?: (value: number | null | undefined) => void;
   /** An emptied field is refused and the number stays. */

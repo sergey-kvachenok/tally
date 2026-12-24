@@ -8,7 +8,8 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
 - **The open exercise and set are not stored.** The user opens an exercise, and «Готово» opens the
   one whose turn comes next; both live in memory for as long as the app does. After a start of the
   app the workout opens at the set after the one done last (`turnNow` and `nextTurn` in
-  `packages/shared/src/workout/turns.ts` say whose turn it is, for both).
+  `packages/shared/src/workout/turns.ts` say whose turn it is, for both). With every set done the
+  exercise done last stays open, after a start too (`openingCard`, the same file).
 - **The running time is counted, never stored.** It is the phone's clock minus the start of the
   workout. One timer moves it, only while «Сегодня» or the workout is in front and the app is in
   the foreground; coming back shows the time that passed.
