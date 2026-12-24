@@ -137,6 +137,40 @@ describe('the workout in the store', () => {
     expect(few.edit).not.toHaveProperty(`insert ${WorkoutExercises}`);
   });
 
+  it.each([
+    [1, 1],
+    [20, 20],
+  ])(
+    'the statements of an edit, a delete and its «Отменить» are under a ceiling (%i cards, %i sets)',
+    (cards, sets) => {
+      const db = countingDb(openSettingsDb());
+      const h = running(db);
+      const cardsShown = () => Object.keys(h.store.getState().workoutExercises).length;
+      for (let card = 0; card < cards; card += 1) h.add(1_000 + card * 10, EXERCISES[0], 3);
+      h.add(5_000, SQUAT.slug, sets);
+      for (let at = 0; at < sets; at += 1) {
+        h.run(COMMAND_KIND.EditWorkoutSet, { id: testUuid(5_001 + at), weight: null });
+      }
+
+      db.reset();
+      h.run(COMMAND_KIND.EditWorkoutSet, { id: testUuid(5_001), weight: 70 });
+      expect(db.statements()).toBeLessThanOrEqual(15);
+      const filled = Object.values(h.store.getState().workoutSets).filter((s) => s.weight === 70);
+      expect(filled).toHaveLength(sets);
+
+      db.reset();
+      const { inverse } = h.run(COMMAND_KIND.DeleteExercise, { id: EXERCISES[0] });
+      expect(db.statements()).toBeLessThanOrEqual(29);
+      expect(cardsShown()).toBe(1);
+
+      if (inverse === null) throw new Error('the delete has no «Отменить»');
+      db.reset();
+      expect(h.dispatch({ ...inverse, source }, { undoable: false }).ok).toBe(true);
+      expect(db.statements()).toBeLessThanOrEqual(23);
+      expect(cardsShown()).toBe(cards + 1);
+    },
+  );
+
   it('refuses a second running workout, and keeps the first', () => {
     const h: Harness = running();
     const payload = { id: testUuid(299), startedAt: TEST_NOW };
