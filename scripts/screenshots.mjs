@@ -557,6 +557,9 @@ const WEIGHT_FIELD = `${WORKOUT_TEST_ID.Set}-weight`;
 const { PagesBefore, PagesAfter, Line, Complete, Begun } = WORKOUT_TEST_ID;
 const INACTIVE = '[aria-disabled="true"]';
 
+/** «Сегодня» while no workout runs. */
+const idleToday = { shows: [WORKOUT_TEST_ID.Start], hides: [WORKOUT_TEST_ID.Running] };
+
 /** The workout, and what only each of its states shows. */
 const workoutStates = (words) => [
   {
@@ -599,6 +602,10 @@ const workoutStates = (words) => [
     state: 'workout-several',
     workout: PREVIEW_WORKOUT.Several,
     shows: [WORKOUT_TEST_ID.card(0), WORKOUT_TEST_ID.card(1), WORKOUT_TEST_ID.card(2)],
+    // The first is finished, the second is open at its second set.
+    labels: { [WORKOUT_TEST_ID.card(0)]: /\b3\D+3\b/, [WORKOUT_TEST_ID.card(2)]: /\b0\D+2\b/ },
+    inside: [WORKOUT_TEST_ID.card(1), WORKOUT_TEST_ID.Set],
+    exists: [PagesBefore, PagesAfter],
     hides: [Begun],
   },
   {
@@ -653,6 +660,7 @@ const scenesIn = (language) => [
     tab,
     sync: PREVIEW_SYNC.Sent,
     state: null,
+    ...(tab === TAB.Today ? { expected: idleToday } : {}),
   })),
   ...[PREVIEW_SYNC.Refused, PREVIEW_SYNC.RefusedOffline].flatMap((sync) =>
     [TAB.Today, TAB.Settings].map((tab) => ({ tab, sync, state: sync })),
@@ -757,7 +765,7 @@ const expectSelection = async (page, selection, what) => {
 /** Throws unless the screen is in the state the scene names, and in no other. */
 const expectState = async (
   page,
-  { chosen, shows, exists = [], text, hides, inactive, active, scrollTo },
+  { chosen, shows, exists = [], labels = {}, inside, text, hides, inactive, active, scrollTo },
   what,
 ) => {
   if (chosen !== undefined) {
@@ -774,6 +782,17 @@ const expectState = async (
   for (const testId of exists) {
     if ((await page.locator(byTestId(testId)).count()) !== 1) {
       throw new Error(`${what}: ${testId} is not on the page`);
+    }
+  }
+  // What a part says of itself, such as how many of its sets are done.
+  for (const [testId, said] of Object.entries(labels)) {
+    const label = (await page.locator(byTestId(testId)).getAttribute('aria-label')) ?? '';
+    if (!said.test(label)) throw new Error(`${what}: ${testId} says «${label}»`);
+  }
+  if (inside !== undefined) {
+    const [outer, inner] = inside;
+    if ((await page.locator(`${byTestId(outer)} ${byTestId(inner)}:visible`).count()) !== 1) {
+      throw new Error(`${what}: ${inner} is not in ${outer}`);
     }
   }
   for (const [testId, count] of [
