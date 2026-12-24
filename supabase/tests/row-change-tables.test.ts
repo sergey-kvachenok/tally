@@ -11,8 +11,9 @@ import {
 } from '../schema/row-change-metadata';
 
 // The client's row-change metadata has one owner, the SQL allowlist and the tables' keys
-// (.claude/rules/supabase.md, "The client's row-change metadata is generated from SQL"): the committed module must be
-// what the replayed migrations give, and a key, an owner, a cascade or an operation the client cannot carry stops it.
+// (.claude/rules/supabase.md, "The client's row-change metadata is generated from SQL"): the committed
+// module must be what the replayed migrations give, and a key, an owner, a cascade or an operation the
+// client cannot carry stops it.
 
 const ALLOWLIST_AS = (values: string) => `
   create or replace function public.cmd_row_change_tables()

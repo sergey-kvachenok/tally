@@ -10,8 +10,8 @@ import { replayedDatabase } from './replayed-database';
 // operations and each table's primary key, through the migrations' own query of them
 // (cmd_row_change_targets), which the write path reads too, each table's owner column, the one
 // whose foreign key references auth.users, its unique constraints and the tables whose deleted row
-// takes its rows along. Rendered into the committed module the phone and the shared appliers import; tests/row-change-tables.
-// test.ts compares it with the replay and never writes it.
+// takes its rows along. Rendered into the committed module the phone and the shared appliers import;
+// tests/row-change-tables.test.ts compares it with the replay and never writes it.
 
 export const GENERATED_METADATA_FILE = fileURLToPath(
   new URL('../../packages/shared/src/model/row-change-tables.generated.ts', import.meta.url),
