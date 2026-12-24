@@ -12,7 +12,7 @@ import {
 } from '@tally/shared/model';
 import type { z } from 'zod';
 
-import { type Catalog, catalogOf, CATALOG_VIEW_SCHEMAS, shownCatalogOf } from './catalog-view';
+import { type Catalog, catalogOf, CATALOG_VIEW_SCHEMAS } from './catalog-view';
 import type { LocalDb, SqlValue } from './local-db';
 import { toSqlRow, withBooleans } from './row-mapper';
 import { chunked, sqlList } from './sql-list';
@@ -69,9 +69,9 @@ const viewRows = <T extends CatalogTableName>(
   >[];
 };
 
-/** The stored catalog without its retired exercises, whole: one statement per table. */
+/** The stored catalog, whole, its retired exercises included: one statement per table. */
 export const readCatalog = (db: LocalDb): Catalog =>
-  shownCatalogOf({
+  catalogOf({
     [EXERCISES]: viewRows(db, EXERCISES),
     [CATALOG_TABLE.Names]: viewRows(db, CATALOG_TABLE.Names),
     [CATALOG_TABLE.Synonyms]: viewRows(db, CATALOG_TABLE.Synonyms),

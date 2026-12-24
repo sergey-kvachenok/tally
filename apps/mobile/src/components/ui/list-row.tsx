@@ -6,6 +6,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 import { Icon } from './icon';
 import { ICON, type IconName } from './icon-shapes';
 import { Mark, type ShownView } from './mark';
+import { SignBox } from './sign-box';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -20,12 +21,13 @@ type ContentProps = {
   readonly tone: 'text' | 'textSecondary' | 'onAccentSecondary';
   /** What it names is put away: its sign is pale. */
   readonly isMuted: boolean;
-  readonly isLink: boolean;
+  /** What its tap does, at the end of the row; null: nothing says it. */
+  readonly end: IconName | null;
 };
 
-const Content = ({ sign, title, note, isLast, tone, isMuted, isLink }: ContentProps) => {
+const Content = ({ sign, title, note, isLast, tone, isMuted, end }: ContentProps) => {
   const { theme } = useTheme();
-  const { listRow, border, hairline } = theme.layout;
+  const { listRow, hairline } = theme.layout;
   const c = theme.colors;
   return (
     <View
@@ -39,24 +41,7 @@ const Content = ({ sign, title, note, isLast, tone, isMuted, isLink }: ContentPr
         borderBottomColor: c.line,
       }}
     >
-      <View
-        style={{
-          width: listRow.box,
-          height: listRow.box,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderWidth: border,
-          borderColor: c.line,
-          borderRadius: theme.radii.control,
-          opacity: isMuted ? theme.opacity.mutedSign : 1,
-        }}
-      >
-        {typeof sign === 'string' ? (
-          <Icon name={sign} color={isMuted ? c.text : c[tone]} size="boxed" />
-        ) : (
-          sign
-        )}
-      </View>
+      <SignBox sign={sign} color={isMuted ? c.text : c[tone]} isMuted={isMuted} />
       <View style={{ flex: 1 }}>
         <UiText size="item" weight="semiBold" tone={tone}>
           {title}
@@ -67,12 +52,14 @@ const Content = ({ sign, title, note, isLast, tone, isMuted, isLink }: ContentPr
           </UiText>
         )}
       </View>
-      {isLink ? <Icon name={ICON.Forward} color={c.textSecondary} size="end" /> : null}
+      {end === null ? null : <Icon name={end} color={c.textSecondary} size="end" />}
     </View>
   );
 };
 
-type Props = Omit<ContentProps, 'tone' | 'isLink' | 'isMuted'> & {
+type Props = Omit<ContentProps, 'tone' | 'end' | 'isMuted'> & {
+  /** What a tap does; the arrow of a row that opens what it names. */
+  readonly end?: IconName;
   readonly isMuted?: boolean;
   /** The action at the end of the row, in the place of its arrow. */
   readonly aside?: ReactElement | undefined;
@@ -96,6 +83,7 @@ export const ListRow = ({
   isLast,
   isMuted = false,
   aside,
+  end = ICON.Forward,
   ...rest
 }: Props) => {
   const { theme } = useTheme();
@@ -106,7 +94,7 @@ export const ListRow = ({
     ...rest,
     isMuted,
     isLast: isLast || isBeside,
-    isLink: onPress !== undefined && !isBeside,
+    end: onPress !== undefined && !isBeside ? end : null,
   };
   const row = (
     <>

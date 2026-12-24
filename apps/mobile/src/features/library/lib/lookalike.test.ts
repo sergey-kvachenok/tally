@@ -1,4 +1,4 @@
-import { NO_GROUP } from '@tally/shared/model';
+import { cardioFlagsOf, EXERCISE_TYPE, NO_GROUP } from '@tally/shared/model';
 import { makeArchivedExercise } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -12,7 +12,8 @@ import { lookalikeOf } from './lookalike';
 
 const named = (name: string): LibraryExercise => ({
   id: name,
-  type: 'weight_reps',
+  type: EXERCISE_TYPE.WeightReps,
+  ...cardioFlagsOf([]),
   ...NO_GROUP,
   name,
   synonyms: [],

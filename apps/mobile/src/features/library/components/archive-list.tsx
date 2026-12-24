@@ -3,10 +3,10 @@ import { LIBRARY_TEST_ID } from '@tally/shared/model';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
+import { OneAtATimeContext, useOneAtATime } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { OneAtATimeContext, useOneAtATime } from '../hooks/use-one-at-a-time';
 import type { Library } from '../lib/library';
 import { ArchivedGroups } from './archived-groups';
 import { EmptyList } from './empty-list';

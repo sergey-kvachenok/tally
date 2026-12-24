@@ -22,6 +22,21 @@ export const selectWaitReason = (state: AppState): WaitReason =>
   selectUnreachable(state) ?? (state.sync.refused > 0 ? WAIT_REASON.Refusal : WAIT_REASON.Network);
 /** The user's own exercises by id. */
 export const selectOwnExercises = (state: AppState) => state.exercises;
-/** The user's edits of catalog exercises, by the id of their row. */
-export const selectCatalogEdits = (state: AppState) => state.exerciseEdits;
 export const selectLocale = (state: AppState) => state.settings?.locale;
+
+/** The user's edit of the exercise of the catalog. */
+export const selectCatalogEdit = (
+  state: AppState,
+  slug: string,
+): AppState['exerciseEdits'][string] | undefined =>
+  Object.values(state.exerciseEdits).find(({ exerciseSlug }) => exerciseSlug === slug);
+
+/** The sets of an own exercise, in their order; a new list each time, for a gesture or a screen that opens. */
+export const readOwnSets = (state: AppState, id: string) =>
+  (state.exerciseSetIds[id] ?? []).flatMap((setId) => state.exerciseSets[setId] ?? []);
+
+/** The sets the user gave an exercise of the catalog, the same way; none without an edit. */
+export const readCatalogEditSets = (state: AppState, slug: string) =>
+  (state.exerciseEditSetIds[selectCatalogEdit(state, slug)?.id ?? ''] ?? []).flatMap(
+    (setId) => state.exerciseEditSets[setId] ?? [],
+  );

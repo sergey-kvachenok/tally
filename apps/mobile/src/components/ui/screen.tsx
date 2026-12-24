@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,12 +27,14 @@ type Props = {
   readonly menu?: Omit<HeaderButton, 'icon'>;
   /** What ends the state the screen is in, at the end of the header, in words. */
   readonly done?: Omit<HeaderButton, 'icon'>;
+  /** What is read at the end of the header. */
+  readonly aside?: ReactElement;
   readonly children: ReactNode;
   readonly testID: string;
 };
 
 /** A themed full screen under its title, below the status bar. Zero domain knowledge. */
-export const Screen = ({ title, back, action, menu, done, children, testID }: Props) => {
+export const Screen = ({ title, back, action, menu, done, aside, children, testID }: Props) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { top, right, bottom, left, backLeft, gap } = theme.layout.header;
@@ -69,6 +71,7 @@ export const Screen = ({ title, back, action, menu, done, children, testID }: Pr
         >
           {title}
         </UiText>
+        {aside}
         {action === undefined ? null : (
           <IconButton
             testID={PART_TEST_ID.action(testID)}

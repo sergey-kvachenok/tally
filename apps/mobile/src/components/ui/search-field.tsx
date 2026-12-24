@@ -7,6 +7,7 @@ import { Icon } from './icon';
 import { IconButton } from './icon-button';
 import { ICON } from './icon-shapes';
 import { PART_TEST_ID } from './part-test-ids';
+import { useFocusWhen } from './use-focus-when';
 
 type Props = {
   readonly value: string;
@@ -14,24 +15,38 @@ type Props = {
   /** Says what is searched for: shown while the field is empty, and what TalkBack says. */
   readonly label: string;
   readonly clearLabel: string;
+  /** Under the header of a screen, or in a sheet. */
+  readonly place?: 'screen' | 'sheet';
+  /** Typing begins at once, or when it turns true. */
+  readonly autoFocus?: boolean;
   readonly testID: string;
 };
 
 /** The field a search is typed into; with a text in it, a cross that clears it and keeps typing. */
-export const SearchField = ({ value, onChangeText, label, clearLabel, testID }: Props) => {
+export const SearchField = ({
+  value,
+  onChangeText,
+  label,
+  clearLabel,
+  place = 'screen',
+  autoFocus = false,
+  testID,
+}: Props) => {
   const { theme } = useTheme();
   const [isFocused, setFocused] = useState(false);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const startsFocused = useFocusWhen(input, autoFocus);
   const { search, border } = theme.layout;
+  const { top, side, bottom } = search.room[place];
   const c = theme.colors;
   return (
     <View
       style={[
         styles.field,
         {
-          marginTop: search.top,
-          marginHorizontal: search.side,
-          marginBottom: search.bottom,
+          marginTop: top,
+          marginHorizontal: side,
+          marginBottom: bottom,
           minHeight: search.height,
           paddingRight: search.right,
           borderWidth: border,
@@ -48,6 +63,7 @@ export const SearchField = ({ value, onChangeText, label, clearLabel, testID }: 
       <TextInput
         ref={input}
         testID={testID}
+        autoFocus={startsFocused}
         accessibilityLabel={label}
         placeholder={label}
         placeholderTextColor={c.textSecondary}

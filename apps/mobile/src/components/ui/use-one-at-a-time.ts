@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useRef } from 'react';
 
-import { DOUBLE_TAP_MS } from '../constants';
+/** Two taps closer than this are one, tapped twice. */
+export const DOUBLE_TAP_MS = 400;
 
 type OneAtATime = (gesture: () => void) => void;
 

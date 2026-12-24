@@ -5,7 +5,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 import { Icon } from './icon';
 import type { IconName } from './icon-shapes';
 import { inactiveLabel } from './inactive-label';
-import { TapArea } from './tap-area';
+import { SmallAction } from './small-action';
 import { UiText } from './ui-text';
 
 type NoticeAction = {
@@ -29,7 +29,6 @@ type Props = {
 export const Notice = ({ icon, text, actions, reason, testID, style }: Props) => {
   const { theme } = useTheme();
   const { notice } = theme.layout;
-  const { size, line } = theme.type.notice;
   const between = notice.actions.gap / 2;
   return (
     <View
@@ -62,27 +61,15 @@ export const Notice = ({ icon, text, actions, reason, testID, style }: Props) =>
           }}
         >
           {actions.map((action) => (
-            <TapArea
+            <SmallAction
               key={action.testID}
-              testID={action.testID}
+              {...action}
               accessibilityLabel={
                 reason === null ? action.label : inactiveLabel(action.label, reason)
               }
-              onPress={action.onPress}
-              disabled={reason !== null}
-              drawnHeight={size * line + 2 * notice.actions.padding}
-              room={{ left: between, right: between }}
-              style={{
-                paddingHorizontal: notice.actions.side,
-                borderRadius: theme.radii.chip,
-                backgroundColor: theme.colors.accent,
-                opacity: reason === null ? 1 : theme.opacity.inactive,
-              }}
-            >
-              <UiText size="notice" weight="bold" tone="onAccent">
-                {action.label}
-              </UiText>
-            </TapArea>
+              isInactive={reason !== null}
+              room={between}
+            />
           ))}
         </View>
         {reason === null ? null : (

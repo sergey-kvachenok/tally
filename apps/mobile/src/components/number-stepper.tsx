@@ -12,6 +12,8 @@ type Props = {
   readonly value: number | null;
   /** A finished gesture changed the number. */
   readonly onChange: (value: number | null) => void;
+  /** The number being typed, null for a text that is none; undefined: the typing ended. */
+  readonly onTyping?: (value: number | null | undefined) => void;
   /** An emptied field is refused and the number stays. */
   readonly isRequired?: boolean;
   /** The last row of its group has no line under it. */
@@ -25,6 +27,7 @@ export const NumberStepper = ({
   rules,
   value,
   onChange,
+  onTyping,
   isRequired = false,
   isLast = false,
   testID,
@@ -50,6 +53,13 @@ export const NumberStepper = ({
       }}
       next={(from, direction) => nextNumber(rules, from, direction)}
       onCommit={onChange}
+      onTyping={
+        onTyping &&
+        ((text) => {
+          const typed = text === null ? undefined : readNumber(rules, text, locale);
+          onTyping(typed?.ok === false ? null : typed?.value);
+        })
+      }
     />
   );
 };

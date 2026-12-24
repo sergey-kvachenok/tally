@@ -4,7 +4,7 @@ import { APP_ROUTES, type GroupKey, LIBRARY_TEST_ID, TAB } from '@tally/shared/m
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
-import { Footer, ICON, InfoBox, PrimaryButton, Screen } from '@/components/ui';
+import { Footer, ICON, InfoBox, PrimaryButton, Screen, useOneAtATime } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTabBarPlaceTaken } from '@/lib/navigation/tab-bar-place';
@@ -16,7 +16,6 @@ import { useGroupGestures } from '../hooks/use-group-gestures';
 import { useGroupName } from '../hooks/use-group-name';
 import { useGroupTypes } from '../hooks/use-group-types';
 import { useLibrary, useListGroup } from '../hooks/use-library';
-import { useOneAtATime } from '../hooks/use-one-at-a-time';
 import { isGroup, listIn, ofType } from '../lib/filter';
 import { ExercisesOfType } from './exercises-of-type';
 import { GroupHead } from './group-head';

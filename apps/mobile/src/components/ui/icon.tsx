@@ -17,7 +17,7 @@ const VIEW_BOX = 24;
 /** A stroked icon. It says nothing to TalkBack: the control around it carries the label. */
 export const Icon = memo(function Icon({ name, color, size = 'alone' }: Props) {
   const { theme } = useTheme();
-  const { size: sizes, stroke } = theme.layout.icon;
+  const { size: sizes, stroke, strokes } = theme.layout.icon;
   const box = sizes[size];
   const { circle, dots, lid, squares, paths } = ICON_SHAPE[name];
   return (
@@ -27,7 +27,7 @@ export const Icon = memo(function Icon({ name, color, size = 'alone' }: Props) {
       viewBox={`0 0 ${VIEW_BOX} ${VIEW_BOX}`}
       fill="none"
       stroke={color}
-      strokeWidth={stroke}
+      strokeWidth={size in strokes ? strokes[size as keyof typeof strokes] : stroke}
       strokeLinecap="round"
       strokeLinejoin="round"
     >

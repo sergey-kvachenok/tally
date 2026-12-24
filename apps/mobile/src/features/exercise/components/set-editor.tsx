@@ -76,7 +76,9 @@ export const SetEditor = ({
             set={set}
             index={index}
             looks={looks}
-            onChange={onChange}
+            onChange={(look, value) => {
+              onChange(index, look.valuesOf(value));
+            }}
             onRemove={
               sets.length === 1 || isReadOnly
                 ? undefined

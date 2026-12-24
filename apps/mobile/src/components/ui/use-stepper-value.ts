@@ -15,6 +15,8 @@ export type StepperRules = {
   readonly next: (value: number | null, direction: StepDirection) => number | null;
   /** A finished gesture changed the number: a tap, a whole hold, or a typed text. */
   readonly onCommit: (value: number | null) => void;
+  /** The text being typed, before it is taken; null: the typing ended. */
+  readonly onTyping?: ((text: string | null) => void) | undefined;
 };
 
 /** A number the gesture has come to; null in its place: there is none, or it was refused. */
@@ -53,6 +55,7 @@ export const useStepperValue = (rules: StepperRules) => {
   }, []);
   /** Ends the gesture; false when the typed text is refused, which leaves the number as it was. */
   const settle = useCallback((): boolean => {
+    if (typed.current !== null) latest.current.onTyping?.(null);
     const reached = held.current ?? takeTyped();
     held.current = null;
     if (reached !== null) commit(reached.value);
@@ -62,6 +65,7 @@ export const useStepperValue = (rules: StepperRules) => {
   const type = useCallback((text: string) => {
     typed.current = text;
     setShown(text);
+    latest.current.onTyping?.(text.trim());
   }, []);
   const step = useCallback(
     (direction: StepDirection) => {

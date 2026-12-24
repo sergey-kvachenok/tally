@@ -1,11 +1,9 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { useContext } from 'react';
 
-import { ICON, PillButton } from '@/components/ui';
+import { ICON, OneAtATimeContext, PillButton } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
-
-import { OneAtATimeContext } from '../hooks/use-one-at-a-time';
 
 type Props = {
   /** What comes back. */

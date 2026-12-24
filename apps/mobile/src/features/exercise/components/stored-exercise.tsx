@@ -10,7 +10,13 @@ import type { Catalog } from '@/lib/db/catalog-view';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 import type { AppState } from '@/lib/store/app-state';
 import { newUuid } from '@/lib/store/new-uuid';
-import { selectCatalogEdits, selectOwnExercises, selectSettings } from '@/lib/store/selectors';
+import {
+  readCatalogEditSets,
+  readOwnSets,
+  selectCatalogEdit,
+  selectOwnExercises,
+  selectSettings,
+} from '@/lib/store/selectors';
 import { readAppState, readShownCatalog } from '@/lib/store/use-app-store';
 
 import { useTimesRestored } from '../hooks/exercise-ui-store';
@@ -25,29 +31,24 @@ type Opening = {
 const NOT_THERE: Opening = { form: null, isBroken: false };
 
 const openOwn = (state: AppState, id: string): Opening => {
-  const { exerciseSets, exerciseSetIds } = state;
   const settings = selectSettings(state);
   const exercise = selectOwnExercises(state)[id];
   if (settings === null || exercise === undefined) return NOT_THERE;
-  const stored = (exerciseSetIds[id] ?? []).flatMap((setId) => exerciseSets[setId] ?? []);
+  const stored = readOwnSets(state, id);
   // Every stored exercise has a set. A form without them would save a list of its own over them.
   if (stored.length === 0) return { form: null, isBroken: true };
   return { form: openStored(exercise, stored, settings), isBroken: false };
 };
 
 const openFromCatalog = (catalog: Catalog, state: AppState, slug: string): Opening => {
-  const { exerciseEditSets, exerciseEditSetIds } = state;
   const settings = selectSettings(state);
   const entry = catalog.find((exercise) => exercise.slug === slug);
-  if (settings === null || entry === undefined) return NOT_THERE;
-  const row = Object.values(selectCatalogEdits(state)).find(
-    ({ exerciseSlug }) => exerciseSlug === slug,
-  );
+  if (settings === null || entry === undefined || entry.isRetired) return NOT_THERE;
   const form = openCatalog({
     slug,
     catalog: catalogFields(entry, settings.locale),
-    row,
-    setRows: (exerciseEditSetIds[row?.id ?? ''] ?? []).flatMap((id) => exerciseEditSets[id] ?? []),
+    row: selectCatalogEdit(state, slug),
+    setRows: readCatalogEditSets(state, slug),
     defaults: settings,
     newId: newUuid,
   });
