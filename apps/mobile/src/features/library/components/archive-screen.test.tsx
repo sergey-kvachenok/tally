@@ -269,6 +269,31 @@ describe('a group in the archive', () => {
     probe.unmount();
   });
 
+  it('its head scrolls with the exercises, and the types stay as chosen; the button does not scroll', () => {
+    const plank = makeExercise({ ...BENCH, id: testUuid(321), name: 'Планка', type: 'time' });
+    app.seed({ [TABLE_NAME.Exercises]: [BENCH, plank] });
+    showGroup(MINE.id);
+    const list = byTestId(row(BENCH.id)).closest(
+      '[data-testid="screen-library-group"] > div + div',
+    );
+    const scrolls = (id: string) => list?.contains(byTestId(id)) ?? null;
+    const time = LIBRARY_TEST_ID.type('time');
+    const button = byTestId(time);
+    expect([scrolls(GroupArchived), scrolls(time), scrolls(ReturnGroup)]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    tap(time);
+    expect([find(row(BENCH.id)), find(row(plank.id)) === null]).toEqual([null, false]);
+    // The same button: the head was not made anew.
+    expect(byTestId(time)).toBe(button);
+    expect(button.getAttribute('aria-selected')).toBe('true');
+    // Of a live group it stands over the list.
+    tap(ReturnGroup);
+    expect(scrolls(time)).toBe(false);
+  });
+
   it('«Назад», of the header and of the system, leads to the archive', () => {
     const pressed: Parameters<typeof BackHandler.addEventListener>[1][] = [];
     const listen = vi

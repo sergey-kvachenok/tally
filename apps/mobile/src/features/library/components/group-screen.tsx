@@ -41,7 +41,8 @@ const ArchivedHint = () => {
 
 /**
  * A group (requirements 4.4): its picture, its types and its exercises; cardio, or those without one. One
- * in the archive is only looked at, and its button is in the place of the tab bar (4.9).
+ * in the archive is only looked at, and its button is in the place of the tab bar (4.9): with that and the
+ * explanation a large system font leaves no room for a list, so there the head scrolls with it.
  */
 const GroupOf = ({ group }: { readonly group: Group }) => {
   const { key, isArchived } = group;
@@ -70,6 +71,16 @@ const GroupOf = ({ group }: { readonly group: Group }) => {
       setOpen('menu');
     },
   };
+  const head = (
+    <>
+      <GroupHead
+        group={group}
+        count={format(exerciseCountMessage(ofType(exercises, filter).length))}
+      />
+      {isArchived ? <ArchivedHint /> : null}
+      {types.length > 1 ? <TypeRow types={types} filter={filter} /> : null}
+    </>
+  );
   return (
     <Screen
       testID={LIBRARY_TEST_ID.GroupScreen}
@@ -80,16 +91,12 @@ const GroupOf = ({ group }: { readonly group: Group }) => {
     >
       {library === null ? null : (
         <>
-          <GroupHead
-            group={group}
-            count={format(exerciseCountMessage(ofType(exercises, filter).length))}
-          />
-          {isArchived ? <ArchivedHint /> : null}
-          {types.length > 1 ? <TypeRow types={types} filter={filter} /> : null}
+          {isArchived ? null : head}
           <ExercisesOfType
             exercises={exercises}
             filter={filter}
             rows={isArchived ? 'muted' : 'live'}
+            head={isArchived ? head : undefined}
           />
         </>
       )}
