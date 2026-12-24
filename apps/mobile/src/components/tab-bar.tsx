@@ -4,6 +4,7 @@ import { Keyboard, View } from 'react-native';
 
 import { TabButton } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
+import { useIsTabBarShown } from '@/lib/navigation/tab-bar-place';
 import { TAB_TITLE } from '@/lib/navigation/tab-titles';
 import { useTheme } from '@/lib/theme/use-theme';
 
@@ -15,6 +16,8 @@ export const TabBar = ({ state, emitter, navigateToTab, insets }: BottomTabBarPr
   const { theme } = useTheme();
   const { minHeight, bottom } = theme.layout.tabBar;
   const current = state.routes[state.index]?.key;
+  const isShown = useIsTabBarShown();
+  if (!isShown) return null;
   return (
     <View
       accessibilityRole="tablist"

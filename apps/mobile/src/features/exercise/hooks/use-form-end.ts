@@ -1,20 +1,30 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND, COMMAND_SOURCE, type ImplementedKind } from '@tally/shared/commands';
+import { listOf } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { APP_ROUTES } from '@tally/shared/model';
+import { APP_ROUTES, isBlank } from '@tally/shared/model';
 import { router } from 'expo-router';
 import { useRef } from 'react';
 
 import { dropFocusedField, takeFocusedField } from '@/components/ui';
-import { listGroupOf, markAgain, markExercise } from '@/features/library';
+import {
+  groupsOf,
+  type InArchive,
+  listKeyIn,
+  markAgain,
+  markExercise,
+  returnExercise,
+  returnGroup,
+  useGroups,
+} from '@/features/library';
 import type { DispatchInput } from '@/lib/store/dispatch-types';
 import { newUuid } from '@/lib/store/new-uuid';
-import { showDone, showRefused } from '@/lib/store/show-message';
-import { useDispatch } from '@/lib/store/use-dispatch';
+import { showDone } from '@/lib/store/show-message';
+import { readAppState, readShownCatalog } from '@/lib/store/use-app-store';
+import { useGesture } from '@/lib/store/use-gesture';
 
 import {
   type ExerciseDraft,
   isEditedCatalog,
-  isNamed,
   listedId,
   type OpenedForm,
   savedDraft,
@@ -24,41 +34,47 @@ import { noteEditsRestored } from './exercise-ui-store';
 
 /** What a gesture on the exercise of a form does besides its command. */
 type Ending = {
-  /** The exercise whose list opens. */
-  readonly listed: Pick<ExerciseDraft, 'type' | 'muscleGroup'>;
-  /** Its row is still there, so it is marked. */
-  readonly isKept: boolean;
+  /** Its row is marked in the list that opens. */
+  readonly isMarked: boolean;
   /** Once «Отменить» was applied. */
   readonly onUndone?: () => void;
 };
 
+const source = COMMAND_SOURCE.Ui;
+
 /**
  * How the form of an exercise ends: its one save, the reset of the user's edits, or the exercise
- * leaving the library. `draft` reads the form as it is now, with what the field taken a moment ago has
- * changed.
+ * leaving the library or coming back to it. `draft` reads the form as it is now, with what the field
+ * taken a moment ago has changed.
  */
-export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
-  const dispatch = useDispatch();
+export const useFormEnd = (
+  opened: OpenedForm,
+  inArchive: InArchive | null,
+  draft: () => ExerciseDraft,
+) => {
+  const gesture = useGesture();
+  const groups = useGroups();
   const { origin } = opened;
+  const id = listedId(opened);
   // One end for one form: a second fast tap comes before the form is gone.
   const isDone = useRef(false);
-  /** The form is gone: the list its exercise is in is open. */
-  const leave = ({ listed, isKept }: Ending) => {
+  /** The form is gone: the list the exercise is in now is open; of a deleted one, the list it was in. */
+  const leave = (isMarked: boolean) => {
     isDone.current = true;
-    if (isKept) markExercise(listedId(opened));
-    router.dismissTo(APP_ROUTES.libraryGroup(listGroupOf(listed)));
+    if (isMarked) markExercise(id);
+    const listed = readAppState(
+      (rows) =>
+        listKeyIn(readShownCatalog() ?? [], rows, id) ?? listOf(groupsOf(rows), opened.draft).key,
+    );
+    router.dismissTo(APP_ROUTES.libraryGroup(listed));
   };
   const save = () => {
-    if (isDone.current || !takeFocusedField() || !isNamed(draft())) return;
+    if (isDone.current || !takeFocusedField() || isBlank(draft().name)) return;
     const saved = savedDraft(opened, draft());
     // Each save is one kind's own shape; the union of them joins Dispatch's generic.
-    const input = { ...saveOf(opened, saved), source: COMMAND_SOURCE.Ui } as DispatchInput;
-    const { ok } = dispatch(input, { undoable: false });
-    if (!ok) {
-      showRefused({ key: MESSAGE_KEY.ToastGestureFailed });
-      return;
-    }
-    leave({ listed: saved, isKept: true });
+    const input = { ...saveOf(opened, saved), source } as DispatchInput;
+    if (!gesture(input, { undoable: false })) return;
+    leave(true);
     showDone({
       key:
         origin.kind === 'new' ? MESSAGE_KEY.ToastExerciseCreated : MESSAGE_KEY.ToastExerciseSaved,
@@ -66,34 +82,39 @@ export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
     });
   };
 
+  const markAfterUndo = () => {
+    markAgain(id);
+  };
   /** A gesture that has an «Отменить»: what is typed in the form and not saved goes too. False: the form stays. */
-  const run = (input: DispatchInput, ending: Ending): boolean => {
+  const run = <K extends ImplementedKind>(
+    input: DispatchInput<K>,
+    { isMarked, onUndone = markAfterUndo }: Ending,
+  ): boolean => {
     if (isDone.current) return true;
-    const id = listedId(opened);
-    const { ok } = dispatch(input, {
-      onUndone: () => {
-        markAgain(id);
-        ending.onUndone?.();
-      },
-    });
-    if (!ok) {
-      showRefused({ key: MESSAGE_KEY.ToastGestureFailed });
-      return false;
-    }
+    if (!gesture(input, { onUndone })) return false;
     dropFocusedField();
-    leave(ending);
+    leave(isMarked);
     return true;
   };
 
-  const source = COMMAND_SOURCE.Ui;
-  /** The form as it was opened: a type or a group chosen in it and not saved is not the exercise's. */
-  const gone: Ending = { listed: opened.draft, isKept: false };
+  /** «Вернуть в библиотеку», or «Вернуть группу» when it is there with its group (requirements 4.9). */
+  const bringBack = () => {
+    if (inArchive === null) return;
+    // What went back to the archive has no row to mark.
+    const onUndone = () => undefined;
+    if (inArchive.kind === 'group') {
+      run(returnGroup(inArchive.group.key), { isMarked: false, onUndone });
+    } else {
+      run(returnExercise(id), { isMarked: true, onUndone });
+    }
+  };
   /** «Удалить упражнение» (requirements 4.7), after its sheet. */
   const remove = (): boolean =>
-    run({ kind: COMMAND_KIND.DeleteExercise, payload: { id: opened.draft.id }, source }, gone);
-  if (origin.kind !== 'catalog') {
-    return { save, reset: null, archive: null, remove: origin.kind === 'own' ? remove : null };
-  }
+    run({ kind: COMMAND_KIND.DeleteExercise, payload: { id }, source }, { isMarked: false });
+  // Null: the form has no such button.
+  const none = { save, bringBack, reset: null, archive: null, remove: null };
+  if (inArchive !== null || origin.kind === 'new') return none;
+  if (origin.kind === 'own') return { ...none, remove };
 
   const exerciseSlug = origin.slug;
   /** «Сбросить свои правки» (requirements 4.7). */
@@ -101,9 +122,9 @@ export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
     run(
       { kind: COMMAND_KIND.ResetCatalogExercise, payload: { exerciseSlug }, source },
       {
-        listed: origin.catalog,
-        isKept: true,
+        isMarked: true,
         onUndone: () => {
+          markAfterUndo();
           noteEditsRestored(exerciseSlug);
         },
       },
@@ -112,8 +133,7 @@ export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
   /** «Убрать в архив» (requirements 4.7, 4.9). */
   const archive = () => {
     const payload = { id: newUuid(), exerciseSlug };
-    run({ kind: COMMAND_KIND.ArchiveCatalogExercise, payload, source }, gone);
+    run({ kind: COMMAND_KIND.ArchiveCatalogExercise, payload, source }, { isMarked: false });
   };
-  // Null: the form has no such button.
-  return { save, reset: isEditedCatalog(opened) ? reset : null, archive, remove: null };
+  return { ...none, reset: isEditedCatalog(opened, groups) ? reset : null, archive };
 };

@@ -3,7 +3,7 @@ import { EXERCISE_SETS_MAX, type PlannedSet, type SetValues } from '@tally/share
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
-import { AddButton, takeFocusedField, UiText } from '@/components/ui';
+import { AddButton, PART_TEST_ID, takeFocusedField, UiText, useIsReadOnly } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
@@ -44,6 +44,7 @@ export const SetEditor = ({
   const t = useMessages();
   const format = useFormatMessage();
   const nameIn = useNameInUnit();
+  const isReadOnly = useIsReadOnly();
   const { setList } = useTheme().theme.layout;
   const openRow = useCallback(
     (index: number) => {
@@ -71,13 +72,13 @@ export const SetEditor = ({
         index === open ? (
           <OpenSet
             key={set.id}
-            testID={`${testID}-open`}
+            testID={PART_TEST_ID.open(testID)}
             set={set}
             index={index}
             looks={looks}
             onChange={onChange}
             onRemove={
-              sets.length === 1
+              sets.length === 1 || isReadOnly
                 ? undefined
                 : () => {
                     if (takeFocusedField()) onRemove(index);
@@ -87,7 +88,7 @@ export const SetEditor = ({
         ) : (
           <SetRow
             key={set.id}
-            testID={`${testID}-${index}`}
+            testID={PART_TEST_ID.row(testID, index)}
             set={set}
             index={index}
             looks={looks}
@@ -95,27 +96,29 @@ export const SetEditor = ({
           />
         ),
       )}
-      <View
-        style={{
-          paddingTop: addTop,
-          paddingBottom: isFull ? setList.add.hintBottom : setList.add.bottom,
-        }}
-      >
-        <AddButton
-          testID={`${testID}-add`}
-          place="card"
-          label={t(MESSAGE_KEY.SetAdd)}
-          accessibilityLabel={t(MESSAGE_KEY.SetAddLabel)}
-          reason={
-            isFull
-              ? format({ key: MESSAGE_KEY.SetsLimit, params: { max: EXERCISE_SETS_MAX } })
-              : null
-          }
-          onPress={() => {
-            if (takeFocusedField()) onAdd();
+      {isReadOnly ? null : (
+        <View
+          style={{
+            paddingTop: addTop,
+            paddingBottom: isFull ? setList.add.hintBottom : setList.add.bottom,
           }}
-        />
-      </View>
+        >
+          <AddButton
+            testID={PART_TEST_ID.add(testID)}
+            place="card"
+            label={t(MESSAGE_KEY.SetAdd)}
+            accessibilityLabel={t(MESSAGE_KEY.SetAddLabel)}
+            reason={
+              isFull
+                ? format({ key: MESSAGE_KEY.SetsLimit, params: { max: EXERCISE_SETS_MAX } })
+                : null
+            }
+            onPress={() => {
+              if (takeFocusedField()) onAdd();
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 };

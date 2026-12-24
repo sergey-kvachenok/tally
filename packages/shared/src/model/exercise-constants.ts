@@ -53,6 +53,8 @@ export const MUSCLE_GROUP = {
 export type MuscleGroup = (typeof MUSCLE_GROUP)[keyof typeof MUSCLE_GROUP];
 
 export const EXERCISE_NAME_MAX_LENGTH = 60;
+/** An own group, for example «Мои базовые» (requirements 2.2). */
+export const GROUP_NAME_MAX_LENGTH = 24;
 /** An own piece of equipment, for example «Смит» (requirements 2.3 «Снаряд»). */
 export const EQUIPMENT_NAME_MAX_LENGTH = 24;
 

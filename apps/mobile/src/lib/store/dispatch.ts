@@ -1,6 +1,5 @@
 import {
   type Command,
-  describeCommand,
   type InverseCommand,
   type ReadModel,
   type RowChange,
@@ -28,6 +27,7 @@ import {
   type DispatchResult,
 } from './dispatch-types';
 import { applyTouchedRows, patchSync } from './store-writes';
+import { toastMessageOf } from './toast-message';
 import { showUndo } from './toast-store';
 
 // dispatch: the single mutation point (state-model.md). Envelope → Zod → describe → apply on
@@ -57,14 +57,14 @@ const showApplied = (
 const run = (
   deps: DispatchDeps,
   command: Command,
-  { undoable = true, onUndone }: DispatchOptions,
+  options: DispatchOptions,
   report: ReportSyncError,
 ): DispatchResult => {
   const model = createSqliteReadModel(deps.db, deps.userId);
   // Describe and apply read each row once; the store then reads what was written afresh.
   const reads = readThrough(model);
-  // Describe before apply (the toast names what is about to change), only for a toast.
-  const description = undoable ? describeCommand(command, reads) : null;
+  // Before apply: the toast names what is about to change.
+  const message = toastMessageOf(command, reads, options);
   const result = applyLocally(deps.db, reads, command, deps.clock, (applied) => {
     if (applied.changes.length > 0) {
       enqueueCommand(deps.db, toSentCommand(command, applied.changes));
@@ -81,13 +81,12 @@ const run = (
     report(SYNC_ERROR_KIND.Wake, `${command.kind} applied, sync not woken: ${errorDetail(error)}`);
   }
   try {
-    const message = description?.ok === true ? description.message : null;
     const shown = {
       model,
       changes: result.changes,
       inverse: result.inverse,
       message,
-      onUndone,
+      onUndone: options.onUndone,
     };
     showApplied(deps, command, shown);
   } catch (error) {

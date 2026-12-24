@@ -2,6 +2,7 @@
 // builders, never literals. No imports but of types: scripts/screenshots.mjs reads this file directly.
 
 import type { EXERCISE_TYPE, ExerciseType, MuscleGroup, SetTimerMode } from './exercise-constants';
+import type { GroupKey } from './group';
 
 export const TAB = {
   Today: 'today',
@@ -26,11 +27,14 @@ export const FIRST_TAB: Tab = TABS[0];
 
 /** In the place of a muscle group: the exercises that have none, and are not cardio (requirements 4.1). */
 export const WITHOUT_GROUP = 'none';
-/** What an exercise is listed under: cardio has no muscle group, so it is under its type. */
+/**
+ * The lists of the library the app names itself. Cardio is in no group, so it is listed under its type;
+ * an own group is listed under its id.
+ */
 export type LibraryGroup = MuscleGroup | typeof EXERCISE_TYPE.Cardio | typeof WITHOUT_GROUP;
 
 /** What the form of a new exercise opens with. */
-type NewExerciseParams = { readonly name?: string; readonly group?: MuscleGroup };
+type NewExerciseParams = { readonly name?: string; readonly group?: GroupKey };
 
 const queryOf = (params: Readonly<Record<string, string | undefined>>): string => {
   const given = Object.entries(params).flatMap(([key, value]) =>
@@ -45,8 +49,9 @@ export const APP_ROUTES = {
   /** "/": the start route; it redirects to FIRST_TAB. */
   start: (): string => '/',
   tab: tabPath,
-  /** A group of the library: a muscle group, cardio, or the exercises without one. */
-  libraryGroup: (group: LibraryGroup): string => `${tabPath(TAB.Library)}/${group}`,
+  /** A list of the library: a group of either kind, cardio, or the exercises without a group. */
+  libraryGroup: (group: GroupKey): string => `${tabPath(TAB.Library)}/${group}`,
+  archive: (): string => `${tabPath(TAB.Library)}/archive`,
   /** The form of an exercise, over the tabs: of a new one, and of one in the library: by the id
    * of an own one, the slug of a catalog one. */
   newExercise: (params: NewExerciseParams = {}): string => `/exercise/new${queryOf(params)}`,
@@ -72,6 +77,7 @@ export const LIBRARY_TEST_ID_PREFIX = {
   Type: 'library-type-',
   Group: 'library-group-',
   Exercise: 'library-exercise-',
+  ArchivedGroup: 'library-archived-group-',
 } as const;
 
 /** The testIDs of the library (the screenshot script taps and reads them). */
@@ -84,10 +90,29 @@ export const LIBRARY_TEST_ID = {
   /** «Возможно, это: …» under the name of a new exercise. */
   Lookalike: 'library-lookalike',
   WithoutGroup: 'library-without-group',
+  /** «⋯» of the main screen or of a group, and its lines. */
+  Menu: 'library-menu',
+  OpenArchive: 'library-menu-archive',
+  Rename: 'library-menu-rename',
+  ToArchive: 'library-menu-to-archive',
+  ArchiveSheet: 'library-archive-sheet',
+  ArchiveScreen: 'screen-library-archive',
+  ArchiveEmpty: 'library-archive-empty',
+  /** Why a group is only looked at, and the button that brings it back. */
+  GroupArchived: 'library-group-archived',
+  ReturnGroup: 'library-return-group',
+  /** «+ Группа», and the sheet with the name of a group: a new one, or one that is renamed. */
+  NewGroup: 'library-new-group',
+  GroupSheet: 'library-name-sheet',
+  GroupName: 'library-name-sheet-field',
   /** A type of the filter; null is «Все». */
   type: (type: ExerciseType | null): string => `${LIBRARY_TEST_ID_PREFIX.Type}${type ?? 'all'}`,
-  group: (group: MuscleGroup): string => `${LIBRARY_TEST_ID_PREFIX.Group}${group}`,
+  group: (group: GroupKey): string => `${LIBRARY_TEST_ID_PREFIX.Group}${group}`,
   exercise: (id: string): string => `${LIBRARY_TEST_ID_PREFIX.Exercise}${id}`,
+  /** The rows of the archive end with a button each. */
+  archivedGroup: (group: GroupKey): string => `${LIBRARY_TEST_ID_PREFIX.ArchivedGroup}${group}`,
+  returnGroup: (group: GroupKey): string => `library-return-group-${group}`,
+  returnExercise: (id: string): string => `library-return-exercise-${id}`,
 } as const;
 
 /** The testIDs of an exercise's form (the screenshot script taps and reads them). */
@@ -108,7 +133,10 @@ export const EXERCISE_TEST_ID = {
   Delete: 'exercise-delete',
   DeleteSheet: 'exercise-delete-sheet',
   Archive: 'exercise-archive',
+  /** Of an exercise in the archive: why it is only looked at, and the button that brings it back. */
+  Archived: 'exercise-in-archive',
+  Return: 'exercise-return',
   type: (type: ExerciseType): string => `exercise-type-${type}`,
   timer: (mode: SetTimerMode): string => `exercise-timer-${mode}`,
-  group: (group: MuscleGroup): string => `exercise-group-${group}`,
+  group: (group: GroupKey): string => `exercise-group-${group}`,
 } as const;

@@ -31,7 +31,11 @@ command adds its rules here. History lives in git log, never here. The server si
   (LWW rule: `data-model.md`). Children are deleted explicitly, never by relying on cascades.
 - **Describe before apply.** `describeCommand(command, model)` reads the model the command is
   about to change (a deleted set is gone afterwards) and returns an i18n key + params. Only a kind whose gesture has an «Отменить» is
-  described (`DESCRIBERS`); what another one did, its screen says.
+  described (`DESCRIBERS`); what another one did, its screen says. A gesture whose toast says what no
+  command knows gives the text itself (`DispatchOptions.message`): how many exercises went to the archive
+  with a group is what the library lists in it (`ArchiveGroup`). `toastMessageOf`
+  (`apps/mobile/src/lib/store/toast-message.ts`) decides between the two, and that a gesture without an
+  «Отменить» has neither.
 - **Voice flag:** `voice.md`.
 - **Local commands** go through `dispatch` but never to the outbox and have no SQL side. Their
   state lives in phone-only tables, so it survives a restart; they have no inverse. The
@@ -64,13 +68,23 @@ command adds its rules here. History lives in git log, never here. The server si
   edit gets none. The applier refuses edits that over the phone's copy of the catalog do not make an
   exercise a form could save (`exerciseFormPayloadSchema`). It has no inverse, as `SaveExercise`.
   `ResetCatalogExercise` clears the edits and deletes their sets; its inverse,
-  `RestoreCatalogExercise`, says all of them again, and is not checked against the catalog, so that
+  `RestoreCatalogExercise`, says all of them as the rows were, the sets in the shape `RestoreExercise` has
+  (`storedSetsSchema`: a set too many and two at one place too), and is not checked against the catalog, so that
   a change of the catalog never keeps an «Отменить» from bringing back what was there.
 - **The archive is no edit.** `ArchiveCatalogExercise` and its inverse `UnarchiveCatalogExercise` write
   and delete one row of their own (`data-model.md`, "The archive is rows of its own"), never the edits,
   and no save, reset or «Отменить» of a reset writes that row. An exercise in the archive is neither
   saved nor reset: the applier refuses (`catalogExerciseOf`). The «Отменить» of a reset made before the
-  exercise went there still brings the edits back, and the exercise stays in the archive.
+  exercise went there still brings the edits back, and the exercise stays in the archive. One case writes
+  an edit: an exercise that comes back while its group is in the archive comes back without a group, in
+  the same command, and its inverse, `RearchiveCatalogExercise`, puts back both the row of the archive and
+  the edits as they were (a first row of edits stays, empty, as after a reset).
+- **A group is archived without a word to its exercises.** `ArchiveGroup` and its inverse
+  `UnarchiveGroup` write and delete one row of the group (`data-model.md`, "An archived group is a row of
+  its own"), so they cost the same for a group of any size. An exercise in a group of the archive is
+  neither saved, reset, archived nor deleted, and nothing is put into such a group: the appliers refuse.
+  `CreateGroup` writes the group and its place together and has no inverse, as `RenameGroup` (the
+  requirements give them no «Отменить»).
 - **What the form shows is not what it saves.** A weight stored in the other unit is shown converted and
   rounded, so the form takes the stored sets through `openedSets` and gives them to the command through
   `savedSets` (`packages/shared/src/exercise/exercise-form.ts`): a weight that is still the one it

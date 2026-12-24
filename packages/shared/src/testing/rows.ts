@@ -1,3 +1,4 @@
+import { nextGroupPlace } from '../exercise/groups';
 import { newSet } from '../exercise/set-editor';
 import type { ArchivedExercise } from '../model/archived-exercise';
 import { LOCALE } from '../model/constants';
@@ -8,6 +9,7 @@ import {
   NO_CATALOG_EDITS,
 } from '../model/exercise-edits';
 import { EXERCISE_TYPE } from '../model/exercise-constants';
+import { type ArchivedGroup, type GroupPlace, NO_GROUP, type OwnGroup } from '../model/group';
 import { initialSettings, type UserSettings } from '../model/user';
 import { SQUAT } from './catalog';
 import { TEST_ID } from './ids';
@@ -26,7 +28,7 @@ export const makeExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   userId: TEST_ID.User,
   name: 'Жим в Смите',
   type: EXERCISE_TYPE.WeightReps,
-  muscleGroup: null,
+  ...NO_GROUP,
   ...EMPTY_EXERCISE_SETTINGS,
   ...overrides,
 });
@@ -65,5 +67,32 @@ export const makeArchivedExercise = (
   id: TEST_ID.ArchivedExercise,
   userId: TEST_ID.User,
   exerciseSlug: SQUAT.slug,
+  ...overrides,
+});
+
+/** An own group: «Мои базовые». */
+export const makeOwnGroup = (overrides: Partial<OwnGroup> = {}): OwnGroup => ({
+  id: TEST_ID.OwnGroup,
+  userId: TEST_ID.User,
+  name: 'Мои базовые',
+  ...overrides,
+});
+
+/** Its place, the first after the muscle groups. */
+export const makeGroupPlace = (overrides: Partial<GroupPlace> = {}): GroupPlace => ({
+  id: TEST_ID.GroupPlace,
+  userId: TEST_ID.User,
+  ...NO_GROUP,
+  ownGroupId: TEST_ID.OwnGroup,
+  position: nextGroupPlace([]),
+  ...overrides,
+});
+
+/** That group in the archive. */
+export const makeArchivedGroup = (overrides: Partial<ArchivedGroup> = {}): ArchivedGroup => ({
+  id: TEST_ID.ArchivedGroup,
+  userId: TEST_ID.User,
+  ...NO_GROUP,
+  ownGroupId: TEST_ID.OwnGroup,
   ...overrides,
 });

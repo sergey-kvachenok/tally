@@ -1,9 +1,11 @@
-import type { Locale } from '@tally/shared/model';
+import type { Locale, MuscleGroup } from '@tally/shared/model';
+import { makeExercise } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { shippedCatalogView } from '@/lib/db/shipped-catalog';
+import { INITIAL_APP_STATE } from '@/lib/store/app-state';
 
-import { type LibraryExercise, libraryIn } from './library';
+import { type Library, libraryIn } from './library';
 import { isSearch, search } from './search';
 
 // Requirements 4.3. The catalog is the one the app ships; what a search must find in it is written by
@@ -13,27 +15,24 @@ const catalog = shippedCatalogView();
 
 /** What a search in the shipped catalog lists: per group, the names, with the synonym after a «~». */
 const find = (query: string, locale: Locale = 'ru') => {
-  const { exercises } = libraryIn({ catalog, own: {}, edits: {}, archived: {} }, locale);
-  return search(exercises, query).map(({ group, found }) => [
-    group,
+  const library = libraryIn(catalog, INITIAL_APP_STATE, locale);
+  return search(library, query).map(({ group, found }) => [
+    group.key,
     ...found.map(({ id, synonym }) => {
-      const name = exercises.find((exercise) => exercise.id === id)?.name ?? id;
+      const name = library.exercises.find((exercise) => exercise.id === id)?.name ?? id;
       return synonym === null ? name : `${name} ~ ${synonym}`;
     }),
   ]);
 };
 
-const made = (
-  name: string,
-  muscleGroup: LibraryExercise['muscleGroup'],
-  ...synonyms: string[]
-): LibraryExercise => ({
-  id: name,
-  type: 'weight_reps',
-  muscleGroup,
-  name,
-  synonyms,
-});
+/** A library of the user's own exercises alone: each is found by its name, which is its id here. */
+const made = (...exercises: readonly (readonly [string, MuscleGroup])[]): Library => {
+  const rows = exercises.map(([name, muscleGroup]) =>
+    makeExercise({ id: name, name, muscleGroup }),
+  );
+  const own = Object.fromEntries(rows.map((row) => [row.id, row]));
+  return libraryIn([], { ...INITIAL_APP_STATE, exercises: own }, 'ru');
+};
 
 describe('the search of the library', () => {
   it.each(['брус отж', 'отж брус', '  Отжимания   на БРУСЬЯХ '])(
@@ -86,15 +85,15 @@ describe('the search of the library', () => {
   });
 
   it('puts the group of an exact name first', () => {
-    const exercises = [
-      made('Жим', 'calves'),
-      made('Жим лёжа', 'chest'),
-      made('Жим ногами', 'quads'),
-      made('Тяжёлый жим', 'calves'),
-    ];
+    const library = made(
+      ['Жим', 'calves'],
+      ['Жим лёжа', 'chest'],
+      ['Жим ногами', 'quads'],
+      ['Тяжёлый жим', 'calves'],
+    );
     const found = (query: string) =>
-      search(exercises, query).map(({ group, found: rows }) => [
-        group,
+      search(library, query).map(({ group, found: rows }) => [
+        group.key,
         ...rows.map(({ id }) => id),
       ]);
     expect(found(' жим ')).toEqual([

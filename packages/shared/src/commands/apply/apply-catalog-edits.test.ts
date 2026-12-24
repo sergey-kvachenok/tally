@@ -3,17 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { newSet } from '../../exercise/set-editor';
 import { formatMessage } from '../../i18n/format';
 import { NO_CATALOG_EDITS } from '../../model/exercise-edits';
-import { EXERCISE_NAME_MAX_LENGTH } from '../../model/exercise-constants';
+import { EXERCISE_NAME_MAX_LENGTH, EXERCISE_SETS_MAX } from '../../model/exercise-constants';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
   DEADLIFT,
   fixedClock,
   JUMP_ROPE,
+  makeArchivedGroup,
   makeCatalog,
   makeCommand,
   makeExerciseEdits,
   makeExerciseEditSet,
+  makeOwnGroup,
   makeSettings,
   type MemorySeed,
   roundTrip,
@@ -100,9 +102,29 @@ describe('SaveCatalogExercise', () => {
     });
   });
 
+  it.each([
+    ['there is not', {}, 'group_not_found'],
+    [
+      'is in the archive',
+      {
+        [TABLE_NAME.OwnGroups]: [makeOwnGroup()],
+        [TABLE_NAME.ArchivedGroups]: [makeArchivedGroup()],
+      },
+      'group_archived',
+    ],
+  ])('refuses a group that %s, under a type without groups too', (_name, seed, refusal) => {
+    const cardio = { type: 'cardio', recordsTime: true, changesCardioFields: true } as const;
+    const inGroup = { ownGroupId: TEST_ID.OwnGroup, changesGroup: true };
+    expect(modelOf(seed).execute(save({ ...cardio, ...inGroup }), clock)).toEqual({
+      ok: false,
+      refusal,
+    });
+    expect(modelOf(seed).execute(save(cardio), clock).ok).toBe(true);
+  });
+
   it.each<[string, Partial<Edits>, string]>([
     ['a name over the limit', { name: 'я'.repeat(EXERCISE_NAME_MAX_LENGTH + 1) }, 'name'],
-    ['a group that is not said to be edited', { muscleGroup: 'chest' }, 'changesMuscleGroup'],
+    ['a group that is not said to be edited', { muscleGroup: 'chest' }, 'changesGroup'],
     ['a step that is not offered', { weightStep: 3, weightStepUnit: 'kg' }, 'weightStep'],
     ['a set twice', { sets: [newSet(FIRST), newSet(FIRST)] }, 'sets.1.id'],
   ])('refuses %s', (_name, values, field) => {
@@ -116,7 +138,7 @@ describe('ResetCatalogExercise', () => {
   const row = makeExerciseEdits({
     name: 'Приседания',
     muscleGroup: 'glutes',
-    changesMuscleGroup: true,
+    changesGroup: true,
     changesEquipment: true,
     ownEquipment: 'Смит',
     restSec: 0,
@@ -148,6 +170,20 @@ describe('ResetCatalogExercise', () => {
   it('is undone to the same rows, sets included', () => {
     const { before, result, undoResult, after } = roundTrip(modelOf(seed), reset, clock);
     expect(result.ok).toBe(true);
+    expect(undoResult?.ok).toBe(true);
+    expect(after).toEqual(before);
+  });
+
+  it('is undone to the rows a form could not save: a set too many, and two at one place', () => {
+    const sets = Array.from({ length: EXERCISE_SETS_MAX + 1 }, (_, n) =>
+      makeExerciseEditSet({ id: testUuid(400 + n), position: Math.min(n, EXERCISE_SETS_MAX - 1) }),
+    );
+    const { before, result, undoResult, after } = roundTrip(
+      modelOf({ [EDITS]: [row], [SETS]: sets }),
+      reset,
+      clock,
+    );
+    expect(result.ok && parseCommand({ ...reset, ...result.inverse }).ok).toBe(true);
     expect(undoResult?.ok).toBe(true);
     expect(after).toEqual(before);
   });

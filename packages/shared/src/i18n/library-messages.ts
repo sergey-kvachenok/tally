@@ -1,6 +1,8 @@
+import type { Group } from '../exercise/groups';
 import type { MessageRef } from './format';
-import { MESSAGE_KEY, type MessageKey } from './keys';
-import { EXERCISES } from './plural';
+import { groupName } from './group-names';
+import { MESSAGE_KEY } from './keys';
+import { EXERCISES, WILL_GO } from './plural';
 
 /** «12 упражнений». */
 export const exerciseCountMessage = (count: number): MessageRef => ({
@@ -15,7 +17,19 @@ export const withoutGroupMessage = (count: number): MessageRef => ({
 });
 
 /** What TalkBack says of a group's tile: «Грудь, 12 упражнений». */
-export const groupTileMessage = (group: MessageKey, count: number): MessageRef => ({
+export const groupTileMessage = (group: Group, count: number): MessageRef => ({
   key: MESSAGE_KEY.LibraryTile,
-  params: { group: { key: group }, count: exerciseCountMessage(count) },
+  params: { group: groupName(group), count: exerciseCountMessage(count) },
+});
+
+/** A line of the sheet: «8 упражнений уйдут в архив вместе с группой». */
+export const groupArchiveMessage = (count: number): MessageRef => ({
+  key: MESSAGE_KEY.GroupArchiveExercises,
+  params: { count: exerciseCountMessage(count), willGo: { count, word: WILL_GO } },
+});
+
+/** What is said after it: «В архиве: Грудь (8 упражнений)». */
+export const groupArchivedMessage = (group: Group, count: number): MessageRef => ({
+  key: MESSAGE_KEY.ToastGroupArchived,
+  params: { name: groupName(group), count: exerciseCountMessage(count) },
 });

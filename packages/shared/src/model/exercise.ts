@@ -9,7 +9,6 @@ import {
   EXERCISE_NOTE_MAX_LENGTH,
   EXERCISE_SETS_MAX,
   EXERCISE_TYPE,
-  MUSCLE_GROUP,
   REPS_MAX,
   REPS_MIN,
   SET_TIME_MAX_SEC,
@@ -25,6 +24,7 @@ import {
   WEIGHT_MAX,
   WEIGHT_STEP_MAX,
 } from './measure-bounds';
+import { GROUP_RULES, groupShape } from './group';
 import { restSecondsSchema, uuidSchema } from './row-fields';
 import type { RowRule } from './table-shape/row-rules';
 import {
@@ -164,10 +164,15 @@ export const exerciseSchema = z.object({
   userId: uuidSchema,
   name: exerciseNameSchema,
   type: z.enum(EXERCISE_TYPE),
-  muscleGroup: z.enum(MUSCLE_GROUP).nullable(),
+  ...groupShape,
   ...exerciseSettingsShape,
 });
 export type Exercise = z.infer<typeof exerciseSchema>;
+
+export const EXERCISE_RULES: readonly RowRule<keyof Exercise>[] = [
+  ...GROUP_RULES,
+  ...EXERCISE_SETTINGS_RULES,
+];
 
 /** What the form of an exercise edits of its row: the account is not the form's. */
 export const editedExerciseSchema = exerciseSchema.omit({ userId: true });

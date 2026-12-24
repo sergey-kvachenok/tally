@@ -1,13 +1,9 @@
 import type { z } from 'zod';
 
 import { archivedExerciseSchema } from '../archived-exercise';
-import {
-  EXERCISE_SETTINGS_RULES,
-  exerciseSchema,
-  exerciseSetSchema,
-  PLANNED_SET_RULES,
-} from '../exercise';
+import { EXERCISE_RULES, exerciseSchema, exerciseSetSchema, PLANNED_SET_RULES } from '../exercise';
 import { CATALOG_EDITS_RULES, exerciseEditSetSchema, exerciseEditsSchema } from '../exercise-edits';
+import { archivedGroupSchema, GROUP_ROW_RULES, groupPlaceSchema, ownGroupSchema } from '../group';
 import type { TableName } from '../row-change-tables';
 import { rowClockShape } from '../row-fields';
 import { userSettingsSchema } from '../user';
@@ -25,6 +21,9 @@ type AllowlistedHaveRowSchemas = Readonly<Record<TableName, z.ZodObject>> &
 
 export const ROW_SCHEMAS = {
   user_settings: userSettingsSchema.extend(rowClockShape),
+  own_groups: ownGroupSchema.extend(rowClockShape),
+  group_places: groupPlaceSchema.extend(rowClockShape),
+  archived_groups: archivedGroupSchema.extend(rowClockShape),
   exercises: exerciseSchema.extend(rowClockShape),
   exercise_sets: exerciseSetSchema.extend(rowClockShape),
   exercise_edits: exerciseEditsSchema.extend(rowClockShape),
@@ -34,7 +33,9 @@ export const ROW_SCHEMAS = {
 
 /** The rules between the fields of a row, for the tables that have any. */
 export const ROW_RULES: { readonly [T in keyof typeof ROW_SCHEMAS]?: readonly RowRule[] } = {
-  exercises: EXERCISE_SETTINGS_RULES,
+  group_places: GROUP_ROW_RULES,
+  archived_groups: GROUP_ROW_RULES,
+  exercises: EXERCISE_RULES,
   exercise_sets: PLANNED_SET_RULES,
   exercise_edits: CATALOG_EDITS_RULES,
   exercise_edit_sets: PLANNED_SET_RULES,

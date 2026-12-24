@@ -1,7 +1,6 @@
-import type { LibraryGroup } from '@tally/shared/model';
+import type { Group } from '@tally/shared/exercise';
 
-import { LIST_GROUPS, listGroupOf } from './groups';
-import type { LibraryExercise } from './library';
+import { type Library, type LibraryExercise, liveLists } from './library';
 
 // The search of the library (requirements 4.3), in the names and synonyms of one language.
 
@@ -10,7 +9,7 @@ export type FoundExercise = {
   /** The synonym that matched when the name did not. */
   readonly synonym: string | null;
 };
-export type FoundGroup = { readonly group: LibraryGroup; readonly found: readonly FoundExercise[] };
+export type FoundGroup = { readonly group: Group; readonly found: readonly FoundExercise[] };
 
 /** A text as names are compared: without its case, and «ё» as «е». */
 export const normalized = (text: string): string => text.toLowerCase().replaceAll('ё', 'е');
@@ -37,28 +36,23 @@ const match = (
 };
 
 /**
- * What `query` finds, by group: the groups in their order, the exercises in the order of `exercises`.
+ * What `query` finds outside the archive, by group: the groups in their order, the exercises in theirs.
  * An exercise named exactly as typed comes first in its group, and its group first.
  */
-export const search = (
-  exercises: readonly LibraryExercise[],
-  query: string,
-): readonly FoundGroup[] => {
+export const search = (library: Library, query: string): readonly FoundGroup[] => {
   const words = wordsOf(query);
   const typed = words.join(' ');
-  const exact = new Map<LibraryGroup, FoundExercise[]>();
-  const others = new Map<LibraryGroup, FoundExercise[]>();
-  for (const exercise of exercises) {
-    const found = match(exercise, words);
-    if (found === null) continue;
-    const groups = normalized(exercise.name) === typed ? exact : others;
-    const group = listGroupOf(exercise);
-    groups.set(group, [...(groups.get(group) ?? []), found]);
+  const named: FoundGroup[] = [];
+  const rest: FoundGroup[] = [];
+  for (const { group, exercises } of liveLists(library)) {
+    const exact: FoundExercise[] = [];
+    const others: FoundExercise[] = [];
+    for (const exercise of exercises) {
+      const found = match(exercise, words);
+      if (found !== null) (normalized(exercise.name) === typed ? exact : others).push(found);
+    }
+    const found = [...exact, ...others];
+    if (found.length > 0) (exact.length > 0 ? named : rest).push({ group, found });
   }
-  const named = LIST_GROUPS.filter((group) => exact.has(group));
-  const rest = LIST_GROUPS.filter((group) => !exact.has(group) && others.has(group));
-  return [...named, ...rest].map((group) => ({
-    group,
-    found: [...(exact.get(group) ?? []), ...(others.get(group) ?? [])],
-  }));
+  return [...named, ...rest];
 };

@@ -3,7 +3,7 @@ import type { PlannedSet, SetValues } from '@tally/shared/model';
 import { View } from 'react-native';
 
 import { NumberStepper } from '@/components/number-stepper';
-import { Icon, ICON, TapArea, UiText } from '@/components/ui';
+import { Icon, ICON, PART_TEST_ID, TapArea, UiText } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
@@ -61,7 +61,7 @@ export const OpenSet = ({ set, index, looks, onChange, onRemove, testID }: Props
         </UiText>
         {onRemove === undefined ? null : (
           <TapArea
-            testID={`${testID}-delete`}
+            testID={PART_TEST_ID.delete(testID)}
             accessibilityLabel={`${t(MESSAGE_KEY.Delete)}: ${title}`}
             onPress={onRemove}
             drawnHeight={theme.type.caption.size * theme.type.caption.line + 2 * remove.padding}

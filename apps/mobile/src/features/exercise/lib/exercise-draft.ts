@@ -1,13 +1,17 @@
 import { COMMAND_KIND, type PayloadOf } from '@tally/shared/commands';
 import {
   catalogEditsOf,
+  type Group,
+  groupOf,
   hasCatalogEdits,
+  isGroupArchived,
   openedAsEdited,
   newExerciseSets,
   openedSets,
   recordedForm,
   savedSets,
   type SettingDefaults,
+  takesExercises,
 } from '@tally/shared/exercise';
 import {
   type CatalogEdits,
@@ -21,7 +25,8 @@ import {
   plannedSetOf,
   EXERCISE_NAME_MAX_LENGTH,
   EXERCISE_TYPE,
-  type MuscleGroup,
+  type GroupFields,
+  NO_GROUP,
   type PlannedSet,
   startOfText,
 } from '@tally/shared/model';
@@ -53,25 +58,37 @@ export type OpenedForm = {
 type NewId = () => string;
 type Fresh = {
   readonly name: string;
-  readonly muscleGroup: MuscleGroup | null;
+  readonly group: GroupFields;
   readonly defaults: SettingDefaults;
   readonly newId: NewId;
 };
 
 /** «Новое упражнение без настроек» (requirements 2.3) with a name and a group to begin with. */
-export const openNew = ({ name, muscleGroup, defaults, newId }: Fresh): OpenedForm => ({
+export const openNew = ({ name, group, defaults, newId }: Fresh): OpenedForm => ({
   origin: { kind: 'new' },
   draft: {
     ...EMPTY_EXERCISE_SETTINGS,
     id: newId(),
     name: startOfText(name, EXERCISE_NAME_MAX_LENGTH),
     type: EXERCISE_TYPE.WeightReps,
-    muscleGroup,
+    ...group,
     sets: [...newExerciseSets(newId)],
   },
   stored: [],
   defaults,
 });
+
+/** The groups an exercise may be put into. */
+export const offeredGroups = (groups: readonly Group[]): readonly Group[] =>
+  groups.filter(takesExercises);
+
+/**
+ * The draft of a form that can be saved: in one of the groups it offers, or in none. Its group may have
+ * gone to the archive while the form was open, be there under a type without groups, or have no row
+ * (groupOf).
+ */
+export const withOfferedGroup = <D extends GroupFields>(draft: D, groups: readonly Group[]): D =>
+  groupOf(offeredGroups(groups), draft) === null ? { ...draft, ...NO_GROUP } : draft;
 
 /** Its `setRows` are all the exercise has, and never none: a save deletes the ones the form has not. */
 export const openStored = (
@@ -124,11 +141,14 @@ export const openCatalog = ({
 export const listedId = ({ origin, draft }: OpenedForm): string =>
   origin.kind === 'catalog' ? origin.slug : draft.id;
 
-/** Whether it is a catalog exercise the user edited, so there is something to reset. */
-export const isEditedCatalog = ({ origin, stored }: OpenedForm): boolean =>
-  origin.kind === 'catalog' && origin.edits !== undefined && hasCatalogEdits(origin.edits, stored);
-
-export const isNamed = ({ name }: Pick<ExerciseDraft, 'name'>): boolean => name.trim() !== '';
+/** Whether it is a catalog exercise the user edited, so that there is something to reset; by the groups as they are now. */
+export const isEditedCatalog = (
+  { origin, stored }: OpenedForm,
+  groups: readonly Group[],
+): boolean =>
+  origin.kind === 'catalog' &&
+  origin.edits !== undefined &&
+  hasCatalogEdits(origin.edits, stored, isGroupArchived(groups, origin.catalog));
 
 /**
  * What a save leaves of the form: only the fields the exercise records, the texts without the spaces

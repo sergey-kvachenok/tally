@@ -119,6 +119,11 @@ export const TYPE_SCALE = {
   /** The label under the icon of a segment. */
   segment: { size: 12, line: 1.3, tracking: 0 },
   tab: { size: 11, line: 1.3, tracking: 0 },
+  /** The letters in the place of a picture, by its size. */
+  lettersRow: { size: 11, line: 1.25, tracking: 0 },
+  lettersChoice: { size: 12, line: 1.25, tracking: 0 },
+  lettersTile: { size: 17, line: 1.25, tracking: 0 },
+  lettersHead: { size: 20, line: 1.25, tracking: 0 },
 } as const satisfies Readonly<Record<string, TextStyleToken>>;
 /** Fixed sizes of layout pieces (dp), measured on the prototype. */
 export const LAYOUT = {
@@ -169,6 +174,8 @@ export const LAYOUT = {
     cornerTop: 8,
     cornerRight: 10,
     pressedScale: 0.97,
+    /** Around the sign of a tile that adds one more. */
+    addBox: 44,
   },
   /** A dashed button that adds one more: across a screen's list, and in a card. */
   addButton: {
@@ -208,13 +215,27 @@ export const LAYOUT = {
     remove: { gap: 4, padding: 6, side: 8, radius: 10 },
     add: { top: 10, bottom: 12, hintBottom: 13 },
   },
-  listRow: { minHeight: 58, padding: 7, gap: 12, box: 38 },
+  /** `asideGap` is before the action at the end of a row. */
+  listRow: { minHeight: 58, padding: 7, gap: 12, box: 38, asideGap: 8 },
+  /** The one action of a row. */
+  pill: { height: 40, side: 12, gap: 6 },
+  /** Why a screen is not as usual; `bottom` is under one between the parts
+   * of a screen, `inForm` over and under one in a form, besides the form's own gap. */
+  infoBox: { gap: 10, vertical: 12, side: 14, outside: 16, bottom: 12, inForm: 14 },
   emptyList: { top: 35, side: 4, bottom: 13 },
-  /** The body figure, on a tile and at the head of a screen, there on a box of its own. */
+  /** The body figure: in the box of a row, as a choice, on a tile, and at the head of a screen on a box of its own. */
   figure: {
+    row: { width: 16, height: 26 },
     choice: { width: 24, height: 38 },
     tile: { width: 40, height: 62 },
     head: { width: 44, height: 68 },
+  },
+  /** Letters in the place of a figure; `around` makes them as high as the figure where it stands alone. */
+  letters: {
+    row: { side: 28, radius: 9, around: 0, border: 1 },
+    choice: { side: 30, radius: 10, around: 4, border: 1.5 },
+    tile: { side: 44, radius: 14, around: 9, border: 1.5 },
+    head: { side: 52, radius: 14, around: 0, border: 1.5 },
   },
   /** The figure's box at the head of a list, and the number of its rows beside it. */
   listHead: { side: 20, bottom: 12, gap: 14, box: { width: 72, height: 80 } },
@@ -249,8 +270,12 @@ export const LAYOUT = {
     bottom: 20,
     grip: { width: 40, height: 4, radius: 2, bottom: 12 },
     lines: { top: 12, gap: 12, bottom: 18, iconGap: 10, iconTop: 1 },
+    /** A sheet with a field: over its title, and between its parts. */
+    form: { top: 12, titleGap: 16, gap: 12 },
     buttons: { gap: 8, side: 8, cancel: { share: 1, least: 92 }, action: { share: 2, least: 120 } },
   },
+  /** What a screen's «⋯» opens, under the header's buttons. */
+  menu: { right: 14, minWidth: 210, padding: 6, item: { gap: 10, side: 12, radius: 12 } },
   tabBar: { minHeight: 70, bottom: 4, gap: 4, pill: { width: 52, height: 30 } },
   toast: {
     side: 14,
@@ -266,11 +291,17 @@ export const LAYOUT = {
 } as const;
 /**
  * How far the system font size may grow a label whose place cannot grow with it: the longest tab
- * name still fits a fifth of a 360 dp wide phone.
+ * name still fits a fifth of a 360 dp wide phone. Letters that are a picture do not grow at all.
  */
-export const MAX_FONT_SCALE = { tab: 1.08 } as const;
-/** Opacity of pressed and of inactive controls. */
-export const OPACITY = { pressed: 0.85, inactive: 0.4, chosenDetail: 0.7 } as const;
+export const MAX_FONT_SCALE = { tab: 1.08, picture: 1 } as const;
+/** Opacity of pressed and inactive controls, of a form that is only looked at, and of a muted row's sign. */
+export const OPACITY = {
+  pressed: 0.85,
+  inactive: 0.4,
+  chosenDetail: 0.7,
+  notChosen: 0.35,
+  mutedSign: 0.6,
+} as const;
 /** How long a thing that is new on the screen is marked. */
 export const MARK_MS = 1_800;
 /** WCAG AA for text; every palette is tested against it (contrast.test.ts). */

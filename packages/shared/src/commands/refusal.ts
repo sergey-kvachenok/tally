@@ -21,6 +21,10 @@ export const REFUSAL_REASON = {
   NothingEdited: 'nothing_edited',
   ExerciseArchived: 'exercise_archived',
   ExerciseNotArchived: 'exercise_not_archived',
+  GroupNotFound: 'group_not_found',
+  GroupExists: 'group_exists',
+  GroupArchived: 'group_archived',
+  GroupNotArchived: 'group_not_archived',
   ...SERVER_REFUSAL,
 } as const;
 export type RefusalReason = (typeof REFUSAL_REASON)[keyof typeof REFUSAL_REASON];

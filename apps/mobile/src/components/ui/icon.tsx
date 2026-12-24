@@ -19,7 +19,7 @@ export const Icon = memo(function Icon({ name, color, size = 'alone' }: Props) {
   const { theme } = useTheme();
   const { size: sizes, stroke } = theme.layout.icon;
   const box = sizes[size];
-  const { circle, lid, squares, paths } = ICON_SHAPE[name];
+  const { circle, dots, lid, squares, paths } = ICON_SHAPE[name];
   return (
     <Svg
       width={box}
@@ -32,6 +32,9 @@ export const Icon = memo(function Icon({ name, color, size = 'alone' }: Props) {
       strokeLinejoin="round"
     >
       {circle === undefined ? null : <Circle cx={circle.x} cy={circle.y} r={circle.radius} />}
+      {dots?.at.map(({ x, y }) => (
+        <Circle key={`${x} ${y}`} cx={x} cy={y} r={dots.radius} />
+      ))}
       {lid === undefined ? null : <Rect {...lid} />}
       {squares?.at.map((corner) => (
         <Rect

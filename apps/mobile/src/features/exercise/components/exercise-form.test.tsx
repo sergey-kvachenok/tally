@@ -1,8 +1,10 @@
+import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import {
   type CardioField,
   CATALOG_TABLE,
   EXERCISE_TEST_ID,
   type Exercise,
+  type ExerciseEdits,
   EXERCISE_SETS_MAX,
   exerciseEditSetSchema,
   exerciseEditsSchema,
@@ -10,6 +12,7 @@ import {
   type ExerciseSet,
   exerciseSetSchema,
   LIBRARY_TEST_ID,
+  type GroupKey,
   type MuscleGroup,
   type ExerciseType,
   TABLE_NAME,
@@ -18,11 +21,13 @@ import {
   DEADLIFT,
   JUMP_ROPE,
   makeArchivedExercise,
+  makeArchivedGroup,
   makeCatalog,
   makeExercise,
   makeExerciseEdits,
   makeExerciseEditSet,
   makeExerciseSet,
+  makeOwnGroup,
   makeSettings,
   SQUAT,
   TEST_ID,
@@ -37,16 +42,12 @@ import { ToastHost } from '@/components/toast-host';
 import { readCatalog, storeShippedCatalog } from '@/lib/db/catalog-store';
 import { countOutbox } from '@/lib/db/outbox';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
-import { seedChanges } from '@/lib/db/testing/seed';
-import { writeRowChanges } from '@/lib/db/write-row-changes';
-import { INITIAL_APP_STATE } from '@/lib/store/app-state';
 import { appStore } from '@/lib/store/app-store';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
 import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store';
-import { projectInto } from '@/lib/store/store-writes';
-import { createHarness, type Harness, openSettingsDb } from '@/lib/store/testing/harness';
 import { toastStore } from '@/lib/store/toast-store';
 import { GroupScreen } from '@/features/library';
+import { type AppHarness, startAppHarness } from '@/testing/app-harness';
 import { mount, type Mounted } from '@/testing/render-harness';
 import { gesturesOn } from '@/testing/screen-gestures';
 
@@ -66,26 +67,22 @@ const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('@/lib/errors/error-sink', () => ({ reportError }));
 
 let m: Mounted;
-let h: Harness;
+let h: AppHarness;
 
-const seed = (rows: Parameters<typeof seedChanges>[0]) => {
-  writeRowChanges(h.db, seedChanges(rows));
-  projectInto(appStore, createSqliteReadModel(h.db, TEST_ID.User));
+const seed: AppHarness['seed'] = (rows) => {
+  h.seed(rows);
 };
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   ids.last = 0;
-  h = createHarness(openSettingsDb(), appStore, toastStore);
-  registerDispatcher(h.dispatch, h.gesture);
+  h = startAppHarness();
   seed({ [TABLE_NAME.UserSettings]: [makeSettings()] });
 });
 
 afterEach(() => {
   m.unmount();
-  registerDispatcher(null, (fn) => fn());
-  appStore.setState(INITIAL_APP_STATE);
-  toastStore.setState({ current: null });
+  h.stop();
   vi.useRealTimers();
   reportError.mockReset();
   vi.mocked(router.dismissTo).mockReset();
@@ -94,7 +91,7 @@ afterEach(() => {
   vi.mocked(router.canGoBack).mockReset();
 });
 
-const { find, byTestId, tap, touch, typeIn, enter } = gesturesOn(() => m.container);
+const { find, byTestId, tap, tapTwice, touch, typeIn, enter } = gesturesOn(() => m.container);
 const text = (id: string) => byTestId(id).textContent;
 /** One tap of − or +, as a browser reports it. */
 const press = (id: string) => {
@@ -114,15 +111,15 @@ const toast = () => {
 };
 
 const { Sets, Rest, WeightStep, Equipment, Name, Note, Save, Units, Fields } = EXERCISE_TEST_ID;
-const OPEN = `${Sets}-open`;
-const ADD = `${Sets}-add`;
+const OPEN = PART_TEST_ID.open(Sets);
+const ADD = PART_TEST_ID.add(Sets);
 const WEIGHT = `${OPEN}-weight-field`;
 const REPS = `${OPEN}-reps-field`;
 const TIME = `${OPEN}-timeSec-field`;
 const DISTANCE = `${OPEN}-distance-field`;
 const REST = `${Rest}-field`;
-const STEP_FOLD = `${WeightStep}-toggle`;
-const EQUIPMENT_FOLD = `${Equipment}-toggle`;
+const STEP_FOLD = PART_TEST_ID.toggle(WeightStep);
+const EQUIPMENT_FOLD = PART_TEST_ID.toggle(Equipment);
 const shown = (id: string) => (byTestId(id) as HTMLInputElement).value;
 /** Each set of the list as it is read: the open one from its fields. */
 const list = () =>
@@ -138,8 +135,8 @@ const list = () =>
         : byTestId(id).getAttribute('aria-label'),
     );
 
-const openNew = (given: { name?: string; group?: MuscleGroup } = {}) => {
-  m = mount(<NewExercise name={given.name ?? ''} muscleGroup={given.group ?? null} />);
+const openNew = (given: { name?: string; group?: GroupKey } = {}) => {
+  m = mount(<NewExercise name={given.name ?? ''} group={given.group ?? null} />);
 };
 const openOwn = (exercise: Exercise, ...sets: readonly ExerciseSet[]) => {
   seed({ [TABLE_NAME.Exercises]: [exercise], [TABLE_NAME.ExerciseSets]: sets });
@@ -163,7 +160,7 @@ const isChosen = (id: string) => byTestId(id).getAttribute('aria-selected') === 
 
 /** What stands in a row of a group of the library, null without it; a marked one has it twice, once. */
 const rowIn = (group: MuscleGroup, id: string): string | null => {
-  const screen = mount(<GroupScreen group={group} />);
+  const screen = mount(<GroupScreen groupKey={group} />);
   const row = screen.container.querySelector(`[data-testid="${LIBRARY_TEST_ID.exercise(id)}"]`);
   const shownText = row?.textContent ?? null;
   screen.unmount();
@@ -186,6 +183,138 @@ const NO_VALUES = {
   reps: null,
   timeSec: null,
 };
+
+describe('the choice of the group', () => {
+  const MINE = makeOwnGroup({ id: testUuid(801), name: 'Мои базовые' });
+  const GONE = makeOwnGroup({ id: testUuid(802), name: 'Старая' });
+  const choice = EXERCISE_TEST_ID.group;
+
+  beforeEach(() => {
+    seed({
+      [TABLE_NAME.OwnGroups]: [MINE, GONE],
+      [TABLE_NAME.ArchivedGroups]: [
+        makeArchivedGroup({ id: testUuid(811), muscleGroup: null, ownGroupId: GONE.id }),
+        makeArchivedGroup({ id: testUuid(812), muscleGroup: 'chest', ownGroupId: null }),
+      ],
+    });
+  });
+
+  it('has the own groups beside the muscle groups, and none of the archive', () => {
+    openNew({ name: 'Жим', group: MINE.id });
+    expect(byTestId(choice(MINE.id)).getAttribute('aria-label')).toBe('Мои базовые');
+    expect(isChosen(choice(MINE.id))).toBe(true);
+    expect([find(choice(GONE.id)), find(choice('chest'))]).toEqual([null, null]);
+    tap(Save);
+    expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: MINE.id }]);
+    expect(router.dismissTo).toHaveBeenCalledWith(`/(tabs)/library/${MINE.id}`);
+  });
+
+  it('one group at a time: a group of the other kind takes the place, a second tap takes it off', () => {
+    openNew({ name: 'Жим', group: MINE.id });
+    tap(choice('biceps'));
+    expect([isChosen(choice(MINE.id)), isChosen(choice('biceps'))]).toEqual([false, true]);
+    tap(choice(MINE.id));
+    expect([isChosen(choice(MINE.id)), isChosen(choice('biceps'))]).toEqual([true, false]);
+    tap(choice(MINE.id));
+    tap(Save);
+    expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: null }]);
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/none');
+  });
+
+  it('a form asked for in a group of the archive, or in none there is, begins without a group', () => {
+    for (const group of [GONE.id, 'chest', 'no-such-group']) {
+      openNew({ name: 'Жим', group });
+      expect(text(EXERCISE_TEST_ID.Screen)).toContain('без группы');
+      m.unmount();
+    }
+    openNew();
+  });
+
+  it('an exercise whose own group is not there opens without one, and a save names none', () => {
+    openOwn(
+      makeExercise({ id: testUuid(820), muscleGroup: null, ownGroupId: testUuid(899) }),
+      makeExerciseSet({ id: testUuid(821), exerciseId: testUuid(820) }),
+    );
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('без группы');
+    tap(Save);
+    expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: null }]);
+  });
+});
+
+describe('a group that is in the archive', () => {
+  const QUADS = makeArchivedGroup({ id: testUuid(812), muscleGroup: 'quads', ownGroupId: null });
+  const { Reset, group } = EXERCISE_TEST_ID;
+  const GROUP_FIELDS = ['muscleGroup', 'ownGroupId', 'changesGroup', 'type'] as const;
+  const editsOfGroup = () =>
+    createSqliteReadModel(h.db, TEST_ID.User)
+      .rows(TABLE_NAME.ExerciseEdits)
+      .map((row) => GROUP_FIELDS.map((field) => row[field]));
+  const openSquat = (edits: Partial<ExerciseEdits>) => {
+    storeShippedCatalog(h.db, makeCatalog(1, SQUAT));
+    showCatalog(shownCatalogStore, readCatalog(h.db));
+    seed({
+      [TABLE_NAME.ArchivedGroups]: [QUADS],
+      [TABLE_NAME.ExerciseEdits]: [makeExerciseEdits({ exerciseSlug: 'squat', ...edits })],
+    });
+    m = mount(<StoredExercise id="squat" />);
+  };
+  afterEach(() => {
+    shownCatalogStore.setState({ catalog: null });
+  });
+
+  it('is not chosen when the type of the catalog is, and the save is without a group', () => {
+    openSquat({ type: 'cardio', recordsTime: true, changesCardioFields: true });
+    chooseType('weight_reps');
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('без группы');
+    expect(text(EXERCISE_TEST_ID.Screen)).not.toContain('Квадрицепс');
+    tap(Save);
+    expect(editsOfGroup()).toEqual([[null, null, true, null]]);
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/none');
+  });
+
+  it('gets the exercise of an open form by a new catalog, and what was typed stays', () => {
+    openSquat({});
+    // «Квадрицепс» is live, and the group the next catalog has the squat in is not.
+    seed({
+      [TABLE_NAME.ArchivedGroups]: [{ ...QUADS, muscleGroup: 'chest' }],
+    });
+    m.unmount();
+    m = mount(<StoredExercise id="squat" />);
+    enter(Note, 'Пояс');
+    act(() => {
+      storeShippedCatalog(h.db, makeCatalog(2, { ...SQUAT, muscleGroup: 'chest' }));
+      showCatalog(shownCatalogStore, readCatalog(h.db));
+      appStore.setState(({ sync }) => ({ sync: { ...sync, isOnline: !sync.isOnline } }));
+    });
+    expect(find(EXERCISE_TEST_ID.Archived)).toBeNull();
+    expect(shown(Note)).toBe('Пояс');
+  });
+
+  it('is left by an open form when it goes there, and the save is taken', () => {
+    openNew({ name: 'Жим', group: 'quads' });
+    expect(isChosen(group('quads'))).toBe(true);
+    act(() => {
+      seed({ [TABLE_NAME.ArchivedGroups]: [QUADS] });
+    });
+    expect(find(group('quads'))).toBeNull();
+    expect(text(EXERCISE_TEST_ID.Screen)).not.toContain('Квадрицепс');
+    tap(Save);
+    expect(stored().exercises).toMatchObject([{ name: 'Жим', muscleGroup: null }]);
+  });
+
+  it('makes «without a group» an edit to reset once it is back, in the open form too', () => {
+    openSquat({ changesGroup: true });
+    expect(find(Reset)).toBeNull();
+    act(() => {
+      h.dispatch({
+        kind: COMMAND_KIND.UnarchiveGroup,
+        payload: { muscleGroup: 'quads', ownGroupId: null },
+        source: COMMAND_SOURCE.Ui,
+      });
+    });
+    expect(find(Reset)).not.toBeNull();
+  });
+});
 
 describe('a new exercise', () => {
   it('of weight and repetitions is stored with everything the form holds', () => {
@@ -214,6 +343,7 @@ describe('a new exercise', () => {
         name: 'Жим в Смите',
         type: 'weight_reps',
         muscleGroup: 'triceps',
+        ownGroupId: null,
         recordsDistance: false,
         recordsTime: false,
         recordsReps: false,
@@ -424,7 +554,7 @@ describe('the field being typed in', () => {
     tap(ADD);
     expect(list()).toEqual(['Подход 1: Вес, lb 225; Повторы —', '225 —']);
     typeIn(WEIGHT, 'x');
-    tap(`${Sets}-0`);
+    tap(PART_TEST_ID.row(Sets, 0));
     expect(toast()).toBe('toast.wrongNumber');
     expect(list()).toEqual(['Подход 1: Вес, lb 225; Повторы —', '225 —']);
   });
@@ -491,7 +621,7 @@ describe('the numbers', () => {
     enter(WEIGHT, '999');
     press(`${OPEN}-weight-more`);
     expect(shown(WEIGHT)).toBe('999');
-    press(`${Rest}-more`);
+    press(PART_TEST_ID.more(Rest));
     expect(shown(REST)).toBe('1:45');
     chooseType('bodyweight');
     press(`${OPEN}-weight-less`);
@@ -529,9 +659,9 @@ describe('the list of sets', () => {
     enter(WEIGHT, '100');
     tap(ADD);
     tap(ADD);
-    tap(`${Sets}-1`);
+    tap(PART_TEST_ID.row(Sets, 1));
     enter(WEIGHT, '90');
-    tap(`${Sets}-0`);
+    tap(PART_TEST_ID.row(Sets, 0));
     enter(REPS, '5');
     enter(WEIGHT, '105');
     expect(list()).toEqual([
@@ -543,14 +673,14 @@ describe('the list of sets', () => {
 
   it('a removed set gives its place to the next, and the only one stays', () => {
     openNew();
-    expect(find(`${OPEN}-delete`)).toBeNull();
+    expect(find(PART_TEST_ID.delete(OPEN))).toBeNull();
     enter(REPS, '5');
     tap(ADD);
     enter(REPS, '4');
-    tap(`${Sets}-0`);
-    tap(`${OPEN}-delete`);
+    tap(PART_TEST_ID.row(Sets, 0));
+    tap(PART_TEST_ID.delete(OPEN));
     expect(list()).toEqual(['— 4']);
-    expect(find(`${OPEN}-delete`)).toBeNull();
+    expect(find(PART_TEST_ID.delete(OPEN))).toBeNull();
   });
 
   it('takes no more than fifty, and says so', () => {
@@ -1028,8 +1158,8 @@ describe('an own exercise', () => {
     enter(REPS, '9');
     enter(Note, '  ');
     tap(ADD);
-    tap(`${Sets}-1`);
-    tap(`${OPEN}-delete`);
+    tap(PART_TEST_ID.row(Sets, 1));
+    tap(PART_TEST_ID.delete(OPEN));
     tap(Save);
     const { exercises, sets } = stored();
     expect(exercises).toEqual([{ ...ROW, name: 'Тяга к поясу', note: null }]);
@@ -1287,7 +1417,7 @@ describe('an exercise of the catalog', () => {
           exerciseSlug: 'deadlift',
           name: 'Тяга',
           muscleGroup: 'glutes',
-          changesMuscleGroup: true,
+          changesGroup: true,
         }),
       ],
       sets: [601, 603].map((id, position) =>
@@ -1312,8 +1442,8 @@ describe('an exercise of the catalog', () => {
     enter(Name, 'Становая тяга');
     tap(EXERCISE_TEST_ID.group('hamstrings'));
     enter(WEIGHT, '');
-    tap(`${Sets}-1`);
-    tap(`${OPEN}-delete`);
+    tap(PART_TEST_ID.row(Sets, 1));
+    tap(PART_TEST_ID.delete(OPEN));
     tap(Save);
     expect(edits()).toEqual({
       rows: [makeExerciseEdits({ id: testUuid(602), exerciseSlug: 'deadlift' })],
@@ -1330,7 +1460,7 @@ describe('an exercise of the catalog', () => {
     enter(TIME, '45');
     tap(Save);
     expect(edits()).toMatchObject({
-      rows: [{ type: 'time', name: null, muscleGroup: null, changesMuscleGroup: false }],
+      rows: [{ type: 'time', name: null, muscleGroup: null, changesGroup: false }],
       sets: [{ timeSec: 45, weight: null }],
     });
   });
@@ -1338,7 +1468,7 @@ describe('an exercise of the catalog', () => {
   const EDITED = makeExerciseEdits({
     name: 'Присед в Смите',
     muscleGroup: 'glutes',
-    changesMuscleGroup: true,
+    changesGroup: true,
     note: 'Пояс',
     restSec: 180,
   });
@@ -1437,8 +1567,7 @@ describe('an exercise of the catalog', () => {
       enter(Name, 'Не сохранено');
       tap(EXERCISE_TEST_ID.group('chest'));
       typeIn(REST, 'abc');
-      tap(Archive);
-      tap(Archive);
+      tapTwice(Archive);
       act(() => {
         byTestId(REST).blur();
       });
@@ -1454,15 +1583,15 @@ describe('an exercise of the catalog', () => {
       expect(rowIn('glutes', 'squat')).toBe('Присед в СмитеПрисед в Смите');
     });
 
-    it('without edits gets none, and no form of it opens', () => {
+    it('without edits gets none, and its form opens to be looked at', () => {
       openCatalog('squat');
       tap(Archive);
       expect(edits()).toEqual({ rows: [], sets: [] });
       expect(toast()).toBe('toast.exerciseArchived Присед');
       m.unmount();
       m = mount(<StoredExercise id="squat" />);
-      expect(find(EXERCISE_TEST_ID.Screen)).toBeNull();
-      expect(reportError).not.toHaveBeenCalled();
+      expect(find(EXERCISE_TEST_ID.Archived)).not.toBeNull();
+      expect([find(Save), find(Archive)]).toEqual([null, null]);
     });
   });
 

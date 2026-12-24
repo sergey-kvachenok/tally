@@ -39,7 +39,8 @@ const numberFormatOf = (locale: Locale): Intl.NumberFormat => {
 export const formatNumber = (locale: Locale, value: number): string =>
   numberFormatOf(locale).format(value);
 
-const formatParam = (locale: Locale, param: MessageParam): string => {
+/** What a parameter is in a locale. */
+export const formatParam = (locale: Locale, param: MessageParam): string => {
   if (typeof param === 'number') return formatNumber(locale, param);
   if (typeof param === 'string') return param;
   if ('word' in param) return MESSAGES[locale][countedWordKey(locale, param.count, param.word)];

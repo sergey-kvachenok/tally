@@ -1,5 +1,8 @@
+import type { Group } from '@tally/shared/exercise';
+import type { GroupKey } from '@tally/shared/model';
+
+import type { Catalog } from '@/lib/db/catalog-view';
 import { useLocale } from '@/lib/i18n/use-messages';
-import { selectArchived, selectCatalogEdits, selectOwnExercises } from '@/lib/store/selectors';
 import {
   readAppState,
   readShownCatalog,
@@ -7,21 +10,43 @@ import {
   useShownCatalog,
 } from '@/lib/store/use-app-store';
 
-import { exerciseIn, type Library, type LibraryExercise, libraryIn } from '../lib/library';
+import {
+  archiveOf,
+  exerciseIn,
+  groupsOf,
+  type Library,
+  type LibraryExercise,
+  libraryIn,
+  listGroupIn,
+} from '../lib/library';
 
 /**
- * The catalog as the user has it, without the archive, and the user's own exercises, in the language of
- * the interface; null until the catalog is read.
+ * The catalog as the user has it and the user's own exercises, by their groups, in the language of the
+ * interface; null until the catalog is read.
  */
 export const useLibrary = (): Library | null => {
   const locale = useLocale();
-  const own = useAppStore(selectOwnExercises);
-  const edits = useAppStore(selectCatalogEdits);
-  const archived = useAppStore(selectArchived);
-  return useShownCatalog((catalog) =>
-    catalog === null ? null : libraryIn({ catalog, own, edits, archived }, locale),
-  );
+  const catalog = useShownCatalog((shown) => shown);
+  return useAppStore((rows) => (catalog === null ? null : libraryIn(catalog, rows, locale)));
 };
+
+/**
+ * What an exercise is in the archive with by a `catalog` that does not change: its group's key, null for by
+ * itself, undefined when it is not there or there is no such exercise.
+ */
+export const useInArchive = (catalog: Catalog, id: string): GroupKey | null | undefined =>
+  useAppStore((rows) => {
+    const inArchive = archiveOf(catalog, rows, id);
+    if (inArchive === null) return undefined;
+    return inArchive.kind === 'group' ? inArchive.group.key : null;
+  });
+
+/** Every group of the user in their order, those in the archive too. */
+export const useGroups = (): readonly Group[] => useAppStore(groupsOf);
+
+/** The group, or the list of what is in none, a screen is of; undefined when there is none. */
+export const useListGroup = (key: GroupKey): Group | undefined =>
+  useAppStore((rows) => listGroupIn(rows, key));
 
 /**
  * A field of one exercise, a primitive: another catalog, another own exercise or another edit renders a
@@ -36,10 +61,12 @@ export const useExerciseField = <F extends 'name' | 'type'>(
   const read = () => {
     const catalog = readShownCatalog();
     if (catalog === null) return undefined;
-    const own = readAppState(selectOwnExercises);
-    const edits = readAppState(selectCatalogEdits);
-    const archived = readAppState(selectArchived);
-    return exerciseIn({ catalog, own, edits, archived }, id, locale)?.[field];
+    return exerciseIn(
+      catalog,
+      readAppState((rows) => rows),
+      id,
+      locale,
+    )?.[field];
   };
   useAppStore(read);
   return useShownCatalog(read);

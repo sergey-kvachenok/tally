@@ -6,8 +6,8 @@ import type { IdLists, Projection } from './app-state';
 import { patchRows, type RowsById } from './stable-rows';
 import type { TouchedRow } from './touched-rows';
 
-// The slices of the own exercises, of the edits of the catalog's, of the sets of both and of the
-// archive. The full projection and the point updates differ only in which rows they read again; what the
+// The slices of the groups, of the own exercises, of the edits of the catalog's, of the sets of both and
+// of the archive. The full projection and the point updates differ only in which rows they read again; what the
 // slices make of them is written here once.
 
 type ExerciseSlices = Omit<Projection, 'settings'>;
@@ -69,6 +69,9 @@ export const exerciseSlices = (
     { sets: previous.exerciseEditSets, ids: previous.exerciseEditSetIds },
   );
   return {
+    ownGroups: readAgain(model, TABLE_NAME.OwnGroups, previous.ownGroups, touched),
+    groupPlaces: readAgain(model, TABLE_NAME.GroupPlaces, previous.groupPlaces, touched),
+    archivedGroups: readAgain(model, TABLE_NAME.ArchivedGroups, previous.archivedGroups, touched),
     exercises: readAgain(model, TABLE_NAME.Exercises, previous.exercises, touched),
     exerciseSets: own.sets,
     exerciseSetIds: own.ids,

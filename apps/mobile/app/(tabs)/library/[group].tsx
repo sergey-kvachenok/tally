@@ -1,10 +1,8 @@
-import { APP_ROUTES, TAB } from '@tally/shared/model';
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
-import { GroupScreen, isLibraryGroup } from '@/features/library';
+import { GroupScreen } from '@/features/library';
 
 export default function LibraryGroupScreen() {
-  const { group } = useLocalSearchParams();
-  if (!isLibraryGroup(group)) return <Redirect href={APP_ROUTES.tab(TAB.Library)} />;
-  return <GroupScreen group={group} />;
+  const { group } = useLocalSearchParams<{ group: string }>();
+  return <GroupScreen groupKey={group} />;
 }

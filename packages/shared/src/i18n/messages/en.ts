@@ -107,6 +107,39 @@ export const en: Messages = {
   [MESSAGE_KEY.ExerciseArchive]: 'Move to archive',
   [MESSAGE_KEY.Note]: 'Note',
   [MESSAGE_KEY.NotePlaceholder]: 'Technique, machine settings: seat on 4',
+  [MESSAGE_KEY.MenuOpen]: 'More',
+  [MESSAGE_KEY.GroupNew]: 'New group',
+  [MESSAGE_KEY.GroupRename]: 'Rename the group',
+  [MESSAGE_KEY.GroupName]: 'Name of the group',
+  [MESSAGE_KEY.GroupNamePlaceholder]: 'For example, My basics',
+  [MESSAGE_KEY.Rename]: 'Rename',
+  [MESSAGE_KEY.GroupArchive]: 'Archive the group',
+  [MESSAGE_KEY.GroupArchiveTitle]: 'Archive the group “{name}”?',
+  [MESSAGE_KEY.GroupArchiveExercises]: '{count} {willGo} to the archive with the group',
+  [MESSAGE_KEY.WillGoOne]: 'will go',
+  [MESSAGE_KEY.WillGoFew]: 'will go',
+  [MESSAGE_KEY.WillGoMany]: 'will go',
+  [MESSAGE_KEY.GroupArchiveHidden]:
+    'They will not be in the library, the search or the choice of a group',
+  [MESSAGE_KEY.GroupArchiveHistory]: 'The history and the charts stay',
+  [MESSAGE_KEY.GroupArchiveReturn]:
+    'You can bring it back from “⋯ → Archive”: the group returns with all its exercises',
+  [MESSAGE_KEY.ToArchive]: 'Archive',
+  [MESSAGE_KEY.Archive]: 'Archive',
+  [MESSAGE_KEY.ArchiveGroups]: 'Groups',
+  [MESSAGE_KEY.ArchiveEmpty]:
+    'The archive is empty. Exercises and groups taken out of the library come here; the history and the charts stay.',
+  [MESSAGE_KEY.ArchiveReturn]: 'Bring back',
+  [MESSAGE_KEY.ArchiveReturnNamed]: 'Bring back: {name}',
+  [MESSAGE_KEY.GroupReturn]: 'Bring the group back',
+  [MESSAGE_KEY.ExerciseReturn]: 'Bring back to the library',
+  [MESSAGE_KEY.ExerciseArchived]: 'In the archive',
+  [MESSAGE_KEY.ExerciseArchivedHint]:
+    'Not seen in the library and the search. The history and the charts are kept. To change it, bring it back.',
+  [MESSAGE_KEY.ExerciseGroupArchivedHint]:
+    'The group “{name}” is in the archive. The history and the charts are kept. To change it, bring it back.',
+  [MESSAGE_KEY.GroupArchivedHint]:
+    'The group is in the archive: it is not seen in the library and the search. Its exercises open for viewing only.',
   [MESSAGE_KEY.SettingsApp]: 'App',
   [MESSAGE_KEY.SettingsWorkout]: 'Workout',
   [MESSAGE_KEY.SettingsAccount]: 'Account',
@@ -189,4 +222,8 @@ export const en: Messages = {
   [MESSAGE_KEY.ToastAsInCatalog]: 'As in the catalog: {name}',
   [MESSAGE_KEY.ToastExerciseDeleted]: 'Deleted: {name}',
   [MESSAGE_KEY.ToastExerciseArchived]: 'Archived: {name}',
+  [MESSAGE_KEY.ToastGroupCreated]: 'Group created: {name}',
+  [MESSAGE_KEY.ToastGroupArchived]: 'Archived: {name} ({count})',
+  [MESSAGE_KEY.ToastGroupReturned]: 'Group is back: {name}',
+  [MESSAGE_KEY.ToastExerciseReturned]: 'Is back: {name} → {group}',
 };

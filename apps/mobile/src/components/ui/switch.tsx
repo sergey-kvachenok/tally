@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import type { Choice } from './choice-chips';
+import { useChoiceOpacity } from './read-only';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -26,6 +27,7 @@ export const Switch = <T extends string>({
   const { theme } = useTheme();
   const { switch: bar, border } = theme.layout;
   const c = theme.colors;
+  const opacityOf = useChoiceOpacity();
   return (
     <View
       testID={testID}
@@ -60,6 +62,7 @@ export const Switch = <T extends string>({
               paddingHorizontal: bar.option.side,
               borderRadius: bar.option.radius,
               backgroundColor: isSelected ? c.accent : undefined,
+              opacity: opacityOf(isSelected),
             }}
           >
             <UiText size="small" weight="bold" tone={isSelected ? 'onAccent' : 'text'}>

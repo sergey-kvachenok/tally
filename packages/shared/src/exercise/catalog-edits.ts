@@ -7,6 +7,7 @@ import {
   type PlannedSet,
 } from '../model/exercise';
 import { type CatalogEdits, NO_CATALOG_EDITS } from '../model/exercise-edits';
+import { groupPartOf, NO_GROUP } from '../model/group';
 import type { CatalogEntry } from '../model/table-shape/catalog-tables';
 import { areNewSets } from './exercise-form';
 import { EXERCISE_PART, type ExercisePart, picked, withEquipmentOfType } from './exercise-parts';
@@ -25,6 +26,7 @@ export const catalogFields = (
   ...EMPTY_EXERCISE_SETTINGS,
   name: names[locale],
   type,
+  ...NO_GROUP,
   muscleGroup,
   equipment,
   ...cardioFlagsOf(cardioFieldsOf(flags)),
@@ -32,13 +34,13 @@ export const catalogFields = (
 
 type EditedPart = {
   /** The flag that says the part is edited. */
-  readonly flag: 'changesMuscleGroup' | 'changesEquipment' | 'changesCardioFields';
+  readonly flag: 'changesGroup' | 'changesEquipment' | 'changesCardioFields';
   readonly part: ExercisePart;
 };
 
 /** What the catalog says besides the name and the type, and the user can take away. */
 const EDITED_PARTS: readonly EditedPart[] = [
-  { flag: 'changesMuscleGroup', part: EXERCISE_PART.MuscleGroup },
+  { flag: 'changesGroup', part: EXERCISE_PART.Group },
   { flag: 'changesEquipment', part: EXERCISE_PART.Equipment },
   { flag: 'changesCardioFields', part: EXERCISE_PART.CardioFields },
 ];
@@ -57,7 +59,7 @@ const joined = (catalog: ExerciseFields, edits: CatalogEdits): ExerciseFields =>
       ...settingsOf(edits),
       name: edits.name ?? catalog.name,
       type: edits.type ?? catalog.type,
-      muscleGroup: edits.muscleGroup,
+      ...groupPartOf(edits),
     },
   );
 
@@ -76,6 +78,9 @@ export const openedAsEdited = (
   catalog: ExerciseFields,
   edits: CatalogEdits = NO_CATALOG_EDITS,
 ): ExerciseFields => withEquipmentOfType(joined(catalog, edits));
+
+const isSameEdits = (a: CatalogEdits, b: CatalogEdits): boolean =>
+  (Object.keys(NO_CATALOG_EDITS) as (keyof CatalogEdits)[]).every((field) => a[field] === b[field]);
 
 const isSame = (
   a: ExerciseFields,
@@ -124,7 +129,8 @@ const chosenSettings = (form: ExerciseSettings): ExerciseSettings => ({
  * catalog says. One that is still as the form was opened with it stays what it was, edited or not: the
  * catalog may have changed under an edit, and a name may be the catalog's of another language. A field
  * the catalog says nothing of is edited once it holds something, and the sets once they are not the one
- * empty set there is without them.
+ * empty set there is without them. "Without a group" is written as such whatever the catalog says:
+ * hasCatalogEdits knows when it is no edit.
  */
 export const catalogEditsOf = <S extends PlannedSet>(
   catalog: ExerciseFields,
@@ -146,9 +152,33 @@ export const catalogEditsOf = <S extends PlannedSet>(
   });
 };
 
-/** Whether anything of a catalog exercise is edited; `sets` are the ones the user gave it. */
-export const hasCatalogEdits = (edits: CatalogEdits, sets: { readonly length: number }): boolean =>
-  sets.length > 0 ||
-  (Object.keys(NO_CATALOG_EDITS) as (keyof CatalogEdits)[]).some(
-    (field) => edits[field] !== NO_CATALOG_EDITS[field],
-  );
+/** The edits with the exercise taken out of its group. */
+export const withoutGroup = (edits: CatalogEdits): CatalogEdits => ({
+  ...edits,
+  ...NO_GROUP,
+  changesGroup: true,
+});
+
+/**
+ * The edits after a reset: none, but for an exercise whose group in the catalog is in the archive, which
+ * is left without a group (requirements 4.7).
+ */
+export const resetEdits = (isCatalogGroupArchived: boolean): CatalogEdits =>
+  isCatalogGroupArchived ? withoutGroup(NO_CATALOG_EDITS) : NO_CATALOG_EDITS;
+
+/** Whether the edits or the sets the user gave a catalog exercise say anything over the catalog. */
+export const saysAnything = (edits: CatalogEdits, sets: { readonly length: number }): boolean =>
+  sets.length > 0 || !isSameEdits(edits, NO_CATALOG_EDITS);
+
+/**
+ * Whether anything of a catalog exercise is edited, so that there is something to reset (requirements
+ * 4.7). While its group in the catalog is in the archive, "without a group" is no edit; once the group is
+ * back, it is one again.
+ */
+export const hasCatalogEdits = (
+  edits: CatalogEdits,
+  sets: { readonly length: number },
+  isCatalogGroupArchived: boolean,
+): boolean =>
+  saysAnything(edits, sets) &&
+  !(sets.length === 0 && isSameEdits(edits, resetEdits(isCatalogGroupArchived)));

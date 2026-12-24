@@ -1,10 +1,11 @@
--- 0008: the user's edits of a catalog exercise and the sets they gave it (requirements 2.3), apart from
+-- 0009: the user's edits of a catalog exercise and the sets they gave it (requirements 2.3), apart from
 -- the catalog, which no command writes. The columns, types and checks are rendered from the stored row
 -- schemas (ROW_SCHEMAS, ROW_RULES in packages/shared); the SQL after the blocks adds the keys, the
 -- references, the server's clocks and the access of clients. An account has one row per catalog
 -- exercise. The key to the catalog is plain, since the catalog is shared reference data; it refuses an
--- exercise the catalog does not have. A set names its row together with the account
--- (decisions/data-model.md, "References stay inside one account"), and goes with it.
+-- exercise the catalog does not have. A set names its row, and the row names an own group, together with
+-- the account (decisions/data-model.md, "References stay inside one account"). A set goes with its row;
+-- a group is never deleted.
 
 -- generated:begin exercise_edits (generated; never edit by hand)
 create table public.exercise_edits (
@@ -14,7 +15,8 @@ create table public.exercise_edits (
   name text constraint exercise_edits_name_check check (pg_catalog.char_length(name) <= 60 and pg_catalog.btrim(name, E'\u0009\u000a\u000b\u000c\u000d\u0020\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff') <> ''),
   type text constraint exercise_edits_type_check check (type in ('weight_reps', 'bodyweight', 'time', 'cardio')),
   muscle_group text constraint exercise_edits_muscle_group_check check (muscle_group in ('chest', 'upper_back', 'lats', 'shoulders', 'biceps', 'triceps', 'forearms', 'core', 'quads', 'hamstrings', 'glutes', 'calves')),
-  changes_muscle_group boolean not null,
+  own_group_id uuid,
+  changes_group boolean not null,
   records_distance boolean not null,
   records_time boolean not null,
   records_reps boolean not null,
@@ -35,13 +37,15 @@ create table public.exercise_edits (
   client_ts timestamptz not null constraint exercise_edits_client_ts_check check (client_ts is not distinct from public.stored_instant(client_ts)),
   updated_at timestamptz not null constraint exercise_edits_updated_at_check check (updated_at is not distinct from public.stored_instant(updated_at)),
   created_at timestamptz not null constraint exercise_edits_created_at_check check (created_at is not distinct from public.stored_instant(created_at)),
+  constraint exercise_edits_muscle_group_own_group_id_check check (muscle_group is null or own_group_id is null),
   constraint exercise_edits_uses_own_equipment_own_equipment_check check (not uses_own_equipment or own_equipment is not null),
   constraint exercise_edits_uses_own_equipment_equipment_check check (not uses_own_equipment or equipment is null),
   constraint exercise_edits_uses_own_weight_step_own_weight_step_check check (not uses_own_weight_step or own_weight_step is not null),
   constraint exercise_edits_uses_own_weight_step_weight_step_check check (not uses_own_weight_step or weight_step is null),
   constraint exercise_edits_weight_step_weight_step_unit_check check (weight_step is null or weight_step_unit is not null),
   constraint exercise_edits_own_weight_step_weight_step_unit_check check (own_weight_step is null or weight_step_unit is not null),
-  constraint exercise_edits_muscle_group_changes_muscle_group_check check (muscle_group is null or changes_muscle_group),
+  constraint exercise_edits_muscle_group_changes_group_check check (muscle_group is null or changes_group),
+  constraint exercise_edits_own_group_id_changes_group_check check (own_group_id is null or changes_group),
   constraint exercise_edits_equipment_changes_equipment_check check (equipment is null or changes_equipment),
   constraint exercise_edits_uses_own_equipment_changes_equipment_check check (not uses_own_equipment or changes_equipment),
   constraint exercise_edits_records_distance_changes_cardio_fields_check check (not records_distance or changes_cardio_fields),
@@ -80,7 +84,9 @@ alter table public.exercise_edits
   add constraint exercise_edits_user_id_fkey
     foreign key (user_id) references auth.users (id) on delete cascade,
   add constraint exercise_edits_exercise_slug_fkey
-    foreign key (exercise_slug) references public.catalog_exercises (slug);
+    foreign key (exercise_slug) references public.catalog_exercises (slug),
+  add constraint exercise_edits_own_group_id_fkey
+    foreign key (own_group_id, user_id) references public.own_groups (id, user_id);
 
 alter table public.exercise_edit_sets
   add constraint exercise_edit_sets_pkey primary key (id),

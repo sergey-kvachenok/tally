@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { TextInput } from 'react-native';
 
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { GROWING_INPUT } from './growing-input';
+import { useIsReadOnly } from './read-only';
 
 type Props = {
   readonly value: string;
@@ -14,14 +15,16 @@ type Props = {
   readonly maxLength: number;
   /** The name of the form, in one paragraph; or a free text. */
   readonly look: 'title' | 'note';
-  /** Typing begins at once. */
+  /** Typing begins at once, or when it turns true. */
   readonly autoFocus?: boolean;
+  /** Enter in a title of one line: it is the caller's, and the typing goes on. */
+  readonly onSubmit?: () => void;
   readonly testID: string;
 };
 
 const NEW_LINE = /\r?\n/g;
 
-/** A bordered field as high as its text. In a title Enter ends the typing, and there is no new line. */
+/** A bordered field, as high as its text or of one line. In a title Enter ends the typing or is the caller's, and there is no new line. */
 export const TextField = ({
   value,
   onChangeText,
@@ -30,10 +33,17 @@ export const TextField = ({
   maxLength,
   look,
   autoFocus = false,
+  onSubmit,
   testID,
 }: Props) => {
   const { theme } = useTheme();
+  const isReadOnly = useIsReadOnly();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [isFocused, setFocused] = useState(false);
+  const [startsFocused] = useState(autoFocus);
+  useEffect(() => {
+    if (autoFocus && !startsFocused) input.current?.focus();
+  }, [autoFocus, startsFocused]);
   const { textField, border } = theme.layout;
   const c = theme.colors;
   const isTitle = look === 'title';
@@ -44,11 +54,14 @@ export const TextField = ({
   const isEmpty = value === '';
   return (
     <TextInput
+      ref={input}
       testID={testID}
       accessibilityLabel={label}
-      autoFocus={autoFocus}
-      multiline
-      submitBehavior={isTitle ? 'blurAndSubmit' : 'newline'}
+      autoFocus={startsFocused}
+      editable={!isReadOnly}
+      multiline={onSubmit === undefined}
+      submitBehavior={onSubmit !== undefined ? 'submit' : isTitle ? 'blurAndSubmit' : 'newline'}
+      onSubmitEditing={onSubmit}
       returnKeyType={isTitle ? 'done' : 'default'}
       value={value}
       onChangeText={(text) => {

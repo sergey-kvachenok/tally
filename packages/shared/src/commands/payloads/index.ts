@@ -1,8 +1,21 @@
 import { COMMAND_KIND } from '../vocabulary';
-import { archiveCatalogExercisePayloadSchema } from './archive-catalog-exercise';
-import { catalogEditsPayloadSchema, namedCatalogExercisePayloadSchema } from './catalog-edits';
+import {
+  archiveCatalogExercisePayloadSchema,
+  rearchiveCatalogExercisePayloadSchema,
+} from './archive-catalog-exercise';
+import {
+  catalogEditsPayloadSchema,
+  namedCatalogExercisePayloadSchema,
+  restoreCatalogExercisePayloadSchema,
+} from './catalog-edits';
 import { deleteExercisePayloadSchema, restoreExercisePayloadSchema } from './delete-exercise';
 import { exerciseFormPayloadSchema } from './exercise-form';
+import {
+  archiveGroupPayloadSchema,
+  createGroupPayloadSchema,
+  renameGroupPayloadSchema,
+  unarchiveGroupPayloadSchema,
+} from './groups';
 import { updateSettingsPayloadSchema } from './update-settings';
 
 // Payload schema per implemented kind. A kind joins the typed union by one row here and one
@@ -17,9 +30,14 @@ export const COMMAND_PAYLOADS = {
   [COMMAND_KIND.RestoreExercise]: restoreExercisePayloadSchema,
   [COMMAND_KIND.SaveCatalogExercise]: catalogEditsPayloadSchema,
   [COMMAND_KIND.ResetCatalogExercise]: namedCatalogExercisePayloadSchema,
-  [COMMAND_KIND.RestoreCatalogExercise]: catalogEditsPayloadSchema,
+  [COMMAND_KIND.RestoreCatalogExercise]: restoreCatalogExercisePayloadSchema,
   [COMMAND_KIND.ArchiveCatalogExercise]: archiveCatalogExercisePayloadSchema,
   [COMMAND_KIND.UnarchiveCatalogExercise]: namedCatalogExercisePayloadSchema,
+  [COMMAND_KIND.RearchiveCatalogExercise]: rearchiveCatalogExercisePayloadSchema,
+  [COMMAND_KIND.CreateGroup]: createGroupPayloadSchema,
+  [COMMAND_KIND.RenameGroup]: renameGroupPayloadSchema,
+  [COMMAND_KIND.ArchiveGroup]: archiveGroupPayloadSchema,
+  [COMMAND_KIND.UnarchiveGroup]: unarchiveGroupPayloadSchema,
 } as const;
 
 export type ImplementedKind = keyof typeof COMMAND_PAYLOADS;

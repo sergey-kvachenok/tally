@@ -36,7 +36,7 @@ describe('reading the allowlist', () => {
   });
   afterAll(async () => pg.close());
 
-  it('gives at this head the settings, updated only, the exercises and their edits with their sets, and the archive', async () => {
+  it('gives at this head the settings, updated only, the groups, the exercises and their edits with their sets, and the archive', async () => {
     expect(await readAllowlist(pg)).toEqual([
       {
         table: 'archived_exercises',
@@ -44,6 +44,17 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [['user_id', 'exercise_slug']],
+        cascade: [],
+      },
+      {
+        table: 'archived_groups',
+        ops: ['upsert', 'delete'],
+        key: ['id'],
+        owner: ['user_id'],
+        unique: [
+          ['user_id', 'muscle_group'],
+          ['user_id', 'own_group_id'],
+        ],
         cascade: [],
       },
       {
@@ -73,6 +84,25 @@ describe('reading the allowlist', () => {
       {
         table: 'exercises',
         ops: ['upsert', 'delete'],
+        key: ['id'],
+        owner: ['user_id'],
+        unique: [],
+        cascade: [],
+      },
+      {
+        table: 'group_places',
+        ops: ['upsert'],
+        key: ['id'],
+        owner: ['user_id'],
+        unique: [
+          ['user_id', 'muscle_group'],
+          ['user_id', 'own_group_id'],
+        ],
+        cascade: [],
+      },
+      {
+        table: 'own_groups',
+        ops: ['upsert'],
         key: ['id'],
         owner: ['user_id'],
         unique: [],

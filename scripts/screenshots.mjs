@@ -48,6 +48,7 @@ import { PART_TEST_ID, TOAST_TEST_ID } from '../apps/mobile/src/components/ui/pa
 import {
   PREVIEW_CATALOG,
   PREVIEW_EXERCISE,
+  PREVIEW_GROUP,
   PREVIEW_NAME,
   PREVIEW_QUERY,
   PREVIEW_SYNC,
@@ -106,6 +107,21 @@ const openUntouched = inOrder(
   tap(exerciseId(PREVIEW_CATALOG.Untouched)),
 );
 
+const GROUP_MENU = PART_TEST_ID.menu(LIBRARY_TEST_ID.GroupScreen);
+const LIBRARY_MENU = PART_TEST_ID.menu(tabScreenTestId(TAB.Library));
+/** An own group, what is asked before it goes to the archive, and the archive. */
+const openGroupMenu = inOrder(tap(groupId(PREVIEW_GROUP.Own)), tap(GROUP_MENU));
+const openArchiveSheet = inOrder(openGroupMenu, tap(LIBRARY_TEST_ID.ToArchive));
+const openArchive = inOrder(tap(LIBRARY_MENU), tap(LIBRARY_TEST_ID.OpenArchive));
+/** A group and an exercise in it, both from the archive. */
+const openArchivedGroup = inOrder(
+  openArchive,
+  tap(LIBRARY_TEST_ID.archivedGroup(PREVIEW_GROUP.Archived)),
+);
+const openArchived = inOrder(openArchive, tap(exerciseId(PREVIEW_CATALOG.Archived)));
+/** Two taps this far apart are not one, tapped twice. */
+const apart = (page) => page.waitForTimeout(APART_MS);
+
 /**
  * The states of the library: the name of the capture, what the user does, and what tells the state from
  * the others: the testID of what is chosen (absent: there is no such choice), the elements that show
@@ -120,6 +136,87 @@ const libraryStates = (
     chosen: typeId(null),
     shows: [groupId(MUSCLE_GROUP.Biceps), LIBRARY_TEST_ID.WithoutGroup],
     hides: [Exercise],
+  },
+  {
+    // An own group with an exercise and an empty one after the muscle groups; none of the archive.
+    state: 'own-groups',
+    chosen: typeId(null),
+    shows: [groupId(PREVIEW_GROUP.Own), groupId(PREVIEW_GROUP.Empty), LIBRARY_TEST_ID.NewGroup],
+    hides: [Exercise, groupId(PREVIEW_GROUP.Archived)],
+    scrollTo: LIBRARY_TEST_ID.WithoutGroup,
+  },
+  {
+    // A group and an exercise are in the archive.
+    state: 'menu',
+    act: tap(LIBRARY_MENU),
+    shows: [LIBRARY_TEST_ID.OpenArchive],
+    text: /2$/,
+    hides: [LIBRARY_TEST_ID.Rename, LIBRARY_TEST_ID.ToArchive],
+  },
+  {
+    state: 'group-menu',
+    act: openGroupMenu,
+    shows: [LIBRARY_TEST_ID.Rename, LIBRARY_TEST_ID.ToArchive],
+    hides: [LIBRARY_TEST_ID.OpenArchive, LIBRARY_TEST_ID.GroupSheet],
+  },
+  {
+    // The name is not typed yet: its example is in the field.
+    state: 'group-new',
+    act: tap(LIBRARY_TEST_ID.NewGroup),
+    shows: [LIBRARY_TEST_ID.GroupSheet],
+    hides: [LIBRARY_TEST_ID.GroupScreen, LIBRARY_TEST_ID.Menu],
+  },
+  {
+    state: 'group-rename',
+    act: inOrder(openGroupMenu, tap(LIBRARY_TEST_ID.Rename)),
+    shows: [LIBRARY_TEST_ID.GroupScreen, LIBRARY_TEST_ID.GroupSheet],
+    hides: [LIBRARY_TEST_ID.Menu, LIBRARY_TEST_ID.ArchiveSheet],
+  },
+  {
+    state: 'group-archive-sheet',
+    act: openArchiveSheet,
+    shows: [LIBRARY_TEST_ID.ArchiveSheet],
+    text: PREVIEW_NAME.OwnGroup,
+    hides: [LIBRARY_TEST_ID.Menu, TOAST_TEST_ID],
+  },
+  {
+    state: 'group-archived',
+    act: inOrder(openArchiveSheet, tap(PART_TEST_ID.action(LIBRARY_TEST_ID.ArchiveSheet))),
+    chosen: typeId(null),
+    shows: [TOAST_TEST_ID],
+    text: PREVIEW_NAME.OwnGroup,
+    hides: [groupId(PREVIEW_GROUP.Own), LIBRARY_TEST_ID.GroupScreen, LIBRARY_TEST_ID.ArchiveSheet],
+    scrollTo: LIBRARY_TEST_ID.WithoutGroup,
+  },
+  {
+    state: 'archive',
+    act: openArchive,
+    shows: [
+      LIBRARY_TEST_ID.archivedGroup(PREVIEW_GROUP.Archived),
+      exerciseId(PREVIEW_CATALOG.Archived),
+    ],
+    hides: [LIBRARY_TEST_ID.ArchiveEmpty, exerciseId(PREVIEW_EXERCISE.InArchivedGroup)],
+  },
+  {
+    state: 'archive-empty',
+    act: inOrder(
+      openArchive,
+      tap(LIBRARY_TEST_ID.returnGroup(PREVIEW_GROUP.Archived)),
+      apart,
+      tap(LIBRARY_TEST_ID.returnExercise(PREVIEW_CATALOG.Archived)),
+    ),
+    shows: [LIBRARY_TEST_ID.ArchiveEmpty],
+    hides: [Exercise],
+  },
+  {
+    state: 'archived-group',
+    act: openArchivedGroup,
+    shows: [
+      LIBRARY_TEST_ID.GroupArchived,
+      LIBRARY_TEST_ID.ReturnGroup,
+      exerciseId(PREVIEW_EXERCISE.InArchivedGroup),
+    ],
+    hides: [GROUP_MENU, PART_TEST_ID.action(LIBRARY_TEST_ID.GroupScreen)],
   },
   {
     state: 'bodyweight',
@@ -251,9 +348,14 @@ const openCardioForm = (...fields) =>
 const formStates = [
   {
     state: 'form',
-    act: inOrder(openForm, tap(`${Sets}-add`)),
+    act: inOrder(openForm, tap(PART_TEST_ID.add(Sets))),
     chosen: formTypeId(EXERCISE_TYPE.WeightReps),
-    shows: [`${Sets}-0`, `${Sets}-open-delete`, WeightStep, Equipment],
+    shows: [
+      PART_TEST_ID.row(Sets, 0),
+      PART_TEST_ID.delete(PART_TEST_ID.open(Sets)),
+      WeightStep,
+      Equipment,
+    ],
     hides: [ownOf(WeightStep), ownOf(Equipment), LIBRARY_TEST_ID.Lookalike],
   },
   {
@@ -264,6 +366,34 @@ const formStates = [
     shows: [LIBRARY_TEST_ID.Lookalike],
     text: PREVIEW_NAME.Edited,
     hides: [EXERCISE_TEST_ID.Delete, EXERCISE_TEST_ID.Archive],
+  },
+  {
+    // Opened from an own group, which is chosen.
+    state: 'form-own-group',
+    act: inOrder(
+      tap(groupId(PREVIEW_GROUP.Own)),
+      tap(PART_TEST_ID.action(LIBRARY_TEST_ID.GroupScreen)),
+    ),
+    chosen: EXERCISE_TEST_ID.group(PREVIEW_GROUP.Own),
+    shows: [EXERCISE_TEST_ID.group(PREVIEW_GROUP.Own)],
+    hides: [EXERCISE_TEST_ID.group(PREVIEW_GROUP.Archived)],
+    scrollTo: EXERCISE_TEST_ID.group(PREVIEW_GROUP.Own),
+  },
+  {
+    // In the archive by itself.
+    state: 'form-archived',
+    act: openArchived,
+    chosen: formTypeId(EXERCISE_TYPE.WeightReps),
+    shows: [EXERCISE_TEST_ID.Archived, EXERCISE_TEST_ID.Return],
+    hides: [EXERCISE_TEST_ID.Save, EXERCISE_TEST_ID.Archive, PART_TEST_ID.add(Sets)],
+  },
+  {
+    state: 'form-group-archived',
+    act: inOrder(openArchivedGroup, tap(exerciseId(PREVIEW_EXERCISE.InArchivedGroup))),
+    chosen: formTypeId(EXERCISE_TYPE.WeightReps),
+    shows: [EXERCISE_TEST_ID.Archived],
+    text: PREVIEW_NAME.ArchivedGroup,
+    hides: [EXERCISE_TEST_ID.Save, EXERCISE_TEST_ID.Delete, PART_TEST_ID.add(Sets)],
   },
   {
     state: 'form-bodyweight',
@@ -318,14 +448,14 @@ const formStates = [
   },
   {
     state: 'form-weight-step',
-    act: inOrder(openForm, tap(`${WeightStep}-toggle`)),
+    act: inOrder(openForm, tap(PART_TEST_ID.toggle(WeightStep))),
     shows: [ownOf(WeightStep)],
     hides: [ownOf(Equipment)],
     scrollTo: Equipment,
   },
   {
     state: 'form-equipment',
-    act: inOrder(openForm, tap(`${Equipment}-toggle`)),
+    act: inOrder(openForm, tap(PART_TEST_ID.toggle(Equipment))),
     shows: [ownOf(Equipment)],
     hides: [ownOf(WeightStep)],
     scrollTo: Note,
@@ -335,8 +465,8 @@ const formStates = [
     act: openOwn,
     chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.UpperBack),
     // Three stored sets: the first is open.
-    shows: [`${Sets}-1`, `${Sets}-2`, Equipment],
-    hides: [`${Sets}-0`, ownOf(Equipment), Reset],
+    shows: [PART_TEST_ID.row(Sets, 1), PART_TEST_ID.row(Sets, 2), Equipment],
+    hides: [PART_TEST_ID.row(Sets, 0), ownOf(Equipment), Reset],
   },
   {
     state: 'form-own-delete',
@@ -357,8 +487,8 @@ const formStates = [
     state: 'form-catalog',
     act: openUntouched,
     chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.Hamstrings),
-    shows: [`${Sets}-open`, Equipment],
-    hides: [`${Sets}-1`, Reset],
+    shows: [PART_TEST_ID.open(Sets), Equipment],
+    hides: [PART_TEST_ID.row(Sets, 1), Reset],
   },
   {
     state: 'form-catalog-archive',
@@ -371,8 +501,8 @@ const formStates = [
     state: 'form-catalog-edited',
     act: openEdited,
     chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.Chest),
-    shows: [`${Sets}-1`, Reset],
-    hides: [`${Sets}-2`],
+    shows: [PART_TEST_ID.row(Sets, 1), Reset],
+    hides: [PART_TEST_ID.row(Sets, 2)],
     scrollTo: Reset,
   },
 ];
@@ -397,6 +527,7 @@ const scenesIn = (language) => [
     }),
   ),
 ];
+const APART_MS = 1000;
 const VIEWPORT = { width: 390, height: 844 };
 const SETTLE_MS = 600;
 const TYPES = {

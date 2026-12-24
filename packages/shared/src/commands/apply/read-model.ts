@@ -3,6 +3,7 @@ import type { Exercise, ExerciseSet } from '../../model/exercise';
 import type { ExerciseEdits, ExerciseEditSet } from '../../model/exercise-edits';
 import type { TABLE_NAME, TableName } from '../../model/row-change-tables';
 import type { CatalogEntry } from '../../model/table-shape/catalog-tables';
+import type { ArchivedGroup, GroupPlace, OwnGroup } from '../../model/group';
 import type { UserSettings } from '../../model/user';
 
 /**
@@ -32,6 +33,9 @@ export type ReadModel = {
 /** Row type of every table a command writes; RowChange is typed through it. */
 export type TableRow = {
   [TABLE_NAME.UserSettings]: UserSettings;
+  [TABLE_NAME.OwnGroups]: OwnGroup;
+  [TABLE_NAME.GroupPlaces]: GroupPlace;
+  [TABLE_NAME.ArchivedGroups]: ArchivedGroup;
   [TABLE_NAME.Exercises]: Exercise;
   [TABLE_NAME.ExerciseSets]: ExerciseSet;
   [TABLE_NAME.ExerciseEdits]: ExerciseEdits;

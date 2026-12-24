@@ -21,7 +21,9 @@ it: CLAUDE.md, "Invariants". Design decisions:
 - `apply/apply-<kind>.ts` returning `ApplyResult`, pure, clock injected, registered in
   `APPLIERS`;
 - for a gesture with "Undo", its inverse and a `DESCRIBERS` row (`describeCommand`). `APPLIERS` is
-  keyed by `ImplementedKind`, so the type refuses a missing applier;
+  keyed by `ImplementedKind`, so the type refuses a missing applier. A gesture whose toast says what
+  no command knows gives the text itself instead (`DispatchOptions.message`; `decisions/commands.md`,
+  "Describe before apply");
 - tests of its apply, and of its inverse when it has one;
 - grammar templates and fixtures in ru, en and pl for a command voice may call, once voice is
   built (`decisions/voice.md`);

@@ -8,6 +8,7 @@ import type {
   PayloadOf,
   RefusalReason,
 } from '@tally/shared/commands';
+import type { MessageRef } from '@tally/shared/i18n';
 
 import type { LocalDb } from '../db/local-db';
 import type { ReportSyncError } from '../sync/report-sync-error';
@@ -39,6 +40,11 @@ export type DispatchOptions = {
    * choosing again (a setting).
    */
   readonly undoable?: boolean;
+  /**
+   * What the toast says, when only the screen knows it: how many exercises it lists in a group. Without
+   * it the toast says what describeCommand does.
+   */
+  readonly message?: MessageRef;
   /** What the screen does once the toast's "Undo" was applied. */
   readonly onUndone?: () => void;
 };

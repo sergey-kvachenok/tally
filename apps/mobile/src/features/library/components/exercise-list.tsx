@@ -1,34 +1,26 @@
-import type { LibraryGroup } from '@tally/shared/model';
+import type { Group } from '@tally/shared/exercise';
 import { type ReactElement, useCallback } from 'react';
 import { SectionList, View } from 'react-native';
 
-import { SectionTitle } from '@/components/ui';
-import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { GROUP_LABEL } from '../constants';
 import { useMarkedId } from '../hooks/library-ui-store';
+import { useGroupName } from '../hooks/use-group-name';
 import { useMarkedInSight } from '../hooks/use-marked-in-sight';
 import type { FoundExercise } from '../lib/search';
-import { ExerciseRow } from './exercise-row';
+import { ExerciseRow, type RowKind } from './exercise-row';
+import { ListSectionEnd, ListSectionTitle } from './list-section';
 
 /** A part of the list; without a group it has no name over it. */
 export type ExerciseSection = {
-  readonly group: LibraryGroup | null;
+  readonly group: Group | null;
   readonly data: readonly FoundExercise[];
 };
 
-const GroupTitle = ({ group }: { readonly group: LibraryGroup }) => {
-  const t = useMessages();
-  const { titleTop, titleBottom } = useTheme().theme.layout.listSection;
-  return (
-    <View style={{ marginTop: titleTop, marginBottom: titleBottom }}>
-      <SectionTitle>{t(GROUP_LABEL[group])}</SectionTitle>
-    </View>
-  );
+const GroupTitle = ({ group }: { readonly group: Group }) => {
+  const nameOf = useGroupName();
+  return <ListSectionTitle>{nameOf(group)}</ListSectionTitle>;
 };
-
-const SectionEnd = () => <View style={{ height: useTheme().theme.layout.listSection.bottom }} />;
 
 type ListInfo = { readonly section: ExerciseSection };
 
@@ -45,16 +37,28 @@ type RowInfo = ListInfo & { readonly item: FoundExercise; readonly index: number
 const SECTION_CELLS = 2;
 const renderTitle = ({ section }: ListInfo) =>
   section.group === null ? null : <GroupTitle group={section.group} />;
-const renderEnd = () => <SectionEnd />;
+const renderEnd = () => <ListSectionEnd />;
 
 type Props = {
   readonly sections: readonly ExerciseSection[];
+  /** What the rows are for; an exercise outside the archive opens to be changed. */
+  readonly rows?: RowKind;
+  /** Over the first section. */
+  readonly header?: ReactElement | undefined;
+  /** The header is the head of the screen: it has its own room at the sides, and the list begins under it. */
+  readonly isHeaderOfScreen?: boolean;
   /** Under the last row. */
   readonly footer?: ReactElement;
 };
 
 /** Exercises on the whole height that is left; only the rows near the screen are mounted. */
-export const ExerciseList = ({ sections, footer }: Props) => {
+export const ExerciseList = ({
+  sections,
+  rows = 'live',
+  header,
+  isHeaderOfScreen = false,
+  footer,
+}: Props) => {
   const { top, side, bottom } = useTheme().theme.layout.list;
   const markedId = useMarkedId();
   const isMarked = markedId !== null && sections.some(({ data }) => data.some(isOf(markedId)));
@@ -68,11 +72,12 @@ export const ExerciseList = ({ sections, footer }: Props) => {
       <ExerciseRow
         id={item.id}
         synonym={item.synonym}
+        kind={rows}
         isLast={index === section.data.length - 1}
         onMarkShown={onMarkShown}
       />
     ),
-    [onMarkShown],
+    [onMarkShown, rows],
   );
   return (
     <View ref={frame} style={FRAME}>
@@ -85,6 +90,12 @@ export const ExerciseList = ({ sections, footer }: Props) => {
         renderSectionHeader={renderTitle}
         renderSectionFooter={renderEnd}
         stickySectionHeadersEnabled={false}
+        ListHeaderComponent={header}
+        ListHeaderComponentStyle={
+          isHeaderOfScreen
+            ? { marginTop: -top, marginHorizontal: -side, marginBottom: top }
+            : undefined
+        }
         ListFooterComponent={footer}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{

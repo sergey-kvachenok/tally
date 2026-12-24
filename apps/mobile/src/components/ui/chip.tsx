@@ -2,6 +2,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import { Icon } from './icon';
 import { ICON } from './icon-shapes';
+import { useChoiceOpacity } from './read-only';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -41,6 +42,7 @@ export const Chip = ({
   const c = theme.colors;
   // The chips of a choice stand this close to each other, in a line and between the lines.
   const half = gap / 2;
+  const opacityOf = useChoiceOpacity();
   return (
     <TapArea
       testID={testID}
@@ -61,6 +63,7 @@ export const Chip = ({
         borderRadius: theme.radii.chip,
         borderColor: selected ? c.accent : c.line,
         backgroundColor: selected ? c.accent : undefined,
+        opacity: opacityOf(selected),
       }}
     >
       {isOwn ? <Icon name={ICON.Pen} color={selected ? c.onAccent : c.text} size="chip" /> : null}

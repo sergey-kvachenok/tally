@@ -2,6 +2,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import { Icon } from './icon';
 import type { IconName } from './icon-shapes';
+import { useChoiceOpacity } from './read-only';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -19,6 +20,7 @@ export const ChoiceCard = ({ icon, name, example, selected, onPress, testID }: P
   const { theme } = useTheme();
   const { choiceCard, border } = theme.layout;
   const c = theme.colors;
+  const opacityOf = useChoiceOpacity();
   return (
     <TapArea
       testID={testID}
@@ -35,6 +37,7 @@ export const ChoiceCard = ({ icon, name, example, selected, onPress, testID }: P
         borderColor: selected ? c.accent : c.line,
         borderRadius: theme.radii.button,
         backgroundColor: selected ? c.accent : undefined,
+        opacity: opacityOf(selected),
       }}
     >
       <Icon name={icon} color={selected ? c.onAccentIcon : c.text} />

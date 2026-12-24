@@ -3,6 +3,7 @@ import type { KeyboardTypeOptions } from 'react-native';
 
 import { Chip } from './chip';
 import { ChipField } from './chip-field';
+import { useIsReadOnly } from './read-only';
 
 type Props = {
   /** The own value there is; null: none. */
@@ -38,6 +39,8 @@ export const OwnChip = ({
   ...field
 }: Props) => {
   const [isTyped, setTyped] = useState(false);
+  const isReadOnly = useIsReadOnly();
+  if (isReadOnly && !selected) return null;
   if (isTyped)
     return (
       <ChipField

@@ -1,6 +1,9 @@
+import { NO_GROUP } from '@tally/shared/model';
+import { makeArchivedExercise } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { shippedCatalogView } from '@/lib/db/shipped-catalog';
+import { INITIAL_APP_STATE } from '@/lib/store/app-state';
 
 import { type LibraryExercise, libraryIn } from './library';
 import { lookalikeOf } from './lookalike';
@@ -10,7 +13,7 @@ import { lookalikeOf } from './lookalike';
 const named = (name: string): LibraryExercise => ({
   id: name,
   type: 'weight_reps',
-  muscleGroup: null,
+  ...NO_GROUP,
   name,
   synonyms: [],
 });
@@ -56,15 +59,12 @@ describe('the exercise a new name looks like', () => {
   });
 
   it('of the shipped catalog is found by the name shown in the language, not by a synonym', () => {
-    const sources = { catalog: shippedCatalogView(), own: {}, edits: {}, archived: {} };
-    const { exercises } = libraryIn(sources, 'ru');
+    const catalog = shippedCatalogView();
+    const { exercises } = libraryIn(catalog, INITIAL_APP_STATE, 'ru');
     expect(lookalikeOf(exercises, 'планка')?.id).toBe('plank');
     expect(lookalikeOf(exercises, 'планка на локтях')).toBeUndefined();
-    const archived = {
-      row: { id: 'row', userId: 'user', exerciseSlug: 'plank' },
-    };
-    expect(lookalikeOf(libraryIn({ ...sources, archived }, 'ru').exercises, 'планка')).toBe(
-      undefined,
-    );
+    const row = makeArchivedExercise({ exerciseSlug: 'plank' });
+    const archived = { ...INITIAL_APP_STATE, archivedExercises: { [row.id]: row } };
+    expect(lookalikeOf(libraryIn(catalog, archived, 'ru').exercises, 'планка')).toBeUndefined();
   });
 });

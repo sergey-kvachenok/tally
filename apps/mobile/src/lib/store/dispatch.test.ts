@@ -55,6 +55,15 @@ describe('dispatch', () => {
     });
   });
 
+  it('says what the gesture gives instead, and nothing when there is no "Undo"', () => {
+    const h = createHarness();
+    const message = { key: MESSAGE_KEY.ToastGestureFailed };
+    h.dispatch(restTimerOff, { undoable: false, message });
+    expect(h.toasts.getState().current).toBeNull();
+    h.dispatch(settingsInput({ restTimerEnabled: true }), { message });
+    expect(h.toasts.getState().current).toMatchObject({ kind: 'undo', message });
+  });
+
   it('undoes through the inverse without a second toast', () => {
     const h = createHarness();
     h.dispatch(restTimerOff);

@@ -1,11 +1,11 @@
 import { CARDIO_FLAG } from '../model/cardio-fields';
 import type { ExerciseSettings } from '../model/exercise';
-import type { MuscleGroup } from '../model/exercise-constants';
+import { type GroupFields, NO_GROUP } from '../model/group';
 import { NO_EQUIPMENT, NO_WEIGHT_STEP } from './exercise-settings';
 import {
   hasDistance,
   hasEquipment,
-  hasMuscleGroup,
+  hasGroup,
   hasTime,
   hasWeight,
   isCardio,
@@ -13,7 +13,7 @@ import {
 } from './exercise-type';
 
 /** The fields of an exercise beside its name and its type. */
-export type PartFields = ExerciseSettings & { readonly muscleGroup: MuscleGroup | null };
+export type PartFields = ExerciseSettings & GroupFields;
 
 export type ExercisePart = {
   /** Which exercises have it. */
@@ -26,7 +26,7 @@ const keysOf = <T extends Partial<PartFields>>(values: T) =>
 
 /** What only some exercises have, and the fields that hold it (requirements 2.1-2.3). */
 export const EXERCISE_PART = {
-  MuscleGroup: { isOf: hasMuscleGroup, fields: ['muscleGroup'] },
+  Group: { isOf: hasGroup, fields: keysOf(NO_GROUP) },
   CardioFields: { isOf: isCardio, fields: Object.values(CARDIO_FLAG) },
   /** Which equipment is chosen, or that none is. */
   Equipment: { isOf: hasEquipment, fields: keysOf(NO_EQUIPMENT) },

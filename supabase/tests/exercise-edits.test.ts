@@ -3,6 +3,7 @@ import {
   makeCatalog,
   makeExerciseEdits,
   makeExerciseEditSet,
+  makeOwnGroup,
   SQUAT,
   TEST_ID,
   TEST_NOW,
@@ -28,6 +29,7 @@ describe('the tables of the edits of a catalog exercise', () => {
     for (const id of [TEST_ID.User, TEST_ID.OtherUser]) {
       await db.admin('insert into auth.users (id) values ($1)', [id]);
     }
+    await db.insert(tableOf(TABLE_NAME.OwnGroups), { ...makeOwnGroup(), ...CLOCKS });
     await db.adminScript(catalogLoadSql(makeCatalog(1, SQUAT)));
   });
   afterAll(async () => db.close());
@@ -45,7 +47,8 @@ describe('the tables of the edits of a catalog exercise', () => {
   });
 
   it.each([
-    ['a muscle group', { muscleGroup: 'chest' }, { changesMuscleGroup: true }],
+    ['a muscle group', { muscleGroup: 'chest' }, { changesGroup: true }],
+    ['an own group', { ownGroupId: TEST_ID.OwnGroup }, { changesGroup: true }],
     ['equipment', { equipment: 'cable' }, { changesEquipment: true }],
     [
       'the own equipment',
@@ -69,7 +72,9 @@ describe('the tables of the edits of a catalog exercise', () => {
       SQLSTATE.ForeignKeyViolation,
     );
     expect(await refusal(EDITS, makeExerciseEdits())).toBe('written');
-    expect(await refusal(EDITS, makeExerciseEdits({ id: testUuid(181) }))).toBe('23505');
+    expect(await refusal(EDITS, makeExerciseEdits({ id: testUuid(181) }))).toBe(
+      SQLSTATE.UniqueViolation,
+    );
     const other = { id: testUuid(182), userId: TEST_ID.OtherUser };
     expect(await refusal(EDITS, makeExerciseEdits(other))).toBe('written');
     // A set may not name the row of another account.

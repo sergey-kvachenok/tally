@@ -19,8 +19,9 @@ paths:
 - `components/ui/` has zero domain vocabulary: no imports from `@tally/shared`, no feature
   imports. Touch zones and actions are at least `TOUCH` (tokens; only a chip and the title of an
   open row are smaller, where the prototype's gap leaves no room: zones of neighbours never
-  overlap), text contrast at least `MIN_TEXT_CONTRAST` (only the label of an inactive action may be
-  below it: the reason under it meets it), font scaling to 200% must not break
+  overlap), text contrast at least `MIN_TEXT_CONTRAST` (only two may be below it: the label of
+  an inactive action, whose reason under it, if it has one, meets it, and an option that was not
+  chosen in a form that is only looked at, requirements 4.9), font scaling to 200% must not break
   layout (only the tab labels stop growing at `MAX_FONT_SCALE`: five of them cannot fit at
   200%), every icon has a TalkBack label, animations respect reduced motion.
 - All interface strings are `MESSAGE_KEY` entries rendered through `useMessages()`; ru/en/pl

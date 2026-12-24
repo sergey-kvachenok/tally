@@ -4,8 +4,16 @@ import { LOCALES } from '../model/constants';
 import { MESSAGES } from './catalog';
 import { formatMessage, placeholdersOf } from './format';
 import { MESSAGE_KEY } from './keys';
-import { exerciseCountMessage, groupTileMessage, withoutGroupMessage } from './library-messages';
+import {
+  exerciseCountMessage,
+  groupArchivedMessage,
+  groupArchiveMessage,
+  groupTileMessage,
+  withoutGroupMessage,
+} from './library-messages';
 import { discardedMessage, refusedMessage, unsentMessage } from './sync-messages';
+
+const CHEST = { key: 'chest', ownName: null, isArchived: false };
 
 describe('formatMessage', () => {
   it('fills parameters, formats numbers and translates nested messages', () => {
@@ -71,8 +79,20 @@ describe('formatMessage', () => {
   });
 
   it('names a group with its count', () => {
-    const tile = groupTileMessage(MESSAGE_KEY.GroupChest, 21);
+    const tile = groupTileMessage(CHEST, 21);
     expect(formatMessage('ru', tile)).toBe('Грудь, 21 упражнение');
+    const own = groupTileMessage({ ...CHEST, key: 'id', ownName: 'Мои базовые' }, 0);
+    expect(formatMessage('ru', own)).toBe('Мои базовые, 0 упражнений');
+  });
+
+  it('says what goes to the archive with a group', () => {
+    expect(formatMessage('ru', groupArchivedMessage(CHEST, 8))).toBe(
+      'В архиве: Грудь (8 упражнений)',
+    );
+    const line = (count: number) => formatMessage('ru', groupArchiveMessage(count));
+    expect(line(1)).toBe('1 упражнение уйдёт в архив вместе с группой');
+    expect(line(3)).toBe('3 упражнения уйдут в архив вместе с группой');
+    expect(line(8)).toBe('8 упражнений уйдут в архив вместе с группой');
   });
 
   it('leaves a missing parameter visible instead of guessing', () => {

@@ -27,15 +27,16 @@ export const ICON = {
   Trash: 'trash',
   Box: 'box',
   History: 'history',
+  More: 'more',
 } as const;
 export type IconName = (typeof ICON)[keyof typeof ICON];
 
-type Square = { readonly x: number; readonly y: number };
+type Place = { readonly x: number; readonly y: number };
 
 type IconShape = {
   /** Squares of one size with round corners, by their left top corners. */
   readonly squares?: {
-    readonly at: readonly Square[];
+    readonly at: readonly Place[];
     readonly size: number;
     readonly radius: number;
   };
@@ -47,6 +48,8 @@ type IconShape = {
     readonly height: number;
     readonly rx: number;
   };
+  /** Circles of one size, by their centres. */
+  readonly dots?: { readonly at: readonly Place[]; readonly radius: number };
   readonly circle?: { readonly x: number; readonly y: number; readonly radius: number };
   readonly paths: readonly string[];
 };
@@ -106,6 +109,17 @@ export const ICON_SHAPE: Readonly<Record<IconName, IconShape>> = {
     paths: ['M5 9v10h14V9M10 13h4'],
   },
   [ICON.History]: { paths: ['M3 12a9 9 0 1 0 3-6.7L3 8', 'M3 3v5h5', 'M12 7v5l3 2'] },
+  [ICON.More]: {
+    dots: {
+      at: [
+        { x: 5, y: 12 },
+        { x: 12, y: 12 },
+        { x: 19, y: 12 },
+      ],
+      radius: 1.3,
+    },
+    paths: [],
+  },
   [ICON.Bolt]: { paths: ['M13 3L5 13h6l-1 8 8-10h-6z'] },
   [ICON.Heartbeat]: {
     paths: [

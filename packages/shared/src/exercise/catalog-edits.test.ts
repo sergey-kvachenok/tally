@@ -10,6 +10,7 @@ import {
   exerciseAsEdited,
   hasCatalogEdits,
   openedAsEdited,
+  resetEdits,
 } from './catalog-edits';
 import { withTimerMode, withWeightStep } from './exercise-settings';
 import { switchType } from './exercise-form';
@@ -37,6 +38,7 @@ const JUMP_ROPE: CatalogEntry = {
   names: { ru: 'Скакалка', en: 'Jump rope', pl: 'Skakanka' },
 };
 const DEFAULTS = { weightUnit: 'kg', distanceUnit: 'km', defaultRestSec: 90 } as const;
+const OWN_GROUP = testUuid(40);
 const ONE_SET = [newSet(testUuid(70))];
 
 type Form = ExerciseFields & { readonly sets: readonly ReturnType<typeof newSet>[] };
@@ -66,13 +68,18 @@ describe('an edit of a catalog exercise', () => {
     const { edits, sets } = save(entry, (form) => form);
     expect(edits).toEqual(NO_CATALOG_EDITS);
     expect(sets).toEqual([]);
-    expect(hasCatalogEdits(edits, sets)).toBe(false);
+    expect(hasCatalogEdits(edits, sets, false)).toBe(false);
   });
 
   it.each<[string, Partial<Form>, Partial<CatalogEdits>]>([
     ['the name', { name: 'Тяга' }, { name: 'Тяга' }],
-    ['the group', { muscleGroup: 'glutes' }, { muscleGroup: 'glutes', changesMuscleGroup: true }],
-    ['the group taken away', { muscleGroup: null }, { changesMuscleGroup: true }],
+    ['the group', { muscleGroup: 'glutes' }, { muscleGroup: 'glutes', changesGroup: true }],
+    [
+      'an own group',
+      { muscleGroup: null, ownGroupId: OWN_GROUP },
+      { ownGroupId: OWN_GROUP, changesGroup: true },
+    ],
+    ['the group taken away', { muscleGroup: null }, { changesGroup: true }],
     ['the equipment', { equipment: 'cable' }, { equipment: 'cable', changesEquipment: true }],
     ['the equipment taken away', { equipment: null }, { changesEquipment: true }],
     [
@@ -88,7 +95,7 @@ describe('an edit of a catalog exercise', () => {
     const { edits, sets } = save(DEADLIFT, setting(change));
     expect(edits).toEqual(edited(stored));
     expect(sets).toEqual([]);
-    expect(hasCatalogEdits(edits, sets)).toBe(true);
+    expect(hasCatalogEdits(edits, sets, false)).toBe(true);
     // And the exercise is seen with it.
     expect(seen(DEADLIFT, edits)).toMatchObject(change);
     // Set back, it is none.
@@ -121,10 +128,23 @@ describe('an edit of a catalog exercise', () => {
     const sets = [{ ...newSet(testUuid(70)), reps: 5 }, newSet(testUuid(71))];
     const saved = save(DEADLIFT, setting({ sets }));
     expect(saved).toEqual({ edits: NO_CATALOG_EDITS, sets });
-    expect(hasCatalogEdits(saved.edits, saved.sets)).toBe(true);
+    expect(hasCatalogEdits(saved.edits, saved.sets, false)).toBe(true);
     const two = [newSet(testUuid(70)), newSet(testUuid(71))];
     expect(save(DEADLIFT, setting({ sets: two })).sets).toEqual(two);
     expect(save(DEADLIFT, setting({ sets: ONE_SET })).sets).toEqual([]);
+  });
+
+  it('is not made by a reset that leaves it without a group: that one is in the archive', () => {
+    const left = resetEdits(true);
+    expect(left).toEqual(edited({ changesGroup: true }));
+    expect(resetEdits(false)).toEqual(NO_CATALOG_EDITS);
+    expect(hasCatalogEdits(left, [], true)).toBe(false);
+    // Once the group is back, it is one again; so is any other beside it, and the sets.
+    expect(hasCatalogEdits(left, [], false)).toBe(true);
+    expect(hasCatalogEdits({ ...left, note: 'Пояс' }, [], true)).toBe(true);
+    expect(hasCatalogEdits({ ...left, muscleGroup: 'glutes' }, [], true)).toBe(true);
+    expect(hasCatalogEdits(left, ONE_SET, true)).toBe(true);
+    expect(hasCatalogEdits(NO_CATALOG_EDITS, [], true)).toBe(false);
   });
 
   it('is not left by a step chosen and taken back with another equipment and the first again', () => {

@@ -1,9 +1,9 @@
--- 0009: the catalog exercises the user put in the archive (requirements 4.9). A row means that the
+-- 0010: the catalog exercises the user put in the archive (requirements 4.9). A row means that the
 -- exercise is in it; to bring the exercise back deletes the row. The columns are rendered from the
 -- stored row schema (ROW_SCHEMAS in packages/shared); the SQL after the block adds the keys, the
 -- references, the server's clocks and the access of clients. An account has at most one row per catalog
 -- exercise. The key to the catalog is plain, since the catalog is shared reference data. The edits of
--- an exercise (0008) say nothing of the archive: a command writes their row whole, and would send an
+-- an exercise (0009) say nothing of the archive: a command writes their row whole, and would send an
 -- old mark again with them.
 
 -- generated:begin archived_exercises (generated; never edit by hand)

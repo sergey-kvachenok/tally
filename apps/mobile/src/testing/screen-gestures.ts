@@ -21,6 +21,14 @@ export const gesturesOn = (container: () => HTMLElement) => {
   const tap = (id: string) => {
     send(id, new MouseEvent('click', { bubbles: true }));
   };
+  /** Two fast taps: the second comes before anything is drawn again. */
+  const tapTwice = (id: string) => {
+    const element = byTestId(id);
+    act(() => {
+      element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+  };
   const touch = (id: string, type: Touch) => {
     const point = { identifier: 1, target: byTestId(id), pageX: 1, pageY: 1, force: 1 };
     const touches = type === 'touchstart' ? [point] : [];
@@ -44,5 +52,5 @@ export const gesturesOn = (container: () => HTMLElement) => {
       byTestId(id).blur();
     });
   };
-  return { find, byTestId, tap, touch, typeIn, enter };
+  return { find, byTestId, tap, tapTwice, touch, typeIn, enter };
 };

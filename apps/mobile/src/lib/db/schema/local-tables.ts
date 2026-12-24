@@ -28,6 +28,9 @@ export type LocalTableShape = { readonly name: string; readonly columns: readonl
  */
 export const PHONE_SYNCED_TABLES = [
   TABLE_NAME.UserSettings,
+  TABLE_NAME.OwnGroups,
+  TABLE_NAME.GroupPlaces,
+  TABLE_NAME.ArchivedGroups,
   TABLE_NAME.Exercises,
   TABLE_NAME.ExerciseSets,
   TABLE_NAME.ExerciseEdits,

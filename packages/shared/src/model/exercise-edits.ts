@@ -9,7 +9,8 @@ import {
   exerciseSettingsShape,
   setRowSchemaOf,
 } from './exercise';
-import { EXERCISE_TYPE, MUSCLE_GROUP } from './exercise-constants';
+import { EXERCISE_TYPE } from './exercise-constants';
+import { GROUP_RULES, groupShape, NO_GROUP } from './group';
 import { uuidSchema } from './row-fields';
 import type { RowRule } from './table-shape/row-rules';
 
@@ -23,8 +24,9 @@ const catalogEditsShape = {
   /** The user's text, the same in every language. */
   name: exerciseNameSchema.nullable(),
   type: z.enum(EXERCISE_TYPE).nullable(),
-  muscleGroup: z.enum(MUSCLE_GROUP).nullable(),
-  changesMuscleGroup: z.boolean(),
+  ...groupShape,
+  /** Of the group of either kind. */
+  changesGroup: z.boolean(),
   ...exerciseSettingsShape,
   /** Of the equipment that is chosen, or that none is. */
   changesEquipment: z.boolean(),
@@ -33,8 +35,10 @@ const catalogEditsShape = {
 export type CatalogEdits = z.infer<z.ZodObject<typeof catalogEditsShape>>;
 
 export const CATALOG_EDITS_RULES: readonly RowRule<keyof CatalogEdits>[] = [
+  ...GROUP_RULES,
   ...EXERCISE_SETTINGS_RULES,
-  { when: 'muscleGroup', field: 'changesMuscleGroup', must: 'set' },
+  { when: 'muscleGroup', field: 'changesGroup', must: 'set' },
+  { when: 'ownGroupId', field: 'changesGroup', must: 'set' },
   { when: 'equipment', field: 'changesEquipment', must: 'set' },
   { when: 'usesOwnEquipment', field: 'changesEquipment', must: 'set' },
   ...Object.values(CARDIO_FLAG).map(
@@ -46,8 +50,8 @@ export const CATALOG_EDITS_RULES: readonly RowRule<keyof CatalogEdits>[] = [
 export const NO_CATALOG_EDITS: CatalogEdits = {
   name: null,
   type: null,
-  muscleGroup: null,
-  changesMuscleGroup: false,
+  ...NO_GROUP,
+  changesGroup: false,
   ...EMPTY_EXERCISE_SETTINGS,
   changesEquipment: false,
   changesCardioFields: false,

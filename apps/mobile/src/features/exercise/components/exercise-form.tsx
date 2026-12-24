@@ -1,6 +1,6 @@
 import {
   hasEquipment,
-  hasMuscleGroup,
+  hasGroup,
   hasTime,
   isCardio,
   resolveSettings,
@@ -14,7 +14,11 @@ import {
   EXERCISE_NOTE_MAX_LENGTH,
   EXERCISE_TEST_ID,
   type ExerciseType,
-  type MuscleGroup,
+  groupFieldsOf,
+  type GroupKey,
+  groupKeyOf,
+  isBlank,
+  NO_GROUP,
   type SetTimerMode,
   TAB,
 } from '@tally/shared/model';
@@ -28,19 +32,21 @@ import {
   ICON,
   OutlinedButton,
   PrimaryButton,
+  ReadOnly,
   Screen,
   Section,
   takeFocusedField,
   TextField,
   useOpenFold,
 } from '@/components/ui';
-import { Lookalike } from '@/features/library';
+import { type InArchive, Lookalike } from '@/features/library';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import type { FormRow } from '../constants';
 import { useExerciseForm } from '../hooks/use-exercise-form';
-import { isNamed, type OpenedForm } from '../lib/exercise-draft';
+import type { OpenedForm } from '../lib/exercise-draft';
+import { ArchivedHint } from './archived-hint';
 import { DeleteButton } from './delete-button';
 import { DefaultsSection } from './defaults-section';
 import { EquipmentRow } from './equipment-row';
@@ -56,14 +62,24 @@ const close = (): void => {
   else router.replace(APP_ROUTES.tab(TAB.Library));
 };
 
-/** The form of a new exercise, of the user's own one and of one of the catalog (requirements 4.6, 4.7). */
-export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
+type Props = {
+  readonly opened: OpenedForm;
+  /** With what the exercise is in the archive: the form is only looked at then. */
+  readonly inArchive: InArchive | null;
+};
+
+/**
+ * The form of a new exercise, of the user's own one and of one of the catalog (requirements 4.6, 4.7);
+ * of one in the archive to look at (4.9).
+ */
+export const ExerciseForm = ({ opened, inArchive }: Props) => {
   const t = useMessages();
   const { theme } = useTheme();
-  const form = useExerciseForm(opened);
+  const form = useExerciseForm(opened, inArchive);
   const fold = useOpenFold<FormRow>();
   const { draft } = form.state;
   const { edit, isNew } = form;
+  const isReadOnly = inArchive !== null;
   const { top, side, bottom, gap } = theme.layout.content;
   // A typed own value folds its row by itself: a tap on the title must not open it again.
   const toggle = (row: FormRow) => {
@@ -81,14 +97,23 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
   const chooseTimer = (mode: SetTimerMode) => {
     if (takeFocusedField()) edit((now) => withTimerMode(now, mode, form.defaults));
   };
-  const chooseGroup = (group: MuscleGroup) => {
+  const chooseGroup = (group: GroupKey) => {
     if (!takeFocusedField()) return;
-    edit((now) => ({ ...now, muscleGroup: now.muscleGroup === group ? null : group }));
+    edit((now) => ({
+      ...now,
+      ...(groupKeyOf(now) === group ? NO_GROUP : groupFieldsOf(group)),
+    }));
   };
   return (
     <Screen
       testID={EXERCISE_TEST_ID.Screen}
-      title={t(isNew ? MESSAGE_KEY.ExerciseNew : MESSAGE_KEY.ExerciseEdit)}
+      title={t(
+        isReadOnly
+          ? MESSAGE_KEY.ExerciseArchived
+          : isNew
+            ? MESSAGE_KEY.ExerciseNew
+            : MESSAGE_KEY.ExerciseEdit,
+      )}
       back={{ label: t(MESSAGE_KEY.Close), icon: ICON.Close, onPress: close }}
     >
       <FormScroll
@@ -100,72 +125,83 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
         }}
         footer={
           <Footer>
-            <PrimaryButton
-              testID={EXERCISE_TEST_ID.Save}
-              label={t(isNew ? MESSAGE_KEY.Create : MESSAGE_KEY.Save)}
-              isInactive={!isNamed(draft)}
-              onPress={form.save}
-            />
+            {inArchive === null ? (
+              <PrimaryButton
+                testID={EXERCISE_TEST_ID.Save}
+                label={t(isNew ? MESSAGE_KEY.Create : MESSAGE_KEY.Save)}
+                isInactive={isBlank(draft.name)}
+                onPress={form.save}
+              />
+            ) : (
+              <PrimaryButton
+                testID={EXERCISE_TEST_ID.Return}
+                label={t(
+                  inArchive.kind === 'group' ? MESSAGE_KEY.GroupReturn : MESSAGE_KEY.ExerciseReturn,
+                )}
+                onPress={form.bringBack}
+              />
+            )}
           </Footer>
         }
       >
-        <View style={{ gap: theme.layout.lookalike.top }}>
-          <TextField
-            testID={EXERCISE_TEST_ID.Name}
-            look="title"
-            label={t(MESSAGE_KEY.ExerciseName)}
-            placeholder={t(MESSAGE_KEY.ExerciseName)}
-            maxLength={EXERCISE_NAME_MAX_LENGTH}
-            value={draft.name}
-            onChangeText={(name) => {
-              edit((now) => ({ ...now, name }));
-            }}
-            autoFocus={opened.draft.name === ''}
-          />
-          {isNew ? <Lookalike name={draft.name} /> : null}
-        </View>
-        <TypeSection selected={draft.type} onChoose={chooseType} />
-        {isCardio(draft) ? <FieldsSection recorded={draft} onToggle={toggleField} /> : null}
-        <DefaultsSection form={form} fold={fold} onToggle={toggle} />
-        {hasTime(draft) ? (
-          <TimerSection
-            selected={resolveSettings(draft, form.defaults).timerMode}
-            plannedSec={draft.sets[0]?.timeSec ?? null}
-            onChoose={chooseTimer}
-          />
-        ) : null}
-        {hasEquipment(draft) ? (
-          <Card>
-            <EquipmentRow
-              testID={EXERCISE_TEST_ID.Equipment}
-              settings={draft}
-              isOpen={fold.open === 'equipment'}
-              onToggle={() => {
-                toggle('equipment');
+        {inArchive === null ? null : <ArchivedHint inArchive={inArchive} />}
+        <ReadOnly isReadOnly={isReadOnly}>
+          <View style={{ gap: theme.layout.lookalike.top }}>
+            <TextField
+              testID={EXERCISE_TEST_ID.Name}
+              look="title"
+              label={t(MESSAGE_KEY.ExerciseName)}
+              placeholder={t(MESSAGE_KEY.ExerciseName)}
+              maxLength={EXERCISE_NAME_MAX_LENGTH}
+              value={draft.name}
+              onChangeText={(name) => {
+                edit((now) => ({ ...now, name }));
               }}
-              onChange={(change, isChosen) => {
-                edit(change);
-                if (isChosen) fold.fold();
+              autoFocus={opened.draft.name === ''}
+            />
+            {isNew ? <Lookalike name={draft.name} /> : null}
+          </View>
+          <TypeSection selected={draft.type} onChoose={chooseType} />
+          {isCardio(draft) ? <FieldsSection recorded={draft} onToggle={toggleField} /> : null}
+          <DefaultsSection form={form} fold={fold} onToggle={toggle} />
+          {hasTime(draft) ? (
+            <TimerSection
+              selected={resolveSettings(draft, form.defaults).timerMode}
+              plannedSec={draft.sets[0]?.timeSec ?? null}
+              onChoose={chooseTimer}
+            />
+          ) : null}
+          {hasEquipment(draft) ? (
+            <Card>
+              <EquipmentRow
+                testID={EXERCISE_TEST_ID.Equipment}
+                settings={draft}
+                isOpen={fold.open === 'equipment'}
+                onToggle={() => {
+                  toggle('equipment');
+                }}
+                onChange={(change, isChosen) => {
+                  edit(change);
+                  if (isChosen) fold.fold();
+                }}
+              />
+            </Card>
+          ) : null}
+          {hasGroup(draft) ? <GroupSection selected={draft} onChoose={chooseGroup} /> : null}
+          <Section title={t(MESSAGE_KEY.Note)}>
+            <TextField
+              testID={EXERCISE_TEST_ID.Note}
+              look="note"
+              label={t(MESSAGE_KEY.Note)}
+              placeholder={t(MESSAGE_KEY.NotePlaceholder)}
+              maxLength={EXERCISE_NOTE_MAX_LENGTH}
+              value={draft.note ?? ''}
+              onChangeText={(note) => {
+                edit((now) => ({ ...now, note }));
               }}
             />
-          </Card>
-        ) : null}
-        {hasMuscleGroup(draft) ? (
-          <GroupSection selected={draft.muscleGroup} onChoose={chooseGroup} />
-        ) : null}
-        <Section title={t(MESSAGE_KEY.Note)}>
-          <TextField
-            testID={EXERCISE_TEST_ID.Note}
-            look="note"
-            label={t(MESSAGE_KEY.Note)}
-            placeholder={t(MESSAGE_KEY.NotePlaceholder)}
-            maxLength={EXERCISE_NOTE_MAX_LENGTH}
-            value={draft.note ?? ''}
-            onChangeText={(note) => {
-              edit((now) => ({ ...now, note }));
-            }}
-          />
-        </Section>
+          </Section>
+        </ReadOnly>
         {form.reset === null ? null : (
           <OutlinedButton
             testID={EXERCISE_TEST_ID.Reset}

@@ -9,9 +9,10 @@ server-clock trigger, the registration tables and `register_device` with the fir
 metadata generated from it (`.claude/rules/supabase.md`, "The client's row-change
 metadata is generated from SQL") and the write path: `command_log`, `apply_commands` and
 `apply_row_changes` (`offline.md`, "Server dispatcher"), the exercise catalog with
-`add_reference_policies` (`0006_catalog.sql`), the own exercises
-with their sets (`0007_exercises.sql`) and the user's edits of catalog exercises with theirs
-(`0008_exercise_edits.sql`). Every other table, column, function
+`add_reference_policies` (`0006_catalog.sql`), the groups
+of the library (`0007_groups.sql`), the own exercises with their sets (`0008_exercises.sql`), the
+user's edits of catalog exercises with theirs (`0009_exercise_edits.sql`) and the exercises in the
+archive (`0010_archive.sql`). Every other table, column, function
 and policy helper named below is the target of the step that builds it.
 
 ## Access and integrity
@@ -127,10 +128,25 @@ and policy helper named below is the target of the step that builds it.
 - **Ready programs** are reference data versioned like the exercise catalog (the copy in the
   app: `offline.md`); taking one copies it into the user's programs (requirements 6.5).
 - **One group per exercise**, or none (requirements 2.2): a catalog muscle group or an own
-  group. The order of the groups and which groups are archived belong to the account on the
-  server (requirements «4.1а»). The mark of an archived group is the group's own. Which exercises are
-  in the archive with it is not stored: they are the ones of the group, and the exercises archived one
-  by one have their own rows (below), so the group comes back without them (requirements 4.9).
+  group. Two columns name it, of which at most one is filled, on an own exercise and on the edits of
+  a catalog one; `packages/shared/src/model/group.ts` owns them, the one key a group has
+  on the phone (`groupKeyOf`) and the two rules between them: `GROUP_RULES`, at most one, for what is in a
+  group (an own exercise, the edits), and `GROUP_ROW_RULES`, exactly one, for a row about a group (its
+  place, its archive). A muscle group is a value
+  of a list, not a row; an own group is a row (`own_groups`) with a name of the user's. Every list of
+  groups takes both kinds from one place, `packages/shared/src/exercise/groups.ts`: which there are,
+  their order, which are in the archive, and under which list an exercise stands.
+- **The place of a group is a row of its own** (`group_places`), of a muscle group as of an own one; a
+  muscle group without a row stands at its place in requirements 2.2. A new own group is given the place
+  after every other, those in the archive too, so a group that comes back stands where it stood. The
+  order of the groups and which groups are archived belong to the account on the server (requirements
+  «4.1а»).
+- **An archived group is a row of its own** (`archived_groups`; owner, 24 Dec 2026), and to bring the
+  group back deletes it. Nothing is written to its exercises, and which went with it is not stored: they
+  are the ones of the group, and the exercises archived one by one have their own rows (below), so the
+  group comes back without them (requirements 4.9). The number of exercises of a group and the counter
+  of «Архив» are counted from the rows. So an update of the catalog that moves an exercise to another group
+  moves it for everyone who did not edit its group, into an archived group or out of one too.
 - **Units and types are stored as recorded**: requirements 3.2 «Единицы» and «Тип в истории»
   say what each number and each past workout keep; body weight: requirements 7.1.
 - **Programs store differences only.** A program workout names the exercise as "A catalog
@@ -176,13 +192,16 @@ and policy helper named below is the target of the step that builds it.
   that is in the archive, and to bring one back deletes its row. It is not a column of `exercise_edits`:
   their row is written whole by every save, and an archived exercise need not be edited. The row stores
   no time of its own, since no requirement shows one. How an own exercise with workouts is archived
-  comes with the workouts (step 9). The library leaves the archive out in one place,
-  `catalogOutsideArchive` (`apps/mobile/src/features/library/lib/library.ts`): the tiles, the counts,
-  the groups, the search, «Возможно, это» and the way to a form read the catalog through it.
+  comes with the workouts (step 9). The library leaves the archive out in one place, `libraryIn`
+  (`apps/mobile/src/features/library/lib/library.ts`), of an exercise by itself and of a whole group:
+  the tiles, the counts, the types, the groups, the search and «Возможно, это» read it. Why an exercise
+  is in the archive is said by `archiveOf` beside it, and the form that is only looked at asks it.
 - **The catalog and the edits are joined in one place**, `exerciseAsEdited`
   (`packages/shared/src/exercise/catalog-edits.ts`): the library, the search and the form read an
   exercise from it, and no screen or query joins the two itself. The same file owns what counts as an
-  edit (`catalogEditsOf`; requirements 4.7 «Сбросить свои правки»). A field that is as the form was
+  edit (`catalogEditsOf`; requirements 4.7 «Сбросить свои правки»). While the catalog's group of an
+  exercise is in the archive, "without a group" is no edit of it (`hasCatalogEdits`), and is one again
+  once the group is back. A field that is as the form was
   opened with it stays what it was before, edited or not, without a comparison: the catalog may have
   caught up with an edit since, and a name may be the catalog's name of another language.
 - **An own exercise holds only what its type records** (requirements 2.1, 2.3), and a cardio exercise

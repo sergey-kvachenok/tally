@@ -5,7 +5,7 @@ import { foreignFields } from '../../exercise/recorded-form';
 import { WEIGHT_STEPS } from '../../exercise/weight-step';
 import {
   editedExerciseSchema,
-  EXERCISE_SETTINGS_RULES,
+  EXERCISE_RULES,
   type ExerciseSettings,
   PLANNED_SET_RULES,
   plannedSetShape,
@@ -87,7 +87,7 @@ const keepsSets: Refine = ({ sets, ...exercise }, context) => {
  * 4.6, 4.7), one gesture.
  */
 export const exerciseFormPayloadSchema = formSchema
-  .superRefine(keepsRowRules(EXERCISE_SETTINGS_RULES))
+  .superRefine(keepsRowRules(EXERCISE_RULES))
   .superRefine(keepsType)
   .superRefine(keepsSteps)
   .superRefine(keepsSets);

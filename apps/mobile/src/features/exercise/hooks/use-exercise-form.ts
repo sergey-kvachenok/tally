@@ -1,6 +1,7 @@
 import {
   addSet,
   editSet,
+  type Group,
   removeSet,
   switchDistanceUnit,
   switchType,
@@ -17,10 +18,12 @@ import {
 } from '@tally/shared/model';
 import { useCallback, useRef, useState } from 'react';
 
+import { groupsOf, type InArchive, useGroups } from '@/features/library';
 import { newUuid } from '@/lib/store/new-uuid';
 import { showRefused } from '@/lib/store/show-message';
+import { readAppState } from '@/lib/store/use-app-store';
 
-import type { ExerciseDraft, OpenedForm } from '../lib/exercise-draft';
+import { type ExerciseDraft, type OpenedForm, withOfferedGroup } from '../lib/exercise-draft';
 import { useFormEnd } from './use-form-end';
 
 type FormState = {
@@ -39,7 +42,7 @@ const withDraft =
   (state) => ({ ...state, draft: make(state.draft) });
 
 /** The form of one exercise: what it holds and its changes; how it ends is `useFormEnd`. */
-export const useExerciseForm = (given: OpenedForm) => {
+export const useExerciseForm = (given: OpenedForm, inArchive: InArchive | null) => {
   // What it was opened with: a change that comes from the server while it is open changes nothing here.
   const [opened] = useState(given);
   const [state, setState] = useState<FormState>({
@@ -122,10 +125,16 @@ export const useExerciseForm = (given: OpenedForm) => {
     [change],
   );
 
-  const end = useFormEnd(opened, () => latest.current.draft);
+  // A form that is only looked at shows the group the exercise is in; it saves nothing.
+  const inGroupOf = (draft: ExerciseDraft, groups: readonly Group[]): ExerciseDraft =>
+    inArchive === null ? withOfferedGroup(draft, groups) : draft;
+  const draft = inGroupOf(state.draft, useGroups());
+  const end = useFormEnd(opened, inArchive, () =>
+    inGroupOf(latest.current.draft, readAppState(groupsOf)),
+  );
 
   return {
-    state,
+    state: { ...state, draft },
     defaults: opened.defaults,
     isNew: opened.origin.kind === 'new',
     edit,
