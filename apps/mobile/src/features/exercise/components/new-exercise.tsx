@@ -1,8 +1,6 @@
-import { groupFieldsOf, type GroupFields, type GroupKey, NO_GROUP } from '@tally/shared/model';
+import { groupFieldsOf, type GroupKey, NO_GROUP } from '@tally/shared/model';
 import { useState } from 'react';
 
-import { groupsOf } from '@/features/library';
-import type { AppState } from '@/lib/store/app-state';
 import { newUuid } from '@/lib/store/new-uuid';
 import { selectSettings } from '@/lib/store/selectors';
 import { readAppState } from '@/lib/store/use-app-store';
@@ -16,19 +14,14 @@ type Props = {
   readonly group: GroupKey | null;
 };
 
-/** The group a link asks for, when the library shows one like that; none otherwise. */
-const groupIn = (state: AppState, asked: GroupKey | null): GroupFields => {
-  const group = groupsOf(state).find(({ key, isArchived }) => key === asked && !isArchived);
-  return group === undefined ? NO_GROUP : groupFieldsOf(group.key);
-};
-
 /** The form of a new exercise with a name and a group to begin with. */
 export const NewExercise = ({ name, group }: Props) => {
   const [opened] = useState(() => {
-    const state = readAppState((now) => now);
-    const settings = selectSettings(state);
+    const settings = readAppState(selectSettings);
     if (settings === null) return null;
-    return openNew({ name, group: groupIn(state, group), defaults: settings, newId: newUuid });
+    // The form keeps only a group it offers.
+    const fields = group === null ? NO_GROUP : groupFieldsOf(group);
+    return openNew({ name, group: fields, defaults: settings, newId: newUuid });
   });
   return opened === null ? null : <ExerciseForm opened={opened} inArchive={null} />;
 };

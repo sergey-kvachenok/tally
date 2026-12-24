@@ -8,6 +8,8 @@ import { GroupPicture, useGroupName, useGroups } from '@/features/library';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { offeredGroups } from '../lib/exercise-draft';
+
 type Props = {
   readonly selected: GroupFields;
   readonly onChoose: (group: GroupKey) => void;
@@ -33,22 +35,20 @@ export const GroupSection = ({ selected, onChoose }: Props) => {
       value={chosen === null ? t(MESSAGE_KEY.GroupNotChosen) : nameOf(chosen)}
     >
       <View style={line}>
-        {groups
-          .filter(({ isArchived }) => !isArchived)
-          .map((group) => (
-            <View key={group.key} style={cell}>
-              <PictureChoice
-                testID={EXERCISE_TEST_ID.group(group.key)}
-                label={nameOf(group)}
-                selected={group === chosen}
-                onPress={() => {
-                  onChoose(group.key);
-                }}
-              >
-                <GroupPicture group={group} size="choice" />
-              </PictureChoice>
-            </View>
-          ))}
+        {offeredGroups(groups).map((group) => (
+          <View key={group.key} style={cell}>
+            <PictureChoice
+              testID={EXERCISE_TEST_ID.group(group.key)}
+              label={nameOf(group)}
+              selected={group === chosen}
+              onPress={() => {
+                onChoose(group.key);
+              }}
+            >
+              <GroupPicture group={group} size="choice" />
+            </PictureChoice>
+          </View>
+        ))}
       </View>
     </Section>
   );

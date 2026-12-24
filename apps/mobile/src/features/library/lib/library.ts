@@ -15,6 +15,7 @@ import {
   FALLBACK_LOCALE,
   type GroupFields,
   type GroupKey,
+  groupPartOf,
   type Locale,
 } from '@tally/shared/model';
 
@@ -83,9 +84,33 @@ export const groupsOf = ({
   archivedGroups,
 }: LibraryRows): readonly Group[] => grouped(ownGroups)(groupPlaces)(archivedGroups);
 
-/** What the library has a screen of: a group, cardio, or what is without a group. */
+/** What the library has a list and a screen of: the groups, cardio, and what is without a group. */
+const listGroups = (groups: readonly Group[]): readonly Group[] => [
+  ...groups,
+  CARDIO_LIST,
+  WITHOUT_GROUP_LIST,
+];
+
 export const listGroupIn = (rows: LibraryRows, key: GroupKey): Group | undefined =>
-  [...groupsOf(rows), CARDIO_LIST, WITHOUT_GROUP_LIST].find((group) => group.key === key);
+  listGroups(groupsOf(rows)).find((group) => group.key === key);
+
+/** What an exercise is in the archive with: by itself first, or its group; null: it is not there. */
+export type InArchive =
+  { readonly kind: 'alone' } | { readonly kind: 'group'; readonly group: Group };
+
+const archivedAlone = madeOnce(
+  (rows: LibraryRows['archivedExercises']): ReadonlySet<string> =>
+    new Set(Object.values(rows).map(({ exerciseSlug }) => exerciseSlug)),
+);
+
+const inArchiveOf = (
+  archivedRows: LibraryRows['archivedExercises'],
+  id: string,
+  list: Group,
+): InArchive | null => {
+  if (archivedAlone(archivedRows).has(id)) return { kind: 'alone' };
+  return list.isArchived ? { kind: 'group', group: list } : null;
+};
 
 type InLocale<T> = (locale: Locale) => T;
 
@@ -111,13 +136,13 @@ const asListed = (
   edits?: ExerciseEdits,
 ): LibraryExercise => {
   const catalog = catalogFields(entry, locale);
-  const { name, type, muscleGroup, ownGroupId } = exerciseAsEdited(catalog, edits);
+  const exercise = exerciseAsEdited(catalog, edits);
+  const { name, type } = exercise;
   const synonyms = entry.synonyms[locale];
   return {
     id: entry.slug,
     type,
-    muscleGroup,
-    ownGroupId,
+    ...groupPartOf(exercise),
     name,
     synonyms: name === catalog.name ? synonyms : [catalog.name, ...synonyms],
   };
@@ -144,16 +169,13 @@ const ofEdits = madeOnce((catalog: Catalog) =>
   ),
 );
 
-const ofOwn = madeOnce(
-  ({ id, type, muscleGroup, ownGroupId, name }: Exercise): LibraryExercise => ({
-    id,
-    type,
-    muscleGroup,
-    ownGroupId,
-    name,
-    synonyms: [],
-  }),
-);
+const ofOwn = madeOnce((exercise: Exercise): LibraryExercise => ({
+  id: exercise.id,
+  type: exercise.type,
+  ...groupPartOf(exercise),
+  name: exercise.name,
+  synonyms: [],
+}));
 
 /** Every exercise there is, by name. */
 const everyExercise = madeOnce((catalog: Catalog) =>
@@ -173,19 +195,18 @@ const everyExercise = madeOnce((catalog: Catalog) =>
 const libraries = madeOnce((exercises: readonly LibraryExercise[]) =>
   madeOnce((groups: readonly Group[]) =>
     madeOnce((archivedRows: LibraryRows['archivedExercises']): Library => {
-      const alone = new Set(Object.values(archivedRows).map(({ exerciseSlug }) => exerciseSlug));
-      const lists = [...groups, CARDIO_LIST, WITHOUT_GROUP_LIST].map((group) => ({
+      const lists = listGroups(groups).map((group) => ({
         group,
         exercises: [] as LibraryExercise[],
         archived: [] as LibraryExercise[],
       }));
       const byKey = new Map(lists.map((list) => [list.group.key, list]));
       const shown = exercises.filter((exercise) => {
-        const { key, isArchived } = listOf(groups, exercise);
-        const list = byKey.get(key);
-        const isAlone = alone.has(exercise.id);
-        (isAlone ? list?.archived : list?.exercises)?.push(exercise);
-        return !isAlone && !isArchived;
+        const group = listOf(groups, exercise);
+        const list = byKey.get(group.key);
+        const inArchive = inArchiveOf(archivedRows, exercise.id, group);
+        (inArchive?.kind === 'alone' ? list?.archived : list?.exercises)?.push(exercise);
+        return inArchive === null;
       });
       return { lists, exercises: shown };
     }),
@@ -210,15 +231,20 @@ export const exerciseIn = (
   return ofEdits(catalog)(exerciseEdits)(locale).get(id) ?? ofCatalog(catalog)(locale).get(id);
 };
 
-/** Where the library lists an exercise now; undefined when there is no such exercise. */
-export const listKeyIn = (
-  catalog: Catalog,
-  rows: LibraryRows,
-  id: string,
-): GroupKey | undefined => {
-  // Its group is the same in every language.
+/** The list of an exercise now; undefined when there is no such exercise. Its group is the same in every language. */
+const listNow = (catalog: Catalog, rows: LibraryRows, id: string): Group | undefined => {
   const exercise = exerciseIn(catalog, rows, id, FALLBACK_LOCALE);
-  return exercise && listOf(groupsOf(rows), exercise).key;
+  return exercise && listOf(groupsOf(rows), exercise);
+};
+
+/** Where the library lists an exercise now; undefined when there is no such exercise. */
+export const listKeyIn = (catalog: Catalog, rows: LibraryRows, id: string): GroupKey | undefined =>
+  listNow(catalog, rows, id)?.key;
+
+/** What the exercise is in the archive with; null also when there is no such exercise. */
+export const archiveOf = (catalog: Catalog, rows: LibraryRows, id: string): InArchive | null => {
+  const list = listNow(catalog, rows, id);
+  return list === undefined ? null : inArchiveOf(rows.archivedExercises, id, list);
 };
 
 /** How many groups and exercises went to the archive by themselves: what its screen lists. */
@@ -227,18 +253,3 @@ export const archiveCount = ({ lists }: Library): number =>
     (count, { group, archived }) => count + archived.length + (group.isArchived ? 1 : 0),
     0,
   );
-
-/** What an exercise is in the archive with, if it is there: by itself first, or its group. */
-export type InArchive =
-  { readonly kind: 'alone' } | { readonly kind: 'group'; readonly group: Group };
-
-export const archiveOf = (
-  rows: LibraryRows,
-  id: string,
-  exercise: GroupFields & { readonly type: ExerciseType },
-): InArchive | null => {
-  const isAlone = Object.values(rows.archivedExercises).some((row) => row.exerciseSlug === id);
-  if (isAlone) return { kind: 'alone' };
-  const group = listOf(groupsOf(rows), exercise);
-  return group.isArchived ? { kind: 'group', group } : null;
-};

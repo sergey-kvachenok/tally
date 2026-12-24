@@ -8,6 +8,8 @@ import { newUuid } from '@/lib/store/new-uuid';
 import { showDone } from '@/lib/store/show-message';
 import { useGesture } from '@/lib/store/use-gesture';
 
+import { returnGroup } from '../lib/return-commands';
+
 const source = COMMAND_SOURCE.Ui;
 
 /** What is done to a group itself (requirements 4.8, 4.9); false: it could not be, and nothing changed. */
@@ -36,7 +38,6 @@ export const useGroupGestures = () => {
     if (isArchived) router.dismissTo(APP_ROUTES.tab(TAB.Library));
   };
   /** It comes back with its exercises. */
-  const bringBack = (key: GroupKey): boolean =>
-    gesture({ kind: COMMAND_KIND.UnarchiveGroup, payload: groupFieldsOf(key), source });
+  const bringBack = (key: GroupKey): boolean => gesture(returnGroup(key));
   return { create, rename, archive, bringBack };
 };

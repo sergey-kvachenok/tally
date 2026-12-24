@@ -33,15 +33,12 @@ export const useLibrary = (): Library | null => {
  * What an exercise is in the archive with: its group's key, null for by itself, undefined when it is not
  * there or there is no such exercise.
  */
-export const useInArchive = (id: string): GroupKey | null | undefined => {
-  const locale = useLocale();
-  return useAppStore((rows) => {
-    const exercise = exerciseIn(readShownCatalog() ?? [], rows, id, locale);
-    const inArchive = exercise === undefined ? null : archiveOf(rows, id, exercise);
+export const useInArchive = (id: string): GroupKey | null | undefined =>
+  useAppStore((rows) => {
+    const inArchive = archiveOf(readShownCatalog() ?? [], rows, id);
     if (inArchive === null) return undefined;
     return inArchive.kind === 'group' ? inArchive.group.key : null;
   });
-};
 
 /** Every group of the user in their order, those in the archive too. */
 export const useGroups = (): readonly Group[] => useAppStore(groupsOf);

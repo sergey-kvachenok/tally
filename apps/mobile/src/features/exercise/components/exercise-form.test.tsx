@@ -1,8 +1,10 @@
+import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import {
   type CardioField,
   CATALOG_TABLE,
   EXERCISE_TEST_ID,
   type Exercise,
+  type ExerciseEdits,
   EXERCISE_SETS_MAX,
   exerciseEditSetSchema,
   exerciseEditsSchema,
@@ -235,6 +237,63 @@ describe('the choice of the group', () => {
     expect(text(EXERCISE_TEST_ID.Screen)).toContain('без группы');
     tap(Save);
     expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: null }]);
+  });
+});
+
+describe('a group that is in the archive', () => {
+  const QUADS = makeArchivedGroup({ id: testUuid(812), muscleGroup: 'quads', ownGroupId: null });
+  const { Reset, group } = EXERCISE_TEST_ID;
+  const GROUP_FIELDS = ['muscleGroup', 'ownGroupId', 'changesGroup', 'type'] as const;
+  const editsOfGroup = () =>
+    createSqliteReadModel(h.db, TEST_ID.User)
+      .rows(TABLE_NAME.ExerciseEdits)
+      .map((row) => GROUP_FIELDS.map((field) => row[field]));
+  const openSquat = (edits: Partial<ExerciseEdits>) => {
+    storeShippedCatalog(h.db, makeCatalog(1, SQUAT));
+    showCatalog(shownCatalogStore, readCatalog(h.db));
+    seed({
+      [TABLE_NAME.ArchivedGroups]: [QUADS],
+      [TABLE_NAME.ExerciseEdits]: [makeExerciseEdits({ exerciseSlug: 'squat', ...edits })],
+    });
+    m = mount(<StoredExercise id="squat" />);
+  };
+  afterEach(() => {
+    shownCatalogStore.setState({ catalog: null });
+  });
+
+  it('is not chosen when the type of the catalog is, and the save is without a group', () => {
+    openSquat({ type: 'cardio', recordsTime: true, changesCardioFields: true });
+    chooseType('weight_reps');
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('без группы');
+    expect(text(EXERCISE_TEST_ID.Screen)).not.toContain('Квадрицепс');
+    tap(Save);
+    expect(editsOfGroup()).toEqual([[null, null, true, null]]);
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/none');
+  });
+
+  it('is left by an open form when it goes there, and the save is taken', () => {
+    openNew({ name: 'Жим', group: 'quads' });
+    expect(isChosen(group('quads'))).toBe(true);
+    act(() => {
+      seed({ [TABLE_NAME.ArchivedGroups]: [QUADS] });
+    });
+    expect(find(group('quads'))).toBeNull();
+    expect(text(EXERCISE_TEST_ID.Screen)).not.toContain('Квадрицепс');
+    tap(Save);
+    expect(stored().exercises).toMatchObject([{ name: 'Жим', muscleGroup: null }]);
+  });
+
+  it('makes «without a group» an edit to reset once it is back, in the open form too', () => {
+    openSquat({ changesGroup: true });
+    expect(find(Reset)).toBeNull();
+    act(() => {
+      h.dispatch({
+        kind: COMMAND_KIND.UnarchiveGroup,
+        payload: { muscleGroup: 'quads', ownGroupId: null },
+        source: COMMAND_SOURCE.Ui,
+      });
+    });
+    expect(find(Reset)).not.toBeNull();
   });
 });
 

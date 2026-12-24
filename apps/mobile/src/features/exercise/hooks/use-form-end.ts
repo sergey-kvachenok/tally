@@ -1,12 +1,21 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND, COMMAND_SOURCE, type ImplementedKind } from '@tally/shared/commands';
 import { listOf } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { APP_ROUTES, groupFieldsOf } from '@tally/shared/model';
+import { APP_ROUTES } from '@tally/shared/model';
 import { router } from 'expo-router';
 import { useRef } from 'react';
 
 import { dropFocusedField, takeFocusedField } from '@/components/ui';
-import { groupsOf, type InArchive, listKeyIn, markAgain, markExercise } from '@/features/library';
+import {
+  groupsOf,
+  type InArchive,
+  listKeyIn,
+  markAgain,
+  markExercise,
+  returnExercise,
+  returnGroup,
+  useGroups,
+} from '@/features/library';
 import type { DispatchInput } from '@/lib/store/dispatch-types';
 import { newUuid } from '@/lib/store/new-uuid';
 import { showDone } from '@/lib/store/show-message';
@@ -45,6 +54,7 @@ export const useFormEnd = (
   draft: () => ExerciseDraft,
 ) => {
   const gesture = useGesture();
+  const groups = useGroups();
   const { origin } = opened;
   const id = listedId(opened);
   // One end for one form: a second fast tap comes before the form is gone.
@@ -77,7 +87,10 @@ export const useFormEnd = (
     markAgain(id);
   };
   /** A gesture that has an «Отменить»: what is typed in the form and not saved goes too. False: the form stays. */
-  const run = (input: DispatchInput, { isMarked, onUndone = markAfterUndo }: Ending): boolean => {
+  const run = <K extends ImplementedKind>(
+    input: DispatchInput<K>,
+    { isMarked, onUndone = markAfterUndo }: Ending,
+  ): boolean => {
     if (isDone.current) return true;
     if (!gesture(input, { onUndone })) return false;
     dropFocusedField();
@@ -91,13 +104,10 @@ export const useFormEnd = (
     // What went back to the archive has no row to mark.
     const onUndone = () => undefined;
     if (inArchive.kind === 'group') {
-      const payload = groupFieldsOf(inArchive.group.key);
-      run({ kind: COMMAND_KIND.UnarchiveGroup, payload, source }, { isMarked: false, onUndone });
-      return;
+      run(returnGroup(inArchive.group.key), { isMarked: false, onUndone });
+    } else {
+      run(returnExercise(id), { isMarked: true, onUndone });
     }
-    const payload = { exerciseSlug: id };
-    const input = { kind: COMMAND_KIND.UnarchiveCatalogExercise, payload, source };
-    run(input, { isMarked: true, onUndone });
   };
   /** «Удалить упражнение» (requirements 4.7), after its sheet. */
   const remove = (): boolean =>
@@ -126,5 +136,5 @@ export const useFormEnd = (
     const payload = { id: newUuid(), exerciseSlug };
     run({ kind: COMMAND_KIND.ArchiveCatalogExercise, payload, source }, { isMarked: false });
   };
-  return { ...none, reset: isEditedCatalog(opened) ? reset : null, archive };
+  return { ...none, reset: isEditedCatalog(opened, groups) ? reset : null, archive };
 };

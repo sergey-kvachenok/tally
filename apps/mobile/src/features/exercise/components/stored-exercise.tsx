@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { APP_ERROR_KIND } from '@/lib/errors/constants';
 import { reportError } from '@/lib/errors/error-sink';
-import { archiveOf, groupsOf, type InArchive, useInArchive } from '@/features/library';
+import { archiveOf, type InArchive, useInArchive } from '@/features/library';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 import type { AppState } from '@/lib/store/app-state';
 import { newUuid } from '@/lib/store/new-uuid';
@@ -31,7 +31,7 @@ const openOwn = (state: AppState, id: string): Opening => {
   const stored = (exerciseSetIds[id] ?? []).flatMap((setId) => exerciseSets[setId] ?? []);
   // Every stored exercise has a set. A form without them would save a list of its own over them.
   if (stored.length === 0) return { form: null, isBroken: true };
-  return { form: openStored(exercise, stored, settings, groupsOf(state)), isBroken: false };
+  return { form: openStored(exercise, stored, settings), isBroken: false };
 };
 
 const openFromCatalog = (state: AppState, slug: string): Opening => {
@@ -48,7 +48,6 @@ const openFromCatalog = (state: AppState, slug: string): Opening => {
     row,
     setRows: (exerciseEditSetIds[row?.id ?? ''] ?? []).flatMap((id) => exerciseEditSets[id] ?? []),
     defaults: settings,
-    groups: groupsOf(state),
     newId: newUuid,
   });
   return { form, isBroken: false };
@@ -57,8 +56,7 @@ const openFromCatalog = (state: AppState, slug: string): Opening => {
 const open = (id: string): Opening & { readonly inArchive: InArchive | null } => {
   const state = readAppState((now) => now);
   const opening = id in selectOwnExercises(state) ? openOwn(state, id) : openFromCatalog(state, id);
-  const inArchive = opening.form === null ? null : archiveOf(state, id, opening.form.draft);
-  return { ...opening, inArchive };
+  return { ...opening, inArchive: archiveOf(readShownCatalog() ?? [], state, id) };
 };
 
 const OpenedExercise = ({ id }: { readonly id: string }) => {

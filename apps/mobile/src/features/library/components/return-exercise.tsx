@@ -1,8 +1,8 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import { LIBRARY_TEST_ID } from '@tally/shared/model';
 
 import { useGesture } from '@/lib/store/use-gesture';
 
+import { returnExercise } from '../lib/return-commands';
 import { ReturnButton } from './return-button';
 
 type Props = { readonly id: string; readonly name: string };
@@ -15,11 +15,7 @@ export const ReturnExercise = ({ id, name }: Props) => {
       testID={LIBRARY_TEST_ID.returnExercise(id)}
       name={name}
       onPress={() => {
-        gesture({
-          kind: COMMAND_KIND.UnarchiveCatalogExercise,
-          payload: { exerciseSlug: id },
-          source: COMMAND_SOURCE.Ui,
-        });
+        gesture(returnExercise(id));
       }}
     />
   );

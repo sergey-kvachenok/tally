@@ -9,3 +9,4 @@ export { useGroups, useInArchive } from './hooks/use-library';
 export { useGroupName } from './hooks/use-group-name';
 export { EXERCISE_TYPES } from './lib/filter';
 export { archiveOf, groupsOf, type InArchive, listKeyIn } from './lib/library';
+export { returnExercise, returnGroup } from './lib/return-commands';

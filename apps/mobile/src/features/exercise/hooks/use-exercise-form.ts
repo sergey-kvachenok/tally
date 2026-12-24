@@ -1,6 +1,7 @@
 import {
   addSet,
   editSet,
+  type Group,
   removeSet,
   switchDistanceUnit,
   switchType,
@@ -17,11 +18,12 @@ import {
 } from '@tally/shared/model';
 import { useCallback, useRef, useState } from 'react';
 
-import type { InArchive } from '@/features/library';
+import { groupsOf, type InArchive, useGroups } from '@/features/library';
 import { newUuid } from '@/lib/store/new-uuid';
 import { showRefused } from '@/lib/store/show-message';
+import { readAppState } from '@/lib/store/use-app-store';
 
-import type { ExerciseDraft, OpenedForm } from '../lib/exercise-draft';
+import { type ExerciseDraft, type OpenedForm, withOfferedGroup } from '../lib/exercise-draft';
 import { useFormEnd } from './use-form-end';
 
 type FormState = {
@@ -123,10 +125,16 @@ export const useExerciseForm = (given: OpenedForm, inArchive: InArchive | null) 
     [change],
   );
 
-  const end = useFormEnd(opened, inArchive, () => latest.current.draft);
+  // A form that is only looked at shows the group the exercise is in; it saves nothing.
+  const inGroupOf = (draft: ExerciseDraft, groups: readonly Group[]): ExerciseDraft =>
+    inArchive === null ? withOfferedGroup(draft, groups) : draft;
+  const draft = inGroupOf(state.draft, useGroups());
+  const end = useFormEnd(opened, inArchive, () =>
+    inGroupOf(latest.current.draft, readAppState(groupsOf)),
+  );
 
   return {
-    state,
+    state: { ...state, draft },
     defaults: opened.defaults,
     isNew: opened.origin.kind === 'new',
     edit,

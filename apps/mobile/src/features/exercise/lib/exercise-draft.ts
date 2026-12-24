@@ -43,8 +43,6 @@ type Origin =
       /** What the catalog said when the form was opened. */
       readonly catalog: ExerciseFields;
       readonly edits: CatalogEdits | undefined;
-      /** Without the user's edits the exercise is in no group then (requirements 4.7). */
-      readonly isCatalogGroupArchived: boolean;
     };
 
 /** What a form is opened with; it stays as it is until the form is closed. */
@@ -79,18 +77,25 @@ export const openNew = ({ name, group, defaults, newId }: Fresh): OpenedForm => 
   defaults,
 });
 
-/** An own group whose row is not there is none (groupOf), and a save must not name it again. */
-const withKnownGroup = <D extends GroupFields>(draft: D, groups: readonly Group[]): D =>
-  groupOf(groups, draft) === null ? { ...draft, ...NO_GROUP } : draft;
+/** The groups an exercise may be put into. */
+export const offeredGroups = (groups: readonly Group[]): readonly Group[] =>
+  groups.filter(({ isArchived }) => !isArchived);
+
+/**
+ * The draft of a form that can be saved: in one of the groups it offers, or in none. Its group may have
+ * gone to the archive while the form was open, be there under a type without groups, or have no row
+ * (groupOf).
+ */
+export const withOfferedGroup = <D extends GroupFields>(draft: D, groups: readonly Group[]): D =>
+  groupOf(offeredGroups(groups), draft) === null ? { ...draft, ...NO_GROUP } : draft;
 
 /** Its `setRows` are all the exercise has, and never none: a save deletes the ones the form has not. */
 export const openStored = (
   row: Exercise,
   setRows: readonly ExerciseSet[],
   defaults: SettingDefaults,
-  groups: readonly Group[],
 ): OpenedForm => {
-  const exercise = withKnownGroup(editedExerciseSchema.parse(row), groups);
+  const exercise = editedExerciseSchema.parse(row);
   const stored = setRows.map(plannedSetOf);
   return {
     origin: { kind: 'own' },
@@ -107,7 +112,6 @@ type FromCatalog = {
   readonly row: ExerciseEdits | undefined;
   readonly setRows: readonly ExerciseEditSet[];
   readonly defaults: SettingDefaults;
-  readonly groups: readonly Group[];
   readonly newId: NewId;
 };
 
@@ -118,21 +122,14 @@ export const openCatalog = ({
   row,
   setRows,
   defaults,
-  groups,
   newId,
 }: FromCatalog): OpenedForm => {
-  const exercise = withKnownGroup(openedAsEdited(catalog, row), groups);
+  const exercise = openedAsEdited(catalog, row);
   const stored = setRows.map(plannedSetOf);
   const sets =
     stored.length === 0 ? newExerciseSets(newId) : openedSets(exercise, stored, defaults);
   return {
-    origin: {
-      kind: 'catalog',
-      slug,
-      catalog,
-      edits: row,
-      isCatalogGroupArchived: isGroupArchived(groups, catalog),
-    },
+    origin: { kind: 'catalog', slug, catalog, edits: row },
     draft: { ...exercise, id: row?.id ?? newId(), sets: [...sets] },
     stored,
     defaults,
@@ -143,11 +140,14 @@ export const openCatalog = ({
 export const listedId = ({ origin, draft }: OpenedForm): string =>
   origin.kind === 'catalog' ? origin.slug : draft.id;
 
-/** Whether it is a catalog exercise the user edited, so there is something to reset. */
-export const isEditedCatalog = ({ origin, stored }: OpenedForm): boolean =>
+/** Whether it is a catalog exercise the user edited, so that there is something to reset; by the groups as they are now. */
+export const isEditedCatalog = (
+  { origin, stored }: OpenedForm,
+  groups: readonly Group[],
+): boolean =>
   origin.kind === 'catalog' &&
   origin.edits !== undefined &&
-  hasCatalogEdits(origin.edits, stored, origin.isCatalogGroupArchived);
+  hasCatalogEdits(origin.edits, stored, isGroupArchived(groups, origin.catalog));
 
 export const isNamed = ({ name }: Pick<ExerciseDraft, 'name'>): boolean => name.trim() !== '';
 
