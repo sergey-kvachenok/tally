@@ -247,6 +247,10 @@ export const archiveOf = (catalog: Catalog, rows: LibraryRows, id: string): InAr
   return list === undefined ? null : inArchiveOf(rows.archivedExercises, id, list);
 };
 
+/** The lists outside the archive: what the tiles and a search are made of. */
+export const liveLists = ({ lists }: Library): readonly LibraryList[] =>
+  lists.filter(({ group }) => !group.isArchived);
+
 /** How many groups and exercises went to the archive by themselves: what its screen lists. */
 export const archiveCount = ({ lists }: Library): number =>
   lists.reduce(

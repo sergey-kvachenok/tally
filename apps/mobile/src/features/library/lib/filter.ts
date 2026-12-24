@@ -1,7 +1,7 @@
 import { CARDIO_LIST, type Group, WITHOUT_GROUP_LIST } from '@tally/shared/exercise';
 import { EXERCISE_TYPE, type ExerciseType, type GroupKey } from '@tally/shared/model';
 
-import type { Library, LibraryExercise, LibraryList } from './library';
+import { type Library, type LibraryExercise, type LibraryList, liveLists } from './library';
 
 // The filter by type (requirements 4.2, 4.4). No type is chosen: null.
 
@@ -30,8 +30,8 @@ export const isGroup = (group: Group): boolean =>
 type GroupCount = { readonly group: Group; readonly count: number };
 
 /** The tiles: with a chosen type, its exercises only and no tile without any; otherwise every group. */
-export const groupTiles = ({ lists }: Library, filter: TypeFilter): readonly GroupCount[] =>
-  lists
-    .filter(({ group }) => isGroup(group) && !group.isArchived)
+export const groupTiles = (library: Library, filter: TypeFilter): readonly GroupCount[] =>
+  liveLists(library)
+    .filter(({ group }) => isGroup(group))
     .map(({ group, exercises }) => ({ group, count: ofType(exercises, filter).length }))
     .filter(({ count }) => filter === null || count > 0);

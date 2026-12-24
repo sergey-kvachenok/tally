@@ -1,6 +1,6 @@
 import type { Group } from '@tally/shared/exercise';
 
-import type { Library, LibraryExercise } from './library';
+import { type Library, type LibraryExercise, liveLists } from './library';
 
 // The search of the library (requirements 4.3), in the names and synonyms of one language.
 
@@ -39,13 +39,12 @@ const match = (
  * What `query` finds outside the archive, by group: the groups in their order, the exercises in theirs.
  * An exercise named exactly as typed comes first in its group, and its group first.
  */
-export const search = ({ lists }: Library, query: string): readonly FoundGroup[] => {
+export const search = (library: Library, query: string): readonly FoundGroup[] => {
   const words = wordsOf(query);
   const typed = words.join(' ');
   const named: FoundGroup[] = [];
   const rest: FoundGroup[] = [];
-  for (const { group, exercises } of lists) {
-    if (group.isArchived) continue;
+  for (const { group, exercises } of liveLists(library)) {
     const exact: FoundExercise[] = [];
     const others: FoundExercise[] = [];
     for (const exercise of exercises) {
