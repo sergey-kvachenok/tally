@@ -7,6 +7,7 @@ import { catalogRowsOf } from '../model/catalog-rows';
 import type { CatalogSeed } from '../model/catalog-seed';
 import { TABLE_NAME } from '../model/row-change-tables';
 import { CATALOG_TABLE } from '../model/table-shape/catalog-tables';
+import { isRunning } from '../model/workout';
 import { TEST_ID } from './ids';
 import { createMemoryStore, type MemorySeed, type MemoryStore } from './memory-store';
 
@@ -58,9 +59,7 @@ export const createMemoryModel = (
       ofCatalogExercise(store.rows(TABLE_NAME.ArchivedExercises), exerciseSlug),
     getWorkout: (id) => store.one(TABLE_NAME.Workouts, id),
     getRunningWorkout: (owner) =>
-      store
-        .rows(TABLE_NAME.Workouts)
-        .find((row) => row.userId === owner && row.finishedAt === null) ?? null,
+      store.rows(TABLE_NAME.Workouts).find((row) => row.userId === owner && isRunning(row)) ?? null,
     getWorkoutExercise: (id) => store.one(TABLE_NAME.WorkoutExercises, id),
     getWorkoutExercises: (workoutId) =>
       store
