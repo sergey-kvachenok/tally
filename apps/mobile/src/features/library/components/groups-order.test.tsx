@@ -24,7 +24,7 @@ import { type AppHarness, startAppHarness } from '@/testing/app-harness';
 import { layOut, measured } from '@/testing/layout';
 import { mountWithToasts } from '@/testing/mount-with-toasts';
 import type { Mounted } from '@/testing/render-harness';
-import { gesturesOn, withPrefix } from '@/testing/screen-gestures';
+import { cellAround, gesturesOn, withPrefix } from '@/testing/screen-gestures';
 import { watchSystemBack } from '@/testing/system-back';
 
 import { chooseType, setQuery } from '../hooks/library-ui-store';
@@ -81,8 +81,7 @@ const { find, byTestId, all, labels, menuLines, tap, tapTwice, typeIn, drag } = 
 const names = () => labels(LIBRARY_TEST_ID_PREFIX.Group);
 const toast = () => find(TOAST_TEST_ID)?.textContent ?? null;
 /** Where the tile of a group is drawn. */
-const placeOf = (key: string) =>
-  byTestId(tile(key)).parentElement?.parentElement?.parentElement?.style.transform;
+const placeOf = (key: string) => cellAround(byTestId(tile(key))).style.transform;
 
 const show = (screen: React.JSX.Element) => {
   m = mountWithToasts(screen);

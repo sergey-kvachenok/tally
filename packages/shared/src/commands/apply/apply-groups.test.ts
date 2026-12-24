@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { formatMessage } from '../../i18n/format';
 import { GROUP_NAME_MAX_LENGTH } from '../../model/exercise-constants';
-import { groupFieldsOf, type GroupKey, NO_GROUP } from '../../model/group';
+import { groupFieldsOf, type GroupKey, MUSCLE_GROUPS, NO_GROUP } from '../../model/group';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
+  draggedBefore,
   fixedClock,
   makeArchivedGroup,
   makeCommand,
@@ -130,9 +131,8 @@ describe('ArchiveGroup and UnarchiveGroup', () => {
 
 describe('OrderGroups', () => {
   const OTHER = testUuid(43);
-  /** The groups the library shows, without the last of the muscle groups. */
-  const HEAD = ['chest', 'upper_back', 'lats', 'shoulders', 'biceps', 'triceps'];
-  const TAIL = ['forearms', 'core', 'quads', 'hamstrings', 'glutes', 'calves'];
+  /** What stands after «Широчайшие» in every expected order. */
+  const REST = 'shoulders biceps triceps forearms core quads hamstrings glutes calves'.split(' ');
   const placeId = (n: number) => testUuid(100 + n);
   const order = (keys: readonly GroupKey[], { ids = 15, from = 0 } = {}) =>
     makeCommand(COMMAND_KIND.OrderGroups, {
@@ -144,7 +144,7 @@ describe('OrderGroups', () => {
 
   it('the first writes a row for each group that moved; the second keeps their ids', () => {
     const model = createMemoryModel();
-    const swapped = ['upper_back', 'chest', ...HEAD.slice(2), ...TAIL];
+    const swapped = draggedBefore(MUSCLE_GROUPS, 'upper_back', 'chest');
     const first = model.execute(order(swapped), clock);
     expect(first).toMatchObject({ ok: true, changes: [{}, {}] });
     expect(first).not.toHaveProperty('inverse');
@@ -152,9 +152,9 @@ describe('OrderGroups', () => {
       { id: placeId(0), userId: TEST_ID.User, ...NO_GROUP, muscleGroup: 'upper_back', position: 0 },
       { id: placeId(1), userId: TEST_ID.User, ...NO_GROUP, muscleGroup: 'chest', position: 1 },
     ]);
-    expect(keysIn(model)).toEqual(swapped);
-    const again = ['upper_back', 'lats', 'chest', ...HEAD.slice(3), ...TAIL];
-    model.execute(order(again, { from: 20 }), clock);
+    expect(keysIn(model)).toEqual(['upper_back', 'chest', 'lats', ...REST]);
+    model.execute(order(draggedBefore(swapped, 'lats', 'chest'), { from: 20 }), clock);
+    expect(keysIn(model)).toEqual(['upper_back', 'lats', 'chest', ...REST]);
     expect(model.rows(PLACES)).toMatchObject([
       { id: placeId(0), muscleGroup: 'upper_back', position: 0 },
       { id: placeId(1), muscleGroup: 'chest', position: 2 },
@@ -164,8 +164,8 @@ describe('OrderGroups', () => {
 
   it('own groups go among the muscle ones, and a new group still stands last', () => {
     const model = createMemoryModel(SEED);
-    model.execute(order([TEST_ID.OwnGroup, ...HEAD, ...TAIL]), clock);
-    expect(keysIn(model)).toEqual([TEST_ID.OwnGroup, ...HEAD, ...TAIL]);
+    model.execute(order([TEST_ID.OwnGroup, ...MUSCLE_GROUPS]), clock);
+    expect(keysIn(model)).toEqual([TEST_ID.OwnGroup, 'chest', 'upper_back', 'lats', ...REST]);
     expect(model.rows(PLACES)).toHaveLength(13);
     const next = { id: OTHER, placeId: testUuid(51), name: 'Дома' };
     model.execute(makeCommand(COMMAND_KIND.CreateGroup, next), clock);
@@ -176,14 +176,15 @@ describe('OrderGroups', () => {
   it('a group in the archive comes back to its turn', () => {
     const model = createMemoryModel();
     model.execute(archive(CHEST), clock);
-    model.execute(order(['lats', 'upper_back', ...HEAD.slice(3), ...TAIL]), clock);
+    const live = MUSCLE_GROUPS.filter((key) => key !== 'chest');
+    model.execute(order(draggedBefore(live, 'lats', 'upper_back')), clock);
     model.execute(unarchive(CHEST), clock);
-    expect(keysIn(model)).toEqual(['chest', 'lats', 'upper_back', ...HEAD.slice(3), ...TAIL]);
+    expect(keysIn(model)).toEqual(['chest', 'lats', 'upper_back', ...REST]);
   });
 
   it('the present order writes nothing', () => {
     const model = createMemoryModel(SEED);
-    expect(model.execute(order([...HEAD, ...TAIL, TEST_ID.OwnGroup]), clock)).toEqual({
+    expect(model.execute(order([...MUSCLE_GROUPS, TEST_ID.OwnGroup]), clock)).toEqual({
       ok: true,
       changes: [],
     });
@@ -191,16 +192,15 @@ describe('OrderGroups', () => {
 
   it('refuses a group there is not, one in the archive, one twice and one left out', () => {
     const model = createMemoryModel({ ...SEED, [ARCHIVED]: [makeArchivedGroup()] });
-    const all = [...HEAD, ...TAIL];
     const of = (keys: readonly GroupKey[], ids?: number) =>
       model.execute(order(keys, { ids }), clock);
-    expect(of([...all, OTHER])).toEqual(refusal('group_not_found'));
-    expect(of([TEST_ID.OwnGroup, ...all])).toEqual(refusal('group_archived'));
-    expect(of([...all, 'chest'])).toEqual(refusal('group_named_twice'));
-    expect(of(['calves', ...all.slice(1)])).toEqual(refusal('group_named_twice'));
-    expect(of(all.slice(1))).toEqual(refusal('group_left_out'));
+    expect(of([...MUSCLE_GROUPS, OTHER])).toEqual(refusal('group_not_found'));
+    expect(of([TEST_ID.OwnGroup, ...MUSCLE_GROUPS])).toEqual(refusal('group_archived'));
+    expect(of([...MUSCLE_GROUPS, 'chest'])).toEqual(refusal('group_named_twice'));
+    expect(of(['calves', ...MUSCLE_GROUPS.slice(1)])).toEqual(refusal('group_named_twice'));
+    expect(of(MUSCLE_GROUPS.slice(1))).toEqual(refusal('group_left_out'));
     expect(of([])).toEqual(refusal('group_left_out'));
-    expect(of([...all].reverse(), 1)).toEqual(refusal('place_id_missing'));
+    expect(of([...MUSCLE_GROUPS].reverse(), 1)).toEqual(refusal('place_id_missing'));
     expect(model.rows(PLACES)).toEqual([makeGroupPlace()]);
   });
 

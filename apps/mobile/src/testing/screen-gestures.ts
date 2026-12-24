@@ -10,6 +10,13 @@ export const withPrefix = (prefix: string): string => `[data-testid^="${prefix}"
 /** What TalkBack says of an element; null: it has no label of its own. */
 export const labelOf = (element: Element): string | null => element.getAttribute('aria-label');
 
+/** The view a SortableList puts at its place around the element it drags. */
+export const cellAround = (element: HTMLElement): HTMLElement => {
+  const cell = element.parentElement?.parentElement?.parentElement;
+  if (!cell) throw new Error('not an element of a sortable list');
+  return cell;
+};
+
 /** The gestures on the screen that is mounted at the time of each. */
 export const gesturesOn = (container: () => HTMLElement) => {
   const find = (id: string) => container().querySelector<HTMLElement>(`[data-testid="${id}"]`);

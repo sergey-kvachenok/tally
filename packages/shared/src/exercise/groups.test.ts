@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { NO_GROUP } from '../model/group';
+import { MUSCLE_GROUPS, NO_GROUP } from '../model/group';
 import {
   draggedBefore,
   makeArchivedGroup,
@@ -24,13 +24,9 @@ const chestIn = (position: number) =>
   makeGroupPlace({ id: testUuid(44), muscleGroup: 'chest', ownGroupId: null, position });
 const keysOf = (rows: GroupRows) => groupsInOrder(rows).map(({ key }) => key);
 
-const KEYS =
-  'chest upper_back lats shoulders biceps triceps forearms core quads hamstrings glutes calves';
 describe('the places of a new order', () => {
-  const muscles = KEYS.split(' ');
-
   it('are given to the groups between the old and the new turn, and to no other', () => {
-    expect(movedGroups(NONE, draggedBefore(muscles, 'chest', 'shoulders'))).toEqual([
+    expect(movedGroups(NONE, draggedBefore(MUSCLE_GROUPS, 'chest', 'shoulders'))).toEqual([
       { key: 'upper_back', place: 0 },
       { key: 'lats', place: 1 },
       { key: 'chest', place: 2 },
@@ -47,7 +43,7 @@ describe('the places of a new order', () => {
       ...NONE,
       archived: [makeArchivedGroup({ muscleGroup: 'lats', ownGroupId: null })],
     };
-    const live = muscles.filter((key) => key !== 'lats');
+    const live = MUSCLE_GROUPS.filter((key) => key !== 'lats');
     expect(movedGroups(rows, draggedBefore(live, 'biceps', 'chest'))).toEqual([
       { key: 'biceps', place: 0 },
       { key: 'chest', place: 1 },

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { layOut, measured } from '@/testing/layout';
 import { setReducedMotion } from '@/testing/reduced-motion';
 import { mount, type Mounted } from '@/testing/render-harness';
-import { gesturesOn } from '@/testing/screen-gestures';
+import { cellAround, gesturesOn } from '@/testing/screen-gestures';
 
 import { DragScroll } from './drag-scroll';
 import { SortableList } from './sortable-list';
@@ -51,11 +51,7 @@ const List = ({ first }: { readonly first: string }) => {
   );
 };
 
-const cellOf = (id: string): HTMLElement => {
-  const cell = byTestId(id).parentElement?.parentElement?.parentElement;
-  if (!cell) throw new Error(`no cell of ${id}`);
-  return cell;
-};
+const cellOf = (id: string) => cellAround(byTestId(id));
 const placeOf = (id: string) => cellOf(id).style.transform;
 const heightOf = (id: string) => cellOf(id).style.height;
 const isLifted = () => m.container.textContent.includes('lifted');
