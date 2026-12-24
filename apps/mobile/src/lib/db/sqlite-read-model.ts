@@ -1,12 +1,13 @@
 import type { ReadModel, TableRow } from '@tally/shared/commands';
 import { inSetOrder } from '@tally/shared/exercise';
 import {
+  catalogExerciseRowShape,
   columnNamesOf,
-  type ExerciseEdits,
   ROW_SCHEMAS,
   TABLE_NAME,
   type TableName,
 } from '@tally/shared/model';
+import { z } from 'zod';
 
 import { readCatalogEntry } from './catalog-store';
 import type { LocalDb, SqlValue } from './local-db';
@@ -39,16 +40,24 @@ const setsOf = <T extends SetTable>(
 
 const { exerciseId: EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.exercise_sets);
 const { editsId: EDITS_ID } = columnNamesOf(ROW_SCHEMAS.exercise_edit_sets);
-const EDITS = columnNamesOf(ROW_SCHEMAS.exercise_edits);
+const { userId: USER_ID, exerciseSlug: EXERCISE_SLUG } = columnNamesOf(
+  z.object(catalogExerciseRowShape),
+);
+
+type CatalogExerciseTable = typeof TABLE_NAME.ExerciseEdits | typeof TABLE_NAME.ArchivedExercises;
 
 /** The user's row of a catalog exercise: the table's unique index (LOCAL_INDEXES) refuses another. */
-const editsOf = (db: LocalDb, userId: string, exerciseSlug: string): ExerciseEdits | null => {
-  const table = TABLE_NAME.ExerciseEdits;
-  const [row] = db.all(
-    `SELECT * FROM ${table} WHERE ${EDITS.userId} = ? AND ${EDITS.exerciseSlug} = ?`,
-    [userId, exerciseSlug],
-  );
-  return row === undefined ? null : (fromSqlRow(table, row) as unknown as ExerciseEdits);
+const ofCatalogExercise = <T extends CatalogExerciseTable>(
+  db: LocalDb,
+  table: T,
+  userId: string,
+  exerciseSlug: string,
+): TableRow[T] | null => {
+  const [row] = db.all(`SELECT * FROM ${table} WHERE ${USER_ID} = ? AND ${EXERCISE_SLUG} = ?`, [
+    userId,
+    exerciseSlug,
+  ]);
+  return row === undefined ? null : (fromSqlRow(table, row) as unknown as TableRow[T]);
 };
 
 export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel => ({
@@ -57,8 +66,11 @@ export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel =>
   getExercise: (id) => oneOf(db, TABLE_NAME.Exercises, id),
   getExerciseSets: (exerciseId) => setsOf(db, TABLE_NAME.ExerciseSets, EXERCISE_ID, exerciseId),
   getCatalogEntry: (slug) => readCatalogEntry(db, slug),
-  getExerciseEdits: (exerciseSlug) => editsOf(db, userId, exerciseSlug),
+  getExerciseEdits: (exerciseSlug) =>
+    ofCatalogExercise(db, TABLE_NAME.ExerciseEdits, userId, exerciseSlug),
   getExerciseEditSets: (editsId) => setsOf(db, TABLE_NAME.ExerciseEditSets, EDITS_ID, editsId),
+  getArchivedExercise: (exerciseSlug) =>
+    ofCatalogExercise(db, TABLE_NAME.ArchivedExercises, userId, exerciseSlug),
   rows: <T extends TableName>(table: T, ids?: readonly string[]) =>
     [...readStoredRows(db, table, ids).values()] as unknown as TableRow[T][],
 });

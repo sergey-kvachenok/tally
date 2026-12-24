@@ -20,11 +20,17 @@ import {
 import { detectLocale } from '../i18n/use-messages';
 import type { SyncStatus } from '../store/app-state';
 import type { PreviewParams } from './preview-params';
-import { PREVIEW_CATALOG, PREVIEW_EXERCISE, PREVIEW_SYNC, type PreviewSync } from './preview-query';
+import {
+  PREVIEW_CATALOG,
+  PREVIEW_EXERCISE,
+  PREVIEW_NAME,
+  PREVIEW_SYNC,
+  type PreviewSync,
+} from './preview-query';
 
 const ROW = makeExercise({
   id: PREVIEW_EXERCISE.InGroup,
-  name: 'Тяга в Смите к поясу',
+  name: PREVIEW_NAME.InGroup,
   muscleGroup: MUSCLE_GROUP.UpperBack,
   ownEquipment: 'Смит',
   usesOwnEquipment: true,
@@ -48,7 +54,7 @@ const RUN = makeExercise({
 /** Renamed, with a rest, a note and sets of the user's; its group stays, so the tiles count as the catalog's. */
 const EDITED = makeExerciseEdits({
   exerciseSlug: PREVIEW_CATALOG.Edited,
-  name: 'Жим лёжа с паузой',
+  name: PREVIEW_NAME.Edited,
   weightUnit: WEIGHT_UNIT.Kg,
   restSec: 180,
   note: 'Лопатки сведены',

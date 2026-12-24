@@ -26,6 +26,12 @@ export const createMemoryModel = (
 ): MemoryModel => {
   const store = createMemoryStore(seed);
   const rows = catalog === null ? [] : catalogRowsOf(catalog)[CATALOG_TABLE.Exercises];
+  /** The user's row about a catalog exercise. */
+  const ofCatalogExercise = <T extends { userId: string; exerciseSlug: string }>(
+    stored: readonly T[],
+    exerciseSlug: string,
+  ): T | null =>
+    stored.find((row) => row.userId === userId && row.exerciseSlug === exerciseSlug) ?? null;
   const model: MemoryModel = {
     ...store,
     userId,
@@ -42,14 +48,14 @@ export const createMemoryModel = (
       return row === undefined || names === undefined ? null : { ...row, names };
     },
     getExerciseEdits: (exerciseSlug) =>
-      store
-        .rows(TABLE_NAME.ExerciseEdits)
-        .find((edits) => edits.userId === userId && edits.exerciseSlug === exerciseSlug) ?? null,
+      ofCatalogExercise(store.rows(TABLE_NAME.ExerciseEdits), exerciseSlug),
     getExerciseEditSets: (editsId) =>
       store
         .rows(TABLE_NAME.ExerciseEditSets)
         .filter((set) => set.editsId === editsId)
         .sort(inSetOrder),
+    getArchivedExercise: (exerciseSlug) =>
+      ofCatalogExercise(store.rows(TABLE_NAME.ArchivedExercises), exerciseSlug),
     execute: (command, clock) => {
       const result = applyCommand(model, command, clock);
       if (result.ok) store.commit(result.changes);

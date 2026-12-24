@@ -5,10 +5,16 @@ import { useEffect, useState } from 'react';
 
 import { APP_ERROR_KIND } from '@/lib/errors/constants';
 import { reportError } from '@/lib/errors/error-sink';
+import { catalogOutsideArchive } from '@/features/library';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 import type { AppState } from '@/lib/store/app-state';
 import { newUuid } from '@/lib/store/new-uuid';
-import { selectCatalogEdits, selectOwnExercises, selectSettings } from '@/lib/store/selectors';
+import {
+  selectArchived,
+  selectCatalogEdits,
+  selectOwnExercises,
+  selectSettings,
+} from '@/lib/store/selectors';
 import { readAppState, readShownCatalog } from '@/lib/store/use-app-store';
 
 import { useTimesRestored } from '../hooks/exercise-ui-store';
@@ -33,7 +39,8 @@ const openOwn = (state: AppState, id: string): Opening => {
 const openFromCatalog = (state: AppState, slug: string): Opening => {
   const { exerciseEditSets, exerciseEditSetIds } = state;
   const settings = selectSettings(state);
-  const entry = readShownCatalog()?.find((exercise) => exercise.slug === slug);
+  const catalog = catalogOutsideArchive(readShownCatalog() ?? [], selectArchived(state));
+  const entry = catalog.find((exercise) => exercise.slug === slug);
   if (settings === null || entry === undefined) return NOT_THERE;
   const row = Object.values(selectCatalogEdits(state)).find(
     ({ exerciseSlug }) => exerciseSlug === slug,
@@ -65,9 +72,9 @@ const OpenedExercise = ({ id }: { readonly id: string }) => {
 
 /**
  * The form of an exercise of the library, as it was stored when the form was opened: of an own one by
- * its id, of a catalog one by its slug. The library when it is not there, or not whole. Nothing changes
- * an open form from outside but the «Отменить» of a reset: the user asked for the edits back, so the
- * form opens again with them, and what was typed in it since is given up.
+ * its id, of a catalog one by its slug. The library when it is not there, in the archive, or not
+ * whole. Nothing changes an open form from outside but the «Отменить» of a reset: the user asked for
+ * the edits back, so the form opens again with them, and what was typed in it since is given up.
  */
 export const StoredExercise = ({ id }: { readonly id: string }) => {
   useRenderProbe('StoredExercise');

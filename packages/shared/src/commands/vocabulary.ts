@@ -6,9 +6,13 @@ export const COMMAND_KIND = {
   UpdateSettings: 'UpdateSettings',
   CreateExercise: 'CreateExercise',
   SaveExercise: 'SaveExercise',
+  DeleteExercise: 'DeleteExercise',
+  RestoreExercise: 'RestoreExercise',
   SaveCatalogExercise: 'SaveCatalogExercise',
   ResetCatalogExercise: 'ResetCatalogExercise',
   RestoreCatalogExercise: 'RestoreCatalogExercise',
+  ArchiveCatalogExercise: 'ArchiveCatalogExercise',
+  UnarchiveCatalogExercise: 'UnarchiveCatalogExercise',
 } as const;
 type CommandKind = (typeof COMMAND_KIND)[keyof typeof COMMAND_KIND];
 export const COMMAND_KINDS = Object.values(COMMAND_KIND) as readonly CommandKind[];

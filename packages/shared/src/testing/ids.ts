@@ -18,4 +18,5 @@ export const TEST_ID = {
   ExerciseSet: testUuid(70),
   ExerciseEdits: testUuid(80),
   ExerciseEditSet: testUuid(90),
+  ArchivedExercise: testUuid(95),
 } as const;

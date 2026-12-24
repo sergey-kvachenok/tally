@@ -100,6 +100,13 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   client_ts TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );`,
+  `CREATE TABLE IF NOT EXISTS archived_exercises (
+  id TEXT NOT NULL PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  exercise_slug TEXT NOT NULL,
+  client_ts TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);`,
   `CREATE TABLE IF NOT EXISTS catalog_exercises (
   slug TEXT NOT NULL PRIMARY KEY,
   type TEXT NOT NULL,
@@ -132,5 +139,6 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   refusal_reason TEXT
 );`,
   `CREATE UNIQUE INDEX IF NOT EXISTS exercise_edits_user_id_exercise_slug_key ON exercise_edits (user_id, exercise_slug);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS archived_exercises_user_id_exercise_slug_key ON archived_exercises (user_id, exercise_slug);`,
   `CREATE INDEX IF NOT EXISTS outbox_order_idx ON outbox (client_ts, seq);`,
 ];

@@ -43,12 +43,14 @@ export const MESSAGE_KEY = {
   ExercisesMany: 'plural.exercises.many',
   // The form of an exercise (requirements 4.6, 4.7) and the set editor.
   Close: 'action.close',
+  Cancel: 'action.cancel',
   Create: 'action.create',
   Save: 'action.save',
   Delete: 'action.delete',
   ExerciseNew: 'exercise.new',
   ExerciseEdit: 'exercise.edit',
   ExerciseName: 'exercise.name',
+  ExerciseLookalike: 'exercise.lookalike',
   ExerciseHowRecorded: 'exercise.howRecorded',
   TypeWeightRepsFull: 'type.weightReps.full',
   TypeWeightRepsExample: 'type.weightReps.example',
@@ -97,6 +99,11 @@ export const MESSAGE_KEY = {
   Group: 'field.group',
   GroupNotChosen: 'field.group.none',
   ResetEdits: 'exercise.resetEdits',
+  ExerciseDelete: 'exercise.delete',
+  ExerciseDeleteTitle: 'exercise.deleteTitle',
+  ExerciseDeleteForever: 'exercise.deleteForever',
+  ExerciseDeleteHistory: 'exercise.deleteHistory',
+  ExerciseArchive: 'exercise.archive',
   Note: 'field.note',
   NotePlaceholder: 'field.note.placeholder',
   // Settings (requirements 8): the sections, each setting with its hint and its choices.
@@ -182,6 +189,8 @@ export const MESSAGE_KEY = {
   ToastExerciseCreated: 'toast.exerciseCreated',
   ToastExerciseSaved: 'toast.exerciseSaved',
   ToastAsInCatalog: 'toast.asInCatalog',
+  ToastExerciseDeleted: 'toast.exerciseDeleted',
+  ToastExerciseArchived: 'toast.exerciseArchived',
 } as const;
 export type MessageKey = (typeof MESSAGE_KEY)[keyof typeof MESSAGE_KEY];
 

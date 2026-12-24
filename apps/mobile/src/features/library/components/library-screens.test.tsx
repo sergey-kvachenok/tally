@@ -12,6 +12,7 @@ import {
   fixedClock,
   JUMP_ROPE,
   makeCatalog,
+  makeArchivedExercise,
   makeExercise,
   makeExerciseEdits,
   makeSettings,
@@ -470,6 +471,47 @@ describe('an edited exercise of the catalog', () => {
     expect(Object.fromEntries(m.renders)).toEqual({});
     edit({ restSec: 60, type: 'bodyweight' });
     expect(Object.fromEntries(m.renders)).toEqual({ ExerciseRow: 1 });
+  });
+});
+
+// Requirements 4.9: an exercise in the archive is nowhere in the library.
+describe('an exercise of the catalog in the archive', () => {
+  const archive = (...slugs: readonly string[]) => {
+    const rows = slugs.map((exerciseSlug, n) =>
+      makeArchivedExercise({ id: testUuid(850 + n), exerciseSlug }),
+    );
+    act(() => {
+      appStore.setState({
+        archivedExercises: Object.fromEntries(rows.map((row) => [row.id, row])),
+      });
+    });
+  };
+
+  it('is in no count, list and search; the others stay, and it comes back', () => {
+    m = mount(<LibraryScreen />);
+    const core = () => byTestId(LIBRARY_TEST_ID.group('core')).textContent;
+    const count = Number(/\d+$/.exec(core())?.[0]);
+    archive('plank');
+    expect(core()).toBe(`Пресс${String(count - 1)}`);
+    type('планка');
+    expect(labels(ROW)).toEqual(['Боковая планка, Время']);
+    m.unmount();
+    m = mount(<GroupScreen group="core" />);
+    expect(labels(ROW)).not.toContain('Планка, Время');
+    m.reset();
+    archive();
+    expect(labels(ROW)).toContain('Планка, Время');
+    // Only the one that is back is new.
+    expect(Object.fromEntries(m.renders)).toEqual({ ExerciseRow: 1 });
+  });
+
+  it('that was the last of its type takes the type away', () => {
+    show(makeCatalog(1, SQUAT, JUMP_ROPE));
+    m = mount(<LibraryScreen />);
+    tap(LIBRARY_TEST_ID.type('cardio'));
+    expect(labels(ROW)).toHaveLength(1);
+    archive('jump-rope');
+    expect(labels(ROW)).toEqual([]);
   });
 });
 

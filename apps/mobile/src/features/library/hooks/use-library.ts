@@ -1,5 +1,5 @@
 import { useLocale } from '@/lib/i18n/use-messages';
-import { selectCatalogEdits, selectOwnExercises } from '@/lib/store/selectors';
+import { selectArchived, selectCatalogEdits, selectOwnExercises } from '@/lib/store/selectors';
 import {
   readAppState,
   readShownCatalog,
@@ -10,15 +10,16 @@ import {
 import { exerciseIn, type Library, type LibraryExercise, libraryIn } from '../lib/library';
 
 /**
- * The catalog as the user has it and the user's own exercises, in the language of the interface; null
- * until the catalog is read.
+ * The catalog as the user has it, without the archive, and the user's own exercises, in the language of
+ * the interface; null until the catalog is read.
  */
 export const useLibrary = (): Library | null => {
   const locale = useLocale();
   const own = useAppStore(selectOwnExercises);
   const edits = useAppStore(selectCatalogEdits);
+  const archived = useAppStore(selectArchived);
   return useShownCatalog((catalog) =>
-    catalog === null ? null : libraryIn({ catalog, own, edits }, locale),
+    catalog === null ? null : libraryIn({ catalog, own, edits, archived }, locale),
   );
 };
 
@@ -37,7 +38,8 @@ export const useExerciseField = <F extends 'name' | 'type'>(
     if (catalog === null) return undefined;
     const own = readAppState(selectOwnExercises);
     const edits = readAppState(selectCatalogEdits);
-    return exerciseIn({ catalog, own, edits }, id, locale)?.[field];
+    const archived = readAppState(selectArchived);
+    return exerciseIn({ catalog, own, edits, archived }, id, locale)?.[field];
   };
   useAppStore(read);
   return useShownCatalog(read);

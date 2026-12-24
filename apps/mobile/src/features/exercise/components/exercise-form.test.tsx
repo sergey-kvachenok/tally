@@ -17,6 +17,7 @@ import {
 import {
   DEADLIFT,
   JUMP_ROPE,
+  makeArchivedExercise,
   makeCatalog,
   makeExercise,
   makeExerciseEdits,
@@ -160,6 +161,23 @@ const chooseType = (type: ExerciseType) => {
 };
 const isChosen = (id: string) => byTestId(id).getAttribute('aria-selected') === 'true';
 
+/** What stands in a row of a group of the library, null without it; a marked one has it twice, once. */
+const rowIn = (group: MuscleGroup, id: string): string | null => {
+  const screen = mount(<GroupScreen group={group} />);
+  const row = screen.container.querySelector(`[data-testid="${LIBRARY_TEST_ID.exercise(id)}"]`);
+  const shownText = row?.textContent ?? null;
+  screen.unmount();
+  return shownText;
+};
+/** «Отменить» of the message on screen; the form is gone, as after its gesture. */
+const undo = () => {
+  if (find(PART_TEST_ID.action(TOAST_TEST_ID)) === null) {
+    m.unmount();
+    m = mount(<ToastHost />);
+  }
+  tap(PART_TEST_ID.action(TOAST_TEST_ID));
+};
+
 const NO_VALUES = {
   weight: null,
   weightUnit: null,
@@ -253,6 +271,12 @@ describe('a new exercise', () => {
     expect(stored().sets[0]).toMatchObject({ ...NO_VALUES, timeSec: 90 });
   });
 
+  it('has nothing to delete, archive or reset', () => {
+    openNew({ name: 'Жим' });
+    const { Delete, Archive, Reset } = EXERCISE_TEST_ID;
+    expect([find(Delete), find(Archive), find(Reset)]).toEqual([null, null, null]);
+  });
+
   it('cannot be created without a name', () => {
     openNew();
     expect(byTestId(Save).getAttribute('aria-disabled')).toBe('true');
@@ -299,6 +323,59 @@ describe('a new exercise', () => {
     registerDispatcher(h.dispatch, h.gesture);
     tap(Save);
     expect(stored().exercises).toHaveLength(1);
+  });
+});
+
+// Requirements 4.6.
+describe('«Возможно, это»', () => {
+  const { Lookalike } = LIBRARY_TEST_ID;
+  beforeEach(() => {
+    storeShippedCatalog(h.db, makeCatalog(1, SQUAT, DEADLIFT));
+    showCatalog(shownCatalogStore, readCatalog(h.db));
+  });
+  afterEach(() => {
+    shownCatalogStore.setState({ catalog: null });
+  });
+
+  it('comes under a name that looks like one of the library, and opens that one in place of the form', () => {
+    openNew({ name: 'При' });
+    expect(find(Lookalike)).toBeNull();
+    typeIn(Name, 'Присес');
+    expect(text(Lookalike)).toBe('Возможно, это: Присед');
+    expect(byTestId(Lookalike).getAttribute('aria-label')).toBe('Возможно, это: Присед');
+    m.reset();
+    typeIn(Name, 'Присед');
+    typeIn(Name, 'Приседы');
+    // Typing renders the row no more while it says the same.
+    expect(m.renders.get('Lookalike') ?? 0).toBe(0);
+    tap(Lookalike);
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith('/exercise/squat');
+    expect(stored().exercises).toEqual([]);
+    typeIn(Name, 'Приседания со штангой');
+    expect(find(Lookalike)).toBeNull();
+  });
+
+  it('knows the own exercises and not the ones in the archive', () => {
+    seed({
+      [TABLE_NAME.Exercises]: [makeExercise({ name: 'Йога' })],
+      [TABLE_NAME.ArchivedExercises]: [makeArchivedExercise()],
+    });
+    openNew({ name: 'йога' });
+    tap(Lookalike);
+    expect(router.replace).toHaveBeenCalledWith(`/exercise/${TEST_ID.Exercise}`);
+    typeIn(Name, 'Присед');
+    expect(find(Lookalike)).toBeNull();
+  });
+
+  it('is not on the form of an exercise that is there', () => {
+    seed({ [TABLE_NAME.Exercises]: [makeExercise({ id: testUuid(61), name: 'Тяга' })] });
+    openOwn(makeExercise({ name: 'Присед' }), makeExerciseSet());
+    expect(find(Lookalike)).toBeNull();
+    m.unmount();
+    m = mount(<StoredExercise id="squat" />);
+    expect(shown(Name)).toBe('Присед');
+    enter(Name, 'Становая тяга');
+    expect(find(Lookalike)).toBeNull();
   });
 });
 
@@ -1011,6 +1088,104 @@ describe('an own exercise', () => {
     expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/cardio');
   });
 
+  // Requirements 4.7. The lists it leaves and comes back to need a catalog.
+  describe('deleted', () => {
+    const { Delete, DeleteSheet, Archive } = EXERCISE_TEST_ID;
+    /** The sheet is a window over the screen. */
+    const sheet = gesturesOn(() => document.body);
+    const CONFIRM = PART_TEST_ID.action(DeleteSheet);
+    const CANCEL = PART_TEST_ID.cancel(DeleteSheet);
+    beforeEach(() => {
+      storeShippedCatalog(h.db, makeCatalog(1, SQUAT));
+      showCatalog(shownCatalogStore, readCatalog(h.db));
+    });
+    afterEach(() => {
+      shownCatalogStore.setState({ catalog: null });
+    });
+
+    it('asks first and says what will happen; «Отмена» leaves the form as it is', () => {
+      openOwn(ROW, FIRST, SECOND);
+      expect(find(Archive)).toBeNull();
+      expect(text(Delete)).toBe('Удалить упражнение');
+      enter(Name, 'Не сохранено');
+      typeIn(REPS, '12');
+      tap(Delete);
+      expect(sheet.byTestId(DeleteSheet).textContent).toBe(
+        'Удалить «Тяга в Смите»?' +
+          'Упражнение удалится навсегда, в архив не попадёт' +
+          'Тренировок по нему не было — история не потеряется' +
+          'ОтменаУдалить',
+      );
+      for (const way of [CANCEL, PART_TEST_ID.outside(DeleteSheet)]) {
+        if (sheet.find(DeleteSheet) === null) tap(Delete);
+        sheet.tap(way);
+        expect(sheet.find(DeleteSheet)).toBeNull();
+      }
+      expect([shown(Name), shown(REPS)]).toEqual(['Не сохранено', '12']);
+      expect(stored()).toEqual({ exercises: [ROW], sets: [FIRST, SECOND] });
+      expect(countOutbox(h.db).pending).toBe(0);
+    });
+
+    it('asks with a wrong number typed too; «Отмена» says why it is not taken, «Удалить» drops it', () => {
+      openOwn(ROW, FIRST);
+      const before = shown(REPS);
+      typeIn(REPS, 'x');
+      tap(Delete);
+      expect(sheet.find(DeleteSheet)).not.toBeNull();
+      expect([shown(REPS), toast()]).toEqual(['x', null]);
+      sheet.tap(CANCEL);
+      expect([shown(REPS), toast()]).toEqual([before, 'toast.wrongWhole']);
+      expect(stored()).toEqual({ exercises: [ROW], sets: [FIRST] });
+      typeIn(REPS, 'x');
+      tap(Delete);
+      sheet.tap(CONFIRM);
+      expect(stored()).toEqual({ exercises: [], sets: [] });
+      m.unmount();
+      expect(toast()).toBe('toast.exerciseDeleted Тяга в Смите');
+      m = mount(<ToastHost />);
+    });
+
+    it('goes with its sets to the group it is stored in; «Отменить» brings all back, marked', () => {
+      openOwn(ROW, FIRST, SECOND);
+      // It takes a mark left before with it.
+      expect(rowIn('lats', ROW.id)).toContain('Тяга в Смите');
+      enter(Name, 'Не сохранено');
+      tap(EXERCISE_TEST_ID.group('chest'));
+      tap(Delete);
+      const confirm = sheet.byTestId(CONFIRM);
+      act(() => {
+        confirm.click();
+        confirm.click();
+      });
+      expect(sheet.find(DeleteSheet)).toBeNull();
+      expect(stored()).toEqual({ exercises: [], sets: [] });
+      expect(countOutbox(h.db).pending).toBe(1);
+      expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/lats');
+      expect(toast()).toBe('toast.exerciseDeleted Тяга в Смите');
+      expect(rowIn('lats', ROW.id)).toBeNull();
+      undo();
+      expect(stored()).toEqual({ exercises: [ROW], sets: [FIRST, SECOND] });
+      expect(rowIn('lats', ROW.id)).toBe('Тяга в СмитеТяга в Смите');
+      expect(rowIn('lats', ROW.id)).toBe('Тяга в Смите');
+    });
+
+    it('says so when it could not be deleted; the form stays and can delete it again', () => {
+      openOwn(ROW, FIRST);
+      registerDispatcher(null);
+      typeIn(REPS, '12');
+      tap(Delete);
+      sheet.tap(CONFIRM);
+      expect(sheet.find(DeleteSheet)).toBeNull();
+      expect(toast()).toBe('toast.gestureFailed');
+      expect(router.dismissTo).not.toHaveBeenCalled();
+      expect(shown(REPS)).toBe('12');
+      registerDispatcher(h.dispatch, h.gesture);
+      tap(Delete);
+      sheet.tap(CONFIRM);
+      expect(stored().exercises).toEqual([]);
+    });
+  });
+
   it('is read once: a change of the rows behind the open form renders nothing of it', () => {
     openOwn(ROW, FIRST, SECOND);
     m.reset();
@@ -1061,22 +1236,8 @@ describe('an exercise of the catalog', () => {
   };
   const catalogRows = () =>
     Object.values(CATALOG_TABLE).map((table) => h.db.all(`SELECT * FROM ${table} ORDER BY 1, 2`));
-  /** Whether the row of «Присед» is marked in the group of the catalog; the mark is shown once. */
-  const isMarked = () => {
-    const screen = mount(<GroupScreen group="quads" />);
-    const row = screen.container.querySelector(
-      `[data-testid="${LIBRARY_TEST_ID.exercise('squat')}"]`,
-    );
-    const { textContent } = row ?? {};
-    screen.unmount();
-    // The row and the mark over it.
-    return textContent === 'ПриседПрисед';
-  };
-  const undo = () => {
-    act(() => {
-      byTestId(PART_TEST_ID.action(TOAST_TEST_ID)).click();
-    });
-  };
+  /** Whether the row of «Присед» is marked in the group of the catalog. */
+  const isMarked = () => rowIn('quads', 'squat') === 'ПриседПрисед';
 
   beforeEach(() => {
     storeShippedCatalog(h.db, makeCatalog(1, SQUAT, DEADLIFT, JUMP_ROPE));
@@ -1258,6 +1419,51 @@ describe('an exercise of the catalog', () => {
     seed({ [TABLE_NAME.ExerciseEdits]: [EDITED] });
     tap(Save);
     expect(edits()).toEqual(before);
+  });
+
+  describe('put in the archive', () => {
+    const { Archive, Delete } = EXERCISE_TEST_ID;
+    const archived = () =>
+      createSqliteReadModel(h.db, TEST_ID.User)
+        .rows(TABLE_NAME.ArchivedExercises)
+        .map(({ exerciseSlug }) => exerciseSlug);
+
+    it('goes at once, once, from its lists, with its edits kept; «Отменить» brings it back, marked', () => {
+      openEdited();
+      const before = edits();
+      expect(find(Delete)).toBeNull();
+      expect(text(Archive)).toBe('Убрать в архив');
+      expect(rowIn('glutes', 'squat')).toContain('Присед в Смите');
+      enter(Name, 'Не сохранено');
+      tap(EXERCISE_TEST_ID.group('chest'));
+      typeIn(REST, 'abc');
+      tap(Archive);
+      tap(Archive);
+      act(() => {
+        byTestId(REST).blur();
+      });
+      expect(archived()).toEqual(['squat']);
+      expect(edits()).toEqual(before);
+      expect(countOutbox(h.db).pending).toBe(1);
+      expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/glutes');
+      expect(toast()).toBe('toast.exerciseArchived Присед в Смите');
+      expect(rowIn('glutes', 'squat')).toBeNull();
+      undo();
+      expect(archived()).toEqual([]);
+      expect(edits()).toEqual(before);
+      expect(rowIn('glutes', 'squat')).toBe('Присед в СмитеПрисед в Смите');
+    });
+
+    it('without edits gets none, and no form of it opens', () => {
+      openCatalog('squat');
+      tap(Archive);
+      expect(edits()).toEqual({ rows: [], sets: [] });
+      expect(toast()).toBe('toast.exerciseArchived Присед');
+      m.unmount();
+      m = mount(<StoredExercise id="squat" />);
+      expect(find(EXERCISE_TEST_ID.Screen)).toBeNull();
+      expect(reportError).not.toHaveBeenCalled();
+    });
   });
 
   it('that is not in the catalog does not open', () => {

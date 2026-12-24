@@ -19,7 +19,7 @@ import {
   TAB,
 } from '@tally/shared/model';
 import { router } from 'expo-router';
-import { Keyboard } from 'react-native';
+import { Keyboard, View } from 'react-native';
 
 import {
   Card,
@@ -34,12 +34,14 @@ import {
   TextField,
   useOpenFold,
 } from '@/components/ui';
+import { Lookalike } from '@/features/library';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import type { FormRow } from '../constants';
 import { useExerciseForm } from '../hooks/use-exercise-form';
 import { isNamed, type OpenedForm } from '../lib/exercise-draft';
+import { DeleteButton } from './delete-button';
 import { DefaultsSection } from './defaults-section';
 import { EquipmentRow } from './equipment-row';
 import { FieldsSection } from './fields-section';
@@ -107,18 +109,21 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
           </Footer>
         }
       >
-        <TextField
-          testID={EXERCISE_TEST_ID.Name}
-          look="title"
-          label={t(MESSAGE_KEY.ExerciseName)}
-          placeholder={t(MESSAGE_KEY.ExerciseName)}
-          maxLength={EXERCISE_NAME_MAX_LENGTH}
-          value={draft.name}
-          onChangeText={(name) => {
-            edit((now) => ({ ...now, name }));
-          }}
-          autoFocus={opened.draft.name === ''}
-        />
+        <View style={{ gap: theme.layout.lookalike.top }}>
+          <TextField
+            testID={EXERCISE_TEST_ID.Name}
+            look="title"
+            label={t(MESSAGE_KEY.ExerciseName)}
+            placeholder={t(MESSAGE_KEY.ExerciseName)}
+            maxLength={EXERCISE_NAME_MAX_LENGTH}
+            value={draft.name}
+            onChangeText={(name) => {
+              edit((now) => ({ ...now, name }));
+            }}
+            autoFocus={opened.draft.name === ''}
+          />
+          {isNew ? <Lookalike name={draft.name} /> : null}
+        </View>
         <TypeSection selected={draft.type} onChoose={chooseType} />
         {isCardio(draft) ? <FieldsSection recorded={draft} onToggle={toggleField} /> : null}
         <DefaultsSection form={form} fold={fold} onToggle={toggle} />
@@ -168,6 +173,18 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
             icon={ICON.Restore}
             onPress={form.reset}
           />
+        )}
+        {form.archive === null ? null : (
+          <OutlinedButton
+            testID={EXERCISE_TEST_ID.Archive}
+            label={t(MESSAGE_KEY.ExerciseArchive)}
+            icon={ICON.Box}
+            tone="warning"
+            onPress={form.archive}
+          />
+        )}
+        {form.remove === null ? null : (
+          <DeleteButton name={opened.draft.name} onDelete={form.remove} />
         )}
       </FormScroll>
     </Screen>

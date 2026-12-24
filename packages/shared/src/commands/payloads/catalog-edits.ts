@@ -14,7 +14,7 @@ export const catalogEditsPayloadSchema = z
   .superRefine(keepsRowRules(CATALOG_EDITS_RULES))
   .superRefine(keepsSteps);
 
-/** ResetCatalogExercise: which one. */
-export const resetCatalogExercisePayloadSchema = z.strictObject(
+/** ResetCatalogExercise and UnarchiveCatalogExercise: which one. */
+export const namedCatalogExercisePayloadSchema = z.strictObject(
   editedCatalogExerciseSchema.pick({ exerciseSlug: true }).shape,
 );

@@ -41,7 +41,14 @@ command adds its rules here. History lives in git log, never here. The server si
   card once. So adding and removing a card are exact inverses.
 - **Restore = the same create command.** A create carries the whole entity (a card with its
   sets as rows), so the inverse of its delete restores it exactly, with its own ids and place.
-  A create that is not destructive (a new own exercise) has no inverse.
+  A create that is not destructive (a new own exercise) has no inverse. The delete of an own
+  exercise has an inverse of its own kind, `RestoreExercise` (below): its create is a form, which checks
+  more than the tables do.
+- **An own exercise is deleted with its sets by one command.** `DeleteExercise` names every set the
+  phone has of it (above, "Apply seam"). `RestoreExercise` says the rows as they were, each set at its
+  place, and is held to the tables' rules only: after «Убрать» an exercise may have a set too many, two
+  sets at one place or a set of another type (`offline.md`, "The user decides about a refusal"), which
+  `CreateExercise` would refuse or number anew, and an «Отменить» brings back what was there.
 - **The form of an own exercise is one command.** `CreateExercise` and `SaveExercise` carry the
   whole form with its sets in their order (`exerciseFormPayloadSchema`); a set's place is its place
   in the list, a set the form has no more is deleted. Both write the exercise and every set as whole
@@ -59,6 +66,11 @@ command adds its rules here. History lives in git log, never here. The server si
   `ResetCatalogExercise` clears the edits and deletes their sets; its inverse,
   `RestoreCatalogExercise`, says all of them again, and is not checked against the catalog, so that
   a change of the catalog never keeps an «Отменить» from bringing back what was there.
+- **The archive is no edit.** `ArchiveCatalogExercise` and its inverse `UnarchiveCatalogExercise` write
+  and delete one row of their own (`data-model.md`, "The archive is rows of its own"), never the edits,
+  and no save, reset or «Отменить» of a reset writes that row. An exercise in the archive is neither
+  saved nor reset: the applier refuses (`catalogExerciseOf`). The «Отменить» of a reset made before the
+  exercise went there still brings the edits back, and the exercise stays in the archive.
 - **What the form shows is not what it saves.** A weight stored in the other unit is shown converted and
   rounded, so the form takes the stored sets through `openedSets` and gives them to the command through
   `savedSets` (`packages/shared/src/exercise/exercise-form.ts`): a weight that is still the one it

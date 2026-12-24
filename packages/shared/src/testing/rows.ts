@@ -1,4 +1,5 @@
 import { newSet } from '../exercise/set-editor';
+import type { ArchivedExercise } from '../model/archived-exercise';
 import { LOCALE } from '../model/constants';
 import { EMPTY_EXERCISE_SETTINGS, type Exercise, type ExerciseSet } from '../model/exercise';
 import {
@@ -54,5 +55,15 @@ export const makeExerciseEditSet = (overrides: Partial<ExerciseEditSet> = {}): E
   userId: TEST_ID.User,
   editsId: TEST_ID.ExerciseEdits,
   position: 0,
+  ...overrides,
+});
+
+/** «Присед» in the archive. */
+export const makeArchivedExercise = (
+  overrides: Partial<ArchivedExercise> = {},
+): ArchivedExercise => ({
+  id: TEST_ID.ArchivedExercise,
+  userId: TEST_ID.User,
+  exerciseSlug: SQUAT.slug,
   ...overrides,
 });

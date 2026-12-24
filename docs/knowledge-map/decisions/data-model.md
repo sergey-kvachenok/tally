@@ -100,8 +100,9 @@ and policy helper named below is the target of the step that builds it.
   copy in the app all know it from there, so what the user recorded under it keeps its name on any
   phone. The loader refuses a source without an entry that was loaded before.
 - **A save writes only what its form edits.** A command that saves a form never sends again a column
-  the form does not edit (the archive mark, for one): it would write back an old copy of a fact that
-  has another writer.
+  the form does not edit: it would write back an old copy of a fact that has another writer. A fact
+  with another writer that would stand on a row a form saves whole is a row of its own (the archive,
+  below).
 - **A published catalog entry keeps its type and its cardio fields**, a retired one too. They say
   what a set records, so under others the sets the user gave the exercise would lose numbers at the
   next save. An exercise that is to record something else is a new entry, and the old one is
@@ -127,8 +128,9 @@ and policy helper named below is the target of the step that builds it.
   app: `offline.md`); taking one copies it into the user's programs (requirements 6.5).
 - **One group per exercise**, or none (requirements 2.2): a catalog muscle group or an own
   group. The order of the groups and which groups are archived belong to the account on the
-  server (requirements «4.1а»). An archived group remembers which exercises went with it
-  (requirements 4.9).
+  server (requirements «4.1а»). The mark of an archived group is the group's own. Which exercises are
+  in the archive with it is not stored: they are the ones of the group, and the exercises archived one
+  by one have their own rows (below), so the group comes back without them (requirements 4.9).
 - **Units and types are stored as recorded**: requirements 3.2 «Единицы» and «Тип в истории»
   say what each number and each past workout keep; body weight: requirements 7.1.
 - **Programs store differences only.** A program workout names the exercise as "A catalog
@@ -169,6 +171,14 @@ and policy helper named below is the target of the step that builds it.
   settings the catalog says nothing of need no flag. A name the user gave is one text for every
   language; one they did not is the catalog's in the language of the app. So a change of the catalog
   reaches everything the user did not edit. The key to the catalog is plain (shared reference data).
+- **The archive is rows of its own** (owner, 23 Dec 2026; requirements 4.9): `archived_exercises`
+  (`packages/shared/src/model/archived-exercise.ts`) has a row of the account for each catalog exercise
+  that is in the archive, and to bring one back deletes its row. It is not a column of `exercise_edits`:
+  their row is written whole by every save, and an archived exercise need not be edited. The row stores
+  no time of its own, since no requirement shows one. How an own exercise with workouts is archived
+  comes with the workouts (step 9). The library leaves the archive out in one place,
+  `catalogOutsideArchive` (`apps/mobile/src/features/library/lib/library.ts`): the tiles, the counts,
+  the groups, the search, «Возможно, это» and the way to a form read the catalog through it.
 - **The catalog and the edits are joined in one place**, `exerciseAsEdited`
   (`packages/shared/src/exercise/catalog-edits.ts`): the library, the search and the form read an
   exercise from it, and no screen or query joins the two itself. The same file owns what counts as an
@@ -198,7 +208,7 @@ and policy helper named below is the target of the step that builds it.
   or the history to `exercises` is NO ACTION. The phone deletes the children explicitly
   (`commands.md`, "Apply seam"); a delete that missed a reference is refused by the server.
 - **Archive, not delete,** for catalog exercises, own exercises with workouts and groups
-  (`archived_at`; requirements 4.7, 4.9). Catalog rows are retired, never deleted.
+  (requirements 4.7, 4.9; how it is stored: "The archive is rows of its own"). Catalog rows are retired, never deleted.
 - **Everything else is deleted for real**: an own exercise without workouts, a program, a
   program workout, a workout, a set, a body-weight entry (requirements 4.7, 6.1, 6.2, 7.1; which
   of them have an "Undo" or a sheet: requirements 1 and those sections). Where an "Undo"

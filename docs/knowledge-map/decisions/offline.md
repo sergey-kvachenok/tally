@@ -166,7 +166,14 @@ with its step (until then an agent keeps the present behaviour working and exten
   saved. Over a waiting save of `EXERCISE_SETS_MAX` sets it is one set too many, and the form is refused
   until the user deletes one. Limit: a form open while «Убрать» still reads, or while its «Отменить» is
   offered, does not know a set either of them brings back; saving it then deletes that set, one the user
-  had deleted or added in the refused change. A read that fails or is incomplete changes nothing, and a toast says so; the
+  had deleted or added in the refused change. A waiting delete of the exercise does not
+  name such a set either, but the server deletes every set with its exercise (`TABLE_CASCADE`), so «Убрать» does not write
+  the copy of a set whose exercise a waiting command deletes. Limit: when the server refuses that delete
+  too, the next «Убрать» brings the exercise back without that set, which the server still has. Limit: when an exercise was taken out of the archive,
+  the server refused that, and it was archived again meanwhile, «Убрать» would give the exercise a second
+  row in the archive; it changes nothing and says it failed, and «Повторить» sends both. Limit: such sets
+  can add up to an exercise far beyond `EXERCISE_SETS_MAX`; with a long note the restore of its delete then
+  passes the cap of an envelope (`cmd_max_envelope_bytes()`) and the server refuses it. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
   The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back

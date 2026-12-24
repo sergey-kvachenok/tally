@@ -1,4 +1,9 @@
-import { COMMAND_KIND, COMMAND_SOURCE, REFUSAL_REASON } from '@tally/shared/commands';
+import {
+  COMMAND_KIND,
+  COMMAND_SOURCE,
+  REFUSAL_REASON,
+  SERVER_REFUSAL,
+} from '@tally/shared/commands';
 import {
   distanceIn,
   newSet,
@@ -29,8 +34,17 @@ import { openStored, savedDraft } from '../../apps/mobile/src/features/exercise/
 import { readOutboxEntries } from '../../apps/mobile/src/lib/db/outbox';
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
-import { refuseCommand, rowsOnPhone, rowsOnServer, syncAll, undoDiscard } from './compared-rows';
-import { type Row, SchemaDb } from './harness';
+import {
+  refuseCommand,
+  rowsOnPhone,
+  rowsOnServer,
+  syncAll,
+  undoDiscard,
+  unclocked,
+  undoLast,
+  deletedByStranger,
+} from './compared-rows';
+import { SchemaDb } from './harness';
 import { applied, createPhone, type Phone, startApp } from './phone';
 
 // An own exercise with its sets on the phone, on the server and between them: the phone is the
@@ -75,6 +89,14 @@ describe('an own exercise', () => {
 
   const write = (kind: Kind, payload: Form): string =>
     applied(phone.runtime.dispatch({ kind, source: COMMAND_SOURCE.Ui, payload })).command.commandId;
+  const remove = (id = CREATED.id): string =>
+    applied(
+      phone.runtime.dispatch({
+        kind: COMMAND_KIND.DeleteExercise,
+        source: COMMAND_SOURCE.Ui,
+        payload: { id },
+      }),
+    ).command.commandId;
   const sync = () => syncAll(phone);
   const onPhone = () => rowsOnPhone(phone, TABLES);
   const onServer = () => rowsOnServer(db, TABLES);
@@ -241,6 +263,134 @@ describe('an own exercise', () => {
     expect(await onServer()).toEqual(rows);
   });
 
+  it('deleted is gone on both sides with its sets, and «Отменить» gives the same rows', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    const before = unclocked(onPhone());
+    remove();
+    expect(onPhone()).toEqual([]);
+    expect(phone.store.getState()).toMatchObject({
+      exercises: {},
+      exerciseSets: {},
+      exerciseSetIds: {},
+    });
+    await sync();
+    expect(await onServer()).toEqual([]);
+    undoLast(phone);
+    await sync();
+    expect(unclocked(onPhone())).toEqual(before);
+    expect(before).toMatchObject([
+      { name: CREATED.name, ownEquipment: 'Смит', ownWeightStep: 7.5, restSec: 0 },
+      { id: A, position: 0, weight: 100, reps: 5, isCustomized: false },
+      { id: B, position: 1, weight: 102.5, reps: 3, isCustomized: true },
+    ]);
+    expect(await onServer()).toEqual(onPhone());
+  });
+
+  it('made and deleted without a network is on neither side; with «Отменить» it is on both', async () => {
+    write(CreateExercise, CREATED);
+    remove();
+    undoLast(phone);
+    const rows = onPhone();
+    expect(rows).toHaveLength(3);
+    phone = startApp(phone);
+    expect(onPhone()).toEqual(rows);
+    await sync();
+    expect(await onServer()).toEqual(rows);
+    write(CreateExercise, { ...CREATED, id: testUuid(161), sets: [set(C, 60, 5)] });
+    remove(testUuid(161));
+    remove();
+    await sync();
+    expect(onPhone()).toEqual([]);
+    expect(await onServer()).toEqual([]);
+  });
+
+  it('refused when deleted: «Убрать» brings it back, «Отменить» deletes it again', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    const account = onPhone();
+    await refuseCommand(db, phone, remove());
+    const before = snapshotLocalDb(phone.local);
+    await phone.runtime.refusal.discard();
+    expect(onPhone()).toEqual(account);
+    expect(await onServer()).toEqual(account);
+    undo();
+    expect(snapshotLocalDb(phone.local)).toEqual(before);
+    expect(onPhone()).toEqual([]);
+  });
+
+  it('refused when deleted and put back since: «Убрать» leaves one of it, on both sides', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    const id = remove();
+    const { current } = phone.toasts.getState();
+    await refuseCommand(db, phone, id);
+    phone.toasts.setState({ current });
+    undoLast(phone);
+    await phone.runtime.refusal.discard();
+    await sync();
+    expect(onPhone()).toMatchObject([{ name: CREATED.name }, { id: A }, { id: B }]);
+    expect(await onServer()).toEqual(onPhone());
+  });
+
+  // The refused save had deleted the second set, so the delete after it does not name that set.
+  it.each([
+    ['', false, []],
+    [' and put back', true, [{ name: 'Жим лёжа' }, { id: A }]],
+  ])(
+    'refused when saved and deleted%s since: «Убрать» brings no set the server deletes',
+    async (_name, isPutBack, left) => {
+      write(CreateExercise, CREATED);
+      await sync();
+      const id = write(SaveExercise, { ...SAVED, sets: [set(A, 100, 5)] });
+      remove();
+      const { current } = phone.toasts.getState();
+      await refuseCommand(db, phone, id);
+      phone.toasts.setState({ current });
+      if (isPutBack) undoLast(phone);
+      const before = snapshotLocalDb(phone.local);
+      await phone.runtime.refusal.discard();
+      const discarded = onPhone();
+      expect(discarded).toMatchObject(left);
+      undo();
+      expect(snapshotLocalDb(phone.local)).toEqual(before);
+      await phone.runtime.refusal.discard();
+      expect(onPhone()).toEqual(discarded);
+      await sync();
+      expect(onPhone()).toEqual(discarded);
+      expect(await onServer()).toEqual(discarded);
+    },
+  );
+
+  it('refused when saved and deleted since: after the «Отменить» of «Убрать», «Повторить» ends the same', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    const id = write(SaveExercise, { ...SAVED, sets: [set(A, 100, 5)] });
+    remove();
+    await refuseCommand(db, phone, id);
+    await phone.runtime.refusal.discard();
+    undo();
+    phone.runtime.refusal.retry();
+    await sync();
+    expect([onPhone(), await onServer()]).toEqual([[], []]);
+  });
+
+  it('of an account is not deleted by a command of another one', async () => {
+    write(CreateExercise, CREATED);
+    await sync();
+    const before = await onServer();
+    expect(before).toHaveLength(3);
+    const aimed = [
+      { table: TABLE_NAME.ExerciseSets, id: A },
+      { table: TABLE_NAME.Exercises, id: CREATED.id },
+    ];
+    expect(await deletedByStranger(db, COMMAND_KIND.DeleteExercise, aimed)).toEqual([
+      SERVER_REFUSAL.InvalidPayload,
+      SERVER_REFUSAL.InvalidPayload,
+    ]);
+    expect(await onServer()).toEqual(before);
+  });
+
   it('saved under another name after the app’s unit changed keeps its weights and its step', async () => {
     const form = { ...CREATED, weightUnit: null, sets: [set(A, 1, 5), set(B, 101, 3)] };
     write(CreateExercise, form);
@@ -257,13 +407,12 @@ describe('an own exercise', () => {
     const sets = [...savedSets(...given, { ...form, sets: openedSets(...given) })];
     write(SaveExercise, { ...form, name: 'Жим лёжа', sets });
     await sync();
-    const unclocked = (rows: readonly Row[]) => rows.map((row) => ({ ...row, clientTs: null }));
     const [exercise, ...rest] = unclocked(before);
     expect(unclocked(onPhone())).toEqual([{ ...exercise, name: 'Жим лёжа' }, ...rest]);
     expect(await onServer()).toEqual(onPhone());
   });
 
-  it('of the most sets and the longest texts fits into one command', async () => {
+  it('of the most sets and the longest texts fits into one command, and so does its restore', async () => {
     // Every set replaced; a control character is the longest one in the envelope's JSON.
     const largest = (first: number): Form => ({
       ...SAVED,
@@ -275,12 +424,24 @@ describe('an own exercise', () => {
     });
     write(CreateExercise, largest(400));
     write(SaveExercise, largest(600));
-    const [cap] = await db.admin(
-      `select public.cmd_max_envelope_bytes() as cap, pg_catalog.octet_length($1::jsonb::text) as size`,
-      [String(readOutboxEntries(phone.local).at(-1)?.envelope)],
-    );
-    expect(Number(cap?.size)).toBeLessThan(Number(cap?.cap));
+    const expectLastFits = async () => {
+      const [cap] = await db.admin(
+        `select public.cmd_max_envelope_bytes() as cap, pg_catalog.octet_length($1::jsonb::text) as size`,
+        [String(readOutboxEntries(phone.local).at(-1)?.envelope)],
+      );
+      expect(Number(cap?.size)).toBeLessThan(Number(cap?.cap));
+    };
+    await expectLastFits();
     await sync();
+    const saved = onPhone();
+    expect(await onServer()).toEqual(saved);
+    remove();
+    await sync();
+    expect(await onServer()).toEqual([]);
+    undoLast(phone);
+    await expectLastFits();
+    await sync();
+    expect(unclocked(onPhone())).toEqual(unclocked(saved));
     expect(await onServer()).toEqual(onPhone());
   });
 });

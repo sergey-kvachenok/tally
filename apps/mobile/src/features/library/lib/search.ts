@@ -12,7 +12,8 @@ export type FoundExercise = {
 };
 export type FoundGroup = { readonly group: LibraryGroup; readonly found: readonly FoundExercise[] };
 
-const normalized = (text: string): string => text.toLowerCase().replaceAll('ё', 'е');
+/** A text as names are compared: without its case, and «ё» as «е». */
+export const normalized = (text: string): string => text.toLowerCase().replaceAll('ё', 'е');
 const wordsOf = (query: string): readonly string[] =>
   normalized(query)
     .split(/\s+/)

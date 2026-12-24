@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { exerciseNameSchema } from './catalog';
+import { catalogExerciseRowShape } from './catalog-exercise-row';
 import { CARDIO_FLAG } from './cardio-fields';
 import {
   EMPTY_EXERCISE_SETTINGS,
@@ -53,10 +54,7 @@ export const NO_CATALOG_EDITS: CatalogEdits = {
 };
 
 export const exerciseEditsSchema = z.object({
-  id: uuidSchema,
-  userId: uuidSchema,
-  /** The catalog exercise: its slug. */
-  exerciseSlug: z.string(),
+  ...catalogExerciseRowShape,
   ...catalogEditsShape,
 });
 export type ExerciseEdits = z.infer<typeof exerciseEditsSchema>;

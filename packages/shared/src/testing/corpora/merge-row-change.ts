@@ -144,7 +144,7 @@ export const MERGE_CORPUS: readonly MergeCase[] = [
     expected: { reps: 8, clientTs: testIsoAt(100) },
   },
   {
-    name: 'an upsert of a table that is only upserted',
+    name: 'a newer upsert of an exercise writes every field, one it empties too',
     table: EXERCISES,
     start: { ...makeExercise({ weightStep: 2.5, weightStepUnit: 'kg' }), clientTs: testIsoAt(0) },
     commands: [

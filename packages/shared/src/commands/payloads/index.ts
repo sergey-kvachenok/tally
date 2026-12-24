@@ -1,5 +1,7 @@
 import { COMMAND_KIND } from '../vocabulary';
-import { catalogEditsPayloadSchema, resetCatalogExercisePayloadSchema } from './catalog-edits';
+import { archiveCatalogExercisePayloadSchema } from './archive-catalog-exercise';
+import { catalogEditsPayloadSchema, namedCatalogExercisePayloadSchema } from './catalog-edits';
+import { deleteExercisePayloadSchema, restoreExercisePayloadSchema } from './delete-exercise';
 import { exerciseFormPayloadSchema } from './exercise-form';
 import { updateSettingsPayloadSchema } from './update-settings';
 
@@ -11,9 +13,13 @@ export const COMMAND_PAYLOADS = {
   [COMMAND_KIND.UpdateSettings]: updateSettingsPayloadSchema,
   [COMMAND_KIND.CreateExercise]: exerciseFormPayloadSchema,
   [COMMAND_KIND.SaveExercise]: exerciseFormPayloadSchema,
+  [COMMAND_KIND.DeleteExercise]: deleteExercisePayloadSchema,
+  [COMMAND_KIND.RestoreExercise]: restoreExercisePayloadSchema,
   [COMMAND_KIND.SaveCatalogExercise]: catalogEditsPayloadSchema,
-  [COMMAND_KIND.ResetCatalogExercise]: resetCatalogExercisePayloadSchema,
+  [COMMAND_KIND.ResetCatalogExercise]: namedCatalogExercisePayloadSchema,
   [COMMAND_KIND.RestoreCatalogExercise]: catalogEditsPayloadSchema,
+  [COMMAND_KIND.ArchiveCatalogExercise]: archiveCatalogExercisePayloadSchema,
+  [COMMAND_KIND.UnarchiveCatalogExercise]: namedCatalogExercisePayloadSchema,
 } as const;
 
 export type ImplementedKind = keyof typeof COMMAND_PAYLOADS;

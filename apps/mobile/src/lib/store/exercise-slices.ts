@@ -6,9 +6,9 @@ import type { IdLists, Projection } from './app-state';
 import { patchRows, type RowsById } from './stable-rows';
 import type { TouchedRow } from './touched-rows';
 
-// The slices of the own exercises, of the edits of the catalog's, and of the sets of both. The full
-// projection and the point updates differ only in which rows they read again; what the slices make of
-// them is written here once.
+// The slices of the own exercises, of the edits of the catalog's, of the sets of both and of the
+// archive. The full projection and the point updates differ only in which rows they read again; what the
+// slices make of them is written here once.
 
 type ExerciseSlices = Omit<Projection, 'settings'>;
 type ExerciseTable = Exclude<TableName, typeof TABLE_NAME.UserSettings>;
@@ -75,5 +75,11 @@ export const exerciseSlices = (
     exerciseEdits: readAgain(model, TABLE_NAME.ExerciseEdits, previous.exerciseEdits, touched),
     exerciseEditSets: edited.sets,
     exerciseEditSetIds: edited.ids,
+    archivedExercises: readAgain(
+      model,
+      TABLE_NAME.ArchivedExercises,
+      previous.archivedExercises,
+      touched,
+    ),
   };
 };

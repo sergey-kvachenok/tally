@@ -1,5 +1,5 @@
 import { ROW_CHANGE_OP, type RowWrite, type StoredRow } from '@tally/shared/commands';
-import { ROW_SCHEMAS, type TableName, TIMESTAMP_MIN } from '@tally/shared/model';
+import { ROW_SCHEMAS, TABLE_CASCADE, type TableName, TIMESTAMP_MIN } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import {
@@ -50,6 +50,8 @@ type Refusal = {
   /** What the refused and the waiting commands write to those rows; each list in send order. */
   readonly refused: readonly Queued[];
   readonly waiting: readonly Queued[];
+  /** The rows a waiting command deletes, by their keys, whether a refused one wrote them or not. */
+  readonly deleted: ReadonlySet<string>;
 };
 type RefusalRead =
   | { readonly ok: true; readonly refusal: Refusal }
@@ -75,11 +77,17 @@ const readRefusal = (db: LocalDb): RefusalRead => {
   const refused = queued.filter(isRefused);
   const rows = touchedRowsOf(refused.flatMap(({ changes }) => changes));
   const keys = new Set(rows.map(rowKeyOf));
-  const waiting = queued
-    .filter((command) => !isRefused(command))
+  const allWaiting = queued.filter((command) => !isRefused(command));
+  const deleted = new Set(
+    allWaiting
+      .flatMap(({ changes }) => changes)
+      .filter(({ op }) => op === ROW_CHANGE_OP.Delete)
+      .map(rowKeyOf),
+  );
+  const waiting = allWaiting
     .map(({ id, changes }) => ({ id, changes: changes.filter((c) => keys.has(rowKeyOf(c))) }))
     .filter(({ changes }) => changes.length > 0);
-  return { ok: true, refusal: { refusedIds, rows, refused, waiting } };
+  return { ok: true, refusal: { refusedIds, rows, refused, waiting, deleted } };
 };
 
 /** What `get` gives for each row, by its key. */
@@ -152,6 +160,20 @@ const isOverwritten = ({ refused, waiting }: Refusal): boolean => {
 const isSame = (a: RowsByKey, b: RowsByKey): boolean =>
   JSON.stringify([...a]) === JSON.stringify([...b]);
 
+/**
+ * The server's copies without the rows it deletes with a row a waiting command deletes (TABLE_CASCADE),
+ * a set with its exercise: those the phone did not know of too.
+ */
+const withoutCascaded = ({ rows, deleted }: Refusal, copies: RowsByKey): RowsByKey =>
+  byRow(rows, (row) => {
+    const copy = copies.get(rowKeyOf(row));
+    const parents: Readonly<Record<string, TableName>> = TABLE_CASCADE[row.table];
+    const isDeleted = Object.entries(parents).some(([field, table]) =>
+      deleted.has(rowKeyOf({ table, id: String(copy?.[field]) })),
+    );
+    return isDeleted ? undefined : copy;
+  });
+
 /** The write of a discard, once the copies are there. */
 const replace = (deps: DiscardDeps, asked: Refusal, copies: RowsByKey): DiscardResult => {
   const { db, batchesSent } = deps;
@@ -171,7 +193,7 @@ const replace = (deps: DiscardDeps, asked: Refusal, copies: RowsByKey): DiscardR
   const commands = readRefusedRows(db);
   // Written by this phone's own appliers, and of tables it knows.
   const replayed = waiting.flatMap(({ changes }) => changes) as unknown as readonly RowWrite[];
-  writeRowChanges(db, [...replacing(rows, copies), ...replayed]);
+  writeRowChanges(db, [...replacing(rows, withoutCascaded(refusal, copies)), ...replayed]);
   removeFromOutbox(db, refusedIds);
   const after = localRows(db, rows);
   const sentBefore = batchesSent();

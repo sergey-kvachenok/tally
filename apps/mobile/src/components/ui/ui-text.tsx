@@ -8,7 +8,14 @@ type TextSize = keyof Theme['type'];
 type TextWeight = keyof Theme['fonts'];
 type TextTone = keyof Pick<
   Palette,
-  'text' | 'textSecondary' | 'onAccent' | 'onAccentSecondary' | 'onToast' | 'toastAction'
+  | 'text'
+  | 'textSecondary'
+  | 'onAccent'
+  | 'onAccentSecondary'
+  | 'warning'
+  | 'onWarning'
+  | 'onToast'
+  | 'toastAction'
 >;
 
 type Props = {

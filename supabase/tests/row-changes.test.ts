@@ -123,7 +123,13 @@ describe('the row changes of a command', () => {
     ['a row without one of its fields', [exercise({ name: undefined })]],
     ['a row of another id', [exercise({ id: testUuid(160) })]],
     ['an id that is no uuid', [exercise({}, 'x')]],
-    ['an operation the table does not take', [exercise(), removed(EXERCISES, TEST_ID.Exercise)]],
+    [
+      'an operation the table does not take',
+      [
+        exercise(),
+        change(EXERCISES, ROW_CHANGE_OP.Update, TEST_ID.Exercise, { patch: { name: 'Жим' } }),
+      ],
+    ],
     [
       'a weight of more decimals than are stored',
       [exercise(), set({ weight: 1.005, weightUnit: 'kg' })],

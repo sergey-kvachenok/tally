@@ -10,6 +10,7 @@ import { exerciseFormPayloadSchema } from '../payloads/exercise-form';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier, ApplySuccess } from './apply-result';
+import { catalogExerciseOf } from './catalog-exercise-of';
 import type { ReadModel } from './read-model';
 import { applied, refuse, upsertRow } from './row-change-builders';
 import { setChanges } from './set-changes';
@@ -49,9 +50,9 @@ export const applySaveCatalogExercise: Applier<typeof COMMAND_KIND.SaveCatalogEx
   model,
   command,
 ) => {
-  const entry = model.getCatalogEntry(command.payload.exerciseSlug);
-  if (entry === null) return refuse(REFUSAL_REASON.CatalogExerciseNotFound);
-  if (!isForm(entry, command.payload)) return refuse(REFUSAL_REASON.InvalidPayload);
+  const found = catalogExerciseOf(model, command.payload.exerciseSlug);
+  if (!found.ok) return found;
+  if (!isForm(found.entry, command.payload)) return refuse(REFUSAL_REASON.InvalidPayload);
   return writeEdits(model, command.payload, command);
 };
 
@@ -61,9 +62,8 @@ export const applyResetCatalogExercise: Applier<typeof COMMAND_KIND.ResetCatalog
   command,
 ) => {
   const { exerciseSlug } = command.payload;
-  if (model.getCatalogEntry(exerciseSlug) === null) {
-    return refuse(REFUSAL_REASON.CatalogExerciseNotFound);
-  }
+  const found = catalogExerciseOf(model, exerciseSlug);
+  if (!found.ok) return found;
   const row = model.getExerciseEdits(exerciseSlug);
   const stored = row === null ? [] : model.getExerciseEditSets(row.id);
   if (row === null || !hasCatalogEdits(row, stored)) return refuse(REFUSAL_REASON.NothingEdited);
@@ -76,7 +76,7 @@ export const applyResetCatalogExercise: Applier<typeof COMMAND_KIND.ResetCatalog
 
 /**
  * The «Отменить» of a reset: the edits as they were. They are not checked against the catalog, which
- * may have changed since they were saved.
+ * may have changed since they were saved, nor against the archive, which holds no edits.
  */
 export const applyRestoreCatalogExercise: Applier<typeof COMMAND_KIND.RestoreCatalogExercise> = (
   model,
