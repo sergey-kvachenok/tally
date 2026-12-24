@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   // A long word at a large text size breaks instead of pushing the action off the screen.
   title: { flex: 1, minWidth: 0 },
   lines: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  // As wide as its words: that decides whether there is room for the rest of the line.
-  titleBeside: { flexGrow: 1, flexShrink: 1, maxWidth: '100%' },
+  // Never narrower than its words: Android shrinks a text that may shrink instead of wrapping the line.
+  titleBeside: { flexGrow: 1, flexShrink: 0, maxWidth: '100%' },
   aside: { marginLeft: 'auto' },
 });
