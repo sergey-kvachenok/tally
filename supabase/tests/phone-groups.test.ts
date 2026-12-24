@@ -1,9 +1,10 @@
 import { COMMAND_KIND, COMMAND_SOURCE, SERVER_REFUSAL } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { groupsInOrder, listOf, newSet } from '@tally/shared/exercise';
+import { groupsInOrder, isLiveGroup, listOf, newSet } from '@tally/shared/exercise';
 import {
   type GroupFields,
   groupFieldsOf,
+  type GroupKey,
   NO_CATALOG_EDITS,
   NO_GROUP,
   TABLE_NAME,
@@ -107,6 +108,20 @@ describe('the groups', () => {
       payload: { exerciseSlug: FLY },
     });
 
+  /** A completed drag: `key` now stands before `before`, or last. */
+  const move = (key: GroupKey, before: GroupKey | null): string => {
+    const others = liveKeys().filter((other) => other !== key);
+    const at = before === null ? others.length : others.indexOf(before);
+    const order = [...others.slice(0, at), key, ...others.slice(at)].map(groupFieldsOf);
+    return idOf(
+      phone.runtime.dispatch({
+        kind: COMMAND_KIND.OrderGroups,
+        source,
+        payload: ({ newId }) => ({ order, placeIds: shownGroups().map(newId) }),
+      }),
+    );
+  };
+
   /** The phone's rows, once the server has the same. */
   const synced = async (tables = ALL) => {
     await syncAll(phone);
@@ -122,6 +137,11 @@ describe('the groups', () => {
       archived: Object.values(archivedGroups),
     });
   };
+
+  const liveKeys = () =>
+    shownGroups()
+      .filter(isLiveGroup)
+      .map(({ key }) => key);
 
   it.each([['Ад на брусьях'], ['Я сам']])(
     'one and an exercise in it, «%s», are made offline and sent',
@@ -164,6 +184,32 @@ describe('the groups', () => {
       isArchived: false,
     });
     expect(await rowsOnServer(db, ARCHIVE)).toEqual([]);
+  });
+
+  it('are put in another order offline, which the account and a restarted app have', async () => {
+    createGroup();
+    move(TEST_ID.OwnGroup, 'lats');
+    archive(CHEST);
+    move('calves', 'upper_back');
+    const order = ['calves', 'upper_back', TEST_ID.OwnGroup, 'lats', 'shoulders', 'biceps'];
+    expect(liveKeys().slice(0, 6)).toEqual(order);
+    const rows = await synced(GROUPS);
+    phone = startApp(phone);
+    expect(rowsOnPhone(phone, GROUPS)).toEqual(rows);
+    expect(liveKeys().slice(0, 6)).toEqual(order);
+    // «Грудь» comes back to its turn, and a new group stands last.
+    unarchive(CHEST);
+    createGroup(testUuid(43), 'Дома');
+    await synced(GROUPS);
+    expect(liveKeys().slice(0, 3)).toEqual(['chest', 'calves', 'upper_back']);
+    expect(liveKeys().slice(-2)).toEqual(['glutes', testUuid(43)]);
+  });
+
+  it('in the order they have are nothing to send', async () => {
+    await syncAll(phone);
+    move('chest', 'upper_back');
+    expect(queuedCommands(phone.local)).toEqual([]);
+    expect(rowsOnPhone(phone, GROUPS)).toEqual([]);
   });
 
   it.each([
@@ -272,6 +318,45 @@ describe('the groups', () => {
       await discard(unarchive(CHEST), () => {
         expect(rowsOnPhone(phone, GROUPS)).toEqual(archived);
       });
+    });
+
+    it('a new order goes with «Убрать», and the one before it is back', async () => {
+      move('calves', 'chest');
+      const before = await synced(GROUPS);
+      await discard(move('biceps', 'chest'), () => {
+        expect(rowsOnPhone(phone, GROUPS)).toEqual(before);
+        expect(liveKeys().slice(0, 3)).toEqual(['calves', 'chest', 'upper_back']);
+      });
+    });
+
+    it('an order made after a refused one stays with the places it wrote', async () => {
+      await syncAll(phone);
+      const refused = move('calves', 'chest');
+      const later = move('upper_back', 'chest');
+      expect(liveKeys().slice(0, 4)).toEqual(['calves', 'upper_back', 'chest', 'lats']);
+      await refuseCommand(db, phone, refused);
+      await phone.runtime.refusal.discard();
+      expect(queuedCommands(phone.local)).toEqual([[later, null]]);
+      // Only its own two rows are left: «Икры» are where they were.
+      expect(liveKeys().slice(0, 4)).toEqual(['upper_back', 'chest', 'lats', 'shoulders']);
+      expect(liveKeys().at(-1)).toBe('calves');
+      await synced(GROUPS);
+    });
+
+    it('an order with a group that is no more is refused too, and goes with «Убрать»', async () => {
+      await syncAll(phone);
+      const group = createGroup();
+      const order = move(TEST_ID.OwnGroup, 'chest');
+      await refuseCommand(db, phone, group);
+      await phone.runtime.refusal.discard();
+      expect(liveKeys().slice(0, 2)).toEqual(['chest', 'upper_back']);
+      expect(await phone.runtime.syncOnce()).toMatchObject({ cls: 'rule_refusal' });
+      expect(queuedCommands(phone.local)).toEqual([[order, SERVER_REFUSAL.InvalidPayload]]);
+      await phone.runtime.refusal.discard();
+      expect(rowsOnPhone(phone, GROUPS)).toEqual([]);
+      createGroup(testUuid(43), 'Дома');
+      await synced(GROUPS);
+      expect(liveKeys().at(-1)).toBe(testUuid(43));
     });
 
     it('an exercise of a group that is no more is without a group; the server refuses it too', async () => {

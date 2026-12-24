@@ -15,6 +15,7 @@ import { applyCreateExercise, applySaveExercise } from './apply-exercise-form';
 import {
   applyArchiveGroup,
   applyCreateGroup,
+  applyOrderGroups,
   applyRenameGroup,
   applyUnarchiveGroup,
 } from './apply-groups';
@@ -38,4 +39,5 @@ export const APPLIERS: { readonly [K in ImplementedKind]: Applier<K> } = {
   [COMMAND_KIND.RenameGroup]: applyRenameGroup,
   [COMMAND_KIND.ArchiveGroup]: applyArchiveGroup,
   [COMMAND_KIND.UnarchiveGroup]: applyUnarchiveGroup,
+  [COMMAND_KIND.OrderGroups]: applyOrderGroups,
 };

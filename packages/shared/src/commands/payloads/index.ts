@@ -13,6 +13,7 @@ import { exerciseFormPayloadSchema } from './exercise-form';
 import {
   archiveGroupPayloadSchema,
   createGroupPayloadSchema,
+  orderGroupsPayloadSchema,
   renameGroupPayloadSchema,
   unarchiveGroupPayloadSchema,
 } from './groups';
@@ -38,6 +39,7 @@ export const COMMAND_PAYLOADS = {
   [COMMAND_KIND.RenameGroup]: renameGroupPayloadSchema,
   [COMMAND_KIND.ArchiveGroup]: archiveGroupPayloadSchema,
   [COMMAND_KIND.UnarchiveGroup]: unarchiveGroupPayloadSchema,
+  [COMMAND_KIND.OrderGroups]: orderGroupsPayloadSchema,
 } as const;
 
 export type ImplementedKind = keyof typeof COMMAND_PAYLOADS;

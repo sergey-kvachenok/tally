@@ -138,7 +138,10 @@ and policy helper named below is the target of the step that builds it.
   their order, which are in the archive, and under which list an exercise stands.
 - **The place of a group is a row of its own** (`group_places`), of a muscle group as of an own one; a
   muscle group without a row stands at its place in requirements 2.2. A new own group is given the place
-  after every other, those in the archive too, so a group that comes back stands where it stood. The
+  after every other, those in the archive too, so a group that comes back stands where it stood. A new
+  order of the groups outside the archive leaves each archived one its turn among all of them, and one
+  function turns it into places (`movedGroups`, `packages/shared/src/exercise/groups.ts`): the turns keep
+  the places they have, gaps too, and a turn without a place or not after the one before it gets the next. The
   order of the groups and which groups are archived belong to the account on the server (requirements
   «4.1а»).
 - **An archived group is a row of its own** (`archived_groups`; owner, 24 Dec 2026), and to bring the

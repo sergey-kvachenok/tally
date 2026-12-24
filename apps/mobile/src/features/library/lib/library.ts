@@ -4,6 +4,7 @@ import {
   exerciseAsEdited,
   type Group,
   groupsInOrder,
+  isLiveGroup,
   listOf,
   WITHOUT_GROUP_LIST,
 } from '@tally/shared/exercise';
@@ -249,7 +250,7 @@ export const archiveOf = (catalog: Catalog, rows: LibraryRows, id: string): InAr
 
 /** The lists outside the archive: what the tiles and a search are made of. */
 export const liveLists = ({ lists }: Library): readonly LibraryList[] =>
-  lists.filter(({ group }) => !group.isArchived);
+  lists.filter(({ group }) => isLiveGroup(group));
 
 /** How many groups and exercises went to the archive by themselves: what its screen lists. */
 export const archiveCount = ({ lists }: Library): number =>

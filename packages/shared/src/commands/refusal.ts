@@ -25,6 +25,9 @@ export const REFUSAL_REASON = {
   GroupExists: 'group_exists',
   GroupArchived: 'group_archived',
   GroupNotArchived: 'group_not_archived',
+  GroupNamedTwice: 'group_named_twice',
+  GroupLeftOut: 'group_left_out',
+  PlaceIdMissing: 'place_id_missing',
   ...SERVER_REFUSAL,
 } as const;
 export type RefusalReason = (typeof REFUSAL_REASON)[keyof typeof REFUSAL_REASON];

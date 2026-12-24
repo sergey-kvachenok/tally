@@ -7,7 +7,7 @@ import {
   isGroupArchived,
   newSet,
 } from '@tally/shared/exercise';
-import { groupFieldsOf, NO_CATALOG_EDITS, TABLE_NAME } from '@tally/shared/model';
+import { groupFieldsOf, MUSCLE_GROUPS, NO_CATALOG_EDITS, TABLE_NAME } from '@tally/shared/model';
 import {
   DEADLIFT,
   makeCatalog,
@@ -272,6 +272,26 @@ describe('the exercises in the store', () => {
     ]);
     const written = small.flatMap(Object.keys).filter((op) => !op.startsWith('select '));
     expect(written.filter((op) => op.endsWith(` ${TABLE_NAME.Exercises}`))).toEqual([]);
+  });
+
+  it('a new order of the groups is written in the same few statements, however many moved', () => {
+    const db = countingDb(openSettingsDb());
+    const h = createHarness(db);
+    const statementsOf = (keys: readonly string[], firstId: number) => {
+      const order = keys.map(groupFieldsOf);
+      const placeIds = keys.map((_, n) => testUuid(firstId + n));
+      db.reset();
+      const payload = { order, placeIds };
+      expect(h.dispatch({ kind: COMMAND_KIND.OrderGroups, source, payload }).ok).toBe(true);
+      return db.byOp();
+    };
+    const [first = '', second = '', ...rest] = MUSCLE_GROUPS;
+    // The first gesture on a table also reads its columns.
+    statementsOf([second, first, ...rest], 700);
+    const two = statementsOf(MUSCLE_GROUPS, 720);
+    expect(statementsOf([...rest, second, first], 740)).toEqual(two);
+    expect(two).toMatchObject({ [`insert ${TABLE_NAME.GroupPlaces}`]: 1 });
+    expect(Object.values(h.store.getState().groupPlaces)).toHaveLength(12);
   });
 
   it('a save reads and writes each table in the same few statements, however many the sets', () => {

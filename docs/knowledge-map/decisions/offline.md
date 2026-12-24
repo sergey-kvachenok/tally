@@ -176,7 +176,11 @@ with its step (until then an agent keeps the present behaviour working and exten
   stay on the phone and are listed without a group (`listOf`, `packages/shared/src/exercise/groups.ts`);
   their form opens without one, and a save names none. The server has no such group, so its key refuses
   the command of such an exercise: it becomes a refused change of its own, and «Повторить» or «Убрать»
-  decides about it. Limit: a refused creation of a group that was renamed while it waited comes back
+  decides about it. A new order of the groups with that group in it is refused by the server the same way,
+  as a whole; «Убрать» puts every group back to the place the server has. An order is only the places it
+  changed: when a refused one is discarded while a later one waits, the places of the later stay over the
+  server's, two groups may be at one place (then they stand by their keys), and the user drags again; the
+  next order gives each a place of its own. Limit: a refused creation of a group that was renamed while it waited comes back
   without its place and stands last, and an exercise created in it before the rename is refused, and «Повторить» is
   refused too: its command goes before the one that then makes the group. To keep it the user saves it again
   and only then discards its refused creation. Limit: the sets

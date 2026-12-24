@@ -58,6 +58,33 @@ export const groupsInOrder = ({ own, places, archived }: GroupRows): readonly Gr
     );
 };
 
+/** Whether the library shows it: a group in the archive is only on the archive's own screens. */
+export const isLiveGroup = (group: Group): boolean => !group.isArchived;
+
+/** A group that gets another place. */
+type MovedGroup = { readonly key: GroupKey; readonly place: number };
+
+/**
+ * What puts the live groups in the order `keys`, which names each of them once: the groups whose place
+ * changes, with their new ones. A group in the archive keeps its turn among all of them, so it comes back
+ * where it stood (requirements «4.1а»). The turns keep the places they have; one that has none, or not a
+ * later one than the turn before it, gets the next.
+ */
+export const movedGroups = (rows: GroupRows, keys: readonly GroupKey[]): readonly MovedGroup[] => {
+  const turns = groupsInOrder(rows).map(({ key }) => key);
+  const live = new Set(keys);
+  const inTurn = keys.values();
+  const order = turns.map((key) => (live.has(key) ? (inTurn.next().value ?? key) : key));
+  if (order.every((key, turn) => key === turns[turn])) return [];
+  const known = placesOf(rows.places);
+  let least = 0;
+  return order.flatMap((key, turn) => {
+    const place = Math.max(least, known.get(turns[turn] ?? key) ?? least);
+    least = place + 1;
+    return known.get(key) === place ? [] : [{ key, place }];
+  });
+};
+
 /** The place of a new group: after every other. */
 export const nextGroupPlace = (places: readonly GroupPlace[]): number =>
   Math.max(...placesOf(places).values()) + 1;

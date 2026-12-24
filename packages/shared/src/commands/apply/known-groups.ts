@@ -1,4 +1,11 @@
-import { type Group, groupOf, groupsInOrder, takesExercises } from '../../exercise/groups';
+import {
+  type Group,
+  groupOf,
+  type GroupRows,
+  groupsInOrder,
+  isLiveGroup,
+  takesExercises,
+} from '../../exercise/groups';
 import { type GroupFields, groupKeyOf } from '../../model/group';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import { REFUSAL_REASON } from '../refusal';
@@ -6,13 +13,16 @@ import type { ApplyRefusal } from './apply-result';
 import type { ReadModel } from './read-model';
 import { refuse } from './row-change-builders';
 
+/** The rows about the groups of the account. */
+export const groupRowsOf = (model: ReadModel): GroupRows => ({
+  own: model.rows(TABLE_NAME.OwnGroups),
+  places: model.rows(TABLE_NAME.GroupPlaces),
+  archived: model.rows(TABLE_NAME.ArchivedGroups),
+});
+
 /** The groups of the account, of both kinds, in their order. */
 export const knownGroups = (model: ReadModel): readonly Group[] =>
-  groupsInOrder({
-    own: model.rows(TABLE_NAME.OwnGroups),
-    places: model.rows(TABLE_NAME.GroupPlaces),
-    archived: model.rows(TABLE_NAME.ArchivedGroups),
-  });
+  groupsInOrder(groupRowsOf(model));
 
 type GroupCheck = (groups: readonly Group[], fields: GroupFields) => ApplyRefusal | null;
 
@@ -29,4 +39,4 @@ const refusalUnless =
 export const putRefusal: GroupCheck = refusalUnless(takesExercises);
 
 /** Why the group `fields` name may not be changed itself; null: it may. */
-export const groupRefusal: GroupCheck = refusalUnless(({ isArchived }) => !isArchived);
+export const groupRefusal: GroupCheck = refusalUnless(isLiveGroup);
