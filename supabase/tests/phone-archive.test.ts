@@ -138,7 +138,7 @@ describe('a catalog exercise in the archive', () => {
         .then(() => 'written', sqlStateOf);
     expect(await write({ exerciseSlug: 'flying' })).toBe(SQLSTATE.ForeignKeyViolation);
     expect(await write({})).toBe('written');
-    expect(await write({ id: testUuid(196) })).toBe('23505');
+    expect(await write({ id: testUuid(196) })).toBe(SQLSTATE.UniqueViolation);
     expect(await write({ id: testUuid(197), userId: TEST_ID.OtherUser })).toBe('written');
   });
 });

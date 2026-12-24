@@ -1,5 +1,6 @@
 import { EMPTY_EXERCISE_SETTINGS, type PlannedSet } from '../model/exercise';
 import type { ExerciseType } from '../model/exercise-constants';
+import { NO_GROUP } from '../model/group';
 import { EXERCISE_PART, type ExercisePart, type PartFields, picked } from './exercise-parts';
 import { mayRecord, type Recording, type SetField, setFieldsOf } from './exercise-type';
 import { distanceIn, weightIn } from './set-editor';
@@ -10,7 +11,7 @@ import { distanceIn, weightIn } from './set-editor';
 type Fields = PartFields & { readonly type: ExerciseType };
 
 /** What a field holds when the exercise does not have it. */
-const NONE: PartFields = { ...EMPTY_EXERCISE_SETTINGS, muscleGroup: null };
+const NONE: PartFields = { ...EMPTY_EXERCISE_SETTINGS, ...NO_GROUP };
 
 const absentFrom = (exercise: Recording): Partial<PartFields> =>
   Object.values<ExercisePart>(EXERCISE_PART).reduce<Partial<PartFields>>(

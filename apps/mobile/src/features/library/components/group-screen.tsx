@@ -1,17 +1,17 @@
+import type { Group } from '@tally/shared/exercise';
 import { exerciseCountMessage, MESSAGE_KEY } from '@tally/shared/i18n';
-import { APP_ROUTES, LIBRARY_TEST_ID, type LibraryGroup } from '@tally/shared/model';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { APP_ROUTES, type GroupKey, LIBRARY_TEST_ID, TAB } from '@tally/shared/model';
+import { Redirect, router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 
 import { Screen } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 
-import { GROUP_LABEL } from '../constants';
 import { chooseType, unmarkExercise, useTypeFilter } from '../hooks/library-ui-store';
-import { useLibrary } from '../hooks/use-library';
-import { inGroup, ofType, typesAmong } from '../lib/filter';
-import { isMuscleGroup } from '../lib/groups';
+import { useGroupName } from '../hooks/use-group-name';
+import { useLibrary, useListGroup } from '../hooks/use-library';
+import { isGroup, listIn, ofType, typesAmong } from '../lib/filter';
 import { ExercisesOfType } from './exercises-of-type';
 import { GroupHead } from './group-head';
 import { TypeRow } from './type-row';
@@ -20,16 +20,14 @@ const goBack = (): void => {
   router.back();
 };
 
-/** A group (requirements 4.4): its figure, its types and its exercises; cardio, or those without one. */
-export const GroupScreen = ({ group }: { readonly group: LibraryGroup }) => {
+/** A group (requirements 4.4): its picture, its types and its exercises; cardio, or those without one. */
+const OpenGroup = ({ group }: { readonly group: Group }) => {
   const t = useMessages();
+  const nameOf = useGroupName();
   const format = useFormatMessage();
   const library = useLibrary();
   const chosen = useTypeFilter();
-  const exercises = useMemo(
-    () => (library === null ? null : inGroup(library.exercises, group)),
-    [library, group],
-  );
+  const exercises = library === null ? null : (listIn(library, group.key)?.exercises ?? []);
   const types = exercises === null ? [] : typesAmong(exercises);
   const isMissing = exercises !== null && chosen !== null && !types.includes(chosen);
   // A type the group does not have gives way to «Все», for the main screen too (as in the prototype),
@@ -45,12 +43,12 @@ export const GroupScreen = ({ group }: { readonly group: LibraryGroup }) => {
   return (
     <Screen
       testID={LIBRARY_TEST_ID.GroupScreen}
-      title={t(GROUP_LABEL[group])}
+      title={nameOf(group)}
       back={{ label: t(MESSAGE_KEY.Back), onPress: goBack }}
       action={{
         label: t(MESSAGE_KEY.LibraryCreateInGroup),
         onPress: () => {
-          router.push(APP_ROUTES.newExercise(isMuscleGroup(group) ? { group } : {}));
+          router.push(APP_ROUTES.newExercise(isGroup(group) ? { group: group.key } : {}));
         },
       }}
     >
@@ -66,4 +64,12 @@ export const GroupScreen = ({ group }: { readonly group: LibraryGroup }) => {
       )}
     </Screen>
   );
+};
+
+/** The screen of a group by what a link names it; the library when it has no such group. */
+export const GroupScreen = ({ groupKey }: { readonly groupKey: GroupKey }) => {
+  const group = useListGroup(groupKey);
+  if (group === undefined || group.isArchived)
+    return <Redirect href={APP_ROUTES.tab(TAB.Library)} />;
+  return <OpenGroup group={group} />;
 };

@@ -13,6 +13,11 @@ export const COMMAND_KIND = {
   RestoreCatalogExercise: 'RestoreCatalogExercise',
   ArchiveCatalogExercise: 'ArchiveCatalogExercise',
   UnarchiveCatalogExercise: 'UnarchiveCatalogExercise',
+  RearchiveCatalogExercise: 'RearchiveCatalogExercise',
+  CreateGroup: 'CreateGroup',
+  RenameGroup: 'RenameGroup',
+  ArchiveGroup: 'ArchiveGroup',
+  UnarchiveGroup: 'UnarchiveGroup',
 } as const;
 type CommandKind = (typeof COMMAND_KIND)[keyof typeof COMMAND_KIND];
 export const COMMAND_KINDS = Object.values(COMMAND_KIND) as readonly CommandKind[];

@@ -119,6 +119,11 @@ export const TYPE_SCALE = {
   /** The label under the icon of a segment. */
   segment: { size: 12, line: 1.3, tracking: 0 },
   tab: { size: 11, line: 1.3, tracking: 0 },
+  /** The letters in the place of a picture, by its size. */
+  lettersRow: { size: 11, line: 1.25, tracking: 0 },
+  lettersChoice: { size: 12, line: 1.25, tracking: 0 },
+  lettersTile: { size: 17, line: 1.25, tracking: 0 },
+  lettersHead: { size: 20, line: 1.25, tracking: 0 },
 } as const satisfies Readonly<Record<string, TextStyleToken>>;
 /** Fixed sizes of layout pieces (dp), measured on the prototype. */
 export const LAYOUT = {
@@ -210,11 +215,19 @@ export const LAYOUT = {
   },
   listRow: { minHeight: 58, padding: 7, gap: 12, box: 38 },
   emptyList: { top: 35, side: 4, bottom: 13 },
-  /** The body figure, on a tile and at the head of a screen, there on a box of its own. */
+  /** The body figure: in the box of a row, as a choice, on a tile, and at the head of a screen on a box of its own. */
   figure: {
+    row: { width: 16, height: 26 },
     choice: { width: 24, height: 38 },
     tile: { width: 40, height: 62 },
     head: { width: 44, height: 68 },
+  },
+  /** Letters in the place of a figure; `around` makes them as high as the figure where it stands alone. */
+  letters: {
+    row: { side: 28, radius: 9, around: 0, border: 1 },
+    choice: { side: 30, radius: 10, around: 4, border: 1.5 },
+    tile: { side: 44, radius: 14, around: 9, border: 1.5 },
+    head: { side: 52, radius: 14, around: 0, border: 1.5 },
   },
   /** The figure's box at the head of a list, and the number of its rows beside it. */
   listHead: { side: 20, bottom: 12, gap: 14, box: { width: 72, height: 80 } },
@@ -266,9 +279,9 @@ export const LAYOUT = {
 } as const;
 /**
  * How far the system font size may grow a label whose place cannot grow with it: the longest tab
- * name still fits a fifth of a 360 dp wide phone.
+ * name still fits a fifth of a 360 dp wide phone. Letters that are a picture do not grow at all.
  */
-export const MAX_FONT_SCALE = { tab: 1.08 } as const;
+export const MAX_FONT_SCALE = { tab: 1.08, picture: 1 } as const;
 /** Opacity of pressed and of inactive controls. */
 export const OPACITY = { pressed: 0.85, inactive: 0.4, chosenDetail: 0.7 } as const;
 /** How long a thing that is new on the screen is marked. */

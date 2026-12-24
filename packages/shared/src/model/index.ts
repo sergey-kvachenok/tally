@@ -8,6 +8,7 @@ export * from './exercise-constants';
 export * from './measure-bounds';
 export * from './cardio-fields';
 export * from './catalog';
+export * from './group';
 export * from './exercise';
 export * from './catalog-exercise-row';
 export * from './exercise-edits';

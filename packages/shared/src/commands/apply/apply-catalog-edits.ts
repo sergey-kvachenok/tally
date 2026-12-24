@@ -1,16 +1,20 @@
-import { catalogFields, exerciseAsEdited, hasCatalogEdits } from '../../exercise/catalog-edits';
+import {
+  exerciseAsEdited,
+  hasCatalogEdits,
+  resetEdits,
+  saysAnything,
+} from '../../exercise/catalog-edits';
 import { newExerciseSets } from '../../exercise/exercise-form';
-import { FALLBACK_LOCALE } from '../../model/constants';
-import { plannedSetOf } from '../../model/exercise';
-import { editedCatalogExerciseSchema, NO_CATALOG_EDITS } from '../../model/exercise-edits';
+import { type ExerciseFields, plannedSetOf } from '../../model/exercise';
+import { editedCatalogExerciseSchema } from '../../model/exercise-edits';
 import { TABLE_NAME } from '../../model/row-change-tables';
-import type { CatalogEntry } from '../../model/table-shape/catalog-tables';
 import type { Command, PayloadOf } from '../command';
 import { exerciseFormPayloadSchema } from '../payloads/exercise-form';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier, ApplySuccess } from './apply-result';
-import { catalogExerciseOf } from './catalog-exercise-of';
+import { openCatalogExerciseOf } from './catalog-exercise-of';
+import { groupRefusal } from './known-groups';
 import type { ReadModel } from './read-model';
 import { applied, refuse, upsertRow } from './row-change-builders';
 import { setChanges } from './set-changes';
@@ -27,7 +31,7 @@ const writeEdits = (
   command: Command,
 ): ApplySuccess => {
   const row = model.getExerciseEdits(edits.exerciseSlug);
-  if (row === null && !hasCatalogEdits(edits, sets)) return applied([]);
+  if (row === null && !saysAnything(edits, sets)) return applied([]);
   const { userId } = model;
   const { id } = row ?? edits;
   const stored = model.getExerciseEditSets(id);
@@ -37,10 +41,10 @@ const writeEdits = (
   ]);
 };
 
-/** Whether what the edits come to over the catalog's entry could be the form of an own exercise. */
-const isForm = (entry: CatalogEntry, { id, sets, ...edits }: Edits): boolean =>
+/** Whether what the edits make of the exercise could be the form of an own one. */
+const isForm = (exercise: ExerciseFields, { id, sets }: Edits): boolean =>
   exerciseFormPayloadSchema.safeParse({
-    ...exerciseAsEdited(catalogFields(entry, FALLBACK_LOCALE), edits),
+    ...exercise,
     id,
     sets: sets.length === 0 ? newExerciseSets(() => id) : sets,
   }).success;
@@ -50,10 +54,11 @@ export const applySaveCatalogExercise: Applier<typeof COMMAND_KIND.SaveCatalogEx
   model,
   command,
 ) => {
-  const found = catalogExerciseOf(model, command.payload.exerciseSlug);
+  const found = openCatalogExerciseOf(model, command.payload.exerciseSlug);
   if (!found.ok) return found;
-  if (!isForm(found.entry, command.payload)) return refuse(REFUSAL_REASON.InvalidPayload);
-  return writeEdits(model, command.payload, command);
+  const exercise = exerciseAsEdited(found.catalog, command.payload);
+  if (!isForm(exercise, command.payload)) return refuse(REFUSAL_REASON.InvalidPayload);
+  return groupRefusal(found.groups, exercise) ?? writeEdits(model, command.payload, command);
 };
 
 /** «Сбросить свои правки»: no edit is left. The inverse says all of them again. */
@@ -62,12 +67,14 @@ export const applyResetCatalogExercise: Applier<typeof COMMAND_KIND.ResetCatalog
   command,
 ) => {
   const { exerciseSlug } = command.payload;
-  const found = catalogExerciseOf(model, exerciseSlug);
+  const found = openCatalogExerciseOf(model, exerciseSlug);
   if (!found.ok) return found;
-  const row = model.getExerciseEdits(exerciseSlug);
+  const { edits: row, isCatalogGroupArchived } = found;
   const stored = row === null ? [] : model.getExerciseEditSets(row.id);
-  if (row === null || !hasCatalogEdits(row, stored)) return refuse(REFUSAL_REASON.NothingEdited);
-  const none = { id: row.id, exerciseSlug, ...NO_CATALOG_EDITS, sets: [] };
+  if (row === null || !hasCatalogEdits(row, stored, isCatalogGroupArchived)) {
+    return refuse(REFUSAL_REASON.NothingEdited);
+  }
+  const none = { id: row.id, exerciseSlug, ...resetEdits(isCatalogGroupArchived), sets: [] };
   return applied(writeEdits(model, none, command).changes, {
     kind: COMMAND_KIND.RestoreCatalogExercise,
     payload: { ...editedCatalogExerciseSchema.parse(row), sets: stored.map(plannedSetOf) },

@@ -139,7 +139,7 @@ const list = () =>
     );
 
 const openNew = (given: { name?: string; group?: MuscleGroup } = {}) => {
-  m = mount(<NewExercise name={given.name ?? ''} muscleGroup={given.group ?? null} />);
+  m = mount(<NewExercise name={given.name ?? ''} group={given.group ?? null} />);
 };
 const openOwn = (exercise: Exercise, ...sets: readonly ExerciseSet[]) => {
   seed({ [TABLE_NAME.Exercises]: [exercise], [TABLE_NAME.ExerciseSets]: sets });
@@ -163,7 +163,7 @@ const isChosen = (id: string) => byTestId(id).getAttribute('aria-selected') === 
 
 /** What stands in a row of a group of the library, null without it; a marked one has it twice, once. */
 const rowIn = (group: MuscleGroup, id: string): string | null => {
-  const screen = mount(<GroupScreen group={group} />);
+  const screen = mount(<GroupScreen groupKey={group} />);
   const row = screen.container.querySelector(`[data-testid="${LIBRARY_TEST_ID.exercise(id)}"]`);
   const shownText = row?.textContent ?? null;
   screen.unmount();
@@ -214,6 +214,7 @@ describe('a new exercise', () => {
         name: 'Жим в Смите',
         type: 'weight_reps',
         muscleGroup: 'triceps',
+        ownGroupId: null,
         recordsDistance: false,
         recordsTime: false,
         recordsReps: false,
@@ -1287,7 +1288,7 @@ describe('an exercise of the catalog', () => {
           exerciseSlug: 'deadlift',
           name: 'Тяга',
           muscleGroup: 'glutes',
-          changesMuscleGroup: true,
+          changesGroup: true,
         }),
       ],
       sets: [601, 603].map((id, position) =>
@@ -1330,7 +1331,7 @@ describe('an exercise of the catalog', () => {
     enter(TIME, '45');
     tap(Save);
     expect(edits()).toMatchObject({
-      rows: [{ type: 'time', name: null, muscleGroup: null, changesMuscleGroup: false }],
+      rows: [{ type: 'time', name: null, muscleGroup: null, changesGroup: false }],
       sets: [{ timeSec: 45, weight: null }],
     });
   });
@@ -1338,7 +1339,7 @@ describe('an exercise of the catalog', () => {
   const EDITED = makeExerciseEdits({
     name: 'Присед в Смите',
     muscleGroup: 'glutes',
-    changesMuscleGroup: true,
+    changesGroup: true,
     note: 'Пояс',
     restSec: 180,
   });

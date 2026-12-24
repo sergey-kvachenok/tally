@@ -1,55 +1,90 @@
-import { catalogFields, exerciseAsEdited } from '@tally/shared/exercise';
+import {
+  catalogFields,
+  CARDIO_LIST,
+  exerciseAsEdited,
+  type Group,
+  groupsInOrder,
+  listOf,
+  WITHOUT_GROUP_LIST,
+} from '@tally/shared/exercise';
 import { compareNames } from '@tally/shared/i18n';
 import type {
-  ArchivedExercise,
   Exercise,
   ExerciseEdits,
   ExerciseType,
+  GroupFields,
+  GroupKey,
   Locale,
-  MuscleGroup,
 } from '@tally/shared/model';
 
 import type { Catalog, CatalogExercise } from '@/lib/db/catalog-view';
-import type { RowsById } from '@/lib/store/stable-rows';
+import type { Projection } from '@/lib/store/app-state';
 
 import { madeOnce } from './made-once';
 
 /** An exercise of the library in one language: of the catalog as the user has it, or the user's own. */
-export type LibraryExercise = {
+export type LibraryExercise = GroupFields & {
   readonly id: string;
   readonly type: ExerciseType;
-  readonly muscleGroup: MuscleGroup | null;
   readonly name: string;
   /** The other names a search finds it by. */
   readonly synonyms: readonly string[];
 };
 
-/** The user's own exercises by id, as the store has them. */
-export type OwnExercises = RowsById<Exercise>;
-/** The user's edits of catalog exercises by the id of their row, as the store has them. */
-export type CatalogEditsRows = RowsById<ExerciseEdits>;
-
-/** The catalog exercises in the archive by the id of their row, as the store has them. */
-export type ArchivedRows = RowsById<ArchivedExercise>;
+/** A list of the library: a group, cardio, or the exercises without a group (requirements 2.2). */
+export type LibraryList = {
+  readonly group: Group;
+  /** What it lists. All of them are in the archive when the group is. */
+  readonly exercises: readonly LibraryExercise[];
+  /** Those of its exercises that are in the archive by themselves: it does not list them. */
+  readonly archived: readonly LibraryExercise[];
+};
 
 export type Library = {
-  /** By name, in the alphabet of the language: every list of exercises keeps this order. */
+  /** In their order; those of the groups in the archive too. */
+  readonly lists: readonly LibraryList[];
+  /**
+   * What is outside the archive, by name, in the alphabet of the language: every list of exercises keeps
+   * this order.
+   */
   readonly exercises: readonly LibraryExercise[];
 };
 
-const notArchived = madeOnce((catalog: Catalog) =>
-  madeOnce((archived: ArchivedRows): Catalog => {
-    const slugs = new Set(Object.values(archived).map(({ exerciseSlug }) => exerciseSlug));
-    return slugs.size === 0 ? catalog : catalog.filter(({ slug }) => !slugs.has(slug));
-  }),
+/** What of the user's a library is made of, as the store has it. */
+export type LibraryRows = Pick<
+  Projection,
+  | 'exercises'
+  | 'exerciseEdits'
+  | 'archivedExercises'
+  | 'ownGroups'
+  | 'groupPlaces'
+  | 'archivedGroups'
+>;
+type OwnExercises = LibraryRows['exercises'];
+type CatalogEditsRows = LibraryRows['exerciseEdits'];
+
+const grouped = madeOnce((own: LibraryRows['ownGroups']) =>
+  madeOnce((places: LibraryRows['groupPlaces']) =>
+    madeOnce((archived: LibraryRows['archivedGroups']) =>
+      groupsInOrder({
+        own: Object.values(own),
+        places: Object.values(places),
+        archived: Object.values(archived),
+      }),
+    ),
+  ),
 );
 
-/**
- * The catalog without the exercises in the archive: they are in no list, count, search or choice
- * (requirements 4.9). The one place that joins the two; the same object while both are.
- */
-export const catalogOutsideArchive = (catalog: Catalog, archived: ArchivedRows): Catalog =>
-  notArchived(catalog)(archived);
+/** Every group of the user in their order: the same object while its rows are. */
+export const groupsOf = ({
+  ownGroups,
+  groupPlaces,
+  archivedGroups,
+}: LibraryRows): readonly Group[] => grouped(ownGroups)(groupPlaces)(archivedGroups);
+
+/** What the library has a screen of: a group, cardio, or what is without a group. */
+export const listGroupIn = (rows: LibraryRows, key: GroupKey): Group | undefined =>
+  [...groupsOf(rows), CARDIO_LIST, WITHOUT_GROUP_LIST].find((group) => group.key === key);
 
 type InLocale<T> = (locale: Locale) => T;
 
@@ -75,12 +110,13 @@ const asListed = (
   edits?: ExerciseEdits,
 ): LibraryExercise => {
   const catalog = catalogFields(entry, locale);
-  const { name, type, muscleGroup } = exerciseAsEdited(catalog, edits);
+  const { name, type, muscleGroup, ownGroupId } = exerciseAsEdited(catalog, edits);
   const synonyms = entry.synonyms[locale];
   return {
     id: entry.slug,
     type,
     muscleGroup,
+    ownGroupId,
     name,
     synonyms: name === catalog.name ? synonyms : [catalog.name, ...synonyms],
   };
@@ -107,50 +143,83 @@ const ofEdits = madeOnce((catalog: Catalog) =>
   ),
 );
 
-const ofOwn = madeOnce(({ id, type, muscleGroup, name }: Exercise): LibraryExercise => ({
-  id,
-  type,
-  muscleGroup,
-  name,
-  synonyms: [],
-}));
+const ofOwn = madeOnce(
+  ({ id, type, muscleGroup, ownGroupId, name }: Exercise): LibraryExercise => ({
+    id,
+    type,
+    muscleGroup,
+    ownGroupId,
+    name,
+    synonyms: [],
+  }),
+);
 
-const libraries = madeOnce((catalog: Catalog) =>
+/** Every exercise there is, by name. */
+const everyExercise = madeOnce((catalog: Catalog) =>
   madeOnce((own: OwnExercises) =>
     madeOnce((edits: CatalogEditsRows) =>
-      perLocale((locale): Library => {
-        const exercises = [
+      perLocale((locale): readonly LibraryExercise[] =>
+        [
           ...new Map([...ofCatalog(catalog)(locale), ...ofEdits(catalog)(edits)(locale)]).values(),
           ...Object.values(own).map(ofOwn),
-        ];
-        return { exercises: exercises.sort((a, b) => compareNames(locale, a.name, b.name)) };
-      }),
+        ].sort((a, b) => compareNames(locale, a.name, b.name)),
+      ),
     ),
   ),
 );
 
-/** What a library is made of. */
-export type LibrarySources = {
-  readonly catalog: Catalog;
-  readonly own: OwnExercises;
-  readonly edits: CatalogEditsRows;
-  readonly archived: ArchivedRows;
-};
+/** The one place that joins the library and the archive (requirements 4.9). */
+const libraries = madeOnce((exercises: readonly LibraryExercise[]) =>
+  madeOnce((groups: readonly Group[]) =>
+    madeOnce((archivedRows: LibraryRows['archivedExercises']): Library => {
+      const alone = new Set(Object.values(archivedRows).map(({ exerciseSlug }) => exerciseSlug));
+      const lists = [...groups, CARDIO_LIST, WITHOUT_GROUP_LIST].map((group) => ({
+        group,
+        exercises: [] as LibraryExercise[],
+        archived: [] as LibraryExercise[],
+      }));
+      const byKey = new Map(lists.map((list) => [list.group.key, list]));
+      const shown = exercises.filter((exercise) => {
+        const { key, isArchived } = listOf(groups, exercise);
+        const list = byKey.get(key);
+        const isAlone = alone.has(exercise.id);
+        (isAlone ? list?.archived : list?.exercises)?.push(exercise);
+        return !isAlone && !isArchived;
+      });
+      return { lists, exercises: shown };
+    }),
+  ),
+);
 
-/** The library in a language, made once: the same object while its sources and the language are the same. */
-export const libraryIn = (
-  { catalog, own, edits, archived }: LibrarySources,
-  locale: Locale,
-): Library => libraries(catalogOutsideArchive(catalog, archived))(own)(edits)(locale);
+/** The library in a language, made once: the same object while its rows and the language are the same. */
+export const libraryIn = (catalog: Catalog, rows: LibraryRows, locale: Locale): Library =>
+  libraries(everyExercise(catalog)(rows.exercises)(rows.exerciseEdits)(locale))(groupsOf(rows))(
+    rows.archivedExercises,
+  );
 
-/** One exercise of the library. */
+/** One exercise, in the archive or not. */
 export const exerciseIn = (
-  { catalog, own, edits, archived }: LibrarySources,
+  catalog: Catalog,
+  { exercises, exerciseEdits }: LibraryRows,
   id: string,
   locale: Locale,
 ): LibraryExercise | undefined => {
-  const row = own[id];
+  const row = exercises[id];
   if (row !== undefined) return ofOwn(row);
-  const listed = catalogOutsideArchive(catalog, archived);
-  return ofEdits(listed)(edits)(locale).get(id) ?? ofCatalog(listed)(locale).get(id);
+  return ofEdits(catalog)(exerciseEdits)(locale).get(id) ?? ofCatalog(catalog)(locale).get(id);
+};
+
+/** What an exercise is in the archive with, if it is there: by itself first, or its group. */
+export type InArchive =
+  { readonly kind: 'alone' } | { readonly kind: 'group'; readonly group: Group };
+
+export const archiveOf = (
+  rows: LibraryRows,
+  id: string,
+  exercise: GroupFields & { readonly type: ExerciseType },
+): InArchive | null => {
+  const isAlone = Object.values(rows.archivedExercises).some((row) => row.exerciseSlug === id);
+  if (isAlone) return { kind: 'alone' };
+  const group = listOf(groupsOf(rows), exercise);
+  return group.isArchived ? { kind: 'group', group } : null;
 };

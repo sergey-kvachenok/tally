@@ -2,6 +2,7 @@ export { AddButton } from './add-button';
 export { Card } from './card';
 export { ChoiceCards } from './choice-cards';
 export { Footer } from './footer';
+export { Letters } from './letters';
 export { LinkRow } from './link-row';
 export { OwnChip } from './own-chip';
 export { PictureChoice } from './picture-choice';

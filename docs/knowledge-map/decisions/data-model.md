@@ -9,9 +9,10 @@ server-clock trigger, the registration tables and `register_device` with the fir
 metadata generated from it (`.claude/rules/supabase.md`, "The client's row-change
 metadata is generated from SQL") and the write path: `command_log`, `apply_commands` and
 `apply_row_changes` (`offline.md`, "Server dispatcher"), the exercise catalog with
-`add_reference_policies` (`0006_catalog.sql`), the own exercises
-with their sets (`0007_exercises.sql`) and the user's edits of catalog exercises with theirs
-(`0008_exercise_edits.sql`). Every other table, column, function
+`add_reference_policies` (`0006_catalog.sql`), the groups
+of the library (`0007_groups.sql`), the own exercises with their sets (`0008_exercises.sql`), the
+user's edits of catalog exercises with theirs (`0009_exercise_edits.sql`) and the exercises in the
+archive (`0010_archive.sql`). Every other table, column, function
 and policy helper named below is the target of the step that builds it.
 
 ## Access and integrity

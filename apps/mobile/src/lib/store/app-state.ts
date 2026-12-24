@@ -1,16 +1,19 @@
 import type {
   ArchivedExercise,
+  ArchivedGroup,
   Exercise,
   ExerciseEdits,
   ExerciseEditSet,
   ExerciseSet,
+  GroupPlace,
+  OwnGroup,
   UserSettings,
 } from '@tally/shared/model';
 
 import type { RowsById } from './stable-rows';
 
-// What screens read: the settings, the user's own exercises, their edits of the catalog's, what of it is
-// in the archive, and the state of the outbox. Written only through store-writes.ts: a command patches
+// What screens read: the settings, the groups, the user's own exercises, their edits of the catalog's,
+// the archive, and the state of the outbox. Written only through store-writes.ts: a command patches
 // exactly the rows it touched; the runtime start projects everything.
 
 export type SyncStatus = {
@@ -35,6 +38,10 @@ export type IdLists = Readonly<Record<string, readonly string[]>>;
 /** The rows the store projects from SQLite. */
 export type Projection = {
   readonly settings: UserSettings | null;
+  /** The user's own groups, the places of groups and the groups in the archive, by the ids of the rows. */
+  readonly ownGroups: RowsById<OwnGroup>;
+  readonly groupPlaces: RowsById<GroupPlace>;
+  readonly archivedGroups: RowsById<ArchivedGroup>;
   /** The own exercises by id. */
   readonly exercises: RowsById<Exercise>;
   /** Their sets by id, and per exercise the ids of its sets in their order. */
@@ -52,6 +59,9 @@ export type AppState = Projection & { readonly sync: SyncStatus };
 
 export const EMPTY_PROJECTION: Projection = {
   settings: null,
+  ownGroups: {},
+  groupPlaces: {},
+  archivedGroups: {},
   exercises: {},
   exerciseSets: {},
   exerciseSetIds: {},

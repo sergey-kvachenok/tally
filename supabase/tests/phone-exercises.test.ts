@@ -159,7 +159,7 @@ describe('an own exercise', () => {
     const sets = (exerciseSetIds[run.id] ?? []).flatMap((id) => exerciseSets[id] ?? []);
     expect([restored, ...sets]).toMatchObject(made);
     if (restored === undefined) throw new Error('no exercise after the restart');
-    const form = openStored(restored, sets, makeSettings());
+    const form = openStored(restored, sets, makeSettings(), []);
     write(
       SaveExercise,
       savedDraft(form, { ...form.draft, recordsDistance: false, recordsReps: true }),

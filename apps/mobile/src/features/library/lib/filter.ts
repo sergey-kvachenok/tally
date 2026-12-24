@@ -1,12 +1,7 @@
-import {
-  EXERCISE_TYPE,
-  type ExerciseType,
-  type LibraryGroup,
-  type MuscleGroup,
-} from '@tally/shared/model';
+import { CARDIO_LIST, type Group, WITHOUT_GROUP_LIST } from '@tally/shared/exercise';
+import { EXERCISE_TYPE, type ExerciseType, type GroupKey } from '@tally/shared/model';
 
-import { listGroupOf, MUSCLE_GROUPS } from './groups';
-import type { LibraryExercise } from './library';
+import type { Library, LibraryExercise, LibraryList } from './library';
 
 // The filter by type (requirements 4.2, 4.4). No type is chosen: null.
 
@@ -21,24 +16,22 @@ export const ofType = (
 ): readonly LibraryExercise[] =>
   filter === null ? exercises : exercises.filter(({ type }) => type === filter);
 
-export const inGroup = (
-  exercises: readonly LibraryExercise[],
-  group: LibraryGroup,
-): readonly LibraryExercise[] => exercises.filter((exercise) => listGroupOf(exercise) === group);
+export const listIn = ({ lists }: Library, key: GroupKey): LibraryList | undefined =>
+  lists.find(({ group }) => group.key === key);
 
 /** The types some of `exercises` have. */
 export const typesAmong = (exercises: readonly LibraryExercise[]): readonly ExerciseType[] =>
   EXERCISE_TYPES.filter((type) => exercises.some((exercise) => exercise.type === type));
 
-type GroupCount = { readonly group: MuscleGroup; readonly count: number };
+/** Whether it is a group, which has a tile, a menu and a place among the others. */
+export const isGroup = (group: Group): boolean =>
+  group !== CARDIO_LIST && group !== WITHOUT_GROUP_LIST;
+
+type GroupCount = { readonly group: Group; readonly count: number };
 
 /** The tiles: with a chosen type, its exercises only and no tile without any; otherwise every group. */
-export const groupTiles = (
-  exercises: readonly LibraryExercise[],
-  filter: TypeFilter,
-): readonly GroupCount[] => {
-  const shown = ofType(exercises, filter);
-  return MUSCLE_GROUPS.map((group) => ({ group, count: inGroup(shown, group).length })).filter(
-    ({ count }) => filter === null || count > 0,
-  );
-};
+export const groupTiles = ({ lists }: Library, filter: TypeFilter): readonly GroupCount[] =>
+  lists
+    .filter(({ group }) => isGroup(group) && !group.isArchived)
+    .map(({ group, exercises }) => ({ group, count: ofType(exercises, filter).length }))
+    .filter(({ count }) => filter === null || count > 0);

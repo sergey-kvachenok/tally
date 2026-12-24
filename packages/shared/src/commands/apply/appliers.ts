@@ -1,6 +1,10 @@
 import type { ImplementedKind } from '../payloads';
 import { COMMAND_KIND } from '../vocabulary';
-import { applyArchiveCatalogExercise, applyUnarchiveCatalogExercise } from './apply-archive';
+import {
+  applyArchiveCatalogExercise,
+  applyRearchiveCatalogExercise,
+  applyUnarchiveCatalogExercise,
+} from './apply-archive';
 import {
   applyResetCatalogExercise,
   applyRestoreCatalogExercise,
@@ -8,6 +12,12 @@ import {
 } from './apply-catalog-edits';
 import { applyDeleteExercise, applyRestoreExercise } from './apply-delete-exercise';
 import { applyCreateExercise, applySaveExercise } from './apply-exercise-form';
+import {
+  applyArchiveGroup,
+  applyCreateGroup,
+  applyRenameGroup,
+  applyUnarchiveGroup,
+} from './apply-groups';
 import type { Applier } from './apply-result';
 import { applyUpdateSettings } from './apply-update-settings';
 
@@ -23,4 +33,9 @@ export const APPLIERS: { readonly [K in ImplementedKind]: Applier<K> } = {
   [COMMAND_KIND.RestoreCatalogExercise]: applyRestoreCatalogExercise,
   [COMMAND_KIND.ArchiveCatalogExercise]: applyArchiveCatalogExercise,
   [COMMAND_KIND.UnarchiveCatalogExercise]: applyUnarchiveCatalogExercise,
+  [COMMAND_KIND.RearchiveCatalogExercise]: applyRearchiveCatalogExercise,
+  [COMMAND_KIND.CreateGroup]: applyCreateGroup,
+  [COMMAND_KIND.RenameGroup]: applyRenameGroup,
+  [COMMAND_KIND.ArchiveGroup]: applyArchiveGroup,
+  [COMMAND_KIND.UnarchiveGroup]: applyUnarchiveGroup,
 };

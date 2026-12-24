@@ -206,7 +206,7 @@ describe('the main screen', () => {
 
 describe('a group', () => {
   const open = (group: Parameters<typeof LIBRARY_TEST_ID.group>[0]) => {
-    m = mount(<GroupScreen group={group} />);
+    m = mount(<GroupScreen groupKey={group} />);
   };
 
   it('shows its name, how many exercises, its types and its exercises by name', () => {
@@ -321,7 +321,7 @@ describe('own exercises', () => {
     m = mount(<LibraryScreen />);
     expect(byTestId(LIBRARY_TEST_ID.group('forearms')).textContent).toBe('Предплечья6');
     m.unmount();
-    m = mount(<GroupScreen group="forearms" />);
+    m = mount(<GroupScreen groupKey="forearms" />);
     expect(labels(ROW)).toEqual([
       'Вис на перекладине, Время',
       'Вис на полотенце, Время',
@@ -363,7 +363,7 @@ describe('own exercises', () => {
     expect(find(LIBRARY_TEST_ID.WithoutGroup)).toBeNull();
     own(INCLINE, HANG);
     m.unmount();
-    m = mount(<GroupScreen group="none" />);
+    m = mount(<GroupScreen groupKey="none" />);
     expect(byTestId(LIBRARY_TEST_ID.GroupScreen).textContent).toContain('Без группы1 упражнение');
     expect(labels(ROW)).toEqual(['Вис на полотенце, Время']);
   });
@@ -381,7 +381,7 @@ describe('own exercises', () => {
     act(() => {
       markExercise(RUN.id);
     });
-    m = mount(<GroupScreen group="cardio" />);
+    m = mount(<GroupScreen groupKey="cardio" />);
     const screen = byTestId(LIBRARY_TEST_ID.GroupScreen);
     expect(screen.textContent).toContain('Кардио');
     expect(all(TYPE)).toEqual([]);
@@ -393,7 +393,7 @@ describe('own exercises', () => {
 
   it('open their form by a tap, and so does an exercise of the catalog', () => {
     own(INCLINE);
-    m = mount(<GroupScreen group="chest" />);
+    m = mount(<GroupScreen groupKey="chest" />);
     tap(LIBRARY_TEST_ID.exercise(INCLINE.id));
     expect(router.push).toHaveBeenCalledWith(`/exercise/${INCLINE.id}`);
     tap(LIBRARY_TEST_ID.exercise('barbell-bench-press'));
@@ -402,7 +402,7 @@ describe('own exercises', () => {
 
   it('a new one renders no row that was there', () => {
     own(INCLINE);
-    m = mount(<GroupScreen group="none" />);
+    m = mount(<GroupScreen groupKey="none" />);
     own(INCLINE, HANG);
     m.reset();
     own(INCLINE, HANG, { ...HANG, id: testUuid(703), name: 'Планка на кольцах' });
@@ -431,19 +431,19 @@ describe('an edited exercise of the catalog', () => {
     const countOf = (group: 'core' | 'chest') =>
       Number(/\d+$/.exec(byTestId(LIBRARY_TEST_ID.group(group)).textContent)?.[0]);
     const [core, chest] = [countOf('core'), countOf('chest')];
-    edit({ muscleGroup: 'chest', changesMuscleGroup: true, type: 'bodyweight' });
+    edit({ muscleGroup: 'chest', changesGroup: true, type: 'bodyweight' });
     expect([countOf('core'), countOf('chest')]).toEqual([core - 1, chest + 1]);
-    edit({ changesMuscleGroup: true });
+    edit({ changesGroup: true });
     expect(byTestId(LIBRARY_TEST_ID.WithoutGroup).textContent).toBe('1 упражнение без группы');
     m.unmount();
     edit({ type: 'cardio', changesCardioFields: true, recordsTime: true });
-    m = mount(<GroupScreen group="cardio" />);
+    m = mount(<GroupScreen groupKey="cardio" />);
     expect(byTestId(PLANK_ROW).getAttribute('aria-label')).toBe('Планка, Кардио');
   });
 
   it('stands in the alphabet by its new name, and is found by it and by the catalog’s, which is shown', () => {
     edit({ name: 'Ёлочка' });
-    m = mount(<GroupScreen group="core" />);
+    m = mount(<GroupScreen groupKey="core" />);
     const names = labels(ROW);
     expect(names).toContain('Ёлочка, Время');
     expect(names.indexOf('Ёлочка, Время')).toBeLessThan(
@@ -465,7 +465,7 @@ describe('an edited exercise of the catalog', () => {
   });
 
   it('renders no other row, and none when the row shows the same', () => {
-    m = mount(<GroupScreen group="core" />);
+    m = mount(<GroupScreen groupKey="core" />);
     m.reset();
     edit({ restSec: 60 });
     expect(Object.fromEntries(m.renders)).toEqual({});
@@ -496,7 +496,7 @@ describe('an exercise of the catalog in the archive', () => {
     type('планка');
     expect(labels(ROW)).toEqual(['Боковая планка, Время']);
     m.unmount();
-    m = mount(<GroupScreen group="core" />);
+    m = mount(<GroupScreen groupKey="core" />);
     expect(labels(ROW)).not.toContain('Планка, Время');
     m.reset();
     archive();
@@ -528,18 +528,18 @@ describe('the ways to the form', () => {
   });
 
   it('«+» in a group opens the form with that group; in the list without one and of cardio, with none', () => {
-    m = mount(<GroupScreen group="upper_back" />);
+    m = mount(<GroupScreen groupKey="upper_back" />);
     tap(action(LIBRARY_TEST_ID.GroupScreen));
     expect(router.push).toHaveBeenLastCalledWith('/exercise/new?group=upper_back');
     m.unmount();
     for (const group of ['none', 'cardio'] as const) {
       vi.mocked(router.push).mockReset();
-      m = mount(<GroupScreen group={group} />);
+      m = mount(<GroupScreen groupKey={group} />);
       tap(action(LIBRARY_TEST_ID.GroupScreen));
       expect(router.push).toHaveBeenLastCalledWith('/exercise/new');
       m.unmount();
     }
-    m = mount(<GroupScreen group="cardio" />);
+    m = mount(<GroupScreen groupKey="cardio" />);
   });
 
   it('«Создать «…»» takes the typed text, under what is found and when nothing is', () => {
@@ -565,13 +565,13 @@ describe('an exercise saved just now', () => {
     act(() => {
       markExercise(HANG.id);
     });
-    m = mount(<GroupScreen group="none" />);
+    m = mount(<GroupScreen groupKey="none" />);
     // The row and the mark over it.
     expect(byTestId(LIBRARY_TEST_ID.exercise(HANG.id)).textContent).toBe(
       'Вис на полотенцеВис на полотенце',
     );
     m.unmount();
-    m = mount(<GroupScreen group="none" />);
+    m = mount(<GroupScreen groupKey="none" />);
     expect(byTestId(LIBRARY_TEST_ID.exercise(HANG.id)).textContent).toBe('Вис на полотенце');
     m.unmount();
     m = mount(<LibraryScreen />);
@@ -585,11 +585,11 @@ describe('a saved exercise far down its list', () => {
   it('is there at once, though a long list mounts its rows part by part', () => {
     const last = makeExercise({ name: 'Яя последнее', muscleGroup: 'quads' });
     own(last);
-    m = mount(<GroupScreen group="quads" />);
+    m = mount(<GroupScreen groupKey="quads" />);
     expect(find(LIBRARY_TEST_ID.exercise(last.id))).toBeNull();
     m.unmount();
     markExercise(last.id);
-    m = mount(<GroupScreen group="quads" />);
+    m = mount(<GroupScreen groupKey="quads" />);
     expect(find(LIBRARY_TEST_ID.exercise(last.id))).not.toBeNull();
   });
 });
@@ -663,7 +663,7 @@ describe('the catalog behind the screens', () => {
       nameUser: () => undefined,
       isActive: () => true,
     });
-    m = mount(<GroupScreen group={MUSCLE_GROUP.Core} />);
+    m = mount(<GroupScreen groupKey={MUSCLE_GROUP.Core} />);
     expect(labels(ROW)).toEqual(['Планка, Время', 'Присед, Вес']);
     m.reset();
     await act(async () => {

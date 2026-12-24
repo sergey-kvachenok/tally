@@ -89,18 +89,29 @@ const isSetSql = (column: ColumnSpec, isSet: boolean): string => {
   return isSet ? column.name : `not ${column.name}`;
 };
 
-/** A rule between two columns, named by both. */
+/** A rule between columns, named by all of them. */
 const rowRuleSql = (table: string, columns: readonly ColumnSpec[], rule: RowRule): string => {
   const columnOf = (field: string): ColumnSpec => {
     const column = columns.find(({ name }) => name === snakeOf(field));
     if (column === undefined) throw new TypeError(`${table} has no column of ${field}`);
     return column;
   };
+  const checkSql = (about: readonly ColumnSpec[], predicate: string): string =>
+    `  constraint ${checkNameOf(table, about.map(({ name }) => name).join('_'))} check (${predicate})`;
+  if ('exactlyOne' in rule) {
+    const about = rule.exactlyOne.map(columnOf);
+    const flag = about.find(({ kind }) => kind === STORAGE_KIND.Boolean);
+    if (flag !== undefined) throw new TypeError(`${flag.name} is a flag: it is never null`);
+    return checkSql(
+      about,
+      `pg_catalog.num_nonnulls(${about.map(({ name }) => name).join(', ')}) = 1`,
+    );
+  }
   const [when, about] = [columnOf(rule.when), columnOf(rule.field)];
-  return `  constraint ${identifier(`${table}_${when.name}_${about.name}_check`)} check (${isSetSql(
-    when,
-    false,
-  )} or ${isSetSql(about, rule.must === FIELD_STATE.Set)})`;
+  return checkSql(
+    [when, about],
+    `${isSetSql(when, false)} or ${isSetSql(about, rule.must === FIELD_STATE.Set)}`,
+  );
 };
 
 /** The key the columns mark, if any, under the name Postgres gives it by itself. */

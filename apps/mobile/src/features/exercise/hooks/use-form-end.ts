@@ -1,14 +1,16 @@
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { listOf } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { APP_ROUTES } from '@tally/shared/model';
+import { APP_ROUTES, type GroupFields, NO_GROUP } from '@tally/shared/model';
 import { router } from 'expo-router';
 import { useRef } from 'react';
 
 import { dropFocusedField, takeFocusedField } from '@/components/ui';
-import { listGroupOf, markAgain, markExercise } from '@/features/library';
+import { groupsOf, markAgain, markExercise } from '@/features/library';
 import type { DispatchInput } from '@/lib/store/dispatch-types';
 import { newUuid } from '@/lib/store/new-uuid';
 import { showDone, showRefused } from '@/lib/store/show-message';
+import { readAppState } from '@/lib/store/use-app-store';
 import { useDispatch } from '@/lib/store/use-dispatch';
 
 import {
@@ -25,7 +27,7 @@ import { noteEditsRestored } from './exercise-ui-store';
 /** What a gesture on the exercise of a form does besides its command. */
 type Ending = {
   /** The exercise whose list opens. */
-  readonly listed: Pick<ExerciseDraft, 'type' | 'muscleGroup'>;
+  readonly listed: GroupFields & Pick<ExerciseDraft, 'type'>;
   /** Its row is still there, so it is marked. */
   readonly isKept: boolean;
   /** Once «Отменить» was applied. */
@@ -46,7 +48,7 @@ export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
   const leave = ({ listed, isKept }: Ending) => {
     isDone.current = true;
     if (isKept) markExercise(listedId(opened));
-    router.dismissTo(APP_ROUTES.libraryGroup(listGroupOf(listed)));
+    router.dismissTo(APP_ROUTES.libraryGroup(listOf(readAppState(groupsOf), listed).key));
   };
   const save = () => {
     if (isDone.current || !takeFocusedField() || !isNamed(draft())) return;
@@ -101,7 +103,7 @@ export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
     run(
       { kind: COMMAND_KIND.ResetCatalogExercise, payload: { exerciseSlug }, source },
       {
-        listed: origin.catalog,
+        listed: origin.isCatalogGroupArchived ? { ...origin.catalog, ...NO_GROUP } : origin.catalog,
         isKept: true,
         onUndone: () => {
           noteEditsRestored(exerciseSlug);

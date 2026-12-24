@@ -62,8 +62,8 @@ export const hasDistance = (exercise: Recording): boolean =>
   setFieldsOf(exercise).includes('distance');
 /** Whether its sets have a time, and so the exercise a set timer. */
 export const hasTime = (exercise: Recording): boolean => setFieldsOf(exercise).includes('timeSec');
-/** Whether it may have a muscle group (requirements 2.2). */
-export const hasMuscleGroup = (exercise: OfType): boolean => !isCardio(exercise);
+/** Whether it may be in a group, of either kind (requirements 2.2). */
+export const hasGroup = (exercise: OfType): boolean => !isCardio(exercise);
 export const hasEquipment = ({ type }: OfType): boolean =>
   Object.values<ExerciseType>(EQUIPMENT_TYPE).includes(type);
 

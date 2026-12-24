@@ -18,12 +18,37 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   client_ts TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );`,
+  `CREATE TABLE IF NOT EXISTS own_groups (
+  id TEXT NOT NULL PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  client_ts TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);`,
+  `CREATE TABLE IF NOT EXISTS group_places (
+  id TEXT NOT NULL PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  muscle_group TEXT,
+  own_group_id TEXT,
+  position INTEGER NOT NULL,
+  client_ts TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);`,
+  `CREATE TABLE IF NOT EXISTS archived_groups (
+  id TEXT NOT NULL PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  muscle_group TEXT,
+  own_group_id TEXT,
+  client_ts TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);`,
   `CREATE TABLE IF NOT EXISTS exercises (
   id TEXT NOT NULL PRIMARY KEY,
   user_id TEXT NOT NULL,
   name TEXT NOT NULL,
   type TEXT NOT NULL,
   muscle_group TEXT,
+  own_group_id TEXT,
   records_distance INTEGER NOT NULL,
   records_time INTEGER NOT NULL,
   records_reps INTEGER NOT NULL,
@@ -64,7 +89,8 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   name TEXT,
   type TEXT,
   muscle_group TEXT,
-  changes_muscle_group INTEGER NOT NULL,
+  own_group_id TEXT,
+  changes_group INTEGER NOT NULL,
   records_distance INTEGER NOT NULL,
   records_time INTEGER NOT NULL,
   records_reps INTEGER NOT NULL,
@@ -138,6 +164,10 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   envelope TEXT NOT NULL,
   refusal_reason TEXT
 );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS group_places_user_id_muscle_group_key ON group_places (user_id, muscle_group);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS group_places_user_id_own_group_id_key ON group_places (user_id, own_group_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS archived_groups_user_id_muscle_group_key ON archived_groups (user_id, muscle_group);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS archived_groups_user_id_own_group_id_key ON archived_groups (user_id, own_group_id);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS exercise_edits_user_id_exercise_slug_key ON exercise_edits (user_id, exercise_slug);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS archived_exercises_user_id_exercise_slug_key ON archived_exercises (user_id, exercise_slug);`,
   `CREATE INDEX IF NOT EXISTS outbox_order_idx ON outbox (client_ts, seq);`,

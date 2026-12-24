@@ -5,16 +5,11 @@ import { useEffect, useState } from 'react';
 
 import { APP_ERROR_KIND } from '@/lib/errors/constants';
 import { reportError } from '@/lib/errors/error-sink';
-import { catalogOutsideArchive } from '@/features/library';
+import { archiveOf, groupsOf } from '@/features/library';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 import type { AppState } from '@/lib/store/app-state';
 import { newUuid } from '@/lib/store/new-uuid';
-import {
-  selectArchived,
-  selectCatalogEdits,
-  selectOwnExercises,
-  selectSettings,
-} from '@/lib/store/selectors';
+import { selectCatalogEdits, selectOwnExercises, selectSettings } from '@/lib/store/selectors';
 import { readAppState, readShownCatalog } from '@/lib/store/use-app-store';
 
 import { useTimesRestored } from '../hooks/exercise-ui-store';
@@ -33,14 +28,13 @@ const openOwn = (state: AppState, id: string): Opening => {
   const stored = (exerciseSetIds[id] ?? []).flatMap((setId) => exerciseSets[setId] ?? []);
   // Every stored exercise has a set. A form without them would save a list of its own over them.
   if (stored.length === 0) return { form: null, isBroken: true };
-  return { form: openStored(exercise, stored, settings), isBroken: false };
+  return { form: openStored(exercise, stored, settings, groupsOf(state)), isBroken: false };
 };
 
 const openFromCatalog = (state: AppState, slug: string): Opening => {
   const { exerciseEditSets, exerciseEditSetIds } = state;
   const settings = selectSettings(state);
-  const catalog = catalogOutsideArchive(readShownCatalog() ?? [], selectArchived(state));
-  const entry = catalog.find((exercise) => exercise.slug === slug);
+  const entry = readShownCatalog()?.find((exercise) => exercise.slug === slug);
   if (settings === null || entry === undefined) return NOT_THERE;
   const row = Object.values(selectCatalogEdits(state)).find(
     ({ exerciseSlug }) => exerciseSlug === slug,
@@ -51,6 +45,7 @@ const openFromCatalog = (state: AppState, slug: string): Opening => {
     row,
     setRows: (exerciseEditSetIds[row?.id ?? ''] ?? []).flatMap((id) => exerciseEditSets[id] ?? []),
     defaults: settings,
+    groups: groupsOf(state),
     newId: newUuid,
   });
   return { form, isBroken: false };
@@ -58,7 +53,9 @@ const openFromCatalog = (state: AppState, slug: string): Opening => {
 
 const open = (id: string): Opening => {
   const state = readAppState((now) => now);
-  return id in selectOwnExercises(state) ? openOwn(state, id) : openFromCatalog(state, id);
+  const opening = id in selectOwnExercises(state) ? openOwn(state, id) : openFromCatalog(state, id);
+  const isArchived = opening.form !== null && archiveOf(state, id, opening.form.draft) !== null;
+  return isArchived ? NOT_THERE : opening;
 };
 
 const OpenedExercise = ({ id }: { readonly id: string }) => {

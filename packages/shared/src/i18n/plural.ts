@@ -30,6 +30,13 @@ export const EXERCISES: CountedWord = {
   many: MESSAGE_KEY.ExercisesMany,
 };
 
+/** What they do when their group goes to the archive: «1 упражнение уйдёт», «3 упражнения уйдут». */
+export const WILL_GO: CountedWord = {
+  one: MESSAGE_KEY.WillGoOne,
+  few: MESSAGE_KEY.WillGoFew,
+  many: MESSAGE_KEY.WillGoMany,
+};
+
 /** 2–4, 22–24, …, but not 12–14: the same in Russian and Polish. */
 const isFew = (count: number): boolean => {
   const units = count % 10;

@@ -7,21 +7,21 @@ import { ICON, LinkRow, useCells } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { groupTiles, inGroup, ofType, type TypeFilter } from '../lib/filter';
-import type { LibraryExercise } from '../lib/library';
+import { groupTiles, listIn, ofType, type TypeFilter } from '../lib/filter';
+import type { Library } from '../lib/library';
 import { GroupTile } from './group-tile';
 
-type Props = { readonly exercises: readonly LibraryExercise[]; readonly filter: TypeFilter };
+type Props = { readonly library: Library; readonly filter: TypeFilter };
 
 const openWithoutGroup = (): void => {
   router.push(APP_ROUTES.libraryGroup(WITHOUT_GROUP));
 };
 
-/** The tiles of the muscle groups, three in a line, and the way to what has no group (requirements 4.1). */
-export const GroupTiles = ({ exercises, filter }: Props) => {
+/** The tiles of the groups, three in a line, and the way to what has no group (requirements 4.1). */
+export const GroupTiles = ({ library, filter }: Props) => {
   const format = useFormatMessage();
   const { theme } = useTheme();
-  const withoutGroup = inGroup(ofType(exercises, filter), WITHOUT_GROUP).length;
+  const withoutGroup = ofType(listIn(library, WITHOUT_GROUP)?.exercises ?? [], filter).length;
   const { list, tiles } = theme.layout;
   const { line, cell } = useCells({
     outside: 2 * list.side,
@@ -40,8 +40,8 @@ export const GroupTiles = ({ exercises, filter }: Props) => {
       }}
     >
       <View style={line}>
-        {groupTiles(exercises, filter).map(({ group, count }) => (
-          <View key={group} style={cell}>
+        {groupTiles(library, filter).map(({ group, count }) => (
+          <View key={group.key} style={cell}>
             <GroupTile group={group} count={count} />
           </View>
         ))}

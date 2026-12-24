@@ -102,7 +102,7 @@ describe('SaveCatalogExercise', () => {
 
   it.each<[string, Partial<Edits>, string]>([
     ['a name over the limit', { name: 'я'.repeat(EXERCISE_NAME_MAX_LENGTH + 1) }, 'name'],
-    ['a group that is not said to be edited', { muscleGroup: 'chest' }, 'changesMuscleGroup'],
+    ['a group that is not said to be edited', { muscleGroup: 'chest' }, 'changesGroup'],
     ['a step that is not offered', { weightStep: 3, weightStepUnit: 'kg' }, 'weightStep'],
     ['a set twice', { sets: [newSet(FIRST), newSet(FIRST)] }, 'sets.1.id'],
   ])('refuses %s', (_name, values, field) => {
@@ -116,7 +116,7 @@ describe('ResetCatalogExercise', () => {
   const row = makeExerciseEdits({
     name: 'Приседания',
     muscleGroup: 'glutes',
-    changesMuscleGroup: true,
+    changesGroup: true,
     changesEquipment: true,
     ownEquipment: 'Смит',
     restSec: 0,

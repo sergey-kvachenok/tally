@@ -17,6 +17,7 @@ export const SQLSTATE = {
   InsufficientPrivilege: '42501',
   InvalidParameterValue: '22023',
   ForeignKeyViolation: '23503',
+  UniqueViolation: '23505',
   QueryCanceled: '57014',
 } as const;
 

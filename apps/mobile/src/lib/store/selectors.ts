@@ -24,6 +24,4 @@ export const selectWaitReason = (state: AppState): WaitReason =>
 export const selectOwnExercises = (state: AppState) => state.exercises;
 /** The user's edits of catalog exercises, by the id of their row. */
 export const selectCatalogEdits = (state: AppState) => state.exerciseEdits;
-/** The catalog exercises in the archive, by the id of the row that says so. */
-export const selectArchived = (state: AppState) => state.archivedExercises;
 export const selectLocale = (state: AppState) => state.settings?.locale;

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import {
   editedExerciseSchema,
-  EXERCISE_SETTINGS_RULES,
+  EXERCISE_RULES,
   exerciseSetSchema,
   PLANNED_SET_RULES,
 } from '../../model/exercise';
@@ -29,7 +29,7 @@ export const restoreExercisePayloadSchema = z
       z.strictObject(storedSetSchema.shape).superRefine(keepsRowRules(PLANNED_SET_RULES)),
     ),
   })
-  .superRefine(keepsRowRules(EXERCISE_SETTINGS_RULES));
+  .superRefine(keepsRowRules(EXERCISE_RULES));
 
 /** The payload that brings the stored rows back, without their owner and their clocks. */
 export const restoreExercisePayloadOf = (

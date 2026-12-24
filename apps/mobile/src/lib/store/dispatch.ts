@@ -57,14 +57,14 @@ const showApplied = (
 const run = (
   deps: DispatchDeps,
   command: Command,
-  { undoable = true, onUndone }: DispatchOptions,
+  { undoable = true, message: given, onUndone }: DispatchOptions,
   report: ReportSyncError,
 ): DispatchResult => {
   const model = createSqliteReadModel(deps.db, deps.userId);
   // Describe and apply read each row once; the store then reads what was written afresh.
   const reads = readThrough(model);
   // Describe before apply (the toast names what is about to change), only for a toast.
-  const description = undoable ? describeCommand(command, reads) : null;
+  const description = undoable && given === undefined ? describeCommand(command, reads) : null;
   const result = applyLocally(deps.db, reads, command, deps.clock, (applied) => {
     if (applied.changes.length > 0) {
       enqueueCommand(deps.db, toSentCommand(command, applied.changes));
@@ -81,7 +81,7 @@ const run = (
     report(SYNC_ERROR_KIND.Wake, `${command.kind} applied, sync not woken: ${errorDetail(error)}`);
   }
   try {
-    const message = description?.ok === true ? description.message : null;
+    const message = given ?? (description?.ok === true ? description.message : null);
     const shown = {
       model,
       changes: result.changes,

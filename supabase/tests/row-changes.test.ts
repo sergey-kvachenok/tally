@@ -108,11 +108,11 @@ describe('the row changes of a command', () => {
     const answers: string[] = [];
     for (const changes of attempts) answers.push(await refusal(STRANGER, changes));
     expect(answers).toEqual([
-      '23505',
+      SQLSTATE.UniqueViolation,
       SQLSTATE.InvalidParameterValue,
       SQLSTATE.InvalidParameterValue,
       SQLSTATE.InvalidParameterValue,
-      '23505',
+      SQLSTATE.UniqueViolation,
       SQLSTATE.ForeignKeyViolation,
       SQLSTATE.InvalidParameterValue,
     ]);

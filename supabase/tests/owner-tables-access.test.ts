@@ -1,11 +1,14 @@
 import { TABLE_NAME, type TableName } from '@tally/shared/model';
 import {
   makeArchivedExercise,
+  makeArchivedGroup,
   makeCatalog,
   makeExercise,
   makeExerciseEdits,
   makeExerciseEditSet,
   makeExerciseSet,
+  makeGroupPlace,
+  makeOwnGroup,
   makeSettings,
   SQUAT,
   TEST_ID,
@@ -29,12 +32,22 @@ const stranger = { role: CLIENT_ROLE.Authenticated, userId: STRANGER };
 const signedOut = { role: CLIENT_ROLE.Anon, userId: null };
 const noUser = { role: CLIENT_ROLE.Authenticated, userId: null };
 
+const STRANGER_GROUP = testUuid(140);
 const STRANGER_EXERCISE = testUuid(161);
 const STRANGER_EDITS = testUuid(181);
 
 /** One row of each account per table, a parent before the rows that name it. */
 const ROWS: Readonly<Record<TableName, readonly Row[]>> = {
   [TABLE_NAME.UserSettings]: [makeSettings(), makeSettings({ userId: STRANGER })],
+  [TABLE_NAME.OwnGroups]: [makeOwnGroup(), makeOwnGroup({ id: STRANGER_GROUP, userId: STRANGER })],
+  [TABLE_NAME.GroupPlaces]: [
+    makeGroupPlace(),
+    makeGroupPlace({ id: testUuid(141), userId: STRANGER, ownGroupId: STRANGER_GROUP }),
+  ],
+  [TABLE_NAME.ArchivedGroups]: [
+    makeArchivedGroup(),
+    makeArchivedGroup({ id: testUuid(142), userId: STRANGER, ownGroupId: STRANGER_GROUP }),
+  ],
   [TABLE_NAME.Exercises]: [
     makeExercise(),
     makeExercise({ id: STRANGER_EXERCISE, userId: STRANGER }),

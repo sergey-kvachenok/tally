@@ -1,6 +1,6 @@
 import {
   hasEquipment,
-  hasMuscleGroup,
+  hasGroup,
   hasTime,
   isCardio,
   resolveSettings,
@@ -14,7 +14,10 @@ import {
   EXERCISE_NOTE_MAX_LENGTH,
   EXERCISE_TEST_ID,
   type ExerciseType,
-  type MuscleGroup,
+  groupFieldsOf,
+  type GroupKey,
+  groupKeyOf,
+  NO_GROUP,
   type SetTimerMode,
   TAB,
 } from '@tally/shared/model';
@@ -81,9 +84,12 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
   const chooseTimer = (mode: SetTimerMode) => {
     if (takeFocusedField()) edit((now) => withTimerMode(now, mode, form.defaults));
   };
-  const chooseGroup = (group: MuscleGroup) => {
+  const chooseGroup = (group: GroupKey) => {
     if (!takeFocusedField()) return;
-    edit((now) => ({ ...now, muscleGroup: now.muscleGroup === group ? null : group }));
+    edit((now) => ({
+      ...now,
+      ...(groupKeyOf(now) === group ? NO_GROUP : groupFieldsOf(group)),
+    }));
   };
   return (
     <Screen
@@ -150,9 +156,7 @@ export const ExerciseForm = ({ opened }: { readonly opened: OpenedForm }) => {
             />
           </Card>
         ) : null}
-        {hasMuscleGroup(draft) ? (
-          <GroupSection selected={draft.muscleGroup} onChoose={chooseGroup} />
-        ) : null}
+        {hasGroup(draft) ? <GroupSection selected={draft} onChoose={chooseGroup} /> : null}
         <Section title={t(MESSAGE_KEY.Note)}>
           <TextField
             testID={EXERCISE_TEST_ID.Note}

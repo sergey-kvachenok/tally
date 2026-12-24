@@ -1,20 +1,18 @@
-import { EXERCISE_TYPE, type LibraryGroup } from '@tally/shared/model';
+import type { Group } from '@tally/shared/exercise';
 import { View } from 'react-native';
 
-import { Icon, ICON, UiText } from '@/components/ui';
+import { UiText } from '@/components/ui';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { TYPE_ICON } from '../constants';
-import { isMuscleGroup } from '../lib/groups';
-import { GroupFigure } from './group-figure';
+import { GroupPicture } from './group-picture';
 
 type Props = {
-  readonly group: LibraryGroup;
+  readonly group: Group;
   /** How many exercises are listed, in words. */
   readonly count: string;
 };
 
-/** The head of a group's screen: the figure on its box (of cardio the sign of its type, without a group the sign of all), and the number of exercises beside it. */
+/** The head of a group's screen: its picture on a box, and the number of exercises beside it. */
 export const GroupHead = ({ group, count }: Props) => {
   const { theme } = useTheme();
   const { side, bottom, gap, box } = theme.layout.listHead;
@@ -37,14 +35,7 @@ export const GroupHead = ({ group, count }: Props) => {
           backgroundColor: theme.colors.surface,
         }}
       >
-        {isMuscleGroup(group) ? (
-          <GroupFigure group={group} size="head" />
-        ) : (
-          <Icon
-            name={group === EXERCISE_TYPE.Cardio ? TYPE_ICON[group] : ICON.Squares}
-            color={theme.colors.textSecondary}
-          />
-        )}
+        <GroupPicture group={group} size="head" />
       </View>
       <UiText weight="semiBold" tone="textSecondary" style={{ flex: 1 }}>
         {count}

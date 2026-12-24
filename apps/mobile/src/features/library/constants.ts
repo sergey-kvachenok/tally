@@ -1,11 +1,5 @@
 import { MESSAGE_KEY, type MessageKey } from '@tally/shared/i18n';
-import {
-  EXERCISE_TYPE,
-  type ExerciseType,
-  type LibraryGroup,
-  MUSCLE_GROUP,
-  WITHOUT_GROUP,
-} from '@tally/shared/model';
+import { EXERCISE_TYPE, type ExerciseType } from '@tally/shared/model';
 
 import { ICON, type IconName } from '@/components/ui';
 
@@ -23,20 +17,5 @@ export const TYPE_ICON: Readonly<Record<ExerciseType, IconName>> = {
   [EXERCISE_TYPE.Cardio]: ICON.Heartbeat,
 };
 
-export const GROUP_LABEL: Readonly<Record<LibraryGroup, MessageKey>> = {
-  [MUSCLE_GROUP.Chest]: MESSAGE_KEY.GroupChest,
-  [MUSCLE_GROUP.UpperBack]: MESSAGE_KEY.GroupUpperBack,
-  [MUSCLE_GROUP.Lats]: MESSAGE_KEY.GroupLats,
-  [MUSCLE_GROUP.Shoulders]: MESSAGE_KEY.GroupShoulders,
-  [MUSCLE_GROUP.Biceps]: MESSAGE_KEY.GroupBiceps,
-  [MUSCLE_GROUP.Triceps]: MESSAGE_KEY.GroupTriceps,
-  [MUSCLE_GROUP.Forearms]: MESSAGE_KEY.GroupForearms,
-  [MUSCLE_GROUP.Core]: MESSAGE_KEY.GroupCore,
-  [MUSCLE_GROUP.Quads]: MESSAGE_KEY.GroupQuads,
-  [MUSCLE_GROUP.Hamstrings]: MESSAGE_KEY.GroupHamstrings,
-  [MUSCLE_GROUP.Glutes]: MESSAGE_KEY.GroupGlutes,
-  [MUSCLE_GROUP.Calves]: MESSAGE_KEY.GroupCalves,
-  // Cardio has no muscle group: it is listed under its type.
-  [EXERCISE_TYPE.Cardio]: TYPE_LABEL[EXERCISE_TYPE.Cardio],
-  [WITHOUT_GROUP]: MESSAGE_KEY.GroupNone,
-};
+/** How many letters of its name stand for a group of the user's own (requirements 4.1). */
+export const GROUP_LETTERS = 2;

@@ -1,8 +1,10 @@
+import { isGroupArchived } from '../../exercise/groups';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import { restoreExercisePayloadOf } from '../payloads/delete-exercise';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
+import { knownGroups } from './known-groups';
 import { applied, deleteRow, refuse, upsertRow } from './row-change-builders';
 
 /** «Удалить упражнение» (requirements 4.7): the user's own exercise and every set of it. */
@@ -13,6 +15,7 @@ export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = 
   const { id } = command.payload;
   const exercise = model.getExercise(id);
   if (exercise === null) return refuse(REFUSAL_REASON.ExerciseNotFound);
+  if (isGroupArchived(knownGroups(model), exercise)) return refuse(REFUSAL_REASON.GroupArchived);
   const sets = model.getExerciseSets(id);
   return applied(
     [

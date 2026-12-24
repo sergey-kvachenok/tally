@@ -120,6 +120,14 @@ const constantOf = (name: string, entries: readonly string[]): string[] => [
 const listOf = (values: readonly string[]): string =>
   `[${values.map((value) => `'${value}'`).join(', ')}]`;
 
+/** Each list of several on a line of its own, as the formatter of the repository writes them. */
+const uniqueOf = (unique: AllowlistedTable['unique']): string => {
+  const lists = unique.map((columns) => listOf(columns.map(camelOf)));
+  return lists.length > 1
+    ? `[\n${lists.map((list) => `    ${list},\n`).join('')}  ]`
+    : `[${lists.join('')}]`;
+};
+
 const parentsOf = (cascade: AllowlistedTable['cascade']): string =>
   cascade.length === 0
     ? '{}'
@@ -152,10 +160,7 @@ export const metadataModuleText = (tables: readonly AllowlistedTable[]): string 
     '',
     ...constantOf(
       'TABLE_UNIQUE',
-      tables.map(
-        ({ table, unique }) =>
-          `${table}: [${unique.map((columns) => listOf(columns.map(camelOf))).join(', ')}]`,
-      ),
+      tables.map(({ table, unique }) => `${table}: ${uniqueOf(unique)}`),
     ),
     '',
     ...constantOf(

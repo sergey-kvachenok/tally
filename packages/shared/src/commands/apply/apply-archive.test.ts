@@ -2,17 +2,19 @@ import { describe, expect, it } from 'vitest';
 
 import { formatMessage } from '../../i18n/format';
 import { LOCALE, type Locale } from '../../model/constants';
-import { NO_CATALOG_EDITS } from '../../model/exercise-edits';
+import { type CatalogEdits, NO_CATALOG_EDITS } from '../../model/exercise-edits';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
   DEADLIFT,
   fixedClock,
   makeArchivedExercise,
+  makeArchivedGroup,
   makeCatalog,
   makeCommand,
   makeExerciseEdits,
   makeExerciseEditSet,
+  makeOwnGroup,
   makeSettings,
   type MemorySeed,
   roundTrip,
@@ -22,11 +24,13 @@ import {
 } from '../../testing';
 import { describeCommand } from '../describe/describe-command';
 import { COMMAND_KIND } from '../vocabulary';
+import { upsertRow } from './row-change-builders';
 
 const clock = fixedClock();
 const ARCHIVED = TABLE_NAME.ArchivedExercises;
 const EDITS = TABLE_NAME.ExerciseEdits;
 const SETS = TABLE_NAME.ExerciseEditSets;
+const GROUPS = TABLE_NAME.ArchivedGroups;
 const CATALOG = makeCatalog(1, SQUAT, DEADLIFT);
 
 const archive = (exerciseSlug = 'squat') =>
@@ -144,5 +148,103 @@ describe('the edits of an exercise in the archive', () => {
     expect(model.rows(EDITS)).toMatchObject([{ name: 'Приседания' }]);
     expect(model.rows(SETS)).toMatchObject(before.map(({ id, reps }) => ({ id, reps })));
     expect(model.rows(ARCHIVED)).toHaveLength(1);
+  });
+});
+
+// Requirements 4.9, the example: the exercise was archived by itself, then its group. The catalog has the
+// squat in «Квадрицепс».
+describe('an exercise that comes back while its group is in the archive', () => {
+  const QUADS = makeArchivedGroup({ muscleGroup: 'quads', ownGroupId: null });
+  const ALONE = makeArchivedExercise();
+  const WITHOUT_GROUP = { muscleGroup: null, ownGroupId: null, changesGroup: true };
+
+  it('is without a group, which is an edit; its first row stays, empty, after «Отменить»', () => {
+    const model = modelOf({ [ARCHIVED]: [ALONE], [GROUPS]: [QUADS] });
+    const { result, undoResult, after } = roundTrip(model, unarchive(), clock);
+    expect(result.ok && result.changes).toHaveLength(2);
+    expect(undoResult?.ok).toBe(true);
+    expect(after[ARCHIVED]).toMatchObject([{ id: ALONE.id, exerciseSlug: 'squat' }]);
+    expect(after[EDITS]).toMatchObject([{ exerciseSlug: 'squat', ...NO_CATALOG_EDITS }]);
+    model.execute(unarchive(), clock);
+    expect(model.rows(ARCHIVED)).toEqual([]);
+    expect(model.rows(EDITS)).toMatchObject([{ ...NO_CATALOG_EDITS, ...WITHOUT_GROUP }]);
+    // The group comes back without it.
+    const group = { muscleGroup: 'quads', ownGroupId: null } as const;
+    model.execute(makeCommand(COMMAND_KIND.UnarchiveGroup, group), clock);
+    expect(model.rows(EDITS)).toMatchObject([WITHOUT_GROUP]);
+  });
+
+  it.each<[string, Partial<CatalogEdits>, MemorySeed]>([
+    ['the group of the catalog', { note: 'Пояс' }, { [GROUPS]: [QUADS] }],
+    [
+      'an own group the user gave it',
+      { note: 'Пояс', ownGroupId: TEST_ID.OwnGroup, changesGroup: true },
+      { [GROUPS]: [makeArchivedGroup()], [TABLE_NAME.OwnGroups]: [makeOwnGroup()] },
+    ],
+  ])('of %s keeps its other edits, and «Отменить» gives them as they were', (_name, own, seed) => {
+    const edits = makeExerciseEdits(own);
+    const model = modelOf({ ...EDITED, ...seed, [ARCHIVED]: [ALONE], [EDITS]: [edits] });
+    const { before, undoResult, after } = roundTrip(model, unarchive(), clock);
+    expect(undoResult?.ok).toBe(true);
+    expect(after).toEqual(before);
+    model.execute(unarchive(), clock);
+    expect(model.rows(EDITS)).toMatchObject([{ note: 'Пояс', ...WITHOUT_GROUP }]);
+    expect(model.rows(SETS)).toEqual(EDITED[SETS]);
+  });
+
+  it('is said to be without a group; one whose group is not there, to be in its group', () => {
+    const said = (seed: MemorySeed) => {
+      const settings = { [TABLE_NAME.UserSettings]: [makeSettings({ locale: LOCALE.Ru })] };
+      const model = modelOf({ [ARCHIVED]: [ALONE], ...settings, ...seed });
+      const message = describeCommand(unarchive(), model);
+      return message?.ok === true && formatMessage('ru', message.message);
+    };
+    expect(said({ [GROUPS]: [QUADS] })).toBe('Вернули: Присед → без группы');
+    expect(said({})).toBe('Вернули: Присед → Квадрицепс');
+  });
+
+  it('by itself goes back to the same row in the archive', () => {
+    const { before, undoResult, after } = roundTrip(
+      modelOf({ ...EDITED, [ARCHIVED]: [ALONE] }),
+      unarchive(),
+      clock,
+    );
+    expect(undoResult?.ok).toBe(true);
+    expect(after).toEqual(before);
+  });
+
+  it('nothing changes an exercise that is in the archive with its group', () => {
+    const model = modelOf({ ...EDITED, [GROUPS]: [QUADS] });
+    const refused = { ok: false, refusal: 'group_archived' };
+    const reset = makeCommand(COMMAND_KIND.ResetCatalogExercise, { exerciseSlug: 'squat' });
+    const id = testUuid(82);
+    const save = makeCommand(COMMAND_KIND.SaveCatalogExercise, {
+      ...NO_CATALOG_EDITS,
+      id,
+      exerciseSlug: 'squat',
+      sets: [],
+    });
+    for (const command of [archive(), reset, save]) {
+      expect(model.execute(command, clock)).toEqual(refused);
+    }
+    // Nor is another one put into it.
+    const into = { exerciseSlug: 'deadlift', muscleGroup: 'quads', changesGroup: true } as const;
+    const moved = { ...save, payload: { ...save.payload, ...into } };
+    expect(model.execute(moved, clock)).toEqual(refused);
+  });
+
+  // Requirements 4.7: the archived group is no edit; once it is back, it is one, and can be reset.
+  it('a reset leaves it without a group until its group is back', () => {
+    const model = modelOf({ ...EDITED, [GROUPS]: [QUADS] });
+    const reset = makeCommand(COMMAND_KIND.ResetCatalogExercise, { exerciseSlug: 'squat' });
+    const out = { note: 'Пояс', changesGroup: true } as const;
+    model.commit([upsertRow(EDITS, makeExerciseEdits(out), unarchive())]);
+    expect(model.execute(reset, clock).ok).toBe(true);
+    expect(model.rows(EDITS)).toMatchObject([{ ...NO_CATALOG_EDITS, ...WITHOUT_GROUP }]);
+    expect(model.execute(reset, clock)).toEqual({ ok: false, refusal: 'nothing_edited' });
+    const group = { muscleGroup: 'quads', ownGroupId: null } as const;
+    model.execute(makeCommand(COMMAND_KIND.UnarchiveGroup, group), clock);
+    expect(model.execute(reset, clock).ok).toBe(true);
+    expect(model.rows(EDITS)).toMatchObject([NO_CATALOG_EDITS]);
   });
 });

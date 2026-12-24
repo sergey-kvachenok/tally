@@ -1,6 +1,13 @@
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
-import { NO_CATALOG_EDITS, TABLE_NAME } from '@tally/shared/model';
-import { hasCatalogEdits, newSet } from '@tally/shared/exercise';
+import {
+  catalogFields,
+  exerciseAsEdited,
+  groupsInOrder,
+  hasCatalogEdits,
+  isGroupArchived,
+  newSet,
+} from '@tally/shared/exercise';
+import { groupFieldsOf, NO_CATALOG_EDITS, TABLE_NAME } from '@tally/shared/model';
 import {
   DEADLIFT,
   makeCatalog,
@@ -11,7 +18,7 @@ import {
 } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
-import { storeShippedCatalog } from '../db/catalog-store';
+import { readCatalog, storeShippedCatalog } from '../db/catalog-store';
 import { countingDb } from '../db/testing/counting-db';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { type AppState, EMPTY_PROJECTION, type Projection } from './app-state';
@@ -25,6 +32,8 @@ const input = (
   payload: ReturnType<typeof makeExerciseForm>,
 ) => ({ kind, source, payload });
 
+/** What a gesture on a group is made of: two own groups, and the group of the squat. */
+const GROUPS = [testUuid(170), testUuid(171), SQUAT.muscleGroup];
 const EXERCISES = [testUuid(160), testUuid(161), testUuid(162)];
 /** Ten sets of its own for each exercise, by their number. */
 const setId = (exercise: number, n: number): string => testUuid(200 + exercise * 10 + n);
@@ -41,6 +50,7 @@ describe('the exercises in the store', () => {
   it.each([1, 2, 3, 4])('point updates give what the full projection does (seed %i)', (seed) => {
     const h = createHarness();
     storeShippedCatalog(h.db, makeCatalog(1, SQUAT, DEADLIFT));
+    const shown = readCatalog(h.db);
     projectInto(h.store, createSqliteReadModel(h.db, TEST_ID.User));
     let state = seed;
     /** The next number below `n` of a Lehmer generator. */
@@ -54,6 +64,32 @@ describe('the exercises in the store', () => {
         .map((n) => ({ n, place: pick(100) }))
         .sort((a, b) => a.place - b.place)
         .map(({ n }) => ({ ...newSet(setId(exercise, n)), reps: 1 + pick(3) }));
+      const groups = groupsInOrder({
+        own: Object.values(before.ownGroups),
+        places: Object.values(before.groupPlaces),
+        archived: Object.values(before.archivedGroups),
+      });
+      const bringBack = (group: string) => {
+        const payload = groupFieldsOf(group);
+        return h.dispatch({ kind: COMMAND_KIND.UnarchiveGroup, source, payload });
+      };
+      /** Makes a group, renames it, sends it to the archive or brings it back. */
+      const changeGroup = () => {
+        const asked = GROUPS[pick(GROUPS.length)] ?? '';
+        const group = groups.find(({ key }) => key === asked);
+        const name = `Группа ${String(pick(5))}`;
+        if (group === undefined) {
+          const payload = { id: asked, placeId: testUuid(800 + step), name };
+          return h.dispatch({ kind: COMMAND_KIND.CreateGroup, source, payload });
+        }
+        if (group.isArchived) return bringBack(asked);
+        if (group.ownName !== null && pick(2) === 0) {
+          const payload = { id: asked, name };
+          return h.dispatch({ kind: COMMAND_KIND.RenameGroup, source, payload });
+        }
+        const payload = { id: testUuid(850 + step), ...groupFieldsOf(asked) };
+        return h.dispatch({ kind: COMMAND_KIND.ArchiveGroup, source, payload });
+      };
       const form = makeExerciseForm({
         id,
         name: `Упражнение ${String(pick(5))}`,
@@ -61,14 +97,21 @@ describe('the exercises in the store', () => {
       });
       /** Edits of a catalog exercise with the same sets, or their reset. */
       const changeCatalog = () => {
-        const exerciseSlug = [SQUAT.slug, DEADLIFT.slug][pick(2)] ?? '';
+        const entry = shown[pick(shown.length)];
+        if (entry === undefined) throw new Error('no such exercise');
+        const exerciseSlug = entry.slug;
+        const catalog = catalogFields(entry, 'ru');
         const archived = Object.values(before.archivedExercises).some(
           (inArchive) => inArchive.exerciseSlug === exerciseSlug,
         );
         const row = Object.values(before.exerciseEdits).find(
           (edits) => edits.exerciseSlug === exerciseSlug,
         );
-        if (!archived && row !== undefined && hasCatalogEdits(row, []) && pick(2) === 0) {
+        const inGroup = exerciseAsEdited(catalog, row);
+        if (!archived && isGroupArchived(groups, inGroup)) return bringBack(SQUAT.muscleGroup);
+        const isCatalogGroupArchived = isGroupArchived(groups, catalog);
+        const isEdited = row !== undefined && hasCatalogEdits(row, [], isCatalogGroupArchived);
+        if (!archived && isEdited && pick(2) === 0) {
           const payload = { exerciseSlug };
           return h.dispatch({ kind: COMMAND_KIND.ResetCatalogExercise, source, payload });
         }
@@ -105,6 +148,8 @@ describe('the exercises in the store', () => {
         () => h.dispatch(settingsInput({ defaultRestSec: 15 * (1 + pick(9)) })),
         changeCatalog,
         changeCatalog,
+        changeGroup,
+        changeGroup,
         () => h.dispatch(input(kind, form)),
         () => h.dispatch(input(kind, form)),
       ];
@@ -180,6 +225,53 @@ describe('the exercises in the store', () => {
         [`insert ${TABLE_NAME.ExerciseSets}`]: 1,
       },
     });
+  });
+
+  it('a group goes to the archive and comes back in the same few statements, however many its exercises', () => {
+    const db = countingDb(openSettingsDb());
+    const h = createHarness(db);
+    const statementsOf = (group: number, exercises: number) => {
+      const [id, archivedId, placeId] = [group, group + 1, group + 2].map(testUuid) as [
+        string,
+        string,
+        string,
+      ];
+      const made = { id, placeId, name: 'Мои базовые' };
+      expect(h.dispatch({ kind: COMMAND_KIND.CreateGroup, source, payload: made }).ok).toBe(true);
+      for (let n = 0; n < exercises; n += 1) {
+        const ids = { id: testUuid(group * 100 + n), sets: [newSet(testUuid(group * 200 + n))] };
+        const form = makeExerciseForm({ ...ids, muscleGroup: null, ownGroupId: id });
+        expect(h.dispatch(input(COMMAND_KIND.CreateExercise, form)).ok).toBe(true);
+      }
+      const { exercises: before } = h.store.getState();
+      const fields = groupFieldsOf(id);
+      const statements = (kind: 'ArchiveGroup' | 'UnarchiveGroup') => {
+        db.reset();
+        const done =
+          kind === COMMAND_KIND.ArchiveGroup
+            ? h.dispatch({ kind, source, payload: { id: archivedId, ...fields } })
+            : h.dispatch({ kind, source, payload: fields });
+        expect(done.ok).toBe(true);
+        return db.byOp();
+      };
+      const counted = [
+        statements(COMMAND_KIND.ArchiveGroup),
+        statements(COMMAND_KIND.UnarchiveGroup),
+      ];
+      // Nothing is written to the exercises of the group.
+      expect(h.store.getState().exercises).toBe(before);
+      return counted;
+    };
+    // The first gesture on a table also reads its columns.
+    statementsOf(890, 0);
+    const small = statementsOf(900, 1);
+    expect(statementsOf(910, 40)).toEqual(small);
+    expect(small).toMatchObject([
+      { [`insert ${TABLE_NAME.ArchivedGroups}`]: 1 },
+      { [`delete ${TABLE_NAME.ArchivedGroups}`]: 1 },
+    ]);
+    const written = small.flatMap(Object.keys).filter((op) => !op.startsWith('select '));
+    expect(written.filter((op) => op.endsWith(` ${TABLE_NAME.Exercises}`))).toEqual([]);
   });
 
   it('a save reads and writes each table in the same few statements, however many the sets', () => {

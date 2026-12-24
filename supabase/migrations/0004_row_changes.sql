@@ -3,7 +3,8 @@
 -- client's table names, keys and operation types are generated from it and from the tables'
 -- primary keys (packages/shared/src/model/row-change-tables.generated.ts). The settings row is
 -- only ever updated by a command; every other row is written whole, and the row of a catalog
--- exercise's edits is never deleted: a reset clears it.
+-- exercise's edits is never deleted: a reset clears it. An own group and the place of a group are never
+-- deleted either: a group only goes to the archive.
 create function public.cmd_row_change_tables()
 returns table (table_name text, ops text[])
 language sql
@@ -12,6 +13,9 @@ set search_path = ''
 as $$
   values
     ('user_settings', array['update']),
+    ('own_groups', array['upsert']),
+    ('group_places', array['upsert']),
+    ('archived_groups', array['upsert', 'delete']),
     ('exercises', array['upsert', 'delete']),
     ('exercise_sets', array['upsert', 'delete']),
     ('exercise_edits', array['upsert']),
@@ -138,11 +142,33 @@ as $$
     ('user_settings', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
     ('user_settings', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
     ('user_settings', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('own_groups', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('own_groups', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('own_groups', null, 'name', 'name', 'string', false, true, false, false, false, false),
+    ('own_groups', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('own_groups', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('own_groups', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('group_places', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('group_places', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('group_places', null, 'muscleGroup', 'muscle_group', 'string', true, true, false, false, false, false),
+    ('group_places', null, 'ownGroupId', 'own_group_id', 'string', true, true, false, false, true, false),
+    ('group_places', null, 'position', 'position', 'number', false, true, false, false, false, false),
+    ('group_places', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('group_places', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('group_places', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
+    ('archived_groups', null, 'id', 'id', 'string', false, true, false, false, true, false),
+    ('archived_groups', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
+    ('archived_groups', null, 'muscleGroup', 'muscle_group', 'string', true, true, false, false, false, false),
+    ('archived_groups', null, 'ownGroupId', 'own_group_id', 'string', true, true, false, false, true, false),
+    ('archived_groups', null, 'clientTs', 'client_ts', 'string', false, true, false, true, false, true),
+    ('archived_groups', null, 'updatedAt', 'updated_at', 'string', false, true, false, true, false, true),
+    ('archived_groups', null, 'createdAt', 'created_at', 'string', false, true, false, true, false, true),
     ('exercises', null, 'id', 'id', 'string', false, true, false, false, true, false),
     ('exercises', null, 'userId', 'user_id', 'string', false, true, false, false, true, false),
     ('exercises', null, 'name', 'name', 'string', false, true, false, false, false, false),
     ('exercises', null, 'type', 'type', 'string', false, true, false, false, false, false),
     ('exercises', null, 'muscleGroup', 'muscle_group', 'string', true, true, false, false, false, false),
+    ('exercises', null, 'ownGroupId', 'own_group_id', 'string', true, true, false, false, true, false),
     ('exercises', null, 'recordsDistance', 'records_distance', 'boolean', false, true, false, false, false, false),
     ('exercises', null, 'recordsTime', 'records_time', 'boolean', false, true, false, false, false, false),
     ('exercises', null, 'recordsReps', 'records_reps', 'boolean', false, true, false, false, false, false),
@@ -181,7 +207,8 @@ as $$
     ('exercise_edits', null, 'name', 'name', 'string', true, true, false, false, false, false),
     ('exercise_edits', null, 'type', 'type', 'string', true, true, false, false, false, false),
     ('exercise_edits', null, 'muscleGroup', 'muscle_group', 'string', true, true, false, false, false, false),
-    ('exercise_edits', null, 'changesMuscleGroup', 'changes_muscle_group', 'boolean', false, true, false, false, false, false),
+    ('exercise_edits', null, 'ownGroupId', 'own_group_id', 'string', true, true, false, false, true, false),
+    ('exercise_edits', null, 'changesGroup', 'changes_group', 'boolean', false, true, false, false, false, false),
     ('exercise_edits', null, 'recordsDistance', 'records_distance', 'boolean', false, true, false, false, false, false),
     ('exercise_edits', null, 'recordsTime', 'records_time', 'boolean', false, true, false, false, false, false),
     ('exercise_edits', null, 'recordsReps', 'records_reps', 'boolean', false, true, false, false, false, false),

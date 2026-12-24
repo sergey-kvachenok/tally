@@ -7,20 +7,20 @@ import { UiText } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import type { LibraryExercise } from '../lib/library';
+import type { Library } from '../lib/library';
 import { search } from '../lib/search';
 import { CreateNamed } from './create-named';
 import { ExerciseList } from './exercise-list';
 
-type Props = { readonly exercises: readonly LibraryExercise[]; readonly query: string };
+type Props = { readonly library: Library; readonly query: string };
 
 /** What the typed text finds, by group (requirements 4.3). */
-export const SearchResults = ({ exercises, query }: Props) => {
+export const SearchResults = ({ library, query }: Props) => {
   const t = useMessages();
   const { list, emptyList } = useTheme().theme.layout;
   const sections = useMemo(
-    () => search(exercises, query).map(({ group, found }) => ({ group, data: found })),
-    [exercises, query],
+    () => search(library, query).map(({ group, found }) => ({ group, data: found })),
+    [library, query],
   );
   const create = <CreateNamed name={query.trim()} />;
   if (sections.length > 0) return <ExerciseList sections={sections} footer={create} />;
