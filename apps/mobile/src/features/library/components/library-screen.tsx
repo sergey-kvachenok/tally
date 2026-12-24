@@ -1,66 +1,29 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { APP_ROUTES, LIBRARY_TEST_ID, TAB, tabScreenTestId } from '@tally/shared/model';
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, StyleSheet } from 'react-native';
+import { useCallback, useState } from 'react';
 
-import { Screen, SearchField } from '@/components/ui';
-import { useMessages } from '@/lib/i18n/use-messages';
-import { TAB_TITLE } from '@/lib/navigation/tab-titles';
+import { showDone } from '@/lib/store/show-message';
 
-import { setQuery, useQuery, useTypeFilter } from '../hooks/library-ui-store';
-import { EXERCISE_TYPES } from '../lib/filter';
-import { isSearch } from '../lib/search';
-import { LibraryBody } from './library-body';
-import { LibraryMenu } from './library-menu';
-import { TypeRow } from './type-row';
+import { showEverything } from '../hooks/library-ui-store';
+import { GroupsOrder } from './groups-order';
+import { LibraryMain } from './library-main';
 
-// The name is empty even with a text in the search: «Создать «…»» under it takes the text (requirements 4.6).
-const create = (): void => {
-  Keyboard.dismiss();
-  router.push(APP_ROUTES.newExercise());
-};
+const MODE = { Fresh: 'fresh', Order: 'order', AfterOrder: 'after_order' } as const;
+type Mode = (typeof MODE)[keyof typeof MODE];
 
-/** The «Библиотека» tab (requirements 4.1–4.3): the search, the types and the muscle groups. */
+/** The «Библиотека» tab: its main screen, or the mode «Порядок» in its place (requirements «4.1а»). */
 export const LibraryScreen = () => {
-  const t = useMessages();
-  const query = useQuery();
-  const filter = useTypeFilter();
-  const [isMenuOpen, setMenuOpen] = useState(false);
-  return (
-    <Screen
-      testID={tabScreenTestId(TAB.Library)}
-      title={t(TAB_TITLE[TAB.Library])}
-      action={{ label: t(MESSAGE_KEY.LibraryCreate), onPress: create }}
-      menu={{
-        label: t(MESSAGE_KEY.MenuOpen),
-        onPress: () => {
-          Keyboard.dismiss();
-          setMenuOpen(true);
-        },
-      }}
-    >
-      <SearchField
-        testID={LIBRARY_TEST_ID.Search}
-        label={t(MESSAGE_KEY.LibrarySearch)}
-        clearLabel={t(MESSAGE_KEY.LibrarySearchClear)}
-        value={query}
-        onChangeText={setQuery}
-      />
-      {/* A search goes through every type: the chosen one hides nothing and waits. */}
-      {isSearch(query) ? null : <TypeRow types={EXERCISE_TYPES} filter={filter} />}
-      <KeyboardAvoidingView behavior="padding" style={styles.body}>
-        <LibraryBody query={query} filter={filter} />
-      </KeyboardAvoidingView>
-      {isMenuOpen ? (
-        <LibraryMenu
-          onClose={() => {
-            setMenuOpen(false);
-          }}
-        />
-      ) : null}
-    </Screen>
-  );
+  const [mode, setMode] = useState<Mode>(MODE.Fresh);
+  const startOrder = useCallback(() => {
+    showEverything();
+    setMode(MODE.Order);
+  }, []);
+  const endOrder = useCallback(() => {
+    setMode(MODE.AfterOrder);
+  }, []);
+  const finishOrder = useCallback(() => {
+    endOrder();
+    showDone({ key: MESSAGE_KEY.ToastGroupsOrdered });
+  }, [endOrder]);
+  if (mode === MODE.Order) return <GroupsOrder onDone={finishOrder} onLeave={endOrder} />;
+  return <LibraryMain isAfterOrder={mode === MODE.AfterOrder} onOrder={startOrder} />;
 };
-
-const styles = StyleSheet.create({ body: { flex: 1 } });

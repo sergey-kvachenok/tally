@@ -106,6 +106,11 @@ export const pl: Messages = {
   [MESSAGE_KEY.Note]: 'Notatka',
   [MESSAGE_KEY.NotePlaceholder]: 'Technika, ustawienia maszyny: siedzisko na 4',
   [MESSAGE_KEY.MenuOpen]: 'Więcej',
+  [MESSAGE_KEY.Done]: 'Gotowe',
+  [MESSAGE_KEY.GroupsOrder]: 'Kolejność grup',
+  [MESSAGE_KEY.GroupsOrderTitle]: 'Kolejność',
+  [MESSAGE_KEY.GroupsOrderHint]:
+    'Przeciągnij kafelki. Kolejność zapisze się na wszystkich urządzeniach.',
   [MESSAGE_KEY.GroupNew]: 'Nowa grupa',
   [MESSAGE_KEY.GroupRename]: 'Zmień nazwę grupy',
   [MESSAGE_KEY.GroupName]: 'Nazwa grupy',
@@ -222,4 +227,5 @@ export const pl: Messages = {
   [MESSAGE_KEY.ToastGroupArchived]: 'W archiwum: {name} ({count})',
   [MESSAGE_KEY.ToastGroupReturned]: 'Przywrócono grupę: {name}',
   [MESSAGE_KEY.ToastExerciseReturned]: 'Przywrócono: {name} → {group}',
+  [MESSAGE_KEY.ToastGroupsOrdered]: 'Kolejność zapisana',
 };

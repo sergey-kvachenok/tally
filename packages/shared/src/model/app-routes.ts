@@ -83,6 +83,8 @@ export const LIBRARY_TEST_ID_PREFIX = {
 /** The testIDs of the library (the screenshot script taps and reads them). */
 export const LIBRARY_TEST_ID = {
   GroupScreen: 'screen-library-group',
+  /** The mode «Порядок» of the main screen. */
+  OrderScreen: 'screen-library-order',
   Search: 'library-search',
   NothingFound: 'library-nothing-found',
   /** «Создать «…»» under the search, and the line of the exercises without a group. */
@@ -92,6 +94,7 @@ export const LIBRARY_TEST_ID = {
   WithoutGroup: 'library-without-group',
   /** «⋯» of the main screen or of a group, and its lines. */
   Menu: 'library-menu',
+  OpenOrder: 'library-menu-order',
   OpenArchive: 'library-menu-archive',
   Rename: 'library-menu-rename',
   ToArchive: 'library-menu-to-archive',

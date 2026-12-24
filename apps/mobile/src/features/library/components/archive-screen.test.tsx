@@ -118,7 +118,7 @@ describe('«⋯» of the main screen', () => {
   it('opens «Архив», once, and says no number while it is empty', () => {
     show(<LibraryScreen />);
     tap(MORE);
-    expect(lines()).toEqual(['Архив']);
+    expect(lines()).toEqual(['Порядок групп', 'Архив']);
     tapTwice(OpenArchive);
     expect(vi.mocked(router.push).mock.calls).toEqual([['/(tabs)/library/archive']]);
     expect(find(Menu)).toBeNull();
@@ -134,7 +134,7 @@ describe('«⋯» of the main screen', () => {
     });
     show(<LibraryScreen />);
     tap(MORE);
-    expect(lines()).toEqual(['Архив3']);
+    expect(lines()).toEqual(['Порядок групп', 'Архив3']);
     expect(byTestId(OpenArchive).getAttribute('aria-label')).toBe('Архив, 3');
   });
 });

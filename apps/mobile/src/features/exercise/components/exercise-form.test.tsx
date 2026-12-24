@@ -27,6 +27,7 @@ import {
   makeExerciseEdits,
   makeExerciseEditSet,
   makeExerciseSet,
+  makeGroupPlace,
   makeOwnGroup,
   makeSettings,
   SQUAT,
@@ -207,6 +208,32 @@ describe('the choice of the group', () => {
     tap(Save);
     expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: MINE.id }]);
     expect(router.dismissTo).toHaveBeenCalledWith(`/(tabs)/library/${MINE.id}`);
+  });
+
+  it('has them in the order the user put them in', () => {
+    const place = (n: number, group: object, position: number) =>
+      makeGroupPlace({
+        id: testUuid(820 + n),
+        muscleGroup: null,
+        ownGroupId: null,
+        ...group,
+        position,
+      });
+    seed({
+      [TABLE_NAME.GroupPlaces]: [
+        place(1, { ownGroupId: MINE.id }, 0),
+        place(2, { muscleGroup: 'triceps' }, 1),
+      ],
+    });
+    openNew({ name: 'Жим' });
+    const { parentElement } = byTestId(choice(MINE.id));
+    const row = parentElement?.parentElement;
+    const shown = [...(row?.querySelectorAll('[aria-label]') ?? [])];
+    expect(shown.slice(0, 3).map((element) => element.getAttribute('aria-label'))).toEqual([
+      'Мои базовые',
+      'Трицепс',
+      'Верх спины',
+    ]);
   });
 
   it('one group at a time: a group of the other kind takes the place, a second tap takes it off', () => {
