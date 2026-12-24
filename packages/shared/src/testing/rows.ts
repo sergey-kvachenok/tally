@@ -1,3 +1,4 @@
+import { nextGroupPlace } from '../exercise/groups';
 import { newSet } from '../exercise/set-editor';
 import type { ArchivedExercise } from '../model/archived-exercise';
 import { LOCALE } from '../model/constants';
@@ -83,7 +84,7 @@ export const makeGroupPlace = (overrides: Partial<GroupPlace> = {}): GroupPlace 
   userId: TEST_ID.User,
   ...NO_GROUP,
   ownGroupId: TEST_ID.OwnGroup,
-  position: 12,
+  position: nextGroupPlace([]),
   ...overrides,
 });
 

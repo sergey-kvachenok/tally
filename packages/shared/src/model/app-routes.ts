@@ -77,6 +77,7 @@ export const LIBRARY_TEST_ID_PREFIX = {
   Type: 'library-type-',
   Group: 'library-group-',
   Exercise: 'library-exercise-',
+  ArchivedGroup: 'library-archived-group-',
 } as const;
 
 /** The testIDs of the library (the screenshot script taps and reads them). */
@@ -109,7 +110,7 @@ export const LIBRARY_TEST_ID = {
   group: (group: GroupKey): string => `${LIBRARY_TEST_ID_PREFIX.Group}${group}`,
   exercise: (id: string): string => `${LIBRARY_TEST_ID_PREFIX.Exercise}${id}`,
   /** The rows of the archive end with a button each. */
-  archivedGroup: (group: GroupKey): string => `library-archived-group-${group}`,
+  archivedGroup: (group: GroupKey): string => `${LIBRARY_TEST_ID_PREFIX.ArchivedGroup}${group}`,
   returnGroup: (group: GroupKey): string => `library-return-group-${group}`,
   returnExercise: (id: string): string => `library-return-exercise-${id}`,
 } as const;

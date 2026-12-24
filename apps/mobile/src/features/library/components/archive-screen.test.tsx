@@ -1,4 +1,11 @@
-import { type GroupKey, LIBRARY_TEST_ID, TABLE_NAME } from '@tally/shared/model';
+import {
+  type GroupKey,
+  LIBRARY_TEST_ID,
+  LIBRARY_TEST_ID_PREFIX,
+  TAB,
+  TABLE_NAME,
+  tabScreenTestId,
+} from '@tally/shared/model';
 import {
   DEADLIFT,
   makeArchivedExercise,
@@ -45,7 +52,7 @@ const {
   archivedGroup,
   exercise: row,
 } = LIBRARY_TEST_ID;
-const MORE = PART_TEST_ID.menu('screen-library');
+const MORE = PART_TEST_ID.menu(tabScreenTestId(TAB.Library));
 const MINE = makeOwnGroup({ id: testUuid(301), name: 'Мои базовые' });
 const BENCH = makeExercise({
   id: testUuid(320),
@@ -80,7 +87,7 @@ const undo = () => {
 const listed = () =>
   [
     ...document.body.querySelectorAll(
-      '[role="heading"], [data-testid^="library-archived-group-"], [data-testid^="library-exercise-"]',
+      `[role="heading"], [data-testid^="${LIBRARY_TEST_ID_PREFIX.ArchivedGroup}"], [data-testid^="${LIBRARY_TEST_ID_PREFIX.Exercise}"]`,
     ),
   ].map((element) => element.getAttribute('aria-label') ?? element.textContent);
 
@@ -273,9 +280,7 @@ describe('a group in the archive', () => {
     const plank = makeExercise({ ...BENCH, id: testUuid(321), name: 'Планка', type: 'time' });
     app.seed({ [TABLE_NAME.Exercises]: [BENCH, plank] });
     showGroup(MINE.id);
-    const list = byTestId(row(BENCH.id)).closest(
-      '[data-testid="screen-library-group"] > div + div',
-    );
+    const list = byTestId(row(BENCH.id)).closest(`[data-testid="${GROUP}"] > div + div`);
     const scrolls = (id: string) => list?.contains(byTestId(id)) ?? null;
     const time = LIBRARY_TEST_ID.type('time');
     const button = byTestId(time);
