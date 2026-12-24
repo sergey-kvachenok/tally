@@ -162,6 +162,21 @@ describe('the archive', () => {
     ]);
   });
 
+  it('a group that comes to it or leaves it renders no row of another', () => {
+    const quads = groupRow(2, { muscleGroup: 'quads' });
+    app.seed({ [TABLE_NAME.ArchivedGroups]: [groupRow(1, { ownGroupId: MINE.id })] });
+    show(<ArchiveScreen />);
+    m.reset();
+    act(() => {
+      app.seed({ [TABLE_NAME.ArchivedGroups]: [quads] });
+    });
+    expect(m.renders.get('ArchivedGroupRow')).toBe(1);
+    m.reset();
+    tap(returnGroup('quads'));
+    expect(find(archivedGroup('quads'))).toBeNull();
+    expect(m.renders.get('ArchivedGroupRow')).toBeUndefined();
+  });
+
   it('a tap on a group opens it, on an exercise its form', () => {
     app.seed({
       [TABLE_NAME.ArchivedGroups]: [groupRow(1, { ownGroupId: MINE.id })],

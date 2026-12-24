@@ -102,6 +102,23 @@ describe('the tiles of the own groups', () => {
     expect(byTestId(NewGroup).getAttribute('aria-label')).toBe('Новая группа');
   });
 
+  it('a rename or an archive of one renders no tile of another', () => {
+    const other = makeOwnGroup({ id: testUuid(302), name: 'Дома' });
+    app.seed({ [TABLE_NAME.OwnGroups]: [MINE, other] });
+    m = mount(<LibraryScreen />);
+    m.reset();
+    act(() => {
+      app.seed({ [TABLE_NAME.OwnGroups]: [{ ...MINE, name: 'Зал' }] });
+    });
+    expect(m.renders.get('GroupTile')).toBe(1);
+    m.reset();
+    act(() => {
+      app.seed({ [TABLE_NAME.ArchivedGroups]: [makeArchivedGroup({ ownGroupId: MINE.id })] });
+    });
+    expect(m.renders.get('GroupTile')).toBeUndefined();
+    expect(tiles()).toHaveLength(13);
+  });
+
   it('with a chosen type the empty ones and «+ Группа» are not shown', () => {
     app.seed({
       [TABLE_NAME.OwnGroups]: [MINE],
