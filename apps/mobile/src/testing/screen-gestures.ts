@@ -2,7 +2,8 @@ import { act } from 'react';
 
 // Tests only: what a user does on a mounted screen, by the testIDs of its parts.
 
-type Touch = 'touchstart' | 'touchend';
+type Touch = 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel';
+type Finger = { readonly x: number; readonly y: number };
 
 /** The gestures on the screen that is mounted at the time of each. */
 export const gesturesOn = (container: () => HTMLElement) => {
@@ -29,11 +30,48 @@ export const gesturesOn = (container: () => HTMLElement) => {
       element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
   };
-  const touch = (id: string, type: Touch) => {
-    const point = { identifier: 1, target: byTestId(id), pageX: 1, pageY: 1, force: 1 };
-    const touches = type === 'touchstart' ? [point] : [];
+  /** An event of the finger `changed`; `down` are all that are on the screen after it. */
+  const touchEvent = (id: string, type: Touch, changed: Finger, down: readonly Finger[]) => {
     const event = new window.Event(type, { bubbles: true, cancelable: true });
-    send(id, Object.assign(event, { touches, targetTouches: touches, changedTouches: [point] }));
+    const pointOf = ({ x, y }: Finger, identifier: number) => ({
+      identifier,
+      target: byTestId(id),
+      pageX: x,
+      pageY: y,
+      force: 1,
+    });
+    const touches = down.map(pointOf);
+    const at = down.indexOf(changed);
+    const changedTouches = [pointOf(changed, Math.max(0, at))];
+    send(id, Object.assign(event, { touches, targetTouches: touches, changedTouches }));
+  };
+  const touch = (id: string, type: 'touchstart' | 'touchend') => {
+    const finger = { x: 1, y: 1 };
+    touchEvent(id, type, finger, type === 'touchstart' ? [finger] : []);
+  };
+  /** A finger goes down on it in the middle of the page and moves by what each step says. */
+  const drag = (id: string) => {
+    let finger: Finger = { x: 500, y: 500 };
+    const second: Finger = { x: 400, y: 400 };
+    touchEvent(id, 'touchstart', finger, [finger]);
+    return {
+      by: (x: number, y: number) => {
+        finger = { x: finger.x + x, y: finger.y + y };
+        touchEvent(id, 'touchmove', finger, [finger]);
+      },
+      up: () => {
+        touchEvent(id, 'touchend', finger, []);
+      },
+      /** The system took the touch away. */
+      cancel: () => {
+        touchEvent(id, 'touchcancel', finger, []);
+      },
+      /** A second finger goes down, and up again. */
+      secondFinger: () => {
+        touchEvent(id, 'touchstart', second, [finger, second]);
+        touchEvent(id, 'touchend', second, [finger]);
+      },
+    };
   };
   /** Types into a field and stays in it. */
   const typeIn = (id: string, text: string) => {
@@ -52,5 +90,5 @@ export const gesturesOn = (container: () => HTMLElement) => {
       byTestId(id).blur();
     });
   };
-  return { find, byTestId, tap, tapTwice, touch, typeIn, enter };
+  return { find, byTestId, tap, tapTwice, touch, drag, typeIn, enter };
 };

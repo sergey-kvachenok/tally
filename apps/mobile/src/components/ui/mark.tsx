@@ -1,8 +1,10 @@
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { MARK_MS } from '@/lib/theme/tokens';
 import { useTheme } from '@/lib/theme/use-theme';
+
+import { isMotionReduced } from './reduced-motion';
 
 /** A view on the screen, which can be measured. */
 export type ShownView = ComponentRef<typeof View>;
@@ -37,14 +39,7 @@ export const Mark = ({ children, onShown, onEnd }: Props) => {
         },
       );
     };
-    AccessibilityInfo.isReduceMotionEnabled().then(
-      (isStill) => {
-        start(isStill);
-      },
-      () => {
-        start(true);
-      },
-    );
+    void isMotionReduced().then(start);
     return () => {
       isGone = true;
       opacity.stopAnimation();

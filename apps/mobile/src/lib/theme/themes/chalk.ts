@@ -28,6 +28,7 @@ export const chalk: ThemeTokens = {
       onToast: '#FFFFFF',
       toastAction: '#D4FF3F',
       scrim: '#0B0B0B59',
+      shadow: '#0B0B0B40',
     },
     dark: {
       background: '#0B0B0B',
@@ -51,6 +52,7 @@ export const chalk: ThemeTokens = {
       onToast: '#F4F4F1',
       toastAction: '#D4FF3F',
       scrim: '#00000099',
+      shadow: '#000000B3',
     },
   },
   fonts: {

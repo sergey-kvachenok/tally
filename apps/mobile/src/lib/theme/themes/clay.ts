@@ -28,6 +28,7 @@ export const clay: ThemeTokens = {
       onToast: '#FAF6EE',
       toastAction: '#F2B36B',
       scrim: '#201A1259',
+      shadow: '#201A1240',
     },
     dark: {
       background: '#17120D',
@@ -51,6 +52,7 @@ export const clay: ThemeTokens = {
       onToast: '#F3ECE0',
       toastAction: '#F2B36B',
       scrim: '#00000099',
+      shadow: '#000000B3',
     },
   },
   fonts: {

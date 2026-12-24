@@ -28,6 +28,7 @@ export const steel: ThemeTokens = {
       onToast: '#FFFFFF',
       toastAction: '#9DB8FF',
       scrim: '#0F172959',
+      shadow: '#0F172940',
     },
     dark: {
       background: '#0C1220',
@@ -51,6 +52,7 @@ export const steel: ThemeTokens = {
       onToast: '#E6EBF3',
       toastAction: '#B9CBFF',
       scrim: '#00000099',
+      shadow: '#000000B3',
     },
   },
   fonts: {

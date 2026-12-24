@@ -28,6 +28,7 @@ export const ICON = {
   Box: 'box',
   History: 'history',
   More: 'more',
+  Drag: 'drag',
 } as const;
 export type IconName = (typeof ICON)[keyof typeof ICON];
 
@@ -117,6 +118,16 @@ export const ICON_SHAPE: Readonly<Record<IconName, IconShape>> = {
         { x: 19, y: 12 },
       ],
       radius: 1.3,
+    },
+    paths: [],
+  },
+  [ICON.Drag]: {
+    dots: {
+      at: [6, 12, 18].flatMap((y) => [
+        { x: 9, y },
+        { x: 15, y },
+      ]),
+      radius: 1.4,
     },
     paths: [],
   },
