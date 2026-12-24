@@ -178,7 +178,7 @@ with its step (until then an agent keeps the present behaviour working and exten
   the command of such an exercise: it becomes a refused change of its own, and «Повторить» or «Убрать»
   decides about it. Limit: a refused creation of a group that was renamed while it waited comes back
   without its place and stands last, and an exercise put into it before the rename is refused until it is
-  saved or sent again (its command goes before the one that then makes the group). Limit: the sets
+  saved again: its command goes before the one that then makes the group, so «Повторить» is refused too. Limit: the sets
   «Убрать» brings back can add up to an exercise far beyond `EXERCISE_SETS_MAX`; with a long note the restore of its delete, or
   of the reset of a catalog one, then passes the cap of an envelope (`cmd_max_envelope_bytes()`) and the server refuses it. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
