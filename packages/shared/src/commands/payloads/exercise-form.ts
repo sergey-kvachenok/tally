@@ -22,20 +22,26 @@ const WRONG_FORM_MESSAGE = {
   RepeatedSet: 'repeated_set',
 } as const;
 
+/** Refuses a list that names one set twice. */
+export const hasNoRepeatedSet = (
+  sets: readonly { readonly id: string }[],
+  context: z.RefinementCtx,
+): void => {
+  const ids = new Set<string>();
+  for (const [at, { id }] of sets.entries()) {
+    if (ids.has(id)) {
+      const message = WRONG_FORM_MESSAGE.RepeatedSet;
+      context.addIssue({ code: 'custom', path: [at, 'id'], message });
+    }
+    ids.add(id);
+  }
+};
+
 /** The sets of a form, in the order of the list: a set's place is its place here. */
 export const formSetsSchema = z
   .array(z.strictObject(plannedSetShape).superRefine(keepsRowRules(PLANNED_SET_RULES)))
   .max(EXERCISE_SETS_MAX)
-  .superRefine((sets, context) => {
-    const ids = new Set<string>();
-    for (const [at, { id }] of sets.entries()) {
-      if (ids.has(id)) {
-        const message = WRONG_FORM_MESSAGE.RepeatedSet;
-        context.addIssue({ code: 'custom', path: [at, 'id'], message });
-      }
-      ids.add(id);
-    }
-  });
+  .superRefine(hasNoRepeatedSet);
 
 const formSchema = z.strictObject({
   ...editedExerciseSchema.shape,

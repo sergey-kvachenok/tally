@@ -4,12 +4,11 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, StyleSheet } from 'react-native';
 
-import { Screen, SearchField } from '@/components/ui';
+import { Screen, SearchField, useOneAtATime } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { TAB_TITLE } from '@/lib/navigation/tab-titles';
 
 import { setQuery, useQuery, useTypeFilter } from '../hooks/library-ui-store';
-import { useOneAtATime } from '../hooks/use-one-at-a-time';
 import { EXERCISE_TYPES } from '../lib/filter';
 import { isSearch } from '../lib/search';
 import { LibraryBody } from './library-body';

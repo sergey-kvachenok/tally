@@ -6,13 +6,14 @@ import {
   groupsInOrder,
   isLiveGroup,
   listOf,
+  type Recording,
+  recordingOf,
   WITHOUT_GROUP_LIST,
 } from '@tally/shared/exercise';
 import { compareNames } from '@tally/shared/i18n';
 import {
   type Exercise,
   type ExerciseEdits,
-  type ExerciseType,
   FALLBACK_LOCALE,
   type GroupFields,
   type GroupKey,
@@ -26,13 +27,13 @@ import type { Projection } from '@/lib/store/app-state';
 import { madeOnce } from './made-once';
 
 /** An exercise of the library in one language: of the catalog as the user has it, or the user's own. */
-export type LibraryExercise = GroupFields & {
-  readonly id: string;
-  readonly type: ExerciseType;
-  readonly name: string;
-  /** The other names a search finds it by. */
-  readonly synonyms: readonly string[];
-};
+export type LibraryExercise = GroupFields &
+  Recording & {
+    readonly id: string;
+    readonly name: string;
+    /** The other names a search finds it by. */
+    readonly synonyms: readonly string[];
+  };
 
 /** A list of the library: a group, cardio, or the exercises without a group (requirements 2.2). */
 export type LibraryList = {
@@ -138,11 +139,11 @@ const asListed = (
 ): LibraryExercise => {
   const catalog = catalogFields(entry, locale);
   const exercise = exerciseAsEdited(catalog, edits);
-  const { name, type } = exercise;
+  const { name } = exercise;
   const synonyms = entry.synonyms[locale];
   return {
     id: entry.slug,
-    type,
+    ...recordingOf(exercise),
     ...groupPartOf(exercise),
     name,
     synonyms: name === catalog.name ? synonyms : [catalog.name, ...synonyms],
@@ -172,13 +173,18 @@ const ofEdits = madeOnce((catalog: Catalog) =>
 
 const ofOwn = madeOnce((exercise: Exercise): LibraryExercise => ({
   id: exercise.id,
-  type: exercise.type,
+  ...recordingOf(exercise),
   ...groupPartOf(exercise),
   name: exercise.name,
   synonyms: [],
 }));
 
-/** Every exercise there is, by name. */
+const retiredIn = madeOnce(
+  (catalog: Catalog): ReadonlySet<string> =>
+    new Set(catalog.filter(({ isRetired }) => isRetired).map(({ slug }) => slug)),
+);
+
+/** Every exercise there is to choose, by name; a retired one is not (`exerciseIn` still knows it). */
 const everyExercise = madeOnce((catalog: Catalog) =>
   madeOnce((own: OwnExercises) =>
     madeOnce((edits: CatalogEditsRows) =>
@@ -186,7 +192,9 @@ const everyExercise = madeOnce((catalog: Catalog) =>
         [
           ...new Map([...ofCatalog(catalog)(locale), ...ofEdits(catalog)(edits)(locale)]).values(),
           ...Object.values(own).map(ofOwn),
-        ].sort((a, b) => compareNames(locale, a.name, b.name)),
+        ]
+          .filter(({ id }) => !retiredIn(catalog).has(id))
+          .sort((a, b) => compareNames(locale, a.name, b.name)),
       ),
     ),
   ),
@@ -220,7 +228,20 @@ export const libraryIn = (catalog: Catalog, rows: LibraryRows, locale: Locale): 
     rows.archivedExercises,
   );
 
-/** One exercise, in the archive or not. */
+/** The part of a library that is made of the exercises `keeps` says, in the same order. */
+export const libraryWhere = (
+  keeps: (exercise: LibraryExercise) => boolean,
+): ((library: Library) => Library) =>
+  madeOnce(({ lists, exercises }: Library) => ({
+    lists: lists.map((list) => ({
+      group: list.group,
+      exercises: list.exercises.filter(keeps),
+      archived: list.archived.filter(keeps),
+    })),
+    exercises: exercises.filter(keeps),
+  }));
+
+/** One exercise, in the archive or not, and a retired one of the catalog too. */
 export const exerciseIn = (
   catalog: Catalog,
   { exercises, exerciseEdits }: LibraryRows,

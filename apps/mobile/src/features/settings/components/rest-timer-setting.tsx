@@ -48,9 +48,7 @@ export const RestTimerSetting = ({ settings, fold }: Props) => {
           rules={REST_RULES}
           value={settings.defaultRestSec}
           isRequired
-          onChange={(defaultRestSec) => {
-            if (defaultRestSec !== null) change({ defaultRestSec });
-          }}
+          onChange={(defaultRestSec) => defaultRestSec !== null && change({ defaultRestSec })}
         />
       ) : null}
     </FoldRow>

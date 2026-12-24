@@ -1,0 +1,183 @@
+import { COMMAND_KIND, COMMAND_SOURCE, type ImplementedKind } from '@tally/shared/commands';
+import { EMPTY_SET_VALUES, newSet, weightIn } from '@tally/shared/exercise';
+import { TABLE_NAME } from '@tally/shared/model';
+import { cardExerciseOf, isDone } from '@tally/shared/workout';
+import {
+  DEADLIFT,
+  makeCatalog,
+  makeExerciseForm,
+  SQUAT,
+  TEST_ID,
+  TEST_NOW,
+  testUuid,
+} from '@tally/shared/testing';
+import { describe, expect, it } from 'vitest';
+
+import { storeShippedCatalog } from '../db/catalog-store';
+import { createSqliteReadModel } from '../db/sqlite-read-model';
+import { countingDb } from '../db/testing/counting-db';
+import type { DispatchInput } from './dispatch-types';
+import { projectInto } from './store-writes';
+import { createHarness, type Harness, openSettingsDb } from './testing/harness';
+import { expectProjected, seededPick } from './testing/projected';
+
+const source = COMMAND_SOURCE.Ui;
+const EXERCISES = [testUuid(160), testUuid(161)] as const;
+const SLUGS = [SQUAT.slug, DEADLIFT.slug] as const;
+
+/** An app with two own exercises, two of the catalog and a running workout. */
+const running = (db = openSettingsDb()) => {
+  storeShippedCatalog(db, makeCatalog(1, SQUAT, DEADLIFT));
+  const h = createHarness(db);
+  projectInto(h.store, createSqliteReadModel(db, TEST_ID.User));
+  const run = <K extends ImplementedKind>(kind: K, payload: DispatchInput<K>['payload']) => {
+    const result = h.dispatch({ kind, source, payload });
+    if (!result.ok) throw new Error(`not applied: ${JSON.stringify(result)}`);
+    return result;
+  };
+  for (const [n, id] of EXERCISES.entries()) {
+    const sets = [newSet(testUuid(170 + n))];
+    run(COMMAND_KIND.CreateExercise, makeExerciseForm({ id, name: `Жим ${String(n)}`, sets }));
+  }
+  run(COMMAND_KIND.StartWorkout, { id: TEST_ID.Workout, startedAt: TEST_NOW });
+  /** A card with its sets, the ids of all from `n`. */
+  const add = (n: number, exercise: string, sets: number) => {
+    const isOwn = EXERCISES.some((id) => id === exercise);
+    run(COMMAND_KIND.AddWorkoutExercise, {
+      id: testUuid(n),
+      workoutId: TEST_ID.Workout,
+      ...cardExerciseOf(exercise, isOwn),
+      sets: Array.from({ length: sets }, (_, at) => ({
+        id: testUuid(n + 1 + at),
+        ...EMPTY_SET_VALUES,
+        ...weightIn(60, 'kg'),
+        reps: 5,
+      })),
+    });
+  };
+  return { ...h, run, add };
+};
+
+describe('the workout in the store', () => {
+  it.each([1, 2, 3])('point updates give what the full projection does (seed %i)', (seed) => {
+    const h = running();
+    const pick = seededPick(seed);
+    const undone = () => Object.values(h.store.getState().workoutSets).filter((s) => !isDone(s));
+    let undo: ReturnType<typeof h.run>['inverse'] = null;
+    for (let step = 0; step < 40; step += 1) {
+      const n = 10_000 + step * 10;
+      const sets = undone();
+      const set = sets[pick(Math.max(sets.length, 1))];
+      const exercises = Object.keys(h.store.getState().exercises);
+      const gesture = pick(6);
+      if (undo !== null && gesture < 3) {
+        expect(h.dispatch({ ...undo, source }, { undoable: false }).ok).toBe(true);
+        undo = null;
+      } else if (gesture === 0 && exercises.length > 0) {
+        undo = h.run(COMMAND_KIND.DeleteExercise, { id: exercises[0] ?? '' }).inverse;
+      } else if (gesture < 3 || set === undefined) {
+        const offered = [...exercises, ...SLUGS];
+        h.add(n, offered[pick(offered.length)] ?? '', 1 + pick(3));
+      } else if (gesture === 3) {
+        h.run(COMMAND_KIND.CompleteWorkoutSet, { id: set.id, doneAt: TEST_NOW });
+      } else {
+        h.run(COMMAND_KIND.EditWorkoutSet, { id: set.id, weight: 5 * pick(20) });
+      }
+      expectProjected(h);
+    }
+  });
+
+  it('a set changed or done leaves the objects of the other cards and sets', () => {
+    const h = running();
+    h.add(300, EXERCISES[0], 2);
+    h.add(310, SQUAT.slug, 2);
+    const before = h.store.getState();
+    h.run(COMMAND_KIND.EditWorkoutSet, { id: testUuid(301), weight: 70 });
+    h.run(COMMAND_KIND.CompleteWorkoutSet, { id: testUuid(301), doneAt: TEST_NOW });
+    const after = h.store.getState();
+    expect(after.workoutSets[testUuid(301)]).toMatchObject({ weight: 70, doneAt: TEST_NOW });
+    for (const n of [302, 311, 312]) {
+      expect(after.workoutSets[testUuid(n)]).toBe(before.workoutSets[testUuid(n)]);
+    }
+    expect(after.workouts).toBe(before.workouts);
+    expect(after.workoutExercises).toBe(before.workoutExercises);
+    for (const card of [300, 310]) {
+      expect(after.workoutSetIds[testUuid(card)]).toBe(before.workoutSetIds[testUuid(card)]);
+    }
+    expect(after.exercises).toBe(before.exercises);
+  });
+
+  it('every gesture runs the same few statements, however many the cards', () => {
+    const statementsWith = (cards: number) => {
+      const db = countingDb(openSettingsDb());
+      const h = running(db);
+      for (let card = 0; card < cards; card += 1) h.add(1_000 + card * 10, SQUAT.slug, 3);
+      const counted = (gesture: () => void) => {
+        db.reset();
+        gesture();
+        return db.byOp();
+      };
+      const id = testUuid(1_001);
+      return {
+        add: counted(() => {
+          h.add(5_000, DEADLIFT.slug, 3);
+        }),
+        edit: counted(() => h.run(COMMAND_KIND.EditWorkoutSet, { id, weight: 70 })),
+        complete: counted(() => h.run(COMMAND_KIND.CompleteWorkoutSet, { id, doneAt: TEST_NOW })),
+      };
+    };
+    const few = statementsWith(1);
+    expect(statementsWith(20)).toEqual(few);
+    const { WorkoutExercises, WorkoutSets } = TABLE_NAME;
+    expect(few).toMatchObject({
+      add: { [`insert ${WorkoutExercises}`]: 1, [`insert ${WorkoutSets}`]: 1 },
+      edit: { [`insert ${WorkoutSets}`]: 1 },
+      complete: { [`insert ${WorkoutSets}`]: 1 },
+    });
+    expect(few.edit).not.toHaveProperty(`insert ${WorkoutExercises}`);
+  });
+
+  it.each([
+    [1, 1],
+    [20, 20],
+  ])(
+    'the statements of an edit, a delete and its «Отменить» are under a ceiling (%i cards, %i sets)',
+    (cards, sets) => {
+      const db = countingDb(openSettingsDb());
+      const h = running(db);
+      const cardsShown = () => Object.keys(h.store.getState().workoutExercises).length;
+      for (let card = 0; card < cards; card += 1) h.add(1_000 + card * 10, EXERCISES[0], 3);
+      h.add(5_000, SQUAT.slug, sets);
+      for (let at = 0; at < sets; at += 1) {
+        h.run(COMMAND_KIND.EditWorkoutSet, { id: testUuid(5_001 + at), weight: null });
+      }
+
+      db.reset();
+      h.run(COMMAND_KIND.EditWorkoutSet, { id: testUuid(5_001), weight: 70 });
+      expect(db.statements()).toBeLessThanOrEqual(15);
+      const filled = Object.values(h.store.getState().workoutSets).filter((s) => s.weight === 70);
+      expect(filled).toHaveLength(sets);
+
+      db.reset();
+      const { inverse } = h.run(COMMAND_KIND.DeleteExercise, { id: EXERCISES[0] });
+      expect(db.statements()).toBeLessThanOrEqual(29);
+      expect(cardsShown()).toBe(1);
+
+      if (inverse === null) throw new Error('the delete has no «Отменить»');
+      db.reset();
+      expect(h.dispatch({ ...inverse, source }, { undoable: false }).ok).toBe(true);
+      expect(db.statements()).toBeLessThanOrEqual(23);
+      expect(cardsShown()).toBe(cards + 1);
+    },
+  );
+
+  it('refuses a second running workout, and keeps the first', () => {
+    const h: Harness = running();
+    const payload = { id: testUuid(299), startedAt: TEST_NOW };
+    expect(h.dispatch({ kind: COMMAND_KIND.StartWorkout, source, payload })).toMatchObject({
+      ok: false,
+      refusal: 'active_workout_exists',
+    });
+    expect(Object.keys(h.store.getState().workouts)).toEqual([TEST_ID.Workout]);
+  });
+});

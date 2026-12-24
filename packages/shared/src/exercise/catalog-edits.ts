@@ -1,4 +1,3 @@
-import { cardioFieldsOf, cardioFlagsOf } from '../model/cardio-fields';
 import type { Locale } from '../model/constants';
 import {
   EMPTY_EXERCISE_SETTINGS,
@@ -12,6 +11,7 @@ import type { CatalogEntry } from '../model/table-shape/catalog-tables';
 import { areNewSets } from './exercise-form';
 import { EXERCISE_PART, type ExercisePart, picked, withEquipmentOfType } from './exercise-parts';
 import { DEFAULT_SET_TIMER_MODE, NO_WEIGHT_STEP } from './exercise-settings';
+import { recordingOf } from './exercise-type';
 import { recordedExercise } from './recorded-form';
 
 // A catalog exercise as the user has it: what the catalog says, under the user's edits of it
@@ -20,16 +20,15 @@ import { recordedExercise } from './recorded-form';
 
 /** What the catalog says of an exercise, its name in one language, as an exercise with nothing of the user's. */
 export const catalogFields = (
-  { names, type, muscleGroup, equipment, ...flags }: CatalogEntry,
+  { names, muscleGroup, equipment, ...recording }: CatalogEntry,
   locale: Locale,
 ): ExerciseFields => ({
   ...EMPTY_EXERCISE_SETTINGS,
   name: names[locale],
-  type,
   ...NO_GROUP,
   muscleGroup,
   equipment,
-  ...cardioFlagsOf(cardioFieldsOf(flags)),
+  ...recordingOf(recording),
 });
 
 type EditedPart = {

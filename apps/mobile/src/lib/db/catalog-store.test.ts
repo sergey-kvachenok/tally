@@ -111,7 +111,10 @@ describe('the shipped catalog', () => {
       squat: { version: 3, isRetired: false, ru: 'Присед', synonyms: ["farmer's squat"] },
       plank: { version: 3, isRetired: true, ru: 'Планка', synonyms: ['планка на локтях'] },
     });
-    expect(readCatalog(db).map(({ slug }) => slug)).toEqual(['squat']);
+    expect(readCatalog(db).map(({ slug, isRetired }) => [slug, isRetired])).toEqual([
+      ['squat', false],
+      ['plank', true],
+    ]);
   });
 
   it('is stored whole or not at all, and by the next start', () => {
@@ -131,7 +134,7 @@ describe('the shipped catalog', () => {
 describe('the catalog the screens read', () => {
   const NOTHING_RECORDED = { recordsDistance: false, recordsTime: false, recordsReps: false };
 
-  it('is every exercise that is not retired, whole, by one statement per table', () => {
+  it('is every exercise, a retired one marked, whole, by one statement per table', () => {
     const db = countingDb(openMigratedNodeDb());
     storeShippedCatalog(db, makeCatalog(1, SQUAT, PLANK, DEADLIFT));
     storeShippedCatalog(db, makeCatalog(2, SQUAT, PLANK, RETIRED_DEADLIFT, JUMP_ROPE));
@@ -144,6 +147,16 @@ describe('the catalog the screens read', () => {
     });
     expect([...catalog].sort((a, b) => a.slug.localeCompare(b.slug))).toEqual([
       {
+        slug: 'deadlift',
+        type: 'weight_reps',
+        equipment: 'barbell',
+        muscleGroup: 'hamstrings',
+        ...NOTHING_RECORDED,
+        isRetired: true,
+        names: { ru: 'Становая тяга', en: 'Deadlift', pl: 'Martwy ciąg' },
+        synonyms: { ru: [], en: [], pl: [] },
+      },
+      {
         slug: 'jump-rope',
         type: 'cardio',
         equipment: null,
@@ -151,6 +164,7 @@ describe('the catalog the screens read', () => {
         recordsDistance: false,
         recordsTime: true,
         recordsReps: true,
+        isRetired: false,
         names: { ru: 'Скакалка', en: 'Jump rope', pl: 'Skakanka' },
         synonyms: { ru: [], en: [], pl: [] },
       },
@@ -160,6 +174,7 @@ describe('the catalog the screens read', () => {
         equipment: null,
         muscleGroup: 'core',
         ...NOTHING_RECORDED,
+        isRetired: false,
         names: { ru: 'Планка', en: 'Plank', pl: 'Deska' },
         synonyms: { ru: ['планка на локтях'], en: [], pl: [] },
       },
@@ -169,6 +184,7 @@ describe('the catalog the screens read', () => {
         equipment: null,
         muscleGroup: 'quads',
         ...NOTHING_RECORDED,
+        isRetired: false,
         names: { ru: 'Присед', en: 'Squat', pl: 'Przysiad' },
         synonyms: { ru: [], en: ["farmer's squat"], pl: [] },
       },

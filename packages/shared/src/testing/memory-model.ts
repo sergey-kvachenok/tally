@@ -2,11 +2,12 @@ import { applyCommand } from '../commands/apply/apply-command';
 import type { ApplyResult, Clock } from '../commands/apply/apply-result';
 import type { ReadModel } from '../commands/apply/read-model';
 import type { Command } from '../commands/command';
-import { inSetOrder } from '../exercise/set-order';
+import { inPlaceOrder } from '../exercise/place-order';
 import { catalogRowsOf } from '../model/catalog-rows';
 import type { CatalogSeed } from '../model/catalog-seed';
 import { TABLE_NAME } from '../model/row-change-tables';
 import { CATALOG_TABLE } from '../model/table-shape/catalog-tables';
+import { isRunning } from '../model/workout';
 import { TEST_ID } from './ids';
 import { createMemoryStore, type MemorySeed, type MemoryStore } from './memory-store';
 
@@ -41,7 +42,7 @@ export const createMemoryModel = (
       store
         .rows(TABLE_NAME.ExerciseSets)
         .filter((set) => set.exerciseId === exerciseId)
-        .sort(inSetOrder),
+        .sort(inPlaceOrder),
     getCatalogEntry: (slug) => {
       const row = rows.find((entry) => entry.slug === slug);
       const names = catalog?.exercises.find((entry) => entry.slug === slug)?.names;
@@ -53,9 +54,24 @@ export const createMemoryModel = (
       store
         .rows(TABLE_NAME.ExerciseEditSets)
         .filter((set) => set.editsId === editsId)
-        .sort(inSetOrder),
+        .sort(inPlaceOrder),
     getArchivedExercise: (exerciseSlug) =>
       ofCatalogExercise(store.rows(TABLE_NAME.ArchivedExercises), exerciseSlug),
+    getWorkout: (id) => store.one(TABLE_NAME.Workouts, id),
+    getRunningWorkout: (owner) =>
+      store.rows(TABLE_NAME.Workouts).find((row) => row.userId === owner && isRunning(row)) ?? null,
+    getWorkoutExercise: (id) => store.one(TABLE_NAME.WorkoutExercises, id),
+    getWorkoutExercises: (workoutId) =>
+      store
+        .rows(TABLE_NAME.WorkoutExercises)
+        .filter((card) => card.workoutId === workoutId)
+        .sort(inPlaceOrder),
+    getWorkoutSet: (id) => store.one(TABLE_NAME.WorkoutSets, id),
+    getWorkoutSets: (cardIds) =>
+      store
+        .rows(TABLE_NAME.WorkoutSets)
+        .filter((set) => cardIds.includes(set.workoutExerciseId))
+        .sort(inPlaceOrder),
     execute: (command, clock) => {
       const result = applyCommand(model, command, clock);
       if (result.ok) store.commit(result.changes);

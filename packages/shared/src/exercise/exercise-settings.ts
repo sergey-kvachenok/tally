@@ -13,9 +13,22 @@ export type SettingDefaults = Pick<UserSettings, 'weightUnit' | 'distanceUnit' |
 /** What a set timer does while the user chose nothing (requirements 2.3 «Таймер подхода»). */
 export const DEFAULT_SET_TIMER_MODE = SET_TIMER_MODE.Planned;
 
+/** The steps of an exercise in its unit. */
+type Steps = {
+  /** The chosen one of the offered steps, or the equipment's. */
+  readonly weightStep: number;
+  /** The own step to offer, null when there is none. */
+  readonly ownWeightStep: number | null;
+  readonly usesOwnWeightStep: boolean;
+};
+
+/** The step a weight changes by. */
+export const stepInUse = ({ weightStep, ownWeightStep, usesOwnWeightStep }: Steps): number =>
+  (usesOwnWeightStep ? ownWeightStep : null) ?? weightStep;
+
 export type ResolvedSettings = {
   readonly weightUnit: WeightUnit;
-  /** In `weightUnit`. */
+  /** The step in use, in `weightUnit`. */
   readonly weightStep: number;
   /** The own step to offer in `weightUnit`, null when there is none. */
   readonly ownWeightStep: number | null;
@@ -38,18 +51,30 @@ const stepsIn = (
   unit: WeightUnit,
 ) => (weightStepUnit === unit ? { weightStep, ownWeightStep, usesOwnWeightStep } : NO_WEIGHT_STEP);
 
+/** The unit of the exercise and its steps in it, none left to resolve: what a card keeps of them. */
+export const resolveSteps = (
+  settings: ExerciseSettings,
+  { weightUnit: appUnit }: Pick<SettingDefaults, 'weightUnit'>,
+): Steps & { readonly weightUnit: WeightUnit } => {
+  const weightUnit = settings.weightUnit ?? appUnit;
+  const { weightStep, ownWeightStep, usesOwnWeightStep } = stepsIn(settings, weightUnit);
+  return {
+    weightUnit,
+    weightStep: weightStep ?? defaultWeightStep(settings.equipment, weightUnit),
+    ownWeightStep,
+    usesOwnWeightStep,
+  };
+};
+
 export const resolveSettings = (
   settings: ExerciseSettings,
   defaults: SettingDefaults,
 ): ResolvedSettings => {
-  const weightUnit = settings.weightUnit ?? defaults.weightUnit;
-  const { weightStep, ownWeightStep, usesOwnWeightStep } = stepsIn(settings, weightUnit);
+  const steps = resolveSteps(settings, defaults);
   return {
-    weightUnit,
-    weightStep:
-      (usesOwnWeightStep ? ownWeightStep : weightStep) ??
-      defaultWeightStep(settings.equipment, weightUnit),
-    ownWeightStep,
+    weightUnit: steps.weightUnit,
+    weightStep: stepInUse(steps),
+    ownWeightStep: steps.ownWeightStep,
     distanceUnit: settings.distanceUnit ?? defaults.distanceUnit,
     restSec: settings.restSec ?? defaults.defaultRestSec,
     timerMode: settings.timerMode ?? DEFAULT_SET_TIMER_MODE,

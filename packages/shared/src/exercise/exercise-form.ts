@@ -1,6 +1,11 @@
 import { cardioFieldsOf, cardioFlagsOf } from '../model/cardio-fields';
 import type { DistanceUnit, WeightUnit } from '../model/constants';
-import type { ExerciseSettings, PlannedSet, SetValues } from '../model/exercise';
+import {
+  type ExerciseSettings,
+  type PlannedSet,
+  plannedSetOf,
+  type SetValues,
+} from '../model/exercise';
 import { DISTANCE_PRECISION, type ExerciseType } from '../model/exercise-constants';
 import { DISTANCE_MAX } from '../model/measure-bounds';
 import { NO_WEIGHT_STEP, resolveSettings, type SettingDefaults } from './exercise-settings';
@@ -30,11 +35,11 @@ export const areNewSets = (sets: readonly PlannedSet[]): boolean =>
  * The sets read in the exercise's units and within its bounds: a weight by its step, a distance by
  * DISTANCE_PRECISION.
  */
-const readSets = (
+const readSets = <S extends SetValues>(
   exercise: ExerciseSettings & OfType,
-  sets: readonly PlannedSet[],
+  sets: readonly S[],
   defaults: SettingDefaults,
-): readonly PlannedSet[] => {
+): readonly S[] => {
   const { weightUnit, weightStep, distanceUnit } = resolveSettings(exercise, defaults);
   const { most } = weightBoundsOf(exercise, weightUnit);
   return setsRead(sets, {
@@ -69,6 +74,13 @@ export const switchDistanceUnit = <E extends WithSets>(
   return { ...switched, sets: readSets(switched, exercise.sets, defaults) };
 };
 
+/** The sets of the library in the exercise's units, and only what it may hold. */
+export const setsAsRecorded = <S extends SetValues>(
+  exercise: ExerciseSettings & OfType,
+  stored: readonly S[],
+  defaults: SettingDefaults,
+): readonly S[] => readSets(exercise, allowedSets(exercise, stored), defaults);
+
 /**
  * What the form edits of the stored sets, given in their order: the numbers in the exercise's units,
  * and only what it may hold. A set may hold more once «Убрать» brought it back under another type
@@ -78,7 +90,7 @@ export const openedSets = (
   exercise: ExerciseSettings & OfType,
   stored: readonly PlannedSet[],
   defaults: SettingDefaults,
-): readonly PlannedSet[] => readSets(exercise, allowedSets(exercise, stored), defaults);
+): readonly PlannedSet[] => setsAsRecorded(exercise, stored.map(plannedSetOf), defaults);
 
 type Versions = {
   readonly now: PlannedSet;

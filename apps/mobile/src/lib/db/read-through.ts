@@ -13,9 +13,16 @@ const CACHED = [
   'getExerciseEdits',
   'getExerciseEditSets',
   'getArchivedExercise',
+  'getWorkout',
+  'getRunningWorkout',
+  'getWorkoutExercise',
+  'getWorkoutExercises',
+  'getWorkoutSet',
+  'getWorkoutSets',
 ] as const satisfies readonly (keyof ReadModel)[];
 
-type Reader = (id: string) => unknown;
+/** A reader by one id, or by a list of them. */
+type Reader = (id: string | readonly string[]) => unknown;
 
 export const readThrough = (model: ReadModel): ReadModel => {
   const cache = new Map<string, unknown>();
@@ -26,7 +33,7 @@ export const readThrough = (model: ReadModel): ReadModel => {
   const cached: Record<string, Reader> = {};
   for (const key of CACHED) {
     const read = (model[key] as Reader).bind(model);
-    cached[key] = (id) => once(`${key}:${id}`, () => read(id));
+    cached[key] = (id) => once(`${key}:${String(id)}`, () => read(id));
   }
   const rows = <T extends TableName>(table: T, ids?: readonly string[]): readonly TableRow[T][] =>
     ids === undefined ? once(`rows:${table}`, () => model.rows(table)) : model.rows(table, ids);

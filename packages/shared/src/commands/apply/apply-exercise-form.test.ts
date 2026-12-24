@@ -100,7 +100,11 @@ describe('the group of an own exercise', () => {
   const OWN = { muscleGroup: null, ownGroupId: TEST_ID.OwnGroup };
   const inOwn = makeExerciseForm(OWN);
   const { sets, ...fields } = inOwn;
-  const stored = { ...fields, sets: sets.map((set, position) => ({ ...set, position })) };
+  const stored = {
+    ...fields,
+    sets: sets.map((set, position) => ({ ...set, position })),
+    cards: [],
+  };
   const EXERCISE = { [EXERCISES]: [makeExercise(OWN)] };
   const KNOWN = { [TABLE_NAME.OwnGroups]: [makeOwnGroup()] };
   const ARCHIVED = { ...KNOWN, [TABLE_NAME.ArchivedGroups]: [makeArchivedGroup()] };

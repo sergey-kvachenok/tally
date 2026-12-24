@@ -21,10 +21,9 @@ import { describe, expect, it } from 'vitest';
 import { readCatalog, storeShippedCatalog } from '../db/catalog-store';
 import { countingDb } from '../db/testing/counting-db';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
-import { type AppState, EMPTY_PROJECTION, type Projection } from './app-state';
-import { projectModel } from './project-model';
 import { projectInto } from './store-writes';
 import { createHarness, openSettingsDb, settingsInput } from './testing/harness';
+import { expectProjected, seededPick } from './testing/projected';
 
 const source = COMMAND_SOURCE.Ui;
 const input = (
@@ -38,12 +37,6 @@ const EXERCISES = [testUuid(160), testUuid(161), testUuid(162)];
 /** Ten sets of its own for each exercise, by their number. */
 const setId = (exercise: number, n: number): string => testUuid(200 + exercise * 10 + n);
 
-/** Every slice of the projection, without the state of the sync. */
-const projectionOf = (state: AppState): object =>
-  Object.fromEntries(
-    (Object.keys(EMPTY_PROJECTION) as (keyof Projection)[]).map((slice) => [slice, state[slice]]),
-  );
-
 describe('the exercises in the store', () => {
   // The approved comparison of the point updates with the full projection (decisions/
   // deliberate-twins.md, "Store projection"), over gestures a fixed seed picks.
@@ -52,9 +45,7 @@ describe('the exercises in the store', () => {
     storeShippedCatalog(h.db, makeCatalog(1, SQUAT, DEADLIFT));
     const shown = readCatalog(h.db);
     projectInto(h.store, createSqliteReadModel(h.db, TEST_ID.User));
-    let state = seed;
-    /** The next number below `n` of a Lehmer generator. */
-    const pick = (n: number): number => (state = (state * 48_271) % 2_147_483_647) % n;
+    const pick = seededPick(seed);
     for (let step = 0; step < 40; step += 1) {
       const exercise = pick(EXERCISES.length);
       const id = EXERCISES[exercise] ?? '';
@@ -155,8 +146,7 @@ describe('the exercises in the store', () => {
       ];
       const result = (gestures[pick(gestures.length)] ?? changeCatalog)();
       expect(result.ok).toBe(true);
-      const model = createSqliteReadModel(h.db, TEST_ID.User);
-      expect(projectionOf(h.store.getState())).toEqual(projectModel(model, EMPTY_PROJECTION));
+      expectProjected(h);
     }
   });
 

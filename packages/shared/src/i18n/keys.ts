@@ -139,6 +139,25 @@ export const MESSAGE_KEY = {
   ExerciseArchivedHint: 'exercise.archivedHint',
   ExerciseGroupArchivedHint: 'exercise.groupArchivedHint',
   GroupArchivedHint: 'group.archivedHint',
+  // «Сегодня» and the running workout (requirements 5.1, 5.2), and the sheet that adds an exercise (5.5).
+  WorkoutRunning: 'workout.running',
+  WorkoutEmpty: 'workout.empty',
+  WorkoutUntitled: 'workout.untitled',
+  Continue: 'action.continue',
+  Open: 'action.open',
+  WorkoutAddFirst: 'workout.addFirst',
+  WorkoutAdd: 'workout.add',
+  WorkoutAddTitle: 'workout.add.title',
+  UnfoldAll: 'action.unfoldAll',
+  FoldAll: 'action.foldAll',
+  SetsDone: 'sets.done',
+  DidOne: 'plural.did.one',
+  DidFew: 'plural.did.few',
+  DidMany: 'plural.did.many',
+  OfSetsOne: 'plural.ofSets.one',
+  OfSetsFew: 'plural.ofSets.few',
+  OfSetsMany: 'plural.ofSets.many',
+  WorkoutBegun: 'workout.begun',
   // Settings (requirements 8): the sections, each setting with its hint and its choices.
   SettingsApp: 'settings.app',
   SettingsWorkout: 'settings.workout',
@@ -229,6 +248,7 @@ export const MESSAGE_KEY = {
   ToastGroupReturned: 'toast.groupReturned',
   ToastExerciseReturned: 'toast.exerciseReturned',
   ToastGroupsOrdered: 'toast.groupsOrdered',
+  ToastWorkoutAdded: 'toast.workoutAdded',
 } as const;
 export type MessageKey = (typeof MESSAGE_KEY)[keyof typeof MESSAGE_KEY];
 

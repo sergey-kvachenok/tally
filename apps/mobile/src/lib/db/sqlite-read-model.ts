@@ -1,5 +1,5 @@
 import type { ReadModel, TableRow } from '@tally/shared/commands';
-import { inSetOrder } from '@tally/shared/exercise';
+import { inPlaceOrder } from '@tally/shared/exercise';
 import {
   catalogExerciseRowShape,
   columnNamesOf,
@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { readCatalogEntry } from './catalog-store';
 import type { LocalDb, SqlValue } from './local-db';
 import { fromSqlRow } from './row-mapper';
+import { chunked, sqlList } from './sql-list';
 import { primaryKeyOf } from './table-schemas';
 import { readStoredRows } from './write-row-changes';
 
@@ -24,22 +25,31 @@ const oneOf = <T extends TableName>(db: LocalDb, table: T, id: SqlValue): TableR
   return row === undefined ? null : (fromSqlRow(table, row) as unknown as TableRow[T]);
 };
 
-type SetTable = typeof TABLE_NAME.ExerciseSets | typeof TABLE_NAME.ExerciseEditSets;
+type PlacedTable =
+  | typeof TABLE_NAME.ExerciseSets
+  | typeof TABLE_NAME.ExerciseEditSets
+  | typeof TABLE_NAME.WorkoutExercises
+  | typeof TABLE_NAME.WorkoutSets;
 
-/** The rows of a table of sets whose column `parent` holds `id`, in their order. */
-const setsOf = <T extends SetTable>(
+/** The rows of a table with places whose column `parent` holds one of `ids`, in their order. */
+const placedOf = <T extends PlacedTable>(
   db: LocalDb,
   table: T,
   parent: string,
-  id: string,
+  ...ids: readonly string[]
 ): readonly TableRow[T][] =>
-  db
-    .all(`SELECT * FROM ${table} WHERE ${parent} = ?`, [id])
+  chunked(ids)
+    .flatMap((piece) =>
+      db.all(`SELECT * FROM ${table} WHERE ${parent} IN (${sqlList(piece)})`, piece),
+    )
     .map((row) => fromSqlRow(table, row) as unknown as TableRow[T])
-    .sort(inSetOrder);
+    .sort(inPlaceOrder);
 
 const { exerciseId: EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.exercise_sets);
 const { editsId: EDITS_ID } = columnNamesOf(ROW_SCHEMAS.exercise_edit_sets);
+const { workoutId: WORKOUT_ID } = columnNamesOf(ROW_SCHEMAS.workout_exercises);
+const { workoutExerciseId: WORKOUT_EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.workout_sets);
+const { finishedAt: FINISHED_AT } = columnNamesOf(ROW_SCHEMAS.workouts);
 const { userId: USER_ID, exerciseSlug: EXERCISE_SLUG } = columnNamesOf(
   z.object(catalogExerciseRowShape),
 );
@@ -60,17 +70,39 @@ const ofCatalogExercise = <T extends CatalogExerciseTable>(
   return row === undefined ? null : (fromSqlRow(table, row) as unknown as TableRow[T]);
 };
 
+/** The running workout of the owner: the table's partial unique index refuses another. */
+const runningWorkout = (
+  db: LocalDb,
+  owner: string,
+): TableRow[typeof TABLE_NAME.Workouts] | null => {
+  const [row] = db.all(
+    `SELECT * FROM ${TABLE_NAME.Workouts} WHERE ${USER_ID} = ? AND ${FINISHED_AT} IS NULL`,
+    [owner],
+  );
+  return row === undefined
+    ? null
+    : (fromSqlRow(TABLE_NAME.Workouts, row) as unknown as TableRow[typeof TABLE_NAME.Workouts]);
+};
+
 export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel => ({
   userId,
   getSettings: (owner) => oneOf(db, TABLE_NAME.UserSettings, owner),
   getExercise: (id) => oneOf(db, TABLE_NAME.Exercises, id),
-  getExerciseSets: (exerciseId) => setsOf(db, TABLE_NAME.ExerciseSets, EXERCISE_ID, exerciseId),
+  getExerciseSets: (exerciseId) => placedOf(db, TABLE_NAME.ExerciseSets, EXERCISE_ID, exerciseId),
   getCatalogEntry: (slug) => readCatalogEntry(db, slug),
   getExerciseEdits: (exerciseSlug) =>
     ofCatalogExercise(db, TABLE_NAME.ExerciseEdits, userId, exerciseSlug),
-  getExerciseEditSets: (editsId) => setsOf(db, TABLE_NAME.ExerciseEditSets, EDITS_ID, editsId),
+  getExerciseEditSets: (editsId) => placedOf(db, TABLE_NAME.ExerciseEditSets, EDITS_ID, editsId),
   getArchivedExercise: (exerciseSlug) =>
     ofCatalogExercise(db, TABLE_NAME.ArchivedExercises, userId, exerciseSlug),
+  getWorkout: (id) => oneOf(db, TABLE_NAME.Workouts, id),
+  getRunningWorkout: (owner) => runningWorkout(db, owner),
+  getWorkoutExercise: (id) => oneOf(db, TABLE_NAME.WorkoutExercises, id),
+  getWorkoutExercises: (workoutId) =>
+    placedOf(db, TABLE_NAME.WorkoutExercises, WORKOUT_ID, workoutId),
+  getWorkoutSet: (id) => oneOf(db, TABLE_NAME.WorkoutSets, id),
+  getWorkoutSets: (cardIds) =>
+    placedOf(db, TABLE_NAME.WorkoutSets, WORKOUT_EXERCISE_ID, ...cardIds),
   rows: <T extends TableName>(table: T, ids?: readonly string[]) =>
     [...readStoredRows(db, table, ids).values()] as unknown as TableRow[T][],
 });

@@ -1,5 +1,5 @@
 import { COMMAND_RESULT } from '../model/event-constants';
-import { SERVER_REFUSAL } from './refusal';
+import { LOGGED_REFUSALS, SERVER_REFUSAL } from './refusal';
 import {
   applyCommandsAnswerSchema,
   type CommandOutcome,
@@ -93,7 +93,7 @@ const terminalIssue = (
   if (terminal.index !== applied || terminal.commandId !== sentIds[applied]) {
     return ANSWER_ISSUE.RefusalOutOfPlace;
   }
-  return terminal.duplicate && terminal.refusalReason !== SERVER_REFUSAL.InvalidPayload
+  return terminal.duplicate && !LOGGED_REFUSALS.includes(terminal.refusalReason)
     ? ANSWER_ISSUE.DuplicateNotLogged
     : null;
 };

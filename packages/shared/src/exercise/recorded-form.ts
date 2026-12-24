@@ -1,4 +1,4 @@
-import { EMPTY_EXERCISE_SETTINGS, type PlannedSet } from '../model/exercise';
+import { EMPTY_EXERCISE_SETTINGS, type PlannedSet, type SetValues } from '../model/exercise';
 import type { ExerciseType } from '../model/exercise-constants';
 import { NO_GROUP } from '../model/group';
 import { EXERCISE_PART, type ExercisePart, type PartFields, picked } from './exercise-parts';
@@ -27,27 +27,26 @@ export const foreignFields = (exercise: Fields): readonly (keyof Fields)[] =>
   );
 
 /** The sets with only the numbers that are to stay. */
-const setsWithOnly = (
-  sets: readonly PlannedSet[],
-  stays: (set: PlannedSet, field: SetField) => boolean,
-): readonly PlannedSet[] =>
+const setsWithOnly = <S extends SetValues>(
+  sets: readonly S[],
+  stays: (set: S, field: SetField) => boolean,
+): readonly S[] =>
   sets.map((set) => {
     const left = (field: SetField) => (stays(set, field) ? set[field] : null);
     return {
-      id: set.id,
+      ...set,
       ...weightIn(left('weight'), set.weightUnit),
       ...distanceIn(left('distance'), set.distanceUnit),
       reps: left('reps'),
       timeSec: left('timeSec'),
-      isCustomized: set.isCustomized,
     };
   });
 
 /** The stored sets with only what the exercise may hold: a form with anything else is refused. */
-export const allowedSets = (
+export const allowedSets = <S extends SetValues>(
   exercise: Recording,
-  sets: readonly PlannedSet[],
-): readonly PlannedSet[] => setsWithOnly(sets, (set, field) => mayRecord(exercise, set, field));
+  sets: readonly S[],
+): readonly S[] => setsWithOnly(sets, (set, field) => mayRecord(exercise, set, field));
 
 /**
  * The form's sets with only the fields the exercise records. A number of such a field stays whatever it

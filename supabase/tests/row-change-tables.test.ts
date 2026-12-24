@@ -36,7 +36,7 @@ describe('reading the allowlist', () => {
   });
   afterAll(async () => pg.close());
 
-  it('gives at this head the settings, updated only, the groups, the exercises and their edits with their sets, and the archive', async () => {
+  it('gives at this head the settings, updated only, the groups, the exercises and their edits with their sets, the archive and the workouts', async () => {
     expect(await readAllowlist(pg)).toEqual([
       {
         table: 'archived_exercises',
@@ -44,6 +44,7 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [['user_id', 'exercise_slug']],
+        partial: [],
         cascade: [],
       },
       {
@@ -55,6 +56,7 @@ describe('reading the allowlist', () => {
           ['user_id', 'muscle_group'],
           ['user_id', 'own_group_id'],
         ],
+        partial: [],
         cascade: [],
       },
       {
@@ -63,6 +65,7 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [],
+        partial: [],
         cascade: [{ column: 'edits_id', parent: 'exercise_edits' }],
       },
       {
@@ -71,6 +74,7 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [['user_id', 'exercise_slug']],
+        partial: [],
         cascade: [],
       },
       {
@@ -79,6 +83,7 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [],
+        partial: [],
         cascade: [{ column: 'exercise_id', parent: 'exercises' }],
       },
       {
@@ -87,6 +92,7 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [],
+        partial: [],
         cascade: [],
       },
       {
@@ -98,6 +104,7 @@ describe('reading the allowlist', () => {
           ['user_id', 'muscle_group'],
           ['user_id', 'own_group_id'],
         ],
+        partial: [],
         cascade: [],
       },
       {
@@ -106,6 +113,7 @@ describe('reading the allowlist', () => {
         key: ['id'],
         owner: ['user_id'],
         unique: [],
+        partial: [],
         cascade: [],
       },
       {
@@ -114,9 +122,52 @@ describe('reading the allowlist', () => {
         key: ['user_id'],
         owner: ['user_id'],
         unique: [],
+        partial: [],
+        cascade: [],
+      },
+      {
+        table: 'workout_exercises',
+        ops: ['upsert', 'delete'],
+        key: ['id'],
+        owner: ['user_id'],
+        unique: [],
+        partial: [],
+        cascade: [{ column: 'workout_id', parent: 'workouts' }],
+      },
+      {
+        table: 'workout_sets',
+        ops: ['upsert', 'delete'],
+        key: ['id'],
+        owner: ['user_id'],
+        unique: [],
+        partial: [],
+        cascade: [{ column: 'workout_exercise_id', parent: 'workout_exercises' }],
+      },
+      {
+        table: 'workouts',
+        ops: ['upsert'],
+        key: ['id'],
+        owner: ['user_id'],
+        unique: [],
+        partial: [
+          {
+            index: 'workouts_active_idx',
+            columns: ['user_id'],
+            predicate: '(finished_at IS NULL)',
+          },
+        ],
         cascade: [],
       },
     ]);
+  });
+
+  it('refuses an index that is unique while anything else holds', async () => {
+    await pg.exec('begin');
+    await pg.exec(
+      "create unique index late_idx on public.workouts (user_id) where started_at > '2026-01-01Z'",
+    );
+    await expect(readAllowlist(pg)).rejects.toThrow(/late_idx of workouts is unique/);
+    await pg.exec('rollback');
   });
 
   it('refuses a table whose key has more than one column', async () => {

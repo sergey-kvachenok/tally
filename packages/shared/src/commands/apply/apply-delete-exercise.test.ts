@@ -11,6 +11,9 @@ import {
   makeExercise,
   makeExerciseForm,
   makeExerciseSet,
+  makeWorkout,
+  makeWorkoutExercise,
+  makeWorkoutSet,
   roundTrip,
   TEST_ID,
   TEST_NOW,
@@ -113,10 +116,108 @@ describe('DeleteExercise', () => {
   });
 });
 
+// Requirements 4.7: with the exercise go its cards in the running workout, done sets too.
+describe('DeleteExercise of an exercise in the running workout', () => {
+  const cardAt = (position: number, exerciseId: string) =>
+    makeWorkoutExercise({ id: testUuid(210 + position), position, exerciseId });
+  const setsOf = (position: number, ...doneAt: (string | null)[]) =>
+    doneAt.map((done, at) =>
+      makeWorkoutSet({
+        id: testUuid(220 + 10 * position + at),
+        workoutExerciseId: testUuid(210 + position),
+        position: at,
+        weight: 60,
+        reps: 8,
+        doneAt: done,
+      }),
+    );
+  // The exercise stands in the workout twice, around and between the others.
+  const workout = () =>
+    createMemoryModel({
+      [EXERCISES]: [PRESS, OTHERS.exercise],
+      [SETS]: [...PRESS_SETS, OTHERS.set],
+      [TABLE_NAME.Workouts]: [makeWorkout()],
+      [TABLE_NAME.WorkoutExercises]: [
+        cardAt(0, TEST_ID.Exercise),
+        cardAt(1, OTHER),
+        cardAt(2, TEST_ID.Exercise),
+        cardAt(3, OTHER),
+      ],
+      [TABLE_NAME.WorkoutSets]: [
+        ...setsOf(0, TEST_NOW, null),
+        ...setsOf(1, null),
+        ...setsOf(2, null),
+        ...setsOf(3, TEST_NOW),
+      ],
+    });
+
+  it('takes its cards and their sets, and the others close up', () => {
+    const model = workout();
+    expect(model.execute(remove, clock).ok).toBe(true);
+    expect(
+      model.getWorkoutExercises(TEST_ID.Workout).map(({ id, position }) => [id, position]),
+    ).toEqual([
+      [testUuid(211), 0],
+      [testUuid(213), 1],
+    ]);
+    expect(
+      model
+        .rows(TABLE_NAME.WorkoutSets)
+        .map(({ id }) => id)
+        .sort(),
+    ).toEqual([testUuid(230), testUuid(250)]);
+  });
+
+  it('is undone to the same rows, done sets and places included', () => {
+    const { before, undoResult, after } = roundTrip(workout(), remove, clock);
+    expect(undoResult?.ok).toBe(true);
+    expect(after).toEqual(before);
+  });
+
+  it('is undone among cards that were added meanwhile', () => {
+    const model = workout();
+    const undo = inverseOf(model.execute(remove, clock));
+    const added = makeWorkoutExercise({ id: testUuid(290), position: 2, exerciseId: OTHER });
+    model.commit([
+      {
+        table: TABLE_NAME.WorkoutExercises,
+        op: 'upsert',
+        id: added.id,
+        row: added,
+        clientTs: TEST_NOW,
+      },
+    ]);
+    const parsed = parseCommand(undo);
+    expect(parsed.ok && model.execute(parsed.command, clock).ok).toBe(true);
+    expect(
+      model.getWorkoutExercises(TEST_ID.Workout).map(({ id, position }) => [id, position]),
+    ).toEqual([
+      [testUuid(210), 0],
+      [testUuid(211), 1],
+      [testUuid(212), 2],
+      [testUuid(213), 3],
+      [testUuid(290), 4],
+    ]);
+  });
+
+  it('is not undone into another workout', () => {
+    const undo = inverseOf(workout().execute(remove, clock));
+    const model = createMemoryModel({
+      [TABLE_NAME.Workouts]: [makeWorkout({ id: testUuid(299) })],
+    });
+    if (undo === null) throw new Error('no inverse');
+    expect(model.execute(undo, clock)).toEqual({ ok: false, refusal: 'workout_not_found' });
+  });
+});
+
 describe('RestoreExercise', () => {
   it('refuses an exercise that is there, and values no table holds', () => {
     const { sets, ...exercise } = makeExerciseForm();
-    const stored = { ...exercise, sets: sets.map((set, position) => ({ ...set, position })) };
+    const stored = {
+      ...exercise,
+      sets: sets.map((set, position) => ({ ...set, position })),
+      cards: [],
+    };
     const restore = makeCommand(COMMAND_KIND.RestoreExercise, stored);
     expect(modelOf().execute(restore, clock)).toEqual({ ok: false, refusal: 'exercise_exists' });
     const unitless = stored.sets.map((set) => ({ ...set, weight: 60, weightUnit: null }));

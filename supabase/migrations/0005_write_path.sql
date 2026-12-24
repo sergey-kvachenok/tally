@@ -39,6 +39,7 @@ begin
     when 'CommandIdReused' then return 'command_id_reused';
     when 'DeviceNotRegistered' then return 'device_not_registered';
     when 'ApplyFailed' then return 'apply_failed';
+    when 'ActiveWorkoutExists' then return 'active_workout_exists';
   end case;
 end;
 $$;
@@ -240,7 +241,8 @@ revoke all on function public.cmd_is_data_refusal(text) from public, anon, authe
 -- (same kind and payload: the stored result, a duplicate, whatever its row changes; else
 -- command_id_reused, unlogged); then its content is checked and applied and its log row inserted,
 -- in two rollback boundaries (below): applied, its writes and its log row kept together; or
--- refused invalid_payload (cmd_is_data_refusal), its writes undone before its log row is inserted.
+-- refused invalid_payload (cmd_is_data_refusal), a second running workout active_workout_exists, its
+-- writes undone before its log row is inserted.
 -- A temporary failure (cmd_is_temporary_failure) fails the whole call; any other, the insert of its
 -- log row included, is apply_failed, unlogged, the command's writes undone and the commands before
 -- it kept. The batch stops at the first command not applied; one call is
@@ -260,6 +262,7 @@ declare
   answer_id text;
   logged public.command_log;
   refusal text;
+  broken_constraint text;
   failed boolean;
   outcomes jsonb[] := '{}';
 begin
@@ -319,7 +322,12 @@ begin
         if not public.cmd_is_data_refusal(sqlstate) then
           raise;
         end if;
-        refusal := public.cmd_refusal('InvalidPayload');
+        get stacked diagnostics broken_constraint = constraint_name;
+        refusal := public.cmd_refusal(case
+          when sqlstate = '23505' and broken_constraint = 'workouts_active_idx'
+            then 'ActiveWorkoutExists'
+          else 'InvalidPayload'
+        end);
       end;
       insert into public.command_log
         (user_id, command_id, device_id, kind, source, client_ts, envelope, refusal_reason)

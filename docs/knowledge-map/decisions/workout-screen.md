@@ -5,6 +5,18 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
 - **Every data gesture is one command, or one gesture group** with one toast and one "Undo"
   (`.claude/rules/state-model.md`). Expanding a set, collapsing the stack and open sheets are
   screen state, never commands.
+- **The open exercise and set are not stored.** The user opens an exercise, and «Готово» opens the
+  one whose turn comes next; both live in memory for as long as the app does. After a start of the
+  app the workout opens at the set after the one done last (`turnNow` and `nextTurn` in
+  `packages/shared/src/workout/turns.ts` say whose turn it is, for both). With every set done the
+  exercise done last stays open, after a start too (`openingCard`, the same file).
+- **The running time is counted, never stored.** It is the phone's clock minus the start of the
+  workout. One timer moves it, only while «Сегодня» or the workout is in front and the app is in
+  the foreground; coming back shows the time that passed.
+- **«Готово» takes the number that is still being typed**, and is inactive until every number of the
+  set is there. A second fast tap is not for the next set, which comes under the same finger.
+- **The screen scrolls only when the turn moves to a set that is not wholly visible**, and at once
+  when the phone asks for less motion; a changed number, or the screen being opened, moves nothing.
 - **Start values are written when the exercise enters the workout** (requirements 3.2): from
   the program, «Прошлый раз» (local sets, `offline.md`) or the library on the phone; «Лучший раз»
   only from the server's answer, so without it the next source is used and the menu choice is

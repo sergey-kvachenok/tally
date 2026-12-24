@@ -1,12 +1,12 @@
 // pnpm screenshots — web previews of every tab in every theme × mode at 390×844, of the tabs
 // that show a refused change with one, with and without a network, and of the library after the
-// taps and the typing that open its other states. Builds the web target (expo export -p web),
+// taps and the typing that open its other states, and of the running workout in each of its states. Builds the web target (expo export -p web),
 // serves it with a one-page fallback and captures every preview of apps/mobile/src/lib/preview
 // with Playwright (decisions/platform.md). Each capture is checked right before it is written:
 // the screen's own testID is on the page with text in it, and the page root says the store holds
-// the theme, mode and state of the sync the URL asked for; the library and the form of an exercise
-// also show what is chosen and what the state holds, and nothing of another state (libraryStates,
-// formStates). A
+// the theme, mode and state of the sync the URL asked for; the library, the form of an exercise
+// and the workout also show what is chosen and what the state holds, and nothing of another state
+// (libraryStates, formStates, workoutStates). A
 // blank, wrong or default page fails the run. First it checks that the start route ("/") opens the first tab.
 //
 //   node scripts/screenshots.mjs [--skip-export] [--dist <dir>] [--out <dir>] [--locale ru-RU]
@@ -34,6 +34,7 @@ import {
   TAB,
   TABS,
   tabScreenTestId,
+  WORKOUT_TEST_ID,
 } from '../packages/shared/src/model/app-routes.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
 import {
@@ -52,6 +53,7 @@ import {
   PREVIEW_NAME,
   PREVIEW_QUERY,
   PREVIEW_SYNC,
+  PREVIEW_WORKOUT,
   previewSearch,
   previewSelection,
   previewStateAttribute,
@@ -82,9 +84,21 @@ const FOUND_BY_SYNONYM = {
 
 /** Per language, the catalog's names of the exercises of PREVIEW_CATALOG. */
 const CATALOG_NAME = {
-  [LOCALE.Ru]: { edited: 'Жим штанги лёжа', untouched: 'Становая тяга' },
-  [LOCALE.En]: { edited: 'Barbell bench press', untouched: 'Deadlift' },
-  [LOCALE.Pl]: { edited: 'Wyciskanie sztangi leżąc', untouched: 'Martwy ciąg' },
+  [LOCALE.Ru]: {
+    edited: 'Жим штанги лёжа',
+    untouched: 'Становая тяга',
+    squat: 'Приседания со штангой',
+  },
+  [LOCALE.En]: {
+    edited: 'Barbell bench press',
+    untouched: 'Deadlift',
+    squat: 'Barbell back squat',
+  },
+  [LOCALE.Pl]: {
+    edited: 'Wyciskanie sztangi leżąc',
+    untouched: 'Martwy ciąg',
+    squat: 'Przysiad ze sztangą',
+  },
 };
 
 const { Type, Group, Exercise } = LIBRARY_TEST_ID_PREFIX;
@@ -536,12 +550,117 @@ const formStates = [
   },
 ];
 
-/** What is captured: every tab as it opens, the tabs that say something of the sync, the library. */
+const openSheet = tap(WORKOUT_TEST_ID.Add);
+/** The numbers of the open set. */
+const WEIGHT_FIELD = `${WORKOUT_TEST_ID.Set}-weight`;
+/** What only an open set of several, the first, a middle or the last, has around it. */
+const { PagesBefore, PagesAfter, Line, Complete, Begun } = WORKOUT_TEST_ID;
+const INACTIVE = '[aria-disabled="true"]';
+
+/** «Сегодня» while no workout runs. */
+const idleToday = { shows: [WORKOUT_TEST_ID.Start], hides: [WORKOUT_TEST_ID.Running] };
+
+/** The workout, and what only each of its states shows. */
+const workoutStates = (words) => [
+  {
+    state: 'workout-empty',
+    workout: PREVIEW_WORKOUT.Empty,
+    shows: [WORKOUT_TEST_ID.Empty, WORKOUT_TEST_ID.Clock],
+    hides: [WORKOUT_TEST_ID.card(0), WORKOUT_TEST_ID.AddSheet],
+  },
+  {
+    state: 'workout-first',
+    workout: PREVIEW_WORKOUT.First,
+    shows: [WORKOUT_TEST_ID.card(0)],
+    text: words.squat,
+    exists: [PagesAfter],
+    hides: [PagesBefore, Begun, WORKOUT_TEST_ID.Empty],
+  },
+  {
+    state: 'workout-middle',
+    workout: PREVIEW_WORKOUT.Middle,
+    shows: [WORKOUT_TEST_ID.Set, Line],
+    exists: [PagesBefore, PagesAfter],
+    hides: [Begun],
+  },
+  {
+    state: 'workout-last',
+    workout: PREVIEW_WORKOUT.Last,
+    shows: [WORKOUT_TEST_ID.Set, Line],
+    exists: [PagesBefore],
+    hides: [PagesAfter, Begun],
+  },
+  {
+    // One set with nothing in it: no line of sets, and «Готово» takes no tap.
+    state: 'workout-unfilled',
+    workout: PREVIEW_WORKOUT.Unfilled,
+    shows: [WORKOUT_TEST_ID.Set, Complete],
+    inactive: Complete,
+    hides: [Line, PagesBefore, PagesAfter],
+  },
+  {
+    state: 'workout-several',
+    workout: PREVIEW_WORKOUT.Several,
+    shows: [WORKOUT_TEST_ID.card(0), WORKOUT_TEST_ID.card(1), WORKOUT_TEST_ID.card(2)],
+    // The first is finished, the second is open at its second set.
+    labels: { [WORKOUT_TEST_ID.card(0)]: /\b3\D+3\b/, [WORKOUT_TEST_ID.card(2)]: /\b0\D+2\b/ },
+    inside: [WORKOUT_TEST_ID.card(1), WORKOUT_TEST_ID.Set],
+    exists: [PagesBefore, PagesAfter],
+    hides: [Begun],
+  },
+  {
+    // The third exercise is opened while the second is begun.
+    state: 'workout-begun',
+    workout: PREVIEW_WORKOUT.Several,
+    act: tap(WORKOUT_TEST_ID.card(2)),
+    shows: [Begun],
+    text: words.untouched,
+    hides: [PagesBefore],
+  },
+  {
+    // The second number is still being typed, and «Готово» is ready to take it.
+    state: 'workout-typed',
+    workout: PREVIEW_WORKOUT.Unfilled,
+    act: inOrder(
+      fill(`${WEIGHT_FIELD}-field`, '80'),
+      fill(`${WORKOUT_TEST_ID.Set}-reps-field`, '8'),
+    ),
+    shows: [Complete],
+    active: Complete,
+    hides: [Line],
+  },
+  {
+    state: 'workout-add',
+    workout: PREVIEW_WORKOUT.Empty,
+    act: openSheet,
+    shows: [WORKOUT_TEST_ID.FoldAll, WORKOUT_TEST_ID.group(MUSCLE_GROUP.Chest)],
+    hides: [WORKOUT_TEST_ID.offered('')],
+  },
+  {
+    state: 'workout-add-open',
+    workout: PREVIEW_WORKOUT.Empty,
+    act: inOrder(openSheet, tap(WORKOUT_TEST_ID.group(MUSCLE_GROUP.Chest))),
+    shows: [WORKOUT_TEST_ID.offered(PREVIEW_CATALOG.Edited)],
+    text: PREVIEW_NAME.Edited,
+    hides: [WORKOUT_TEST_ID.offered(PREVIEW_CATALOG.Untouched)],
+  },
+  {
+    state: 'workout-add-search',
+    workout: PREVIEW_WORKOUT.Empty,
+    act: inOrder(openSheet, fill(WORKOUT_TEST_ID.AddSearch, words.untouched)),
+    shows: [WORKOUT_TEST_ID.offered(PREVIEW_CATALOG.Untouched)],
+    text: words.untouched,
+    hides: [WORKOUT_TEST_ID.FoldAll, WORKOUT_TEST_ID.group(''), WORKOUT_TEST_ID.NothingFound],
+  },
+];
+
+/** What is captured: every tab as it opens, the tabs that say something of the sync, the library, the workout. */
 const scenesIn = (language) => [
   ...TABS.filter((tab) => tab !== TAB.Library).map((tab) => ({
     tab,
     sync: PREVIEW_SYNC.Sent,
     state: null,
+    ...(tab === TAB.Today ? { expected: idleToday } : {}),
   })),
   ...[PREVIEW_SYNC.Refused, PREVIEW_SYNC.RefusedOffline].flatMap((sync) =>
     [TAB.Today, TAB.Settings].map((tab) => ({ tab, sync, state: sync })),
@@ -552,9 +671,25 @@ const scenesIn = (language) => [
       sync: PREVIEW_SYNC.Sent,
       state: library.state,
       act: library.act,
-      library,
+      expected: library,
     }),
   ),
+  {
+    tab: TAB.Today,
+    sync: PREVIEW_SYNC.Sent,
+    state: 'running',
+    workout: PREVIEW_WORKOUT.Several,
+    expected: { shows: [WORKOUT_TEST_ID.Running], hides: [WORKOUT_TEST_ID.Start] },
+  },
+  ...workoutStates(CATALOG_NAME[language]).map((expected) => ({
+    tab: TAB.Today,
+    path: APP_ROUTES.workout(),
+    sync: PREVIEW_SYNC.Sent,
+    state: expected.state,
+    workout: expected.workout,
+    act: expected.act,
+    expected,
+  })),
 ];
 const APART_MS = 1000;
 const VIEWPORT = { width: 390, height: 844 };
@@ -627,8 +762,12 @@ const expectSelection = async (page, selection, what) => {
   }
 };
 
-/** Throws unless the library, or the form over it, is in the state the scene names, and in no other. */
-const expectLibrary = async (page, { chosen, shows, text, hides, scrollTo }, what) => {
+/** Throws unless the screen is in the state the scene names, and in no other. */
+const expectState = async (
+  page,
+  { chosen, shows, exists = [], labels = {}, inside, text, hides, inactive, active, scrollTo },
+  what,
+) => {
   if (chosen !== undefined) {
     const choice = page.locator(`${byTestId(chosen)}[aria-selected="true"]:visible`);
     await choice.waitFor({ state: 'visible' });
@@ -639,6 +778,32 @@ const expectLibrary = async (page, { chosen, shows, text, hides, scrollTo }, wha
       throw new Error(`${what}: ${testId} does not show «${String(text)}»`);
     }
   }
+  // Drawn, with no text of its own.
+  for (const testId of exists) {
+    if ((await page.locator(byTestId(testId)).count()) !== 1) {
+      throw new Error(`${what}: ${testId} is not on the page`);
+    }
+  }
+  // What a part says of itself, such as how many of its sets are done.
+  for (const [testId, said] of Object.entries(labels)) {
+    const label = (await page.locator(byTestId(testId)).getAttribute('aria-label')) ?? '';
+    if (!said.test(label)) throw new Error(`${what}: ${testId} says «${label}»`);
+  }
+  if (inside !== undefined) {
+    const [outer, inner] = inside;
+    if ((await page.locator(`${byTestId(outer)} ${byTestId(inner)}:visible`).count()) !== 1) {
+      throw new Error(`${what}: ${inner} is not in ${outer}`);
+    }
+  }
+  for (const [testId, count] of [
+    [inactive, 1],
+    [active, 0],
+  ]) {
+    if (testId === undefined) continue;
+    if ((await page.locator(`${byTestId(testId)}${INACTIVE}`).count()) !== count) {
+      throw new Error(`${what}: ${testId} is ${count === 0 ? 'inactive' : 'active'}`);
+    }
+  }
   for (const start of hides) {
     const others = await page.locator(`[data-testid^="${start}"]:visible`).count();
     if (others > 0) throw new Error(`${what}: ${start} is on the page`);
@@ -647,16 +812,16 @@ const expectLibrary = async (page, { chosen, shows, text, hides, scrollTo }, wha
 };
 
 const capture = async (page, base, shot) => {
-  const selection = previewSelection(shot.theme, shot.mode, shot.sync);
+  const selection = previewSelection(shot.theme, shot.mode, shot.sync, shot.workout);
   const search = previewSearch(selection);
-  await page.goto(`${base}${APP_ROUTES.tab(shot.tab)}${search}`);
+  await page.goto(`${base}${shot.path ?? APP_ROUTES.tab(shot.tab)}${search}`);
   const what = `${shot.tab} ${shot.state ?? ''} ${search}`;
   await page.evaluate('document.fonts.ready');
   await shot.act?.(page);
   await page.waitForTimeout(SETTLE_MS);
   // Checked last, right before the capture: what the screenshot shows is what is checked.
-  if (shot.library === undefined) await expectText(page, tabScreenTestId(shot.tab), what);
-  else await expectLibrary(page, shot.library, what);
+  if (shot.expected === undefined) await expectText(page, tabScreenTestId(shot.tab), what);
+  else await expectState(page, shot.expected, what);
   await expectSelection(page, selection, what);
   if (shot.sync !== PREVIEW_SYNC.Sent) {
     await expectText(page, SYNC_TEST_ID.Refused, what);

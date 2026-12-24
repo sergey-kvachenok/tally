@@ -133,6 +133,46 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   client_ts TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );`,
+  `CREATE TABLE IF NOT EXISTS workouts (
+  id TEXT NOT NULL PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  finished_at TEXT,
+  client_ts TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);`,
+  `CREATE TABLE IF NOT EXISTS workout_exercises (
+  id TEXT NOT NULL PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  workout_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  exercise_slug TEXT,
+  exercise_id TEXT,
+  type TEXT NOT NULL,
+  records_distance INTEGER NOT NULL,
+  records_time INTEGER NOT NULL,
+  records_reps INTEGER NOT NULL,
+  weight_unit TEXT NOT NULL,
+  distance_unit TEXT NOT NULL,
+  weight_step REAL NOT NULL,
+  own_weight_step REAL,
+  uses_own_weight_step INTEGER NOT NULL,
+  client_ts TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);`,
+  `CREATE TABLE IF NOT EXISTS workout_sets (
+  id TEXT NOT NULL PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  workout_exercise_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  weight REAL,
+  distance REAL,
+  reps INTEGER,
+  time_sec INTEGER,
+  done_at TEXT,
+  client_ts TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);`,
   `CREATE TABLE IF NOT EXISTS catalog_exercises (
   slug TEXT NOT NULL PRIMARY KEY,
   type TEXT NOT NULL,
@@ -170,5 +210,6 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   `CREATE UNIQUE INDEX IF NOT EXISTS archived_groups_user_id_own_group_id_key ON archived_groups (user_id, own_group_id);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS exercise_edits_user_id_exercise_slug_key ON exercise_edits (user_id, exercise_slug);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS archived_exercises_user_id_exercise_slug_key ON archived_exercises (user_id, exercise_slug);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS workouts_active_idx ON workouts (user_id) WHERE finished_at IS NULL;`,
   `CREATE INDEX IF NOT EXISTS outbox_order_idx ON outbox (client_ts, seq);`,
 ];

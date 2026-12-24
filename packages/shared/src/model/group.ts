@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 import { GROUP_NAME_MAX_LENGTH, MUSCLE_GROUP, type MuscleGroup } from './exercise-constants';
-import { uuidSchema } from './row-fields';
+import { placeSchemaOf, uuidSchema } from './row-fields';
 import type { RowRule } from './table-shape/row-rules';
-import { filledTextSchema, wholeBetweenSchema } from './table-shape/scalar-domain';
+import { filledTextSchema } from './table-shape/scalar-domain';
 
 // A group of the library (requirements 2.2): a muscle group, which is a value of the shared list, or one
 // of the user's own, which is a row. What names a group of either kind has a field for each.
@@ -59,16 +59,13 @@ export type OwnGroup = z.infer<typeof ownGroupSchema>;
 
 const groupRowShape = { id: uuidSchema, userId: uuidSchema, ...groupShape };
 
-/** The most a Postgres integer holds: the requirements do not bound the number of groups. */
-const GROUP_PLACE_MAX = 2_147_483_647;
-
 /**
  * The place of a group among all of them, of either kind, those in the archive too. A muscle group
  * without a row has the place of requirements 2.2 (exercise/groups.ts).
  */
 export const groupPlaceSchema = z.object({
   ...groupRowShape,
-  position: wholeBetweenSchema({ min: 0, max: GROUP_PLACE_MAX }, WRONG_GROUP_MESSAGE.Place),
+  position: placeSchemaOf(WRONG_GROUP_MESSAGE.Place),
 });
 export type GroupPlace = z.infer<typeof groupPlaceSchema>;
 

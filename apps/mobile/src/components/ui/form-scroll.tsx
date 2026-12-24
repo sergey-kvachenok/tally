@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from 'react';
+import { type ComponentRef, type ReactNode, useCallback, useRef } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -7,6 +7,7 @@ import {
   type StyleProp,
   StyleSheet,
   TextInput,
+  type View,
   type ViewStyle,
 } from 'react-native';
 
@@ -14,6 +15,10 @@ import { SCROLL_EVENT_MS } from '@/lib/theme/tokens';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { offsetToReveal } from './offset-to-reveal';
+import { useIsMotionReduced } from './reduced-motion';
+import { RevealContext } from './use-reveal';
+
+type Measured = Pick<ComponentRef<typeof View>, 'measureLayout'>;
 
 type Props = {
   readonly children: ReactNode;
@@ -27,16 +32,23 @@ export const FormScroll = ({ children, contentContainerStyle, footer }: Props) =
   const { theme } = useTheme();
   const scroll = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
-  /** The keyboard has taken its part of the screen: this much is left. */
-  const reveal = (height: number) => {
+  const viewport = useRef(0);
+  const isMotionReduced = useIsMotionReduced();
+  const show = useCallback((shown: Measured, margin: number, animated: boolean) => {
     const content = scroll.current?.getInnerViewRef();
-    if (!Keyboard.isVisible() || !content) return;
-    TextInput.State.currentlyFocusedInput()?.measureLayout(content, (_x, top, _width, tall) => {
-      const field = { top, bottom: top + tall };
-      const y = offsetToReveal(field, { offset: offset.current, height }, theme.spacing.lg);
-      if (y !== offset.current) scroll.current?.scrollTo({ y, animated: true });
+    if (!content) return;
+    shown.measureLayout(content, (_x, top, _width, tall) => {
+      const at = { offset: offset.current, height: viewport.current };
+      const y = offsetToReveal({ top, bottom: top + tall }, at, margin);
+      if (y !== offset.current) scroll.current?.scrollTo({ y, animated });
     });
-  };
+  }, []);
+  const reveal = useCallback(
+    (shown: Measured) => {
+      show(shown, 0, isMotionReduced === false);
+    },
+    [show, isMotionReduced],
+  );
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <ScrollView
@@ -49,10 +61,13 @@ export const FormScroll = ({ children, contentContainerStyle, footer }: Props) =
           offset.current = nativeEvent.contentOffset.y;
         }}
         onLayout={({ nativeEvent }) => {
-          reveal(nativeEvent.layout.height);
+          viewport.current = nativeEvent.layout.height;
+          // The keyboard has taken its part of the screen: this much is left.
+          const field = Keyboard.isVisible() ? TextInput.State.currentlyFocusedInput() : null;
+          if (field) show(field, theme.spacing.lg, true);
         }}
       >
-        {children}
+        <RevealContext value={reveal}>{children}</RevealContext>
       </ScrollView>
       {footer}
     </KeyboardAvoidingView>

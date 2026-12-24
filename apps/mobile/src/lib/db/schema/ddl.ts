@@ -30,13 +30,17 @@ export const createTableSql = (name: string, columns: readonly ColumnSpec[]): st
   return `CREATE TABLE IF NOT EXISTS ${name} (\n${lines.join(',\n')}\n);`;
 };
 
-/** An index the phone declares: its name, its table, its columns in order, whether unique. */
+/**
+ * An index the phone declares: its name, its table, its columns in order, whether unique, and the column
+ * that is null in the only rows it has.
+ */
 export type IndexSpec = {
   readonly name: string;
   readonly table: string;
   readonly columns: readonly string[];
   readonly unique: boolean;
+  readonly whileNull?: string;
 };
 
 export const createIndexSql = (index: IndexSpec): string =>
-  `CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${index.name} ON ${index.table} (${index.columns.join(', ')});`;
+  `CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${index.name} ON ${index.table} (${index.columns.join(', ')})${index.whileNull === undefined ? '' : ` WHERE ${index.whileNull} IS NULL`};`;

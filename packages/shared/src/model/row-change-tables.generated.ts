@@ -1,5 +1,6 @@
 // Generated from the SQL allowlist (cmd_row_change_tables), the primary keys, the foreign keys to
-// auth.users, the unique constraints and the cascades of the replayed migrations. Never edit by hand.
+// auth.users, the unique constraints and partial indexes and the cascades of the replayed migrations.
+// Never edit by hand.
 
 export const TABLE_NAME = {
   ArchivedExercises: 'archived_exercises',
@@ -11,6 +12,9 @@ export const TABLE_NAME = {
   GroupPlaces: 'group_places',
   OwnGroups: 'own_groups',
   UserSettings: 'user_settings',
+  WorkoutExercises: 'workout_exercises',
+  WorkoutSets: 'workout_sets',
+  Workouts: 'workouts',
 } as const;
 
 export const TABLE_KEY = {
@@ -23,6 +27,9 @@ export const TABLE_KEY = {
   group_places: 'id',
   own_groups: 'id',
   user_settings: 'userId',
+  workout_exercises: 'id',
+  workout_sets: 'id',
+  workouts: 'id',
 } as const;
 
 export const TABLE_OWNER = {
@@ -35,6 +42,9 @@ export const TABLE_OWNER = {
   group_places: 'userId',
   own_groups: 'userId',
   user_settings: 'userId',
+  workout_exercises: 'userId',
+  workout_sets: 'userId',
+  workouts: 'userId',
 } as const;
 
 export const TABLE_OPS = {
@@ -47,6 +57,9 @@ export const TABLE_OPS = {
   group_places: ['upsert'],
   own_groups: ['upsert'],
   user_settings: ['update'],
+  workout_exercises: ['upsert', 'delete'],
+  workout_sets: ['upsert', 'delete'],
+  workouts: ['upsert'],
 } as const;
 
 export const TABLE_UNIQUE = {
@@ -65,6 +78,24 @@ export const TABLE_UNIQUE = {
   ],
   own_groups: [],
   user_settings: [],
+  workout_exercises: [],
+  workout_sets: [],
+  workouts: [],
+} as const;
+
+export const TABLE_UNIQUE_WHILE_NULL = {
+  archived_exercises: [],
+  archived_groups: [],
+  exercise_edit_sets: [],
+  exercise_edits: [],
+  exercise_sets: [],
+  exercises: [],
+  group_places: [],
+  own_groups: [],
+  user_settings: [],
+  workout_exercises: [],
+  workout_sets: [],
+  workouts: [{ index: 'workouts_active_idx', fields: ['userId'], whileNull: 'finishedAt' }],
 } as const;
 
 export const TABLE_CASCADE = {
@@ -77,4 +108,7 @@ export const TABLE_CASCADE = {
   group_places: {},
   own_groups: {},
   user_settings: {},
+  workout_exercises: { workoutId: 'workouts' },
+  workout_sets: { workoutExerciseId: 'workout_exercises' },
+  workouts: {},
 } as const;

@@ -7,6 +7,7 @@
   "exports": {
     "./model": "./src/model/index.ts",
     "./exercise": "./src/exercise/index.ts",
+    "./workout": "./src/workout/index.ts",
     "./commands": "./src/commands/index.ts",
     "./table-shape": "./src/model/table-shape/index.ts",
     "./row-change": "./src/commands/apply/row-change.ts",

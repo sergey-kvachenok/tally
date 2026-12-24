@@ -1,4 +1,5 @@
 import { useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 
 import type { Catalog } from '../db/catalog-view';
 import type { AppState } from './app-state';
@@ -12,6 +13,10 @@ import { selectToast, selectToastTop, type ToastRequest, toastStore } from './to
 
 /** A stored slice, row or primitive; re-renders when it changes by identity. */
 export const useAppStore = <T>(selector: (state: AppState) => T): T => useStore(appStore, selector);
+
+/** Several stored rows; re-renders when one of them changes, comes or goes. */
+export const useAppRows = <T>(selector: (state: AppState) => readonly T[]): readonly T[] =>
+  useAppStore(useShallow(selector));
 
 /** What the store has now, for a screen that opens with it and does not follow it afterwards. */
 export const readAppState = <T>(selector: (state: AppState) => T): T =>

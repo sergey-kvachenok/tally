@@ -2,6 +2,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import { Icon } from './icon';
 import type { IconName } from './icon-shapes';
+import { pillLook } from './pill-look';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -26,7 +27,7 @@ export const PillButton = ({
   isFilled = false,
 }: Props) => {
   const { theme } = useTheme();
-  const { pill, border } = theme.layout;
+  const { pill } = theme.layout;
   return (
     <TapArea
       testID={testID}
@@ -34,16 +35,7 @@ export const PillButton = ({
       onPress={onPress}
       drawnHeight={pill.height}
       {...(isFilled ? {} : { pressedStyle: { backgroundColor: theme.colors.surface } })}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: pill.gap,
-        paddingHorizontal: isFilled ? pill.filledSide : pill.side,
-        borderWidth: isFilled ? 0 : border,
-        borderColor: theme.colors.text,
-        borderRadius: theme.radii.chip,
-        backgroundColor: isFilled ? theme.colors.accent : undefined,
-      }}
+      style={pillLook(theme, isFilled)}
     >
       {icon === undefined ? null : <Icon name={icon} color={theme.colors.text} size="value" />}
       <UiText

@@ -2,6 +2,7 @@ import { catalogSeedSchema } from '@tally/shared/model';
 import { createMemoryModel, TEST_ID } from '@tally/shared/testing';
 
 import { SHIPPED_CATALOG, shippedCatalogView } from '../db/shipped-catalog';
+import { systemClock } from '../runtime/system-clock';
 import type { AppState } from '../store/app-state';
 import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
@@ -14,6 +15,7 @@ import type { PreviewParams } from './preview-params';
 import {
   PREVIEW_QUERY,
   PREVIEW_SYNC,
+  PREVIEW_WORKOUT,
   type PreviewSync,
   previewStateAttribute,
 } from './preview-query';
@@ -23,12 +25,16 @@ const syncShown = ({ sync }: AppState): PreviewSync => {
   return sync.isOnline ? PREVIEW_SYNC.Refused : PREVIEW_SYNC.RefusedOffline;
 };
 
-/** Writes the theme, the mode and the state of the sync the store holds onto the page root (the screenshot check). */
-const showState = (root: HTMLElement, state: AppState): void => {
+/** Writes the theme, the mode, the state of the sync and the workout the store holds onto the page root (the screenshot check). */
+const showState = (root: HTMLElement, state: AppState, params: PreviewParams): void => {
   const { settings } = state;
   root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Theme), settings?.theme ?? '');
   root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Mode), settings?.themeMode ?? '');
   root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Sync), syncShown(state));
+  root.setAttribute(
+    previewStateAttribute(PREVIEW_QUERY.Workout),
+    Object.keys(state.workouts).length === 0 ? PREVIEW_WORKOUT.None : params.workout,
+  );
 };
 
 /**
@@ -37,7 +43,7 @@ const showState = (root: HTMLElement, state: AppState): void => {
  */
 export const startPreview = (params: PreviewParams, root: HTMLElement): void => {
   const model = createMemoryModel(
-    previewSeed(params),
+    previewSeed(params, systemClock()),
     TEST_ID.User,
     catalogSeedSchema.parse(SHIPPED_CATALOG),
   );
@@ -45,8 +51,8 @@ export const startPreview = (params: PreviewParams, root: HTMLElement): void => 
   registerDispatcher(createPreviewDispatcher(model, appStore, toastStore));
   patchSync(appStore, PREVIEW_SYNC_STATUS[params.sync]);
   showCatalog(shownCatalogStore, shippedCatalogView());
-  showState(root, appStore.getState());
+  showState(root, appStore.getState(), params);
   appStore.subscribe((state) => {
-    showState(root, state);
+    showState(root, state, params);
   });
 };

@@ -1,5 +1,7 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import type { PlannedSet, SetValues } from '@tally/shared/model';
+import type { SetField } from '@tally/shared/exercise';
+import type { SetNumbers } from '@tally/shared/model';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { NumberStepper } from '@/components/number-stepper';
@@ -12,17 +14,31 @@ import { useNameInUnit } from '../hooks/use-name-in-unit';
 import type { SetFieldLook } from '../lib/set-fields';
 
 type Props = {
-  readonly set: PlannedSet;
+  readonly set: SetNumbers;
   readonly index: number;
   readonly looks: readonly SetFieldLook[];
-  readonly onChange: (index: number, values: Partial<SetValues>) => void;
+  /** False: the change was not made (NumberStepper). */
+  readonly onChange: (look: SetFieldLook, value: number | null) => boolean;
+  /** A number being typed (NumberStepper). */
+  readonly onTyping?: (field: SetField, value: number | null | undefined) => void;
   /** Absent for the only set, which stays. */
-  readonly onRemove: (() => void) | undefined;
+  readonly onRemove?: (() => void) | undefined;
+  /** Under the numbers, in the same frame. */
+  readonly children?: ReactNode;
   readonly testID: string;
 };
 
 /** The open set of the list: «Подход N», «Удалить», and a row «− number +» for each number. */
-export const OpenSet = ({ set, index, looks, onChange, onRemove, testID }: Props) => {
+export const OpenSet = ({
+  set,
+  index,
+  looks,
+  onChange,
+  onTyping,
+  onRemove,
+  children,
+  testID,
+}: Props) => {
   const t = useMessages();
   const format = useFormatMessage();
   const nameIn = useNameInUnit();
@@ -82,19 +98,23 @@ export const OpenSet = ({ set, index, looks, onChange, onRemove, testID }: Props
           </TapArea>
         )}
       </View>
-      {looks.map(({ field, label, unit, rules, valuesOf }, at) => (
+      {looks.map((look, at) => (
         <NumberStepper
-          key={field}
-          testID={`${testID}-${field}`}
-          label={nameIn(label, unit)}
-          rules={rules}
-          value={set[field]}
-          onChange={(value) => {
-            onChange(index, valuesOf(value));
-          }}
-          isLast={at === looks.length - 1}
+          key={look.field}
+          testID={`${testID}-${look.field}`}
+          label={nameIn(look.label, look.unit)}
+          rules={look.rules}
+          value={set[look.field]}
+          onChange={(value) => onChange(look, value)}
+          {...(onTyping && {
+            onTyping: (value: number | null | undefined) => {
+              onTyping(look.field, value);
+            },
+          })}
+          isLast={children === undefined && at === looks.length - 1}
         />
       ))}
+      {children}
     </View>
   );
 };

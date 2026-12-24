@@ -7,6 +7,7 @@ import {
   TABLE_KEY,
   TABLE_NAME,
   TABLE_UNIQUE,
+  TABLE_UNIQUE_WHILE_NULL,
   type TableName,
 } from '@tally/shared/model';
 import type { z } from 'zod';
@@ -36,6 +37,9 @@ export const PHONE_SYNCED_TABLES = [
   TABLE_NAME.ExerciseEdits,
   TABLE_NAME.ExerciseEditSets,
   TABLE_NAME.ArchivedExercises,
+  TABLE_NAME.Workouts,
+  TABLE_NAME.WorkoutExercises,
+  TABLE_NAME.WorkoutSets,
 ] as const satisfies readonly TableName[];
 
 export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [
@@ -60,9 +64,30 @@ const uniqueIndexesOf = (table: TableName): readonly IndexSpec[] => {
   });
 };
 
-/** The phone's indexes: the outbox's own, and those the server's unique constraints give. */
+type PartialUnique = {
+  readonly index: string;
+  readonly fields: readonly string[];
+  readonly whileNull: string;
+};
+
+/** The same of what it keeps unique only while a column is null, under the name of its index. */
+const partialIndexesOf = (table: TableName): readonly IndexSpec[] => {
+  const uniques: readonly PartialUnique[] = TABLE_UNIQUE_WHILE_NULL[table];
+  return uniques.map(({ index: name, fields, whileNull }) => ({
+    name,
+    table,
+    columns: fields.map(snakeOf),
+    unique: true,
+    whileNull: snakeOf(whileNull),
+  }));
+};
+
+/** The phone's indexes: the outbox's own, and those the server's unique constraints and indexes give. */
 export const LOCAL_INDEXES: readonly IndexSpec[] = [
-  ...PHONE_SYNCED_TABLES.flatMap(uniqueIndexesOf),
+  ...PHONE_SYNCED_TABLES.flatMap((table) => [
+    ...uniqueIndexesOf(table),
+    ...partialIndexesOf(table),
+  ]),
   OUTBOX_ORDER_INDEX,
 ];
 

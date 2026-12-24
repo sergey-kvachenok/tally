@@ -1,10 +1,11 @@
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { TextInput } from 'react-native';
 
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { GROWING_INPUT } from './growing-input';
 import { useIsReadOnly } from './read-only';
+import { useFocusWhen } from './use-focus-when';
 
 type Props = {
   readonly value: string;
@@ -40,10 +41,7 @@ export const TextField = ({
   const isReadOnly = useIsReadOnly();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [isFocused, setFocused] = useState(false);
-  const [startsFocused] = useState(autoFocus);
-  useEffect(() => {
-    if (autoFocus && !startsFocused) input.current?.focus();
-  }, [autoFocus, startsFocused]);
+  const startsFocused = useFocusWhen(input, autoFocus);
   const { textField, border } = theme.layout;
   const c = theme.colors;
   const isTitle = look === 'title';

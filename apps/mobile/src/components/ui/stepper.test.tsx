@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { mount, type Mounted } from '@/testing/render-harness';
 
+import { takeFocusedField } from './focused-field';
 import { Stepper } from './stepper';
 import type { TapAreaProps } from './tap-area';
 
@@ -38,6 +39,9 @@ vi.mock('expo-router', async () => {
 });
 
 const committed: (number | null)[] = [];
+/** What the typing says, and whether the owner of the number makes the change. */
+const typing: (string | null)[] = [];
+let isMade = true;
 let m: Mounted;
 
 const Host = () => {
@@ -51,11 +55,15 @@ const Host = () => {
       keyboardType="default"
       value={value}
       format={String}
-      parse={(text) => ({ value: Number(text) })}
+      parse={(text) => (text === 'x' ? null : { value: text === '' ? null : Number(text) })}
       next={(from, direction) => (from ?? 0) + direction}
       onCommit={(next) => {
         committed.push(next);
-        setValue(next);
+        if (isMade) setValue(next);
+        return isMade;
+      }}
+      onTyping={(text) => {
+        typing.push(text);
       }}
     />
   );
@@ -87,6 +95,8 @@ const shown = () => m.container.querySelector('input')?.value;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   committed.length = 0;
+  typing.length = 0;
+  isMade = true;
   m = mount(<Host />);
 });
 afterEach(() => {
@@ -132,6 +142,33 @@ describe('a tap of a stepper', () => {
     type('20');
     more(...DOWN, ...UP);
     expect(committed).toEqual([21]);
+  });
+
+  it.each([
+    ['an emptied number', '', 1],
+    ['a refused text', 'x', 11],
+  ])('ends the typing of %s, once', (_, text, next) => {
+    type(text);
+    more(...DOWN, ...UP);
+    expect(committed).toEqual([next]);
+    expect(typing).toEqual([text, null]);
+    expect(shown()).toBe(String(next));
+  });
+});
+
+describe('a change that was not made', () => {
+  it('leaves the number, and the field is not taken; the same change again is a new try', () => {
+    isMade = false;
+    type('20');
+    let isTaken = true;
+    act(() => {
+      isTaken = takeFocusedField();
+    });
+    expect(isTaken).toBe(false);
+    expect(shown()).toBe('10');
+    isMade = true;
+    more(...DOWN, ...UP);
+    expect(committed).toEqual([20, 11]);
   });
 });
 

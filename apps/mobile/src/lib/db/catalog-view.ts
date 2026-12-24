@@ -9,10 +9,12 @@ import {
 } from '@tally/shared/model';
 import type { z } from 'zod';
 
-// The catalog as the screens use it, in memory: every exercise that is not retired, with its names and
-// synonyms in every language, so that a change of the language reads nothing.
+// The catalog as the screens use it, in memory: every exercise, a retired one too, with its names and
+// synonyms in every language, so that a change of the language reads nothing. A retired one keeps the name
+// of what was recorded under it; no list offers it (features/library/lib/library.ts).
 
 export type CatalogExercise = CatalogEntry & {
+  readonly isRetired: boolean;
   readonly synonyms: Readonly<Record<Locale, readonly string[]>>;
 };
 export type Catalog = readonly CatalogExercise[];
@@ -55,6 +57,7 @@ export const catalogOf = (rows: CatalogViewRows): Catalog => {
   const synonyms = textsOf(rows[CATALOG_TABLE.Synonyms], (row) => row.synonym);
   return rows[CATALOG_TABLE.Exercises].map((exercise) => ({
     ...catalogEntrySchema.parse(exercise),
+    isRetired: exercise.isRetired,
     names: inEveryLocale((locale) => {
       const name = names.get(exercise.slug)?.get(locale)?.[0];
       // Both writers of the catalog take only whole exercises.
@@ -65,10 +68,3 @@ export const catalogOf = (rows: CatalogViewRows): Catalog => {
     synonyms: inEveryLocale((locale) => synonyms.get(exercise.slug)?.get(locale) ?? []),
   }));
 };
-
-/** The catalog the screens show: a retired exercise is not in it. */
-export const shownCatalogOf = (rows: CatalogViewRows): Catalog =>
-  catalogOf({
-    ...rows,
-    [CATALOG_TABLE.Exercises]: rows[CATALOG_TABLE.Exercises].filter(({ isRetired }) => !isRetired),
-  });

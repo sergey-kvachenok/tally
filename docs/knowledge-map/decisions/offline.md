@@ -56,8 +56,10 @@ with its step (until then an agent keeps the present behaviour working and exten
   any other failure is reported once per incident.
 - **The catalog on the screens.** The screens read the catalog from memory, never SQLite: a store of
   its own beside the app store (`apps/mobile/src/lib/store/shown-catalog-store.ts`), since it is not
-  the user's and no command writes it. It holds what is not retired, in every language, so a change
-  of the language reads nothing. It is filled by a start, right after the shipped copy is stored if it
+  the user's and no command writes it. It holds every exercise in every language, so a change
+  of the language reads nothing; a retired one is there for its name, which a card of a workout may need
+  (`data-model.md`, "The catalog's source owns retirement"), and the library leaves it out
+  (`everyExercise`, `apps/mobile/src/features/library/lib/library.ts`). It is filled by a start, right after the shipped copy is stored if it
   has to be, and by a fetch that changed the stored catalog, which reaches an open screen at once
   (`readCatalog`, `apps/mobile/src/lib/db/catalog-store.ts`: one statement per table of the catalog).
   When reading what a fetch stored fails, the screens keep the catalog they have and the next return
@@ -187,7 +189,19 @@ with its step (until then an agent keeps the present behaviour working and exten
   refused too: its command goes before the one that then makes the group. To keep it the user saves it again
   and only then discards its refused creation. Limit: the sets
   «Убрать» brings back can add up to an exercise far beyond `EXERCISE_SETS_MAX`; with a long note the restore of its delete, or
-  of the reset of a catalog one, then passes the cap of an envelope (`cmd_max_envelope_bytes()`) and the server refuses it. A read that fails or is incomplete changes nothing, and a toast says so; the
+  of the reset of a catalog one, then passes the cap of an envelope (`cmd_max_envelope_bytes()`) and the server refuses it. Limit: the restore of
+  an exercise deleted with its sets in the running workout passes the same cap from 79 of those sets on
+  (measured 24 Dec 2026: 16 cards, 5 sets in the library, no note; from 41 with 50 sets in the library and
+  a note of 300 letters). Two running workouts are never on the phone: where «Убрать» or its «Отменить»
+  would make a second one, of a refused finish while the next workout runs or of a removed start once
+  another was made, the index of the phone's table refuses (`data-model.md`, "A workout is a row"), so it
+  changes nothing and says it failed. Limit: the cards of a workout
+  are not numbered anew. The card of a refused delete returns to the place an exercise added meanwhile has
+  (the two stand by their keys), and a refused exercise leaves its place empty; the «Отменить» of a delete
+  made then may put its card on the other side of a neighbour. Limit: once a refused start is discarded, the server has no such
+  workout, so every later change of it is refused as well, one after another, and the cards that
+  waited stay on the phone, shown nowhere; after a discarded finish the changes made since are refused the
+  same way where the server's copy of the workout does not take them. A read that fails or is incomplete changes nothing, and a toast says so; the
   same when the refused commands are no longer the ones it was made for, or a command that held
   one of the rows left the outbox during the read. Phone-only rows are never asked of the server.
   The "Undo" of a discard (`UNDO_WINDOW_MS`) puts the rows and the refused commands back
