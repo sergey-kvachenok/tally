@@ -1,4 +1,5 @@
 import {
+  groupFieldsOf,
   LIBRARY_TEST_ID,
   LIBRARY_TEST_ID_PREFIX,
   TAB,
@@ -15,16 +16,16 @@ import {
   testUuid,
 } from '@tally/shared/testing';
 import { act } from 'react';
-import { BackHandler } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ToastHost } from '@/components/toast-host';
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
 import { layOut, measured } from '@/testing/layout';
-import { mount, type Mounted } from '@/testing/render-harness';
-import { gesturesOn } from '@/testing/screen-gestures';
+import { mountWithToasts } from '@/testing/mount-with-toasts';
+import type { Mounted } from '@/testing/render-harness';
+import { gesturesOn, withPrefix } from '@/testing/screen-gestures';
+import { watchSystemBack } from '@/testing/system-back';
 
 import { chooseType, setQuery } from '../hooks/library-ui-store';
 import { ArchiveScreen } from './archive-screen';
@@ -61,11 +62,7 @@ vi.mock('expo-router', async () => {
   };
 });
 
-const ids = vi.hoisted(() => ({ last: 0 }));
-vi.mock('@/lib/store/new-uuid', async () => {
-  const testing = await import('@tally/shared/testing');
-  return { newUuid: () => testing.testUuid(600 + (ids.last += 1)) };
-});
+vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
 const { OpenOrder, OrderScreen, NewGroup, Search, Menu, group: tile } = LIBRARY_TEST_ID;
 const MAIN = tabScreenTestId(TAB.Library);
@@ -73,28 +70,21 @@ const MORE = PART_TEST_ID.menu(MAIN);
 const DONE = PART_TEST_ID.done(OrderScreen);
 const MINE = makeOwnGroup({ id: testUuid(301), name: 'Мои базовые' });
 const GONE = makeOwnGroup({ id: testUuid(302), name: 'Старая' });
-const goneRow = makeArchivedGroup({ muscleGroup: null, ownGroupId: GONE.id });
+const goneRow = makeArchivedGroup({ ...groupFieldsOf(GONE.id) });
 
 let app: AppHarness;
 let m: Mounted;
 const sent = vi.fn();
-const { find, byTestId, tap, tapTwice, typeIn, drag } = gesturesOn(() => document.body);
-const all = (prefix: string) => [
-  ...document.body.querySelectorAll<HTMLElement>(`[data-testid^="${prefix}"]`),
-];
-const names = () =>
-  all(LIBRARY_TEST_ID_PREFIX.Group).map((element) => element.getAttribute('aria-label'));
+const { find, byTestId, all, labels, menuLines, tap, tapTwice, typeIn, drag } = gesturesOn(
+  () => document.body,
+);
+const names = () => labels(LIBRARY_TEST_ID_PREFIX.Group);
 const toast = () => find(TOAST_TEST_ID)?.textContent ?? null;
 /** Where the tile of a group is drawn. */
 const placeOf = (key: string) => byTestId(tile(key)).parentElement?.parentElement?.style.transform;
 
 const show = (screen: React.JSX.Element) => {
-  m = mount(
-    <>
-      {screen}
-      <ToastHost />
-    </>,
-  );
+  m = mountWithToasts(screen);
 };
 const openMode = async () => {
   show(<LibraryScreen />);
@@ -110,7 +100,6 @@ const swapFirstTwo = () => {
 };
 
 beforeEach(() => {
-  ids.last = 0;
   sent.mockReset();
   app = startAppHarness(makeCatalog(1, SQUAT));
   app.seed({
@@ -120,7 +109,7 @@ beforeEach(() => {
   });
   app.hook.onEnqueued = sent;
   layOut((element) =>
-    element.querySelectorAll(`[data-testid^="${LIBRARY_TEST_ID_PREFIX.Group}"]`).length === 1
+    element.querySelectorAll(withPrefix(LIBRARY_TEST_ID_PREFIX.Group)).length === 1
       ? { width: 100, height: 50 }
       : { width: 300, height: 0 },
   );
@@ -138,10 +127,7 @@ describe('the mode «Порядок»', () => {
     show(<LibraryScreen />);
     typeIn(Search, 'присед');
     tap(MORE);
-    expect([...byTestId(Menu).children].map(({ textContent }) => textContent)).toEqual([
-      'Порядок групп',
-      'Архив1',
-    ]);
+    expect(menuLines(Menu)).toEqual(['Порядок групп', 'Архив1']);
     tap(OpenOrder);
     await measured();
     expect(byTestId(OrderScreen).textContent).toContain('ПорядокГотово');
@@ -253,15 +239,9 @@ describe('the end of the mode', () => {
   });
 
   it('the system’s back is «Готово»', async () => {
-    const pressed: Parameters<typeof BackHandler.addEventListener>[1][] = [];
-    vi.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
-      pressed.push(handler);
-      return { remove: () => undefined };
-    });
+    const pressBack = watchSystemBack();
     await openMode();
-    act(() => {
-      expect(pressed.at(-1)?.(new Event('back') as never)).toBe(true);
-    });
+    expect(pressBack()).toBe(true);
     expect(toast()).toBe('Порядок сохранён');
     expect(find(MAIN)).not.toBeNull();
   });
@@ -297,15 +277,13 @@ describe('the new order', () => {
     swapFirstTwo();
     tap(DONE);
     typeIn(Search, 'жим');
-    const rows = () =>
-      all(LIBRARY_TEST_ID_PREFIX.Exercise).map((row) => row.getAttribute('aria-label'));
-    expect(rows()).toEqual(['Жим 2, Вес', 'Жим 1, Вес']);
+    expect(labels(LIBRARY_TEST_ID_PREFIX.Exercise)).toEqual(['Жим 2, Вес', 'Жим 1, Вес']);
     m.unmount();
     app.seed({
       [TABLE_NAME.ArchivedGroups]: [
         goneRow,
-        makeArchivedGroup({ id: testUuid(411), muscleGroup: 'chest', ownGroupId: null }),
-        makeArchivedGroup({ id: testUuid(412), muscleGroup: 'upper_back', ownGroupId: null }),
+        makeArchivedGroup({ id: testUuid(411), ...groupFieldsOf('chest') }),
+        makeArchivedGroup({ id: testUuid(412), ...groupFieldsOf('upper_back') }),
       ],
     });
     show(<ArchiveScreen />);

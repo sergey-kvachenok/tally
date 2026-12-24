@@ -2,6 +2,7 @@ export * from './catalog';
 export * from './ids';
 export * from './clock';
 export * from './rows';
+export * from './orders';
 export * from './commands';
 export * from './outcomes';
 export * from './domain-state';

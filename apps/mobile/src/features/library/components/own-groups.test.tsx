@@ -1,5 +1,6 @@
 import {
   GROUP_NAME_MAX_LENGTH,
+  groupFieldsOf,
   LIBRARY_TEST_ID,
   LIBRARY_TEST_ID_PREFIX,
   TABLE_NAME,
@@ -18,10 +19,11 @@ import { router } from 'expo-router';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ToastHost } from '@/components/toast-host';
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
-import { gesturesOn } from '@/testing/screen-gestures';
+import { gesturesOn, labelOf } from '@/testing/screen-gestures';
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
+import { restartIds } from '@/testing/counted-ids';
+import { mountWithToasts } from '@/testing/mount-with-toasts';
 import { mount, type Mounted } from '@/testing/render-harness';
 
 import { chooseType, setQuery } from '../hooks/library-ui-store';
@@ -30,11 +32,7 @@ import { LibraryScreen } from './library-screen';
 // The user's own groups on the main screen and their sheet (requirements 4.1, 4.3, 4.8), over the real
 // dispatcher and SQLite.
 
-const ids = vi.hoisted(() => ({ last: 0 }));
-vi.mock('@/lib/store/new-uuid', async () => {
-  const testing = await import('@tally/shared/testing');
-  return { newUuid: () => testing.testUuid(600 + (ids.last += 1)) };
-});
+vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
 const { NewGroup, GroupSheet, GroupName } = LIBRARY_TEST_ID;
 const CREATE = PART_TEST_ID.action(GroupSheet);
@@ -42,11 +40,8 @@ const CREATE = PART_TEST_ID.action(GroupSheet);
 let app: AppHarness;
 let m: Mounted;
 // A sheet is a window of its own, outside the screen.
-const { find, byTestId, tap, tapTwice, typeIn } = gesturesOn(() => document.body);
-const tiles = () =>
-  [...document.body.querySelectorAll(`[data-testid^="${LIBRARY_TEST_ID_PREFIX.Group}"]`)].map(
-    (tile) => tile.getAttribute('aria-label'),
-  );
+const { find, byTestId, labels, tap, tapTwice, typeIn } = gesturesOn(() => document.body);
+const tiles = () => labels(LIBRARY_TEST_ID_PREFIX.Group);
 const isInactive = () => byTestId(CREATE).hasAttribute('disabled');
 const pressEnter = (id: string) => {
   act(() => {
@@ -58,10 +53,10 @@ const pressEnter = (id: string) => {
 
 const MINE = makeOwnGroup({ id: testUuid(301), name: 'Мои базовые' });
 const place = (ownGroupId: string, position: number) =>
-  makeGroupPlace({ id: testUuid(310 + position), muscleGroup: null, ownGroupId, position });
+  makeGroupPlace({ id: testUuid(310 + position), ...groupFieldsOf(ownGroupId), position });
 
 beforeEach(() => {
-  ids.last = 0;
+  restartIds();
   app = startAppHarness(makeCatalog(1, SQUAT));
   app.seed({ [TABLE_NAME.UserSettings]: [makeSettings()] });
 });
@@ -75,12 +70,7 @@ afterEach(() => {
 });
 
 const openMain = () => {
-  m = mount(
-    <>
-      <LibraryScreen />
-      <ToastHost />
-    </>,
-  );
+  m = mountWithToasts(<LibraryScreen />);
 };
 
 describe('the tiles of the own groups', () => {
@@ -96,11 +86,11 @@ describe('the tiles of the own groups', () => {
     expect(tiles()).toHaveLength(13);
     expect(tiles().at(-1)).toBe('Мои базовые, 1 упражнение');
     expect(byTestId(LIBRARY_TEST_ID.group(MINE.id)).textContent).toBe('МоМои базовые1');
-    const all = [...document.body.querySelectorAll('[data-testid]')].map((element) =>
+    const shown = [...document.body.querySelectorAll('[data-testid]')].map((element) =>
       element.getAttribute('data-testid'),
     );
-    expect(all.indexOf(NewGroup)).toBeGreaterThan(all.indexOf(LIBRARY_TEST_ID.group(MINE.id)));
-    expect(byTestId(NewGroup).getAttribute('aria-label')).toBe('Новая группа');
+    expect(shown.indexOf(NewGroup)).toBeGreaterThan(shown.indexOf(LIBRARY_TEST_ID.group(MINE.id)));
+    expect(labelOf(byTestId(NewGroup))).toBe('Новая группа');
   });
 
   it('a rename or an archive of one renders no tile of another', () => {

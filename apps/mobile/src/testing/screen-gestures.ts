@@ -5,6 +5,11 @@ import { act } from 'react';
 type Touch = 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel';
 type Finger = { readonly x: number; readonly y: number };
 
+/** The elements whose testID begins with `prefix`. */
+export const withPrefix = (prefix: string): string => `[data-testid^="${prefix}"]`;
+/** What TalkBack says of an element; null: it has no label of its own. */
+export const labelOf = (element: Element): string | null => element.getAttribute('aria-label');
+
 /** The gestures on the screen that is mounted at the time of each. */
 export const gesturesOn = (container: () => HTMLElement) => {
   const find = (id: string) => container().querySelector<HTMLElement>(`[data-testid="${id}"]`);
@@ -13,6 +18,15 @@ export const gesturesOn = (container: () => HTMLElement) => {
     if (element === null) throw new Error(`no ${id}`);
     return element;
   };
+  /** What stands on the screen under a testID of `prefix`, in order. */
+  const all = (prefix: string) => [
+    ...container().querySelectorAll<HTMLElement>(withPrefix(prefix)),
+  ];
+  /** The labels of the same. */
+  const labels = (prefix: string) => all(prefix).map(labelOf);
+  /** The lines of an open menu. */
+  const menuLines = (id: string) =>
+    [...byTestId(id).querySelectorAll('[role="menuitem"]')].map(({ textContent }) => textContent);
   const send = (id: string, event: Event) => {
     act(() => {
       byTestId(id).dispatchEvent(event);
@@ -49,9 +63,9 @@ export const gesturesOn = (container: () => HTMLElement) => {
     const finger = { x: 1, y: 1 };
     touchEvent(id, type, finger, type === 'touchstart' ? [finger] : []);
   };
-  /** A finger goes down on it in the middle of the page and moves by what each step says. */
-  const drag = (id: string) => {
-    let finger: Finger = { x: 500, y: 500 };
+  /** A finger goes down on it, at this point of the page, and moves by what each step says. */
+  const drag = (id: string, from: Finger = { x: 500, y: 500 }) => {
+    let finger = from;
     const second: Finger = { x: 400, y: 400 };
     touchEvent(id, 'touchstart', finger, [finger]);
     return {
@@ -59,8 +73,9 @@ export const gesturesOn = (container: () => HTMLElement) => {
         finger = { x: finger.x + x, y: finger.y + y };
         touchEvent(id, 'touchmove', finger, [finger]);
       },
-      up: () => {
-        touchEvent(id, 'touchend', finger, []);
+      /** The finger goes up, `x` and `y` further than its last move said. */
+      up: (x = 0, y = 0) => {
+        touchEvent(id, 'touchend', { x: finger.x + x, y: finger.y + y }, []);
       },
       /** The system took the touch away. */
       cancel: () => {
@@ -90,5 +105,5 @@ export const gesturesOn = (container: () => HTMLElement) => {
       byTestId(id).blur();
     });
   };
-  return { find, byTestId, tap, tapTwice, touch, drag, typeIn, enter };
+  return { find, byTestId, all, labels, menuLines, tap, tapTwice, touch, drag, typeIn, enter };
 };

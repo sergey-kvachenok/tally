@@ -9,11 +9,18 @@ import {
   NO_GROUP,
   TABLE_NAME,
 } from '@tally/shared/model';
-import { makeExerciseForm, TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
+import {
+  draggedBefore,
+  makeExerciseForm,
+  TEST_ID,
+  testIsoAt,
+  testUuid,
+} from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
+import { orderGroups } from '../../apps/mobile/src/features/library/lib/order-groups';
 import catalogSource from '../seed/catalog.json';
 import { catalogLoadSql } from '../seed/catalog-load';
 import {
@@ -110,16 +117,8 @@ describe('the groups', () => {
 
   /** A completed drag: `key` now stands before `before`, or last. */
   const move = (key: GroupKey, before: GroupKey | null): string => {
-    const others = liveKeys().filter((other) => other !== key);
-    const at = before === null ? others.length : others.indexOf(before);
-    const order = [...others.slice(0, at), key, ...others.slice(at)].map(groupFieldsOf);
-    return idOf(
-      phone.runtime.dispatch({
-        kind: COMMAND_KIND.OrderGroups,
-        source,
-        payload: ({ newId }) => ({ order, placeIds: shownGroups().map(newId) }),
-      }),
-    );
+    const keys = draggedBefore(liveKeys(), key, before);
+    return idOf(phone.runtime.dispatch(orderGroups(keys, shownGroups())));
   };
 
   /** The phone's rows, once the server has the same. */

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { NO_GROUP } from '../model/group';
-import { makeArchivedGroup, makeGroupPlace, makeOwnGroup, testUuid } from '../testing';
+import {
+  draggedBefore,
+  makeArchivedGroup,
+  makeGroupPlace,
+  makeOwnGroup,
+  testUuid,
+} from '../testing';
 import {
   groupOf,
   type GroupRows,
@@ -20,17 +26,11 @@ const keysOf = (rows: GroupRows) => groupsInOrder(rows).map(({ key }) => key);
 
 const KEYS =
   'chest upper_back lats shoulders biceps triceps forearms core quads hamstrings glutes calves';
-/** The live keys with `key` taken out and put before `before`. */
-const put = (keys: readonly string[], key: string, before: string) =>
-  keys
-    .filter((other) => other !== key)
-    .flatMap((other) => (other === before ? [key, other] : other));
-
 describe('the places of a new order', () => {
   const muscles = KEYS.split(' ');
 
   it('are given to the groups between the old and the new turn, and to no other', () => {
-    expect(movedGroups(NONE, put(muscles, 'chest', 'shoulders'))).toEqual([
+    expect(movedGroups(NONE, draggedBefore(muscles, 'chest', 'shoulders'))).toEqual([
       { key: 'upper_back', place: 0 },
       { key: 'lats', place: 1 },
       { key: 'chest', place: 2 },
@@ -48,7 +48,7 @@ describe('the places of a new order', () => {
       archived: [makeArchivedGroup({ muscleGroup: 'lats', ownGroupId: null })],
     };
     const live = muscles.filter((key) => key !== 'lats');
-    expect(movedGroups(rows, put(live, 'biceps', 'chest'))).toEqual([
+    expect(movedGroups(rows, draggedBefore(live, 'biceps', 'chest'))).toEqual([
       { key: 'biceps', place: 0 },
       { key: 'chest', place: 1 },
       { key: 'upper_back', place: 3 },
@@ -59,7 +59,7 @@ describe('the places of a new order', () => {
   it('leave a gap where it is', () => {
     const own = [makeOwnGroup()];
     const rows = { ...NONE, own, places: [makeGroupPlace({ position: 20 })] };
-    expect(movedGroups(rows, put(keysOf(rows), OWN, 'calves'))).toEqual([
+    expect(movedGroups(rows, draggedBefore(keysOf(rows), OWN, 'calves'))).toEqual([
       { key: OWN, place: 11 },
       { key: 'calves', place: 20 },
     ]);
@@ -76,7 +76,7 @@ describe('the places of a new order', () => {
     expect(keysOf(rows).slice(0, 2)).toEqual(['chest', 'upper_back']);
     expect(keysOf(rows).slice(-2)).toEqual([OWN, OTHER]);
     const live = keysOf(rows).filter((key) => key !== OWN);
-    expect(movedGroups(rows, put(live, OTHER, 'calves'))).toEqual(
+    expect(movedGroups(rows, draggedBefore(live, OTHER, 'calves'))).toEqual(
       [
         { key: 'upper_back', place: 2 },
         { key: 'lats', place: 3 },

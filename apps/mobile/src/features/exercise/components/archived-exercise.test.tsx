@@ -13,10 +13,10 @@ import { router } from 'expo-router';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ToastHost } from '@/components/toast-host';
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
-import { mount, type Mounted } from '@/testing/render-harness';
+import { mountWithToasts } from '@/testing/mount-with-toasts';
+import type { Mounted } from '@/testing/render-harness';
 import { gesturesOn } from '@/testing/screen-gestures';
 
 import { StoredExercise } from './stored-exercise';
@@ -24,7 +24,7 @@ import { StoredExercise } from './stored-exercise';
 // The form of an exercise in the archive is only looked at (requirements 4.9), whether the exercise is
 // there by itself or with its group. The squat of the catalog is of «Квадрицепс».
 
-vi.mock('@/lib/store/new-uuid', () => ({ newUuid: () => testUuid(600) }));
+vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
 const { Screen, Archived, Return, Save, Archive, Reset, Sets, Equipment, Rest, Name } =
   EXERCISE_TEST_ID;
@@ -41,12 +41,7 @@ let app: AppHarness;
 let m: Mounted;
 const { find, byTestId, tap, tapTwice } = gesturesOn(() => document.body);
 const open = () => {
-  m = mount(
-    <>
-      <StoredExercise id="squat" />
-      <ToastHost />
-    </>,
-  );
+  m = mountWithToasts(<StoredExercise id="squat" />);
 };
 const undo = () => {
   tap(PART_TEST_ID.action(TOAST_TEST_ID));
