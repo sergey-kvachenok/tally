@@ -29,7 +29,8 @@ const Sorted = ({
   onReorder,
   measured,
 }: Props & { readonly measured: Measured }) => {
-  const isMotionReduced = useIsMotionReduced();
+  // Nothing moves by itself before the phone has answered.
+  const isMotionReduced = useIsMotionReduced() ?? true;
   const { frames, height, liftedId, touch } = useSorting(ids, measured, onReorder);
   return (
     <View style={[line, { height }]}>

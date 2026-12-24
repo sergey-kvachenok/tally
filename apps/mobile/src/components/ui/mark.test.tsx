@@ -1,7 +1,8 @@
 import { act } from 'react';
-import { AccessibilityInfo, Animated, Text } from 'react-native';
+import { Animated, Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { setReducedMotion } from '@/testing/reduced-motion';
 import { mount, type Mounted } from '@/testing/render-harness';
 
 import { Mark } from './mark';
@@ -20,7 +21,7 @@ describe('the mark of a new row', () => {
     ['fades', false, { toValue: 0, duration: 1_800 }],
     ['stands still, then goes, with reduced motion', true, { delay: 1_800, duration: 0 }],
   ])('%s', async (_name, isStill, asked) => {
-    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(isStill);
+    setReducedMotion(isStill);
     const timing = vi.spyOn(Animated, 'timing');
     const onEnd = vi.fn();
     await act(async () => {
