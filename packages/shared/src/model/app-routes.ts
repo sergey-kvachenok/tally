@@ -133,7 +133,7 @@ export const EXERCISE_TEST_ID = {
   DeleteSheet: 'exercise-delete-sheet',
   Archive: 'exercise-archive',
   /** Of an exercise in the archive: why it is only looked at, and the button that brings it back. */
-  Archived: 'exercise-archived',
+  Archived: 'exercise-in-archive',
   Return: 'exercise-return',
   type: (type: ExerciseType): string => `exercise-type-${type}`,
   timer: (mode: SetTimerMode): string => `exercise-timer-${mode}`,

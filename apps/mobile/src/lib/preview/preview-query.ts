@@ -9,20 +9,35 @@ type PreviewQueryKey = (typeof PREVIEW_QUERY)[keyof typeof PREVIEW_QUERY];
 /** A preview's selection as the URL carries it: one value per query key. */
 type PreviewSelection = Readonly<Record<PreviewQueryKey, string>>;
 
-/** The own exercises of a preview: one in a group, one without, one of cardio. */
+/** The own groups of a preview: two that are in the library, one with an exercise, and one in the archive. */
+export const PREVIEW_GROUP = {
+  Own: '00000000-0000-4000-8000-000000000111',
+  Empty: '00000000-0000-4000-8000-000000000112',
+  Archived: '00000000-0000-4000-8000-000000000113',
+} as const;
+
+/** The own exercises of a preview: one in a group, one without, one of cardio, one of the group in the archive and one of an own group. */
 export const PREVIEW_EXERCISE = {
   InGroup: '00000000-0000-4000-8000-000000000101',
   WithoutGroup: '00000000-0000-4000-8000-000000000102',
   Cardio: '00000000-0000-4000-8000-000000000103',
+  InOwnGroup: '00000000-0000-4000-8000-000000000104',
+  InArchivedGroup: '00000000-0000-4000-8000-000000000105',
 } as const;
 
-/** The exercises of the catalog a preview opens: one as the catalog has it, and one the user renamed and edited. */
-export const PREVIEW_CATALOG = { Untouched: 'deadlift', Edited: 'barbell-bench-press' } as const;
+/** The exercises of the catalog a preview opens: one as the catalog has it, one the user renamed and edited, and one in the archive. */
+export const PREVIEW_CATALOG = {
+  Untouched: 'deadlift',
+  Edited: 'barbell-bench-press',
+  Archived: 'leg-press',
+} as const;
 
-/** What the user of a preview calls the own exercise of a group, and the renamed one of the catalog. */
+/** What the user of a preview calls the own exercise of a group, the renamed one of the catalog, and the own groups. */
 export const PREVIEW_NAME = {
   InGroup: 'Тяга в Смите к поясу',
   Edited: 'Жим лёжа с паузой',
+  OwnGroup: 'Мои базовые',
+  ArchivedGroup: 'Старая программа',
 } as const;
 
 /** What a preview shows of the sync: nothing to say, or a refused change with and without a network. */

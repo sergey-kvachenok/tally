@@ -219,8 +219,9 @@ export const LAYOUT = {
   listRow: { minHeight: 58, padding: 7, gap: 12, box: 38, asideGap: 8 },
   /** The one action of a row. */
   pill: { height: 40, side: 12, gap: 6 },
-  /** Why a screen is not as usual; `bottom` is under one that stands between other parts. */
-  infoBox: { gap: 10, vertical: 12, side: 14, outside: 16, bottom: 12 },
+  /** Why a screen is not as usual; `bottom` is under one between the parts
+   * of a screen, `inForm` over and under one in a form, besides the form's own gap. */
+  infoBox: { gap: 10, vertical: 12, side: 14, outside: 16, bottom: 12, inForm: 14 },
   emptyList: { top: 35, side: 4, bottom: 13 },
   /** The body figure: in the box of a row, as a choice, on a tile, and at the head of a screen on a box of its own. */
   figure: {
