@@ -2,6 +2,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import { Icon } from './icon';
 import type { IconName } from './icon-shapes';
+import { useIsReadOnly } from './read-only';
 import { TapArea } from './tap-area';
 import { useRepeatPress } from './use-repeat-press';
 
@@ -22,6 +23,7 @@ export const StepperButton = ({ icon, accessibilityLabel, testID, onStep, onRele
   const { theme } = useTheme();
   const { touch, stepOnce } = useRepeatPress({ onStep, onRelease });
   const { button } = theme.layout.stepper;
+  if (useIsReadOnly()) return null;
   return (
     <TapArea
       testID={testID}

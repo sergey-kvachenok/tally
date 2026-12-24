@@ -91,9 +91,15 @@ export const LIBRARY_TEST_ID = {
   WithoutGroup: 'library-without-group',
   /** «⋯» of the main screen or of a group, and its lines. */
   Menu: 'library-menu',
+  OpenArchive: 'library-menu-archive',
   Rename: 'library-menu-rename',
   ToArchive: 'library-menu-to-archive',
   ArchiveSheet: 'library-archive-sheet',
+  ArchiveScreen: 'screen-library-archive',
+  ArchiveEmpty: 'library-archive-empty',
+  /** Why a group is only looked at, and the button that brings it back. */
+  GroupArchived: 'library-group-archived',
+  ReturnGroup: 'library-return-group',
   /** «+ Группа», and the sheet with the name of a group: a new one, or one that is renamed. */
   NewGroup: 'library-new-group',
   GroupSheet: 'library-name-sheet',
@@ -102,6 +108,10 @@ export const LIBRARY_TEST_ID = {
   type: (type: ExerciseType | null): string => `${LIBRARY_TEST_ID_PREFIX.Type}${type ?? 'all'}`,
   group: (group: GroupKey): string => `${LIBRARY_TEST_ID_PREFIX.Group}${group}`,
   exercise: (id: string): string => `${LIBRARY_TEST_ID_PREFIX.Exercise}${id}`,
+  /** The rows of the archive end with a button each. */
+  archivedGroup: (group: GroupKey): string => `library-archived-group-${group}`,
+  returnGroup: (group: GroupKey): string => `library-return-group-${group}`,
+  returnExercise: (id: string): string => `library-return-exercise-${id}`,
 } as const;
 
 /** The testIDs of an exercise's form (the screenshot script taps and reads them). */
@@ -122,6 +132,9 @@ export const EXERCISE_TEST_ID = {
   Delete: 'exercise-delete',
   DeleteSheet: 'exercise-delete-sheet',
   Archive: 'exercise-archive',
+  /** Of an exercise in the archive: why it is only looked at, and the button that brings it back. */
+  Archived: 'exercise-archived',
+  Return: 'exercise-return',
   type: (type: ExerciseType): string => `exercise-type-${type}`,
   timer: (mode: SetTimerMode): string => `exercise-timer-${mode}`,
   group: (group: GroupKey): string => `exercise-group-${group}`,

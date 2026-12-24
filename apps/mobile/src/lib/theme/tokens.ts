@@ -215,7 +215,12 @@ export const LAYOUT = {
     remove: { gap: 4, padding: 6, side: 8, radius: 10 },
     add: { top: 10, bottom: 12, hintBottom: 13 },
   },
-  listRow: { minHeight: 58, padding: 7, gap: 12, box: 38 },
+  /** `asideGap` is before the action at the end of a row. */
+  listRow: { minHeight: 58, padding: 7, gap: 12, box: 38, asideGap: 8 },
+  /** The one action of a row. */
+  pill: { height: 40, side: 12, gap: 6 },
+  /** Why a screen is not as usual; `bottom` is under one that stands between other parts. */
+  infoBox: { gap: 10, vertical: 12, side: 14, outside: 16, bottom: 12 },
   emptyList: { top: 35, side: 4, bottom: 13 },
   /** The body figure: in the box of a row, as a choice, on a tile, and at the head of a screen on a box of its own. */
   figure: {
@@ -288,8 +293,14 @@ export const LAYOUT = {
  * name still fits a fifth of a 360 dp wide phone. Letters that are a picture do not grow at all.
  */
 export const MAX_FONT_SCALE = { tab: 1.08, picture: 1 } as const;
-/** Opacity of pressed and of inactive controls. */
-export const OPACITY = { pressed: 0.85, inactive: 0.4, chosenDetail: 0.7 } as const;
+/** Opacity of pressed and inactive controls, of a form that is only looked at, and of a muted row's sign. */
+export const OPACITY = {
+  pressed: 0.85,
+  inactive: 0.4,
+  chosenDetail: 0.7,
+  notChosen: 0.35,
+  mutedSign: 0.6,
+} as const;
 /** How long a thing that is new on the screen is marked. */
 export const MARK_MS = 1_800;
 /** WCAG AA for text; every palette is tested against it (contrast.test.ts). */

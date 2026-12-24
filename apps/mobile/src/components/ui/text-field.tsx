@@ -4,6 +4,7 @@ import { TextInput } from 'react-native';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { GROWING_INPUT } from './growing-input';
+import { useIsReadOnly } from './read-only';
 
 type Props = {
   readonly value: string;
@@ -36,6 +37,7 @@ export const TextField = ({
   testID,
 }: Props) => {
   const { theme } = useTheme();
+  const isReadOnly = useIsReadOnly();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [isFocused, setFocused] = useState(false);
   const [startsFocused] = useState(autoFocus);
@@ -56,6 +58,7 @@ export const TextField = ({
       testID={testID}
       accessibilityLabel={label}
       autoFocus={startsFocused}
+      editable={!isReadOnly}
       multiline={onSubmit === undefined}
       submitBehavior={onSubmit !== undefined ? 'submit' : isTitle ? 'blurAndSubmit' : 'newline'}
       onSubmitEditing={onSubmit}

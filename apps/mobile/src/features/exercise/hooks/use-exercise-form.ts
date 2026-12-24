@@ -17,6 +17,7 @@ import {
 } from '@tally/shared/model';
 import { useCallback, useRef, useState } from 'react';
 
+import type { InArchive } from '@/features/library';
 import { newUuid } from '@/lib/store/new-uuid';
 import { showRefused } from '@/lib/store/show-message';
 
@@ -39,7 +40,7 @@ const withDraft =
   (state) => ({ ...state, draft: make(state.draft) });
 
 /** The form of one exercise: what it holds and its changes; how it ends is `useFormEnd`. */
-export const useExerciseForm = (given: OpenedForm) => {
+export const useExerciseForm = (given: OpenedForm, inArchive: InArchive | null) => {
   // What it was opened with: a change that comes from the server while it is open changes nothing here.
   const [opened] = useState(given);
   const [state, setState] = useState<FormState>({
@@ -122,7 +123,7 @@ export const useExerciseForm = (given: OpenedForm) => {
     [change],
   );
 
-  const end = useFormEnd(opened, () => latest.current.draft);
+  const end = useFormEnd(opened, inArchive, () => latest.current.draft);
 
   return {
     state,

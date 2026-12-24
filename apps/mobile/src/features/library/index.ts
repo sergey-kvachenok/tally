@@ -1,10 +1,11 @@
+export { ArchiveScreen } from './components/archive-screen';
 export { GroupPicture } from './components/group-picture';
 export { GroupScreen } from './components/group-screen';
 export { Lookalike } from './components/lookalike';
 export { LibraryScreen } from './components/library-screen';
 export { TYPE_ICON, TYPE_LABEL } from './constants';
 export { markAgain, markExercise } from './hooks/library-ui-store';
-export { useGroups } from './hooks/use-library';
+export { useGroups, useInArchive } from './hooks/use-library';
 export { useGroupName } from './hooks/use-group-name';
 export { EXERCISE_TYPES } from './lib/filter';
-export { archiveOf, groupsOf } from './lib/library';
+export { archiveOf, groupsOf, type InArchive, listKeyIn } from './lib/library';

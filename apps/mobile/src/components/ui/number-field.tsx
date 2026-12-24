@@ -11,6 +11,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import { useFocusedField } from './focused-field';
 import { OneLine } from './one-line';
+import { useIsReadOnly } from './read-only';
 import { useFittedSize } from './use-fitted-size';
 
 type Props = {
@@ -40,6 +41,7 @@ export const NumberField = ({
 }: Props) => {
   const { theme } = useTheme();
   const { fontScale } = useWindowDimensions();
+  const isReadOnly = useIsReadOnly();
   const { input, isFocused, onFocus, onBlur } = useFocusedField(onLeave);
   const scale = Math.max(fontScale, 1);
   const { size: full } = theme.type.number;
@@ -68,6 +70,7 @@ export const NumberField = ({
         testID={testID}
         accessibilityLabel={accessibilityLabel}
         value={value}
+        editable={!isReadOnly}
         onChangeText={onChangeText}
         onFocus={onFocus}
         onBlur={onBlur}

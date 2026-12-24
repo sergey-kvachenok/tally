@@ -42,7 +42,7 @@ const CREATE = PART_TEST_ID.action(GroupSheet);
 let app: AppHarness;
 let m: Mounted;
 // A sheet is a window of its own, outside the screen.
-const { find, byTestId, tap, typeIn } = gesturesOn(() => document.body);
+const { find, byTestId, tap, tapTwice, typeIn } = gesturesOn(() => document.body);
 const tiles = () =>
   [...document.body.querySelectorAll(`[data-testid^="${LIBRARY_TEST_ID_PREFIX.Group}"]`)].map(
     (tile) => tile.getAttribute('aria-label'),
@@ -152,12 +152,7 @@ describe('«Новая группа»', () => {
     expect(byTestId(GroupSheet).textContent).toContain('Новая группа');
     expect(byTestId(GroupName).getAttribute('placeholder')).toBe('Например, Мои базовые');
     typeIn(GroupName, '  Мои базовые ');
-    const button = byTestId(CREATE);
-    // Two taps before the sheet is gone.
-    act(() => {
-      button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
+    tapTwice(CREATE);
     expect(find(GroupSheet)).toBeNull();
     expect(app.rows(TABLE_NAME.OwnGroups)).toMatchObject([
       { id: testUuid(601), name: 'Мои базовые' },

@@ -1,6 +1,7 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { APP_ROUTES, LIBRARY_TEST_ID, TAB, tabScreenTestId } from '@tally/shared/model';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, StyleSheet } from 'react-native';
 
 import { Screen, SearchField } from '@/components/ui';
@@ -11,6 +12,7 @@ import { setQuery, useQuery, useTypeFilter } from '../hooks/library-ui-store';
 import { EXERCISE_TYPES } from '../lib/filter';
 import { isSearch } from '../lib/search';
 import { LibraryBody } from './library-body';
+import { LibraryMenu } from './library-menu';
 import { TypeRow } from './type-row';
 
 // The name is empty even with a text in the search: «Создать «…»» under it takes the text (requirements 4.6).
@@ -24,11 +26,19 @@ export const LibraryScreen = () => {
   const t = useMessages();
   const query = useQuery();
   const filter = useTypeFilter();
+  const [isMenuOpen, setMenuOpen] = useState(false);
   return (
     <Screen
       testID={tabScreenTestId(TAB.Library)}
       title={t(TAB_TITLE[TAB.Library])}
       action={{ label: t(MESSAGE_KEY.LibraryCreate), onPress: create }}
+      menu={{
+        label: t(MESSAGE_KEY.MenuOpen),
+        onPress: () => {
+          Keyboard.dismiss();
+          setMenuOpen(true);
+        },
+      }}
     >
       <SearchField
         testID={LIBRARY_TEST_ID.Search}
@@ -42,6 +52,13 @@ export const LibraryScreen = () => {
       <KeyboardAvoidingView behavior="padding" style={styles.body}>
         <LibraryBody query={query} filter={filter} />
       </KeyboardAvoidingView>
+      {isMenuOpen ? (
+        <LibraryMenu
+          onClose={() => {
+            setMenuOpen(false);
+          }}
+        />
+      ) : null}
     </Screen>
   );
 };

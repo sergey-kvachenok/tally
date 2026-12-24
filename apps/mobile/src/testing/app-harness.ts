@@ -30,7 +30,7 @@ export const startAppHarness = (catalog?: CatalogSeed) => {
       writeRowChanges(h.db, seedChanges(rows));
       projectInto(appStore, model());
     },
-    rows: (table: TableName) => model().rows(table),
+    rows: <T extends TableName>(table: T) => model().rows(table),
     stop: () => {
       registerDispatcher(null, (fn) => fn());
       appStore.setState(INITIAL_APP_STATE);

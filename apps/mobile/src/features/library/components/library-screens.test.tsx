@@ -64,7 +64,7 @@ vi.mock('expo-router', async () => {
     useFocusEffect: (effect: () => () => void) => {
       useEffect(() => (focus.isHere ? effect() : undefined), [effect]);
     },
-    router: { back: vi.fn(), push: vi.fn() },
+    router: { dismissTo: vi.fn(), push: vi.fn() },
   };
 });
 
@@ -98,7 +98,7 @@ afterEach(() => {
   appStore.setState(INITIAL_APP_STATE);
   shownCatalogStore.setState({ catalog: null });
   vi.mocked(router.push).mockReset();
-  vi.mocked(router.back).mockReset();
+  vi.mocked(router.dismissTo).mockReset();
 });
 
 const { find, byTestId, tap, typeIn } = gesturesOn(() => m.container);
@@ -277,12 +277,12 @@ describe('a group', () => {
     expect(chosenOnMain()).toEqual(['Время']);
   });
 
-  it('goes back by the arrow', () => {
+  it('goes back to the main screen by the arrow', () => {
     open('chest');
     const back = PART_TEST_ID.back(LIBRARY_TEST_ID.GroupScreen);
     expect(byTestId(back).getAttribute('aria-label')).toBe('Назад');
     tap(back);
-    expect(router.back).toHaveBeenCalledOnce();
+    expect(vi.mocked(router.dismissTo).mock.calls).toEqual([['/(tabs)/library']]);
   });
 });
 

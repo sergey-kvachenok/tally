@@ -30,5 +30,5 @@ export const NewExercise = ({ name, group }: Props) => {
     if (settings === null) return null;
     return openNew({ name, group: groupIn(state, group), defaults: settings, newId: newUuid });
   });
-  return opened === null ? null : <ExerciseForm opened={opened} />;
+  return opened === null ? null : <ExerciseForm opened={opened} inArchive={null} />;
 };

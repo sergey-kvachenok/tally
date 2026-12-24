@@ -9,7 +9,6 @@ import {
   testUuid,
 } from '@tally/shared/testing';
 import { router } from 'expo-router';
-import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastHost } from '@/components/toast-host';
@@ -41,7 +40,7 @@ const inMine = (n: number) =>
 
 let app: AppHarness;
 let m: Mounted;
-const { find, byTestId, tap, typeIn } = gesturesOn(() => document.body);
+const { find, byTestId, tap, tapTwice, typeIn } = gesturesOn(() => document.body);
 const linesOf = (id: string) =>
   [...byTestId(id).querySelectorAll('[role="menuitem"]')].map(({ textContent }) => textContent);
 const open = (group: GroupKey) => {
@@ -52,15 +51,6 @@ const open = (group: GroupKey) => {
     </>,
   );
 };
-/** Two taps before anything is drawn again. */
-const tapTwice = (id: string) => {
-  const button = byTestId(id);
-  act(() => {
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  });
-};
-
 beforeEach(() => {
   ids.last = 0;
   app = startAppHarness(makeCatalog(1, SQUAT));

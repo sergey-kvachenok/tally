@@ -35,5 +35,8 @@ export const useGroupGestures = () => {
     );
     if (isArchived) router.dismissTo(APP_ROUTES.tab(TAB.Library));
   };
-  return { create, rename, archive };
+  /** It comes back with its exercises. */
+  const bringBack = (key: GroupKey): boolean =>
+    gesture({ kind: COMMAND_KIND.UnarchiveGroup, payload: groupFieldsOf(key), source });
+  return { create, rename, archive, bringBack };
 };

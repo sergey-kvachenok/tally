@@ -88,7 +88,7 @@ afterEach(() => {
   vi.mocked(router.canGoBack).mockReset();
 });
 
-const { find, byTestId, tap, touch, typeIn, enter } = gesturesOn(() => m.container);
+const { find, byTestId, tap, tapTwice, touch, typeIn, enter } = gesturesOn(() => m.container);
 const text = (id: string) => byTestId(id).textContent;
 /** One tap of − or +, as a browser reports it. */
 const press = (id: string) => {
@@ -1489,8 +1489,7 @@ describe('an exercise of the catalog', () => {
       enter(Name, 'Не сохранено');
       tap(EXERCISE_TEST_ID.group('chest'));
       typeIn(REST, 'abc');
-      tap(Archive);
-      tap(Archive);
+      tapTwice(Archive);
       act(() => {
         byTestId(REST).blur();
       });
@@ -1506,15 +1505,15 @@ describe('an exercise of the catalog', () => {
       expect(rowIn('glutes', 'squat')).toBe('Присед в СмитеПрисед в Смите');
     });
 
-    it('without edits gets none, and no form of it opens', () => {
+    it('without edits gets none, and its form opens to be looked at', () => {
       openCatalog('squat');
       tap(Archive);
       expect(edits()).toEqual({ rows: [], sets: [] });
       expect(toast()).toBe('toast.exerciseArchived Присед');
       m.unmount();
       m = mount(<StoredExercise id="squat" />);
-      expect(find(EXERCISE_TEST_ID.Screen)).toBeNull();
-      expect(reportError).not.toHaveBeenCalled();
+      expect(find(EXERCISE_TEST_ID.Archived)).not.toBeNull();
+      expect([find(Save), find(Archive)]).toEqual([null, null]);
     });
   });
 

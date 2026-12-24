@@ -19,3 +19,6 @@ export const TYPE_ICON: Readonly<Record<ExerciseType, IconName>> = {
 
 /** How many letters of its name stand for a group of the user's own (requirements 4.1). */
 export const GROUP_LETTERS = 2;
+
+/** Two taps closer than this are one, tapped twice. */
+export const DOUBLE_TAP_MS = 400;

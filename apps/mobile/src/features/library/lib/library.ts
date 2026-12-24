@@ -8,13 +8,14 @@ import {
   WITHOUT_GROUP_LIST,
 } from '@tally/shared/exercise';
 import { compareNames } from '@tally/shared/i18n';
-import type {
-  Exercise,
-  ExerciseEdits,
-  ExerciseType,
-  GroupFields,
-  GroupKey,
-  Locale,
+import {
+  type Exercise,
+  type ExerciseEdits,
+  type ExerciseType,
+  FALLBACK_LOCALE,
+  type GroupFields,
+  type GroupKey,
+  type Locale,
 } from '@tally/shared/model';
 
 import type { Catalog, CatalogExercise } from '@/lib/db/catalog-view';
@@ -208,6 +209,24 @@ export const exerciseIn = (
   if (row !== undefined) return ofOwn(row);
   return ofEdits(catalog)(exerciseEdits)(locale).get(id) ?? ofCatalog(catalog)(locale).get(id);
 };
+
+/** Where the library lists an exercise now; undefined when there is no such exercise. */
+export const listKeyIn = (
+  catalog: Catalog,
+  rows: LibraryRows,
+  id: string,
+): GroupKey | undefined => {
+  // Its group is the same in every language.
+  const exercise = exerciseIn(catalog, rows, id, FALLBACK_LOCALE);
+  return exercise && listOf(groupsOf(rows), exercise).key;
+};
+
+/** How many groups and exercises went to the archive by themselves: what its screen lists. */
+export const archiveCount = ({ lists }: Library): number =>
+  lists.reduce(
+    (count, { group, archived }) => count + archived.length + (group.isArchived ? 1 : 0),
+    0,
+  );
 
 /** What an exercise is in the archive with, if it is there: by itself first, or its group. */
 export type InArchive =

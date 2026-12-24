@@ -10,6 +10,7 @@ import {
 } from '@/lib/store/use-app-store';
 
 import {
+  archiveOf,
   exerciseIn,
   groupsOf,
   type Library,
@@ -26,6 +27,20 @@ export const useLibrary = (): Library | null => {
   const locale = useLocale();
   const catalog = useShownCatalog((shown) => shown);
   return useAppStore((rows) => (catalog === null ? null : libraryIn(catalog, rows, locale)));
+};
+
+/**
+ * What an exercise is in the archive with: its group's key, null for by itself, undefined when it is not
+ * there or there is no such exercise.
+ */
+export const useInArchive = (id: string): GroupKey | null | undefined => {
+  const locale = useLocale();
+  return useAppStore((rows) => {
+    const exercise = exerciseIn(readShownCatalog() ?? [], rows, id, locale);
+    const inArchive = exercise === undefined ? null : archiveOf(rows, id, exercise);
+    if (inArchive === null) return undefined;
+    return inArchive.kind === 'group' ? inArchive.group.key : null;
+  });
 };
 
 /** Every group of the user in their order, those in the archive too. */

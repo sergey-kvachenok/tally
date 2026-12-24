@@ -8,6 +8,8 @@ import {
 
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { useIsReadOnly } from './read-only';
+
 type Side = 'top' | 'right' | 'bottom' | 'left';
 
 export type TapAreaProps = {
@@ -62,8 +64,10 @@ export const TapArea = ({
   touchDp,
   pressedStyle,
   children,
+  disabled = false,
   ...rest
 }: TapAreaProps) => {
+  const isReadOnly = useIsReadOnly();
   const { theme } = useTheme();
   const zone = touchDp ?? theme.touch.minDp;
   const drawn = drawnHeight ?? zone;
@@ -74,6 +78,7 @@ export const TapArea = ({
       testID={testID}
       accessibilityRole={rest.accessibilityRole ?? 'button'}
       {...rest}
+      disabled={disabled || isReadOnly}
       // The same state for react-native-web, which knows no `accessibilityState`.
       aria-selected={rest.accessibilityState?.selected}
       aria-checked={rest.accessibilityState?.checked}
