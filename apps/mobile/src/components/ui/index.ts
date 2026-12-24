@@ -30,6 +30,7 @@ export type { ShownView } from './mark';
 export { PART_TEST_ID, TOAST_TEST_ID } from './part-test-ids';
 export { SearchField } from './search-field';
 export { ConfirmSheet } from './confirm-sheet';
+export { Sheet } from './sheet';
 export { Section } from './section';
 export { SectionTitle } from './section-title';
 export { Segments, type Segment } from './segments';

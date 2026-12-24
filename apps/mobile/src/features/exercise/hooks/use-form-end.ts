@@ -9,9 +9,9 @@ import { dropFocusedField, takeFocusedField } from '@/components/ui';
 import { groupsOf, markAgain, markExercise } from '@/features/library';
 import type { DispatchInput } from '@/lib/store/dispatch-types';
 import { newUuid } from '@/lib/store/new-uuid';
-import { showDone, showRefused } from '@/lib/store/show-message';
+import { showDone } from '@/lib/store/show-message';
 import { readAppState } from '@/lib/store/use-app-store';
-import { useDispatch } from '@/lib/store/use-dispatch';
+import { useGesture } from '@/lib/store/use-gesture';
 
 import {
   type ExerciseDraft,
@@ -40,7 +40,7 @@ type Ending = {
  * changed.
  */
 export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
-  const dispatch = useDispatch();
+  const gesture = useGesture();
   const { origin } = opened;
   // One end for one form: a second fast tap comes before the form is gone.
   const isDone = useRef(false);
@@ -55,11 +55,7 @@ export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
     const saved = savedDraft(opened, draft());
     // Each save is one kind's own shape; the union of them joins Dispatch's generic.
     const input = { ...saveOf(opened, saved), source: COMMAND_SOURCE.Ui } as DispatchInput;
-    const { ok } = dispatch(input, { undoable: false });
-    if (!ok) {
-      showRefused({ key: MESSAGE_KEY.ToastGestureFailed });
-      return;
-    }
+    if (!gesture(input, { undoable: false })) return;
     leave({ listed: saved, isKept: true });
     showDone({
       key:
@@ -72,16 +68,13 @@ export const useFormEnd = (opened: OpenedForm, draft: () => ExerciseDraft) => {
   const run = (input: DispatchInput, ending: Ending): boolean => {
     if (isDone.current) return true;
     const id = listedId(opened);
-    const { ok } = dispatch(input, {
+    const isApplied = gesture(input, {
       onUndone: () => {
         markAgain(id);
         ending.onUndone?.();
       },
     });
-    if (!ok) {
-      showRefused({ key: MESSAGE_KEY.ToastGestureFailed });
-      return false;
-    }
+    if (!isApplied) return false;
     dropFocusedField();
     leave(ending);
     return true;

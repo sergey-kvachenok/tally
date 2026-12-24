@@ -89,6 +89,10 @@ export const LIBRARY_TEST_ID = {
   /** «Возможно, это: …» under the name of a new exercise. */
   Lookalike: 'library-lookalike',
   WithoutGroup: 'library-without-group',
+  /** «+ Группа», and the sheet with the name of a group: a new one, or one that is renamed. */
+  NewGroup: 'library-new-group',
+  GroupSheet: 'library-name-sheet',
+  GroupName: 'library-name-sheet-field',
   /** A type of the filter; null is «Все». */
   type: (type: ExerciseType | null): string => `${LIBRARY_TEST_ID_PREFIX.Type}${type ?? 'all'}`,
   group: (group: GroupKey): string => `${LIBRARY_TEST_ID_PREFIX.Group}${group}`,

@@ -9,16 +9,26 @@ import { UiText } from './ui-text';
 type Props = {
   readonly name: string;
   /** Small, in the right top corner. */
-  readonly corner: string;
+  readonly corner?: string;
   readonly accessibilityLabel: string;
   readonly onPress: () => void;
   readonly testID: string;
+  /** It adds one more of what the others are. */
+  readonly isAdd?: boolean;
   /** The picture over the name. */
   readonly children: ReactNode;
 };
 
 /** A bordered tile that opens something: a picture over its name. */
-export const Tile = ({ name, corner, accessibilityLabel, onPress, testID, children }: Props) => {
+export const Tile = ({
+  name,
+  corner,
+  accessibilityLabel,
+  onPress,
+  testID,
+  isAdd = false,
+  children,
+}: Props) => {
   const { theme } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { tile, border } = theme.layout;
@@ -30,14 +40,15 @@ export const Tile = ({ name, corner, accessibilityLabel, onPress, testID, childr
       onPress={onPress}
       style={{
         flexGrow: 1,
-        justifyContent: 'flex-start',
+        justifyContent: isAdd ? 'center' : 'flex-start',
         alignItems: 'center',
         gap: tile.gap,
         paddingTop: tile.top,
         paddingHorizontal: tile.side,
         paddingBottom: tile.bottom,
         borderWidth: border,
-        borderColor: theme.colors.line,
+        borderStyle: isAdd ? 'dashed' : 'solid',
+        borderColor: isAdd ? theme.colors.text : theme.colors.line,
         borderRadius: theme.radii.tile,
         backgroundColor: theme.colors.background,
       }}
@@ -55,11 +66,13 @@ export const Tile = ({ name, corner, accessibilityLabel, onPress, testID, childr
           {name}
         </UiText>
       </View>
-      <View style={{ position: 'absolute', top: tile.cornerTop, right: tile.cornerRight }}>
-        <UiText size="tileCorner" weight="heading" tone="textSecondary">
-          {corner}
-        </UiText>
-      </View>
+      {corner === undefined ? null : (
+        <View style={{ position: 'absolute', top: tile.cornerTop, right: tile.cornerRight }}>
+          <UiText size="tileCorner" weight="heading" tone="textSecondary">
+            {corner}
+          </UiText>
+        </View>
+      )}
     </TapArea>
   );
 };

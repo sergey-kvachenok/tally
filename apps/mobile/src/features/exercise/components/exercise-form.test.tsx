@@ -10,6 +10,7 @@ import {
   type ExerciseSet,
   exerciseSetSchema,
   LIBRARY_TEST_ID,
+  type GroupKey,
   type MuscleGroup,
   type ExerciseType,
   TABLE_NAME,
@@ -18,11 +19,13 @@ import {
   DEADLIFT,
   JUMP_ROPE,
   makeArchivedExercise,
+  makeArchivedGroup,
   makeCatalog,
   makeExercise,
   makeExerciseEdits,
   makeExerciseEditSet,
   makeExerciseSet,
+  makeOwnGroup,
   makeSettings,
   SQUAT,
   TEST_ID,
@@ -37,16 +40,11 @@ import { ToastHost } from '@/components/toast-host';
 import { readCatalog, storeShippedCatalog } from '@/lib/db/catalog-store';
 import { countOutbox } from '@/lib/db/outbox';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
-import { seedChanges } from '@/lib/db/testing/seed';
-import { writeRowChanges } from '@/lib/db/write-row-changes';
-import { INITIAL_APP_STATE } from '@/lib/store/app-state';
-import { appStore } from '@/lib/store/app-store';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
 import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store';
-import { projectInto } from '@/lib/store/store-writes';
-import { createHarness, type Harness, openSettingsDb } from '@/lib/store/testing/harness';
 import { toastStore } from '@/lib/store/toast-store';
 import { GroupScreen } from '@/features/library';
+import { type AppHarness, startAppHarness } from '@/testing/app-harness';
 import { mount, type Mounted } from '@/testing/render-harness';
 import { gesturesOn } from '@/testing/screen-gestures';
 
@@ -66,26 +64,22 @@ const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('@/lib/errors/error-sink', () => ({ reportError }));
 
 let m: Mounted;
-let h: Harness;
+let h: AppHarness;
 
-const seed = (rows: Parameters<typeof seedChanges>[0]) => {
-  writeRowChanges(h.db, seedChanges(rows));
-  projectInto(appStore, createSqliteReadModel(h.db, TEST_ID.User));
+const seed: AppHarness['seed'] = (rows) => {
+  h.seed(rows);
 };
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   ids.last = 0;
-  h = createHarness(openSettingsDb(), appStore, toastStore);
-  registerDispatcher(h.dispatch, h.gesture);
+  h = startAppHarness();
   seed({ [TABLE_NAME.UserSettings]: [makeSettings()] });
 });
 
 afterEach(() => {
   m.unmount();
-  registerDispatcher(null, (fn) => fn());
-  appStore.setState(INITIAL_APP_STATE);
-  toastStore.setState({ current: null });
+  h.stop();
   vi.useRealTimers();
   reportError.mockReset();
   vi.mocked(router.dismissTo).mockReset();
@@ -138,7 +132,7 @@ const list = () =>
         : byTestId(id).getAttribute('aria-label'),
     );
 
-const openNew = (given: { name?: string; group?: MuscleGroup } = {}) => {
+const openNew = (given: { name?: string; group?: GroupKey } = {}) => {
   m = mount(<NewExercise name={given.name ?? ''} group={given.group ?? null} />);
 };
 const openOwn = (exercise: Exercise, ...sets: readonly ExerciseSet[]) => {
@@ -186,6 +180,63 @@ const NO_VALUES = {
   reps: null,
   timeSec: null,
 };
+
+describe('the choice of the group', () => {
+  const MINE = makeOwnGroup({ id: testUuid(801), name: 'Мои базовые' });
+  const GONE = makeOwnGroup({ id: testUuid(802), name: 'Старая' });
+  const choice = EXERCISE_TEST_ID.group;
+
+  beforeEach(() => {
+    seed({
+      [TABLE_NAME.OwnGroups]: [MINE, GONE],
+      [TABLE_NAME.ArchivedGroups]: [
+        makeArchivedGroup({ id: testUuid(811), muscleGroup: null, ownGroupId: GONE.id }),
+        makeArchivedGroup({ id: testUuid(812), muscleGroup: 'chest', ownGroupId: null }),
+      ],
+    });
+  });
+
+  it('has the own groups beside the muscle groups, and none of the archive', () => {
+    openNew({ name: 'Жим', group: MINE.id });
+    expect(byTestId(choice(MINE.id)).getAttribute('aria-label')).toBe('Мои базовые');
+    expect(isChosen(choice(MINE.id))).toBe(true);
+    expect([find(choice(GONE.id)), find(choice('chest'))]).toEqual([null, null]);
+    tap(Save);
+    expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: MINE.id }]);
+    expect(router.dismissTo).toHaveBeenCalledWith(`/(tabs)/library/${MINE.id}`);
+  });
+
+  it('one group at a time: a group of the other kind takes the place, a second tap takes it off', () => {
+    openNew({ name: 'Жим', group: MINE.id });
+    tap(choice('biceps'));
+    expect([isChosen(choice(MINE.id)), isChosen(choice('biceps'))]).toEqual([false, true]);
+    tap(choice(MINE.id));
+    expect([isChosen(choice(MINE.id)), isChosen(choice('biceps'))]).toEqual([true, false]);
+    tap(choice(MINE.id));
+    tap(Save);
+    expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: null }]);
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/none');
+  });
+
+  it('a form asked for in a group of the archive, or in none there is, begins without a group', () => {
+    for (const group of [GONE.id, 'chest', 'no-such-group']) {
+      openNew({ name: 'Жим', group });
+      expect(text(EXERCISE_TEST_ID.Screen)).toContain('без группы');
+      m.unmount();
+    }
+    openNew();
+  });
+
+  it('an exercise whose own group is not there opens without one, and a save names none', () => {
+    openOwn(
+      makeExercise({ id: testUuid(820), muscleGroup: null, ownGroupId: testUuid(899) }),
+      makeExerciseSet({ id: testUuid(821), exerciseId: testUuid(820) }),
+    );
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('без группы');
+    tap(Save);
+    expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: null }]);
+  });
+});
 
 describe('a new exercise', () => {
   it('of weight and repetitions is stored with everything the form holds', () => {

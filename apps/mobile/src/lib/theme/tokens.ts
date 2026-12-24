@@ -174,6 +174,8 @@ export const LAYOUT = {
     cornerTop: 8,
     cornerRight: 10,
     pressedScale: 0.97,
+    /** Around the sign of a tile that adds one more. */
+    addBox: 44,
   },
   /** A dashed button that adds one more: across a screen's list, and in a card. */
   addButton: {
@@ -262,6 +264,8 @@ export const LAYOUT = {
     bottom: 20,
     grip: { width: 40, height: 4, radius: 2, bottom: 12 },
     lines: { top: 12, gap: 12, bottom: 18, iconGap: 10, iconTop: 1 },
+    /** A sheet with a field: over its title, and between its parts. */
+    form: { top: 12, titleGap: 16, gap: 12 },
     buttons: { gap: 8, side: 8, cancel: { share: 1, least: 92 }, action: { share: 2, least: 120 } },
   },
   tabBar: { minHeight: 70, bottom: 4, gap: 4, pill: { width: 52, height: 30 } },

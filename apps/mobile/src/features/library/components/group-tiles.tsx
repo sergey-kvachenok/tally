@@ -10,6 +10,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 import { groupTiles, listIn, ofType, type TypeFilter } from '../lib/filter';
 import type { Library } from '../lib/library';
 import { GroupTile } from './group-tile';
+import { NewGroupTile } from './new-group-tile';
 
 type Props = { readonly library: Library; readonly filter: TypeFilter };
 
@@ -45,6 +46,11 @@ export const GroupTiles = ({ library, filter }: Props) => {
             <GroupTile group={group} count={count} />
           </View>
         ))}
+        {filter === null ? (
+          <View style={cell}>
+            <NewGroupTile />
+          </View>
+        ) : null}
       </View>
       {withoutGroup === 0 ? null : (
         <LinkRow

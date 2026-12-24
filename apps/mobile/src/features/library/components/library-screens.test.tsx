@@ -68,6 +68,8 @@ vi.mock('expo-router', async () => {
   };
 });
 
+vi.mock('@/lib/store/new-uuid', () => ({ newUuid: () => testUuid(600) }));
+
 const setLocale = (locale: Locale) => {
   act(() => {
     appStore.setState({ settings: makeSettings({ locale }) });
