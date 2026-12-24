@@ -89,6 +89,11 @@ export const LIBRARY_TEST_ID = {
   /** «Возможно, это: …» under the name of a new exercise. */
   Lookalike: 'library-lookalike',
   WithoutGroup: 'library-without-group',
+  /** «⋯» of the main screen or of a group, and its lines. */
+  Menu: 'library-menu',
+  Rename: 'library-menu-rename',
+  ToArchive: 'library-menu-to-archive',
+  ArchiveSheet: 'library-archive-sheet',
   /** «+ Группа», and the sheet with the name of a group: a new one, or one that is renamed. */
   NewGroup: 'library-new-group',
   GroupSheet: 'library-name-sheet',

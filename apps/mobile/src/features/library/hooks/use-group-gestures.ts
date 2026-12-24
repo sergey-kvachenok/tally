@@ -1,6 +1,7 @@
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
-import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { APP_ROUTES } from '@tally/shared/model';
+import type { Group } from '@tally/shared/exercise';
+import { groupArchivedMessage, MESSAGE_KEY } from '@tally/shared/i18n';
+import { APP_ROUTES, groupFieldsOf, type GroupKey, TAB } from '@tally/shared/model';
 import { router } from 'expo-router';
 
 import { newUuid } from '@/lib/store/new-uuid';
@@ -22,5 +23,17 @@ export const useGroupGestures = () => {
     showDone({ key: MESSAGE_KEY.ToastGroupCreated, params: { name } });
     return true;
   };
-  return { create };
+  /** The new name says itself: nothing else is said. */
+  const rename = (id: GroupKey, name: string): boolean =>
+    gesture({ kind: COMMAND_KIND.RenameGroup, payload: { id, name }, source }, { undoable: false });
+  /** The library opens; `count` is how many exercises went with the group. */
+  const archive = (group: Group, count: number): void => {
+    const payload = { id: newUuid(), ...groupFieldsOf(group.key) };
+    const isArchived = gesture(
+      { kind: COMMAND_KIND.ArchiveGroup, payload, source },
+      { message: groupArchivedMessage(group, count) },
+    );
+    if (isArchived) router.dismissTo(APP_ROUTES.tab(TAB.Library));
+  };
+  return { create, rename, archive };
 };

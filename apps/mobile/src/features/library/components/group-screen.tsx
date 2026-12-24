@@ -2,7 +2,7 @@ import type { Group } from '@tally/shared/exercise';
 import { exerciseCountMessage, MESSAGE_KEY } from '@tally/shared/i18n';
 import { APP_ROUTES, type GroupKey, LIBRARY_TEST_ID, TAB } from '@tally/shared/model';
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { Screen } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
@@ -14,6 +14,7 @@ import { useLibrary, useListGroup } from '../hooks/use-library';
 import { isGroup, listIn, ofType, typesAmong } from '../lib/filter';
 import { ExercisesOfType } from './exercises-of-type';
 import { GroupHead } from './group-head';
+import { GroupMenu, type OverGroup } from './group-menu';
 import { TypeRow } from './type-row';
 
 const goBack = (): void => {
@@ -27,6 +28,7 @@ const OpenGroup = ({ group }: { readonly group: Group }) => {
   const format = useFormatMessage();
   const library = useLibrary();
   const chosen = useTypeFilter();
+  const [open, setOpen] = useState<OverGroup>(null);
   const exercises = library === null ? null : (listIn(library, group.key)?.exercises ?? []);
   const types = exercises === null ? [] : typesAmong(exercises);
   const isMissing = exercises !== null && chosen !== null && !types.includes(chosen);
@@ -51,6 +53,16 @@ const OpenGroup = ({ group }: { readonly group: Group }) => {
           router.push(APP_ROUTES.newExercise(isGroup(group) ? { group: group.key } : {}));
         },
       }}
+      {...(isGroup(group)
+        ? {
+            menu: {
+              label: t(MESSAGE_KEY.MenuOpen),
+              onPress: () => {
+                setOpen('menu');
+              },
+            },
+          }
+        : {})}
     >
       {exercises === null ? null : (
         <>
@@ -60,6 +72,7 @@ const OpenGroup = ({ group }: { readonly group: Group }) => {
           />
           {types.length > 1 ? <TypeRow types={types} filter={filter} /> : null}
           <ExercisesOfType exercises={exercises} filter={filter} />
+          <GroupMenu group={group} count={exercises.length} open={open} onOpen={setOpen} />
         </>
       )}
     </Screen>

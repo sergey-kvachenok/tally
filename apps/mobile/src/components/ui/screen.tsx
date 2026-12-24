@@ -22,12 +22,14 @@ type Props = {
   readonly back?: HeaderButton;
   /** The main action of the screen's list, at the end of the header. */
   readonly action?: HeaderButton;
+  /** «⋯» after it: what else can be done with what is on the screen. */
+  readonly menu?: Omit<HeaderButton, 'icon'>;
   readonly children: ReactNode;
   readonly testID: string;
 };
 
 /** A themed full screen under its title, below the status bar. Zero domain knowledge. */
-export const Screen = ({ title, back, action, children, testID }: Props) => {
+export const Screen = ({ title, back, action, menu, children, testID }: Props) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { top, right, bottom, left, backLeft, gap } = theme.layout.header;
@@ -71,6 +73,14 @@ export const Screen = ({ title, back, action, children, testID }: Props) => {
             label={action.label}
             onPress={action.onPress}
             isFilled
+          />
+        )}
+        {menu === undefined ? null : (
+          <IconButton
+            testID={PART_TEST_ID.menu(testID)}
+            icon={ICON.More}
+            label={menu.label}
+            onPress={menu.onPress}
           />
         )}
       </View>

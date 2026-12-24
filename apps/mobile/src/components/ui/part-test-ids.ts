@@ -5,7 +5,9 @@ export const TOAST_TEST_ID = 'toast';
 export const PART_TEST_ID = {
   /** The button at the end of a screen's header, or of the toast. */
   action: (testID: string): string => `${testID}-action`,
-  /** The way out of a sheet, and what is beside the sheet. */
+  /** «⋯» at the end of a screen's header. */
+  menu: (testID: string): string => `${testID}-menu`,
+  /** The way out of a sheet, and what is beside a sheet or a menu. */
   cancel: (testID: string): string => `${testID}-cancel`,
   outside: (testID: string): string => `${testID}-outside`,
   back: (testID: string): string => `${testID}-back`,

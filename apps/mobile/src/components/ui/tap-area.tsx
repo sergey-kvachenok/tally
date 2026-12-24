@@ -22,7 +22,7 @@ export type TapAreaProps = {
   readonly onTouchEnd?: () => void;
   /** The system took the touch away (a scroll began). */
   readonly onTouchCancel?: () => void;
-  readonly accessibilityRole?: 'button' | 'checkbox' | 'tab' | 'adjustable';
+  readonly accessibilityRole?: 'button' | 'checkbox' | 'tab' | 'adjustable' | 'menuitem';
   readonly accessibilityState?: {
     readonly selected?: boolean;
     readonly checked?: boolean;

@@ -268,6 +268,8 @@ export const LAYOUT = {
     form: { top: 12, titleGap: 16, gap: 12 },
     buttons: { gap: 8, side: 8, cancel: { share: 1, least: 92 }, action: { share: 2, least: 120 } },
   },
+  /** What a screen's «⋯» opens, under the header's buttons. */
+  menu: { right: 14, minWidth: 210, padding: 6, item: { gap: 10, side: 12, radius: 12 } },
   tabBar: { minHeight: 70, bottom: 4, gap: 4, pill: { width: 52, height: 30 } },
   toast: {
     side: 14,
