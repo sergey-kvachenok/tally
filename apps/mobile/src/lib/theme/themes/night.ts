@@ -29,6 +29,7 @@ export const night: ThemeTokens = {
       onToast: '#FFFFFF',
       toastAction: '#8FB6FF',
       scrim: '#0B0E1459',
+      shadow: '#0B0E1440',
     },
     dark: {
       background: '#0B0E14',
@@ -52,6 +53,7 @@ export const night: ThemeTokens = {
       onToast: '#F2F5FA',
       toastAction: '#A9C6FF',
       scrim: '#00000099',
+      shadow: '#000000B3',
     },
   },
   fonts: {

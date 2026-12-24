@@ -1,6 +1,7 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback } from 'react';
-import { BackHandler } from 'react-native';
+
+import { useSystemBack } from './use-system-back';
 
 /**
  * The way back to one screen, whatever was open before this one: what it returns is for the header, and
@@ -10,16 +11,6 @@ export const useBackTo = (path: string): (() => void) => {
   const goBack = useCallback(() => {
     router.dismissTo(path);
   }, [path]);
-  useFocusEffect(
-    useCallback(() => {
-      const pressed = BackHandler.addEventListener('hardwareBackPress', () => {
-        goBack();
-        return true;
-      });
-      return () => {
-        pressed.remove();
-      };
-    }, [goBack]),
-  );
+  useSystemBack(goBack);
   return goBack;
 };

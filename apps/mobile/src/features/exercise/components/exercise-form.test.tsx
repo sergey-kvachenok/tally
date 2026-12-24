@@ -12,6 +12,7 @@ import {
   type ExerciseSet,
   exerciseSetSchema,
   LIBRARY_TEST_ID,
+  groupFieldsOf,
   type GroupKey,
   type MuscleGroup,
   type ExerciseType,
@@ -27,6 +28,7 @@ import {
   makeExerciseEdits,
   makeExerciseEditSet,
   makeExerciseSet,
+  makeGroupPlace,
   makeOwnGroup,
   makeSettings,
   SQUAT,
@@ -48,8 +50,9 @@ import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store'
 import { toastStore } from '@/lib/store/toast-store';
 import { GroupScreen } from '@/features/library';
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
+import { restartIds } from '@/testing/counted-ids';
 import { mount, type Mounted } from '@/testing/render-harness';
-import { gesturesOn } from '@/testing/screen-gestures';
+import { gesturesOn, labelOf, withPrefix } from '@/testing/screen-gestures';
 
 import { NewExercise } from './new-exercise';
 import { StoredExercise } from './stored-exercise';
@@ -57,11 +60,7 @@ import { StoredExercise } from './stored-exercise';
 // The form of requirements 4.6 and 4.7 over the real dispatcher and SQLite. What is expected is
 // written by hand from the requirements.
 
-const ids = vi.hoisted(() => ({ last: 0 }));
-vi.mock('@/lib/store/new-uuid', async () => {
-  const testing = await import('@tally/shared/testing');
-  return { newUuid: () => testing.testUuid(600 + (ids.last += 1)) };
-});
+vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
 const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('@/lib/errors/error-sink', () => ({ reportError }));
@@ -75,7 +74,7 @@ const seed: AppHarness['seed'] = (rows) => {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  ids.last = 0;
+  restartIds();
   h = startAppHarness();
   seed({ [TABLE_NAME.UserSettings]: [makeSettings()] });
 });
@@ -91,7 +90,9 @@ afterEach(() => {
   vi.mocked(router.canGoBack).mockReset();
 });
 
-const { find, byTestId, tap, tapTwice, touch, typeIn, enter } = gesturesOn(() => m.container);
+const { find, byTestId, all, labels, tap, tapTwice, touch, typeIn, enter } = gesturesOn(
+  () => m.container,
+);
 const text = (id: string) => byTestId(id).textContent;
 /** One tap of − or +, as a browser reports it. */
 const press = (id: string) => {
@@ -123,7 +124,7 @@ const EQUIPMENT_FOLD = PART_TEST_ID.toggle(Equipment);
 const shown = (id: string) => (byTestId(id) as HTMLInputElement).value;
 /** Each set of the list as it is read: the open one from its fields. */
 const list = () =>
-  [...m.container.querySelectorAll(`[data-testid^="${Sets}-"]`)]
+  all(`${Sets}-`)
     .map((element) => element.getAttribute('data-testid') ?? '')
     .filter((id) => id === OPEN || /-\d+$/.test(id))
     .map((id) =>
@@ -132,7 +133,7 @@ const list = () =>
             .filter((field) => find(field) !== null)
             .map((field) => shown(field) || '—')
             .join(' ')
-        : byTestId(id).getAttribute('aria-label'),
+        : labelOf(byTestId(id)),
     );
 
 const openNew = (given: { name?: string; group?: GroupKey } = {}) => {
@@ -193,20 +194,28 @@ describe('the choice of the group', () => {
     seed({
       [TABLE_NAME.OwnGroups]: [MINE, GONE],
       [TABLE_NAME.ArchivedGroups]: [
-        makeArchivedGroup({ id: testUuid(811), muscleGroup: null, ownGroupId: GONE.id }),
-        makeArchivedGroup({ id: testUuid(812), muscleGroup: 'chest', ownGroupId: null }),
+        makeArchivedGroup({ id: testUuid(811), ...groupFieldsOf(GONE.id) }),
+        makeArchivedGroup({ id: testUuid(812), ...groupFieldsOf('chest') }),
       ],
     });
   });
 
   it('has the own groups beside the muscle groups, and none of the archive', () => {
     openNew({ name: 'Жим', group: MINE.id });
-    expect(byTestId(choice(MINE.id)).getAttribute('aria-label')).toBe('Мои базовые');
+    expect(labelOf(byTestId(choice(MINE.id)))).toBe('Мои базовые');
     expect(isChosen(choice(MINE.id))).toBe(true);
     expect([find(choice(GONE.id)), find(choice('chest'))]).toEqual([null, null]);
     tap(Save);
     expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: MINE.id }]);
     expect(router.dismissTo).toHaveBeenCalledWith(`/(tabs)/library/${MINE.id}`);
+  });
+
+  it('has them in the order the user put them in', () => {
+    const place = (group: GroupKey, position: number) =>
+      makeGroupPlace({ id: testUuid(820 + position), ...groupFieldsOf(group), position });
+    seed({ [TABLE_NAME.GroupPlaces]: [place(MINE.id, 0), place('triceps', 1)] });
+    openNew({ name: 'Жим' });
+    expect(labels(choice('')).slice(0, 3)).toEqual(['Мои базовые', 'Трицепс', 'Верх спины']);
   });
 
   it('one group at a time: a group of the other kind takes the place, a second tap takes it off', () => {
@@ -242,7 +251,7 @@ describe('the choice of the group', () => {
 });
 
 describe('a group that is in the archive', () => {
-  const QUADS = makeArchivedGroup({ id: testUuid(812), muscleGroup: 'quads', ownGroupId: null });
+  const QUADS = makeArchivedGroup({ id: testUuid(812), ...groupFieldsOf('quads') });
   const { Reset, group } = EXERCISE_TEST_ID;
   const GROUP_FIELDS = ['muscleGroup', 'ownGroupId', 'changesGroup', 'type'] as const;
   const editsOfGroup = () =>
@@ -472,7 +481,7 @@ describe('«Возможно, это»', () => {
     expect(find(Lookalike)).toBeNull();
     typeIn(Name, 'Присес');
     expect(text(Lookalike)).toBe('Возможно, это: Присед');
-    expect(byTestId(Lookalike).getAttribute('aria-label')).toBe('Возможно, это: Присед');
+    expect(labelOf(byTestId(Lookalike))).toBe('Возможно, это: Присед');
     m.reset();
     typeIn(Name, 'Присед');
     typeIn(Name, 'Приседы');
@@ -787,7 +796,7 @@ describe('a new cardio exercise', () => {
     }
   };
   const columns = () =>
-    [...m.container.querySelectorAll(`[data-testid^="${OPEN}-"] input`)].map((element) =>
+    [...m.container.querySelectorAll(`${withPrefix(`${OPEN}-`)} input`)].map((element) =>
       element.getAttribute('data-testid'),
     );
   const openCardio = () => {
@@ -1112,7 +1121,7 @@ describe('the group', () => {
     openNew({ name: 'Жим', group: 'chest' });
     const chest = EXERCISE_TEST_ID.group('chest');
     expect(text(EXERCISE_TEST_ID.Screen)).toContain('Группа · Грудь');
-    expect([byTestId(chest).getAttribute('aria-label'), isChosen(chest)]).toEqual(['Грудь', true]);
+    expect([labelOf(byTestId(chest)), isChosen(chest)]).toEqual(['Грудь', true]);
     tap(chest);
     expect(text(EXERCISE_TEST_ID.Screen)).toContain('Группа · без группы');
     tap(Save);
@@ -1608,7 +1617,7 @@ describe('the cross', () => {
   it('goes back to where the form was opened, and saves nothing', () => {
     vi.mocked(router.canGoBack).mockReturnValue(true);
     openNew({ name: 'Жим' });
-    expect(byTestId(CLOSE).getAttribute('aria-label')).toBe('Закрыть');
+    expect(labelOf(byTestId(CLOSE))).toBe('Закрыть');
     tap(CLOSE);
     expect(router.back).toHaveBeenCalledOnce();
     expect(stored().exercises).toEqual([]);

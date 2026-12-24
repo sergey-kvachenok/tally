@@ -11,21 +11,18 @@ import {
 import { router } from 'expo-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ToastHost } from '@/components/toast-host';
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
-import { mount, type Mounted } from '@/testing/render-harness';
+import { restartIds } from '@/testing/counted-ids';
+import { mountWithToasts } from '@/testing/mount-with-toasts';
+import type { Mounted } from '@/testing/render-harness';
 import { gesturesOn } from '@/testing/screen-gestures';
 
 import { GroupScreen } from './group-screen';
 
 // «⋯» of a group (requirements 4.4, 4.8, 4.9), over the real dispatcher and SQLite.
 
-const ids = vi.hoisted(() => ({ last: 0 }));
-vi.mock('@/lib/store/new-uuid', async () => {
-  const testing = await import('@tally/shared/testing');
-  return { newUuid: () => testing.testUuid(600 + (ids.last += 1)) };
-});
+vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
 const { Menu, Rename, ToArchive, ArchiveSheet, GroupSheet, GroupName } = LIBRARY_TEST_ID;
 const MORE = PART_TEST_ID.menu(LIBRARY_TEST_ID.GroupScreen);
@@ -40,19 +37,12 @@ const inMine = (n: number) =>
 
 let app: AppHarness;
 let m: Mounted;
-const { find, byTestId, tap, tapTwice, typeIn } = gesturesOn(() => document.body);
-const linesOf = (id: string) =>
-  [...byTestId(id).querySelectorAll('[role="menuitem"]')].map(({ textContent }) => textContent);
+const { find, byTestId, tap, tapTwice, typeIn, menuLines } = gesturesOn(() => document.body);
 const open = (group: GroupKey) => {
-  m = mount(
-    <>
-      <GroupScreen groupKey={group} />
-      <ToastHost />
-    </>,
-  );
+  m = mountWithToasts(<GroupScreen groupKey={group} />);
 };
 beforeEach(() => {
-  ids.last = 0;
+  restartIds();
   app = startAppHarness(makeCatalog(1, SQUAT));
   app.seed({
     [TABLE_NAME.UserSettings]: [makeSettings()],
@@ -71,13 +61,13 @@ describe('«⋯» of a group', () => {
   it('renames an own group only, and a list that is no group has none', () => {
     open(MINE.id);
     tap(MORE);
-    expect(linesOf(Menu)).toEqual(['Переименовать', 'Группу в архив']);
+    expect(menuLines(Menu)).toEqual(['Переименовать', 'Группу в архив']);
     tap(PART_TEST_ID.outside(Menu));
     expect(find(Menu)).toBeNull();
     m.unmount();
     open('quads');
     tap(MORE);
-    expect(linesOf(Menu)).toEqual(['Группу в архив']);
+    expect(menuLines(Menu)).toEqual(['Группу в архив']);
     for (const list of ['cardio', 'none']) {
       m.unmount();
       open(list);

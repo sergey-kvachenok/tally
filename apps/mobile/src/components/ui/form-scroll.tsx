@@ -10,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { SCROLL_EVENT_MS } from '@/lib/theme/tokens';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { offsetToReveal } from './offset-to-reveal';
@@ -43,7 +44,7 @@ export const FormScroll = ({ children, contentContainerStyle, footer }: Props) =
         style={styles.fill}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={contentContainerStyle}
-        scrollEventThrottle={16}
+        scrollEventThrottle={SCROLL_EVENT_MS}
         onScroll={({ nativeEvent }) => {
           offset.current = nativeEvent.contentOffset.y;
         }}

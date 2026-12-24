@@ -80,6 +80,15 @@
   environment (`SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`); without the token the
   upload is skipped. The sentry-cli binary comes from its per-platform optional package; no
   install script runs (`pnpm-workspace.yaml` `permissions`).
+- **Dragging: `react-native-gesture-handler` takes the touch, `Animated` moves the element**
+  (`components/ui/sortable-list.tsx`). React Native's own touch responder answers through JavaScript, after
+  Android's native list has decided: on the emulator (24 Dec 2026) the list took the finger in 9 of 12
+  drags. The pan of an element is decided on the native side at the first move, so a finger on an element
+  never scrolls the list and a finger beside the elements does. Its callbacks run in JavaScript: the drag
+  needs no worklets. It needs the root view of the library, in `app/_layout.tsx`. Near the top or the
+  bottom edge the list (`drag-scroll.tsx`) scrolls by itself; the place of the element is the way of the
+  finger plus the way of the list. Every list the user orders is this one; the order it ends in is one
+  command.
 - **Web is a preview target only.** `react-native-web`, `react-dom` and `@expo/metro-runtime`
   exist for screenshots of the screens (`pnpm screenshots`, `web.output: 'single'`); no user
   runs the web build. On web there is no SQLite, session or sync:
@@ -95,8 +104,8 @@
 - **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script
   (`scripts/screenshots.mjs`) writes every tab × theme × mode, and the tabs that show the state of the sync
   once more in each of its states, and the library and the form of an exercise in the states a
-  tap, a search or typing opens. It fails, right before the capture, on a tab without its screen's
-  content, on another theme, mode or state of the sync than it asked for, and on a library or a form
+  tap, a search, typing or a held tile opens. It fails, right before the capture, on a tab without
+  its screen's content, on another theme, mode or state of the sync than it asked for, and on a library or a form
   in another state: per state the script names what is chosen, the elements that must show text and
   the ones that must be absent (`libraryStates`, `formStates`; the search has its words and its answer
   per language of the app, and `--locale` takes no other). It first checks that the start route opens

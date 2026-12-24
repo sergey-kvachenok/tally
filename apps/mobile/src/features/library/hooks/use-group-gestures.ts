@@ -6,8 +6,11 @@ import { router } from 'expo-router';
 
 import { newUuid } from '@/lib/store/new-uuid';
 import { showDone } from '@/lib/store/show-message';
+import { readAppState } from '@/lib/store/use-app-store';
 import { useGesture } from '@/lib/store/use-gesture';
 
+import { groupsOf } from '../lib/library';
+import { orderGroups } from '../lib/order-groups';
 import { returnGroup } from '../lib/return-commands';
 
 const source = COMMAND_SOURCE.Ui;
@@ -39,5 +42,9 @@ export const useGroupGestures = () => {
   };
   /** It comes back with its exercises. */
   const bringBack = (key: GroupKey): boolean => gesture(returnGroup(key));
-  return { create, rename, archive, bringBack };
+  /** The groups outside the archive in a new order; an order that could not be saved is said. */
+  const order = (keys: readonly GroupKey[]): void => {
+    gesture(orderGroups(keys, readAppState(groupsOf)), { undoable: false });
+  };
+  return { create, rename, archive, bringBack, order };
 };

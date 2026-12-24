@@ -119,6 +119,21 @@ const openArchivedGroup = inOrder(
   tap(LIBRARY_TEST_ID.archivedGroup(PREVIEW_GROUP.Archived)),
 );
 const openArchived = inOrder(openArchive, tap(exerciseId(PREVIEW_CATALOG.Archived)));
+const openOrder = inOrder(tap(LIBRARY_MENU), tap(LIBRARY_TEST_ID.OpenOrder));
+const middleOf = async (page, testId) => {
+  const { x, y, width, height } = await page.locator(byTestId(testId)).boundingBox();
+  return [x + width / 2, y + height / 2];
+};
+/** Holds the element nearly over another one, whose place it takes, and does not let go. */
+const holdOver = (testId, otherId) => async (page) => {
+  await page.waitForTimeout(SETTLE_MS);
+  // A mouse selects text where a finger does not.
+  await page.addStyleTag({ content: '* { user-select: none !important; }' });
+  const [x, y] = await middleOf(page, otherId);
+  await page.mouse.move(...(await middleOf(page, testId)));
+  await page.mouse.down();
+  await page.mouse.move(x + 14, y + 22, { steps: 5 });
+};
 /** Two taps this far apart are not one, tapped twice. */
 const apart = (page) => page.waitForTimeout(APART_MS);
 
@@ -146,18 +161,32 @@ const libraryStates = (
     scrollTo: LIBRARY_TEST_ID.WithoutGroup,
   },
   {
-    // A group and an exercise are in the archive.
+    // The order of the groups, and the archive with a group and an exercise in it.
     state: 'menu',
     act: tap(LIBRARY_MENU),
-    shows: [LIBRARY_TEST_ID.OpenArchive],
-    text: /2$/,
+    shows: [LIBRARY_TEST_ID.Menu],
+    text: /^\S.*\n+\S.*\n+2$/,
     hides: [LIBRARY_TEST_ID.Rename, LIBRARY_TEST_ID.ToArchive],
+  },
+  {
+    state: 'order',
+    act: openOrder,
+    shows: [LIBRARY_TEST_ID.OrderScreen, groupId(PREVIEW_GROUP.Own), groupId(PREVIEW_GROUP.Empty)],
+    hides: [Type, LIBRARY_TEST_ID.Search, LIBRARY_TEST_ID.NewGroup, LIBRARY_TEST_ID.WithoutGroup],
+  },
+  {
+    // A tile is lifted, and the others made room for it.
+    state: 'order-lifted',
+    act: inOrder(openOrder, holdOver(groupId(MUSCLE_GROUP.Chest), groupId(MUSCLE_GROUP.Biceps))),
+    chosen: groupId(MUSCLE_GROUP.Chest),
+    shows: [LIBRARY_TEST_ID.OrderScreen],
+    hides: [Type, LIBRARY_TEST_ID.NewGroup],
   },
   {
     state: 'group-menu',
     act: openGroupMenu,
     shows: [LIBRARY_TEST_ID.Rename, LIBRARY_TEST_ID.ToArchive],
-    hides: [LIBRARY_TEST_ID.OpenArchive, LIBRARY_TEST_ID.GroupSheet],
+    hides: [LIBRARY_TEST_ID.OpenOrder, LIBRARY_TEST_ID.OpenArchive, LIBRARY_TEST_ID.GroupSheet],
   },
   {
     // The name is not typed yet: its example is in the field.

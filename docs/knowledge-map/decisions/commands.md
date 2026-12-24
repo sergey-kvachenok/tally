@@ -85,6 +85,12 @@ command adds its rules here. History lives in git log, never here. The server si
   neither saved, reset, archived nor deleted, and nothing is put into such a group: the appliers refuse.
   `CreateGroup` writes the group and its place together and has no inverse, as `RenameGroup` (the
   requirements give them no «Отменить»).
+- **A new order of the groups is one command per completed drag.** `OrderGroups` names every group
+  outside the archive once, in the new order, and brings the ids for the places that have no row yet; the
+  applier refuses a group there is not, one in the archive, one named twice and one left out. It writes
+  only the places that change (`data-model.md`, "The place of a group is a row of its own"), so the order
+  the groups already have is nothing to send. It has no inverse: the requirements give the order no
+  «Отменить» («4.1а»).
 - **What the form shows is not what it saves.** A weight stored in the other unit is shown converted and
   rounded, so the form takes the stored sets through `openedSets` and gives them to the command through
   `savedSets` (`packages/shared/src/exercise/exercise-form.ts`): a weight that is still the one it

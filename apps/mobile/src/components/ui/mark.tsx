@@ -1,8 +1,10 @@
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { MARK_MS } from '@/lib/theme/tokens';
 import { useTheme } from '@/lib/theme/use-theme';
+
+import { useIsMotionReduced } from './reduced-motion';
 
 /** A view on the screen, which can be measured. */
 export type ShownView = ComponentRef<typeof View>;
@@ -23,33 +25,19 @@ export const Mark = ({ children, onShown, onEnd }: Props) => {
   const { theme } = useTheme();
   const place = useRef<ShownView>(null);
   const [opacity] = useState(() => new Animated.Value(1));
+  const isStill = useIsMotionReduced();
   useEffect(() => {
-    let isGone = false;
-    const end = ({ finished }: { readonly finished: boolean }) => {
-      if (finished) onEnd();
-    };
-    const start = (isStill: boolean) => {
-      if (isGone) return;
-      const time = isStill ? { delay: MARK_MS, duration: 0 } : { duration: MARK_MS };
-      Animated.timing(opacity, { toValue: 0, ...time, easing: FADE, useNativeDriver: true }).start(
-        (result) => {
-          end(result);
-        },
-      );
-    };
-    AccessibilityInfo.isReduceMotionEnabled().then(
-      (isStill) => {
-        start(isStill);
-      },
-      () => {
-        start(true);
+    if (isStill === null) return undefined;
+    const time = isStill ? { delay: MARK_MS, duration: 0 } : { duration: MARK_MS };
+    Animated.timing(opacity, { toValue: 0, ...time, easing: FADE, useNativeDriver: true }).start(
+      ({ finished }) => {
+        if (finished) onEnd();
       },
     );
     return () => {
-      isGone = true;
       opacity.stopAnimation();
     };
-  }, [opacity, onEnd]);
+  }, [opacity, onEnd, isStill]);
   return (
     <Animated.View
       // The same row is under it.

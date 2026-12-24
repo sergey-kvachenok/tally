@@ -31,6 +31,8 @@ export type Palette = {
   readonly toastAction: string;
   /** Dims the screen under a bottom sheet (with alpha). */
   readonly scrim: string;
+  /** Under what is lifted off the screen (with alpha). */
+  readonly shadow: string;
 };
 
 type FontFamilies = {
@@ -174,6 +176,10 @@ export const LAYOUT = {
     cornerTop: 8,
     cornerRight: 10,
     pressedScale: 0.97,
+    /** The sign that it can be dragged, in its left top corner, and its look while a finger holds it. */
+    gripTop: 8,
+    gripLeft: 8,
+    lifted: { scale: 1.03, shadowTop: 14, shadowBlur: 30 },
     /** Around the sign of a tile that adds one more. */
     addBox: 44,
   },
@@ -217,8 +223,10 @@ export const LAYOUT = {
   },
   /** `asideGap` is before the action at the end of a row. */
   listRow: { minHeight: 58, padding: 7, gap: 12, box: 38, asideGap: 8 },
-  /** The one action of a row. */
-  pill: { height: 40, side: 12, gap: 6 },
+  /** The one action of a row, and a filled one at the end of a header. */
+  pill: { height: 40, side: 12, gap: 6, filledSide: 18 },
+  /** The line under a header that says what to do on the screen. */
+  screenHint: { side: 20, bottom: 10 },
   /** Why a screen is not as usual; `bottom` is under one between the parts
    * of a screen, `inForm` over and under one in a form, besides the form's own gap. */
   infoBox: { gap: 10, vertical: 12, side: 14, outside: 16, bottom: 12, inForm: 14 },
@@ -304,5 +312,15 @@ export const OPACITY = {
 } as const;
 /** How long a thing that is new on the screen is marked. */
 export const MARK_MS = 1_800;
+/** How often a list that is watched says how far it is scrolled: every frame. */
+export const SCROLL_EVENT_MS = 16;
+/** How long an element of a list takes to its new place. */
+export const MOVE_MS = 150;
+/**
+ * How a list scrolls by itself while an element of it is held near its top or its bottom edge: how near,
+ * and how fast at the edge itself. `after`: how far the finger goes first, so that a mere touch of an
+ * element at the edge scrolls nothing. `longestFrameMs`: a frame that came later scrolls no further.
+ */
+export const EDGE_SCROLL = { zone: 64, perSecond: 600, after: 8, longestFrameMs: 50 } as const;
 /** WCAG AA for text; every palette is tested against it (contrast.test.ts). */
 export const MIN_TEXT_CONTRAST = 4.5;

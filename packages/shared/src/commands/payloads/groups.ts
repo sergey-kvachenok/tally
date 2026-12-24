@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { hasNoDuplicates } from '../../model/catalog-seed';
 import {
   archivedGroupSchema,
   GROUP_ROW_RULES,
@@ -8,6 +9,8 @@ import {
   ownGroupSchema,
 } from '../../model/group';
 import { keepsRowRules } from '../../model/table-shape/row-rules';
+
+const REPEATED_ID_MESSAGE = 'repeated_place_id';
 
 const namedGroupSchema = ownGroupSchema.omit({ userId: true });
 
@@ -25,7 +28,19 @@ export const archiveGroupPayloadSchema = z
   .strictObject(archivedGroupSchema.omit({ userId: true }).shape)
   .superRefine(keepsRowRules(GROUP_ROW_RULES));
 
+/** One group of either kind. */
+const whichGroupSchema = z.strictObject(groupShape).superRefine(keepsRowRules(GROUP_ROW_RULES));
+
 /** UnarchiveGroup: which group. */
-export const unarchiveGroupPayloadSchema = z
-  .strictObject(groupShape)
-  .superRefine(keepsRowRules(GROUP_ROW_RULES));
+export const unarchiveGroupPayloadSchema = whichGroupSchema;
+
+/**
+ * OrderGroups: every group outside the archive, in the new order, and the ids that rows of places get
+ * which are not there yet: one for each group the account has is always enough.
+ */
+export const orderGroupsPayloadSchema = z.strictObject({
+  order: z.array(whichGroupSchema),
+  placeIds: z
+    .array(groupPlaceSchema.shape.id)
+    .refine(hasNoDuplicates, { error: REPEATED_ID_MESSAGE }),
+});

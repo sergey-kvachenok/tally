@@ -108,6 +108,11 @@ export const MESSAGE_KEY = {
   NotePlaceholder: 'field.note.placeholder',
   // The own groups and the archive (requirements 4.8, 4.9).
   MenuOpen: 'action.menu',
+  Done: 'action.done',
+  // The mode in which the groups are put in another order (requirements «4.1а»).
+  GroupsOrder: 'groups.order',
+  GroupsOrderTitle: 'groups.orderTitle',
+  GroupsOrderHint: 'groups.orderHint',
   GroupNew: 'group.new',
   GroupRename: 'group.rename',
   GroupName: 'group.name',
@@ -223,6 +228,7 @@ export const MESSAGE_KEY = {
   ToastGroupArchived: 'toast.groupArchived',
   ToastGroupReturned: 'toast.groupReturned',
   ToastExerciseReturned: 'toast.exerciseReturned',
+  ToastGroupsOrdered: 'toast.groupsOrdered',
 } as const;
 export type MessageKey = (typeof MESSAGE_KEY)[keyof typeof MESSAGE_KEY];
 

@@ -14,7 +14,10 @@ type LibraryUi = {
   readonly markedId: string | null;
 };
 
-const useLibraryUi = create<LibraryUi>()(() => ({ filter: null, query: '', markedId: null }));
+/** Every type and no search. */
+const EVERYTHING = { filter: null, query: '' } as const;
+
+const useLibraryUi = create<LibraryUi>()(() => ({ ...EVERYTHING, markedId: null }));
 
 export const useTypeFilter = (): TypeFilter => useLibraryUi(({ filter }) => filter);
 export const useQuery = (): string => useLibraryUi(({ query }) => query);
@@ -30,9 +33,13 @@ export const setQuery = (query: string): void => {
   useLibraryUi.setState({ query });
 };
 
+export const showEverything = (): void => {
+  useLibraryUi.setState(EVERYTHING);
+};
+
 /** The library as it is after an exercise was created or saved: no type, no search, its row marked. */
 export const markExercise = (id: string): void => {
-  useLibraryUi.setState({ filter: null, query: '', markedId: id });
+  useLibraryUi.setState({ ...EVERYTHING, markedId: id });
 };
 
 /** Marks its row in the list the user looks at: the type and the search stay. */

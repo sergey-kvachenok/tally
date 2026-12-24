@@ -7,6 +7,8 @@ export const PART_TEST_ID = {
   action: (testID: string): string => `${testID}-action`,
   /** «⋯» at the end of a screen's header. */
   menu: (testID: string): string => `${testID}-menu`,
+  /** What ends the state a screen is in, there too. */
+  done: (testID: string): string => `${testID}-done`,
   /** The way out of a sheet, and what is beside a sheet or a menu. */
   cancel: (testID: string): string => `${testID}-cancel`,
   outside: (testID: string): string => `${testID}-outside`,

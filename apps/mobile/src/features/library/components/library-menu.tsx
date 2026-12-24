@@ -8,8 +8,13 @@ import { useMessages } from '@/lib/i18n/use-messages';
 import { useLibrary } from '../hooks/use-library';
 import { archiveCount } from '../lib/library';
 
-/** «⋯» of the main screen: «Архив» and how much is in it, nothing while it is empty (requirements 4.9). */
-export const LibraryMenu = ({ onClose }: { readonly onClose: () => void }) => {
+type Props = { readonly onClose: () => void; readonly onOrder: () => void };
+
+/**
+ * «⋯» of the main screen: «Порядок групп», and «Архив» with how much is in it, nothing while it is empty
+ * (requirements «4.1а», 4.9).
+ */
+export const LibraryMenu = ({ onClose, onOrder }: Props) => {
   const t = useMessages();
   const library = useLibrary();
   const count = library === null ? 0 : archiveCount(library);
@@ -19,6 +24,12 @@ export const LibraryMenu = ({ onClose }: { readonly onClose: () => void }) => {
       closeLabel={t(MESSAGE_KEY.Close)}
       onClose={onClose}
       items={[
+        {
+          testID: LIBRARY_TEST_ID.OpenOrder,
+          icon: ICON.Drag,
+          label: t(MESSAGE_KEY.GroupsOrder),
+          onPress: onOrder,
+        },
         {
           testID: LIBRARY_TEST_ID.OpenArchive,
           icon: ICON.Box,

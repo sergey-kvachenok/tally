@@ -45,7 +45,7 @@ import {
 } from '@/lib/sync/testing/controlled-server';
 import { manualTimers, settle } from '@/lib/sync/testing/manual-timers';
 import { mount, type Mounted } from '@/testing/render-harness';
-import { gesturesOn } from '@/testing/screen-gestures';
+import { gesturesOn, labelOf } from '@/testing/screen-gestures';
 
 import { chooseType, markExercise, setQuery, unmarkExercise } from '../hooks/library-ui-store';
 import { GroupScreen } from './group-screen';
@@ -68,7 +68,7 @@ vi.mock('expo-router', async () => {
   };
 });
 
-vi.mock('@/lib/store/new-uuid', () => ({ newUuid: () => testUuid(600) }));
+vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
 const setLocale = (locale: Locale) => {
   act(() => {
@@ -101,16 +101,11 @@ afterEach(() => {
   vi.mocked(router.dismissTo).mockReset();
 });
 
-const { find, byTestId, tap, typeIn } = gesturesOn(() => m.container);
-/** What stands on the screen under a testID of `prefix`, in order. */
-const all = (prefix: string) => [
-  ...m.container.querySelectorAll<HTMLElement>(`[data-testid^="${prefix}"]`),
-];
+const { find, byTestId, all, labels, tap, typeIn } = gesturesOn(() => m.container);
 const type = (text: string) => {
   typeIn(LIBRARY_TEST_ID.Search, text);
 };
 const { Group: TILE, Exercise: ROW, Type: TYPE } = LIBRARY_TEST_ID_PREFIX;
-const labels = (prefix: string) => all(prefix).map((element) => element.getAttribute('aria-label'));
 const chosen = () =>
   all(TYPE)
     .filter((element) => element.getAttribute('aria-selected') === 'true')
@@ -179,7 +174,7 @@ describe('the main screen', () => {
     expect(byTestId(LIBRARY_TEST_ID.NothingFound).textContent).toBe(
       'Ничего не нашли. Попробуйте другое название.',
     );
-    expect(byTestId(cross).getAttribute('aria-label')).toBe('Очистить');
+    expect(labelOf(byTestId(cross))).toBe('Очистить');
     tap(cross);
     expect((byTestId(LIBRARY_TEST_ID.Search) as HTMLInputElement).value).toBe('');
     expect(document.activeElement).toBe(byTestId(LIBRARY_TEST_ID.Search));
@@ -280,7 +275,7 @@ describe('a group', () => {
   it('goes back to the main screen by the arrow', () => {
     open('chest');
     const back = PART_TEST_ID.back(LIBRARY_TEST_ID.GroupScreen);
-    expect(byTestId(back).getAttribute('aria-label')).toBe('Назад');
+    expect(labelOf(byTestId(back))).toBe('Назад');
     tap(back);
     expect(vi.mocked(router.dismissTo).mock.calls).toEqual([['/(tabs)/library']]);
   });
@@ -440,7 +435,7 @@ describe('an edited exercise of the catalog', () => {
     m.unmount();
     edit({ type: 'cardio', changesCardioFields: true, recordsTime: true });
     m = mount(<GroupScreen groupKey="cardio" />);
-    expect(byTestId(PLANK_ROW).getAttribute('aria-label')).toBe('Планка, Кардио');
+    expect(labelOf(byTestId(PLANK_ROW))).toBe('Планка, Кардио');
   });
 
   it('stands in the alphabet by its new name, and is found by it and by the catalog’s, which is shown', () => {
@@ -524,7 +519,7 @@ describe('the ways to the form', () => {
     m = mount(<LibraryScreen />);
     type('йога');
     const plus = action(tabScreenTestId(TAB.Library));
-    expect(byTestId(plus).getAttribute('aria-label')).toBe('Создать упражнение');
+    expect(labelOf(byTestId(plus))).toBe('Создать упражнение');
     tap(plus);
     expect(router.push).toHaveBeenCalledWith('/exercise/new');
   });

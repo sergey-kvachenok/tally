@@ -105,6 +105,10 @@ export const ru: Messages = {
   [MESSAGE_KEY.Note]: 'Заметка',
   [MESSAGE_KEY.NotePlaceholder]: 'Техника, настройки тренажёра: сиденье на 4',
   [MESSAGE_KEY.MenuOpen]: 'Ещё',
+  [MESSAGE_KEY.Done]: 'Готово',
+  [MESSAGE_KEY.GroupsOrder]: 'Порядок групп',
+  [MESSAGE_KEY.GroupsOrderTitle]: 'Порядок',
+  [MESSAGE_KEY.GroupsOrderHint]: 'Перетащите плитки. Порядок сохранится на всех устройствах.',
   [MESSAGE_KEY.GroupNew]: 'Новая группа',
   [MESSAGE_KEY.GroupRename]: 'Переименовать группу',
   [MESSAGE_KEY.GroupName]: 'Название группы',
@@ -220,4 +224,5 @@ export const ru: Messages = {
   [MESSAGE_KEY.ToastGroupArchived]: 'В архиве: {name} ({count})',
   [MESSAGE_KEY.ToastGroupReturned]: 'Вернули группу: {name}',
   [MESSAGE_KEY.ToastExerciseReturned]: 'Вернули: {name} → {group}',
+  [MESSAGE_KEY.ToastGroupsOrdered]: 'Порядок сохранён',
 };

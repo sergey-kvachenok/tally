@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RuntimeGate } from '@/components/runtime-gate';
@@ -20,13 +21,13 @@ function RootLayout() {
       <ThemeProvider>
         <ThemeStatusBar />
         <RuntimeGate>
-          <View style={styles.screens}>
+          <GestureHandlerRootView style={styles.screens}>
             {/* The screens change at once, as in the prototype. */}
             <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
               <Stack.Screen name="(tabs)" />
             </Stack>
             <ToastHost />
-          </View>
+          </GestureHandlerRootView>
         </RuntimeGate>
       </ThemeProvider>
     </SafeAreaProvider>

@@ -7,6 +7,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 import { IconButton } from './icon-button';
 import { ICON, type IconName } from './icon-shapes';
 import { PART_TEST_ID } from './part-test-ids';
+import { PillButton } from './pill-button';
 import { UiText } from './ui-text';
 
 type HeaderButton = {
@@ -24,12 +25,14 @@ type Props = {
   readonly action?: HeaderButton;
   /** «⋯» after it: what else can be done with what is on the screen. */
   readonly menu?: Omit<HeaderButton, 'icon'>;
+  /** What ends the state the screen is in, at the end of the header, in words. */
+  readonly done?: Omit<HeaderButton, 'icon'>;
   readonly children: ReactNode;
   readonly testID: string;
 };
 
 /** A themed full screen under its title, below the status bar. Zero domain knowledge. */
-export const Screen = ({ title, back, action, menu, children, testID }: Props) => {
+export const Screen = ({ title, back, action, menu, done, children, testID }: Props) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { top, right, bottom, left, backLeft, gap } = theme.layout.header;
@@ -72,6 +75,14 @@ export const Screen = ({ title, back, action, menu, children, testID }: Props) =
             icon={action.icon ?? ICON.Plus}
             label={action.label}
             onPress={action.onPress}
+            isFilled
+          />
+        )}
+        {done === undefined ? null : (
+          <PillButton
+            testID={PART_TEST_ID.done(testID)}
+            label={done.label}
+            onPress={done.onPress}
             isFilled
           />
         )}

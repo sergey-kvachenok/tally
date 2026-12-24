@@ -20,15 +20,15 @@ import {
 } from '@tally/shared/testing';
 import { router } from 'expo-router';
 import { act } from 'react';
-import { BackHandler } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ToastHost } from '@/components/toast-host';
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { useIsTabBarShown } from '@/lib/navigation/tab-bar-place';
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
+import { mountWithToasts } from '@/testing/mount-with-toasts';
 import { mount, type Mounted } from '@/testing/render-harness';
-import { gesturesOn } from '@/testing/screen-gestures';
+import { gesturesOn, labelOf, withPrefix } from '@/testing/screen-gestures';
+import { watchSystemBack } from '@/testing/system-back';
 
 import { chooseType, setQuery } from '../hooks/library-ui-store';
 import { ArchiveScreen } from './archive-screen';
@@ -38,7 +38,7 @@ import { LibraryScreen } from './library-screen';
 // «Архив» and a group in it (requirements 4.9), over the real dispatcher and SQLite. Of the catalog
 // here the squat is of «Квадрицепс», the deadlift of «Бицепс бедра», the plank of «Пресс».
 
-vi.mock('@/lib/store/new-uuid', () => ({ newUuid: () => testUuid(600) }));
+vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
 const {
   Menu,
@@ -67,14 +67,9 @@ const alone = (n: number, exerciseSlug: string) =>
 
 let app: AppHarness;
 let m: Mounted;
-const { find, byTestId, tap, tapTwice, typeIn } = gesturesOn(() => document.body);
+const { find, byTestId, tap, tapTwice, typeIn, menuLines } = gesturesOn(() => document.body);
 const show = (screen: React.JSX.Element) => {
-  m = mount(
-    <>
-      {screen}
-      <ToastHost />
-    </>,
-  );
+  m = mountWithToasts(screen);
 };
 const showGroup = (group: GroupKey) => {
   show(<GroupScreen groupKey={group} />);
@@ -87,9 +82,9 @@ const undo = () => {
 const listed = () =>
   [
     ...document.body.querySelectorAll(
-      `[role="heading"], [data-testid^="${LIBRARY_TEST_ID_PREFIX.ArchivedGroup}"], [data-testid^="${LIBRARY_TEST_ID_PREFIX.Exercise}"]`,
+      `[role="heading"], ${withPrefix(LIBRARY_TEST_ID_PREFIX.ArchivedGroup)}, ${withPrefix(LIBRARY_TEST_ID_PREFIX.Exercise)}`,
     ),
-  ].map((element) => element.getAttribute('aria-label') ?? element.textContent);
+  ].map((element) => labelOf(element) ?? element.textContent);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -107,18 +102,18 @@ afterEach(() => {
   chooseType(null);
   app.stop();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.mocked(router.push).mockReset();
   vi.mocked(router.dismissTo).mockReset();
 });
 
 describe('«⋯» of the main screen', () => {
-  const lines = () =>
-    [...byTestId(Menu).querySelectorAll('[role="menuitem"]')].map(({ textContent }) => textContent);
+  const lines = () => menuLines(Menu);
 
   it('opens «Архив», once, and says no number while it is empty', () => {
     show(<LibraryScreen />);
     tap(MORE);
-    expect(lines()).toEqual(['Архив']);
+    expect(lines()).toEqual(['Порядок групп', 'Архив']);
     tapTwice(OpenArchive);
     expect(vi.mocked(router.push).mock.calls).toEqual([['/(tabs)/library/archive']]);
     expect(find(Menu)).toBeNull();
@@ -134,8 +129,8 @@ describe('«⋯» of the main screen', () => {
     });
     show(<LibraryScreen />);
     tap(MORE);
-    expect(lines()).toEqual(['Архив3']);
-    expect(byTestId(OpenArchive).getAttribute('aria-label')).toBe('Архив, 3');
+    expect(lines()).toEqual(['Порядок групп', 'Архив3']);
+    expect(labelOf(byTestId(OpenArchive))).toBe('Архив, 3');
   });
 });
 
@@ -202,9 +197,7 @@ describe('the archive', () => {
     app.seed({ [TABLE_NAME.ArchivedExercises]: [alone(1, 'deadlift')] });
     const before = app.rows(TABLE_NAME.ArchivedExercises);
     show(<ArchiveScreen />);
-    expect(byTestId(returnExercise('deadlift')).getAttribute('aria-label')).toBe(
-      'Вернуть: Становая тяга',
-    );
+    expect(labelOf(byTestId(returnExercise('deadlift')))).toBe('Вернуть: Становая тяга');
     tap(returnExercise('deadlift'));
     expect(toast()).toContain('Вернули: Становая тяга → Бицепс бедра');
     expect(app.rows(TABLE_NAME.ArchivedExercises)).toEqual([]);
@@ -300,21 +293,14 @@ describe('a group in the archive', () => {
   });
 
   it('«Назад», of the header and of the system, leads to the archive', () => {
-    const pressed: Parameters<typeof BackHandler.addEventListener>[1][] = [];
-    const listen = vi
-      .spyOn(BackHandler, 'addEventListener')
-      .mockImplementation((_event, handler) => {
-        pressed.push(handler);
-        return { remove: () => undefined };
-      });
+    const pressBack = watchSystemBack();
     showGroup(MINE.id);
     tap(PART_TEST_ID.back(GROUP));
-    expect(pressed.at(-1)?.(new Event('back') as never)).toBe(true);
+    expect(pressBack()).toBe(true);
     expect(vi.mocked(router.dismissTo).mock.calls).toEqual([
       ['/(tabs)/library/archive'],
       ['/(tabs)/library/archive'],
     ]);
-    listen.mockRestore();
   });
 
   it('«Вернуть группу» brings it back with its exercises, and it stays open as a live one', () => {
