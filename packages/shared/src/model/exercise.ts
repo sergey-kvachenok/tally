@@ -89,10 +89,17 @@ export const exerciseSettingsShape = {
 };
 export type ExerciseSettings = z.infer<z.ZodObject<typeof exerciseSettingsShape>>;
 
+/** The own step is chosen only while there is one: of an exercise, and of its card in a workout. */
+export const OWN_STEP_RULE: RowRule<'usesOwnWeightStep' | 'ownWeightStep'> = {
+  when: 'usesOwnWeightStep',
+  field: 'ownWeightStep',
+  must: 'set',
+};
+
 export const EXERCISE_SETTINGS_RULES: readonly RowRule<keyof ExerciseSettings>[] = [
   { when: 'usesOwnEquipment', field: 'ownEquipment', must: 'set' },
   { when: 'usesOwnEquipment', field: 'equipment', must: 'empty' },
-  { when: 'usesOwnWeightStep', field: 'ownWeightStep', must: 'set' },
+  OWN_STEP_RULE,
   { when: 'usesOwnWeightStep', field: 'weightStep', must: 'empty' },
   { when: 'weightStep', field: 'weightStepUnit', must: 'set' },
   { when: 'ownWeightStep', field: 'weightStepUnit', must: 'set' },

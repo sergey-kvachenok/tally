@@ -1,4 +1,9 @@
-import { CARDIO_FLAG, cardioFieldsOf, type CardioFlags } from '../model/cardio-fields';
+import {
+  CARDIO_FLAG,
+  cardioFieldsOf,
+  type CardioFlags,
+  cardioFlagsOf,
+} from '../model/cardio-fields';
 import type { WeightUnit } from '../model/constants';
 import type { SetValues } from '../model/exercise';
 import {
@@ -26,6 +31,12 @@ export type SetField = (typeof SET_FIELDS)[number];
 type OfType = { readonly type: ExerciseType };
 /** What decides what an exercise records. */
 export type Recording = OfType & CardioFlags;
+
+/** Of an exercise that has them, these only. */
+export const recordingOf = (exercise: Recording): Recording => ({
+  type: exercise.type,
+  ...cardioFlagsOf(cardioFieldsOf(exercise)),
+});
 
 /** What a set of a type records, in the order of its columns; of cardio the chosen fields say it. */
 const TYPE_SET_FIELDS: Readonly<

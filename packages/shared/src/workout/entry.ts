@@ -1,7 +1,6 @@
+import { newExerciseSets } from '../exercise/exercise-form';
 import { type SettingDefaults, resolveSettings, resolveSteps } from '../exercise/exercise-settings';
-import { hasTime, type Recording } from '../exercise/exercise-type';
-import { EMPTY_SET_VALUES } from '../exercise/set-editor';
-import { cardioFieldsOf, cardioFlagsOf } from '../model/cardio-fields';
+import { hasTime, type Recording, recordingOf } from '../exercise/exercise-type';
 import { type ExerciseSettings, type SetValues, setValuesSchema } from '../model/exercise';
 import type { CardExercise, CardSettings } from '../model/workout';
 
@@ -26,8 +25,7 @@ export const cardSettingsOf = (
   exercise: ExerciseSettings & Recording,
   defaults: SettingDefaults,
 ): CardSettings => ({
-  type: exercise.type,
-  ...cardioFlagsOf(cardioFieldsOf(exercise)),
+  ...recordingOf(exercise),
   ...resolveSteps(exercise, defaults),
   distanceUnit: resolveSettings(exercise, defaults).distanceUnit,
 });
@@ -47,7 +45,6 @@ export const startSets = (
   { library }: StartSources,
   newId: () => string,
 ): readonly (SetValues & { readonly id: string })[] =>
-  (library.length === 0 ? [EMPTY_SET_VALUES] : library).map((values) => ({
-    id: newId(),
-    ...setValuesSchema.parse(values),
-  }));
+  library.length === 0
+    ? newExerciseSets(newId).map((set) => ({ id: set.id, ...setValuesSchema.parse(set) }))
+    : library.map((values) => ({ id: newId(), ...setValuesSchema.parse(values) }));

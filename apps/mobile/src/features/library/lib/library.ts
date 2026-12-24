@@ -7,12 +7,11 @@ import {
   isLiveGroup,
   listOf,
   type Recording,
+  recordingOf,
   WITHOUT_GROUP_LIST,
 } from '@tally/shared/exercise';
 import { compareNames } from '@tally/shared/i18n';
 import {
-  cardioFieldsOf,
-  cardioFlagsOf,
   type Exercise,
   type ExerciseEdits,
   FALLBACK_LOCALE,
@@ -114,12 +113,6 @@ const inArchiveOf = (
   if (archivedAlone(archivedRows).has(id)) return { kind: 'alone' };
   return list.isArchived ? { kind: 'group', group: list } : null;
 };
-
-/** What of an exercise says which numbers its sets have. */
-const recordingOf = (exercise: Recording): Recording => ({
-  type: exercise.type,
-  ...cardioFlagsOf(cardioFieldsOf(exercise)),
-});
 
 type InLocale<T> = (locale: Locale) => T;
 

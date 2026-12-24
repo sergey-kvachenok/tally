@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { cardioFlagsShape } from './cardio-fields';
 import { catalogExerciseRowShape } from './catalog-exercise-row';
 import { DISTANCE_UNIT, WEIGHT_UNIT } from './constants';
-import { setNumbersShape, setPlaceSchema, weightStepSchema } from './exercise';
+import { OWN_STEP_RULE, setNumbersShape, setPlaceSchema, weightStepSchema } from './exercise';
 import { EXERCISE_TYPE } from './exercise-constants';
 import { placeSchemaOf, timestampSchema, uuidSchema } from './row-fields';
 import type { RowRule } from './table-shape/row-rules';
@@ -65,7 +65,7 @@ export type WorkoutExercise = z.infer<typeof workoutExerciseSchema>;
 
 export const WORKOUT_EXERCISE_RULES: readonly RowRule<keyof WorkoutExercise>[] = [
   ...CARD_EXERCISE_RULES,
-  { when: 'usesOwnWeightStep', field: 'ownWeightStep', must: 'set' },
+  OWN_STEP_RULE,
 ];
 
 /** A set of a card: its numbers, in the units of the card, and when it was done. */
