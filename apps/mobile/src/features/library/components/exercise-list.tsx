@@ -7,7 +7,6 @@ import { useTheme } from '@/lib/theme/use-theme';
 import { useMarkedId } from '../hooks/library-ui-store';
 import { useGroupName } from '../hooks/use-group-name';
 import { useMarkedInSight } from '../hooks/use-marked-in-sight';
-import { useSteadyEnd } from '../hooks/use-steady-end';
 import type { FoundExercise } from '../lib/search';
 import { ExerciseRow, type RowKind } from './exercise-row';
 import { ListSectionEnd, ListSectionTitle } from './list-section';
@@ -68,7 +67,6 @@ export const ExerciseList = ({
     FoundExercise,
     ExerciseSection
   >(isMarked, cells);
-  const { minHeight, onEnd } = useSteadyEnd();
   const renderRow = useCallback(
     ({ item, index, section }: RowInfo) => (
       <ExerciseRow
@@ -98,12 +96,9 @@ export const ExerciseList = ({
             ? { marginTop: -top, marginHorizontal: -side, marginBottom: top }
             : undefined
         }
-        onScrollEndDrag={onEnd}
-        onMomentumScrollEnd={onEnd}
         ListFooterComponent={footer}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          minHeight,
           paddingTop: top,
           paddingHorizontal: side,
           paddingBottom: bottom + room,
