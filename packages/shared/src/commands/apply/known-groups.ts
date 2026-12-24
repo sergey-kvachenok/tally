@@ -1,4 +1,4 @@
-import { type Group, groupOf, groupsInOrder } from '../../exercise/groups';
+import { type Group, groupOf, groupsInOrder, takesExercises } from '../../exercise/groups';
 import { type GroupFields, groupKeyOf } from '../../model/group';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import { REFUSAL_REASON } from '../refusal';
@@ -14,13 +14,19 @@ export const knownGroups = (model: ReadModel): readonly Group[] =>
     archived: model.rows(TABLE_NAME.ArchivedGroups),
   });
 
-/** Why nothing may be put into the group `fields` name; null: it may, or they name none. */
-export const groupRefusal = (
-  groups: readonly Group[],
-  fields: GroupFields,
-): ApplyRefusal | null => {
-  if (groupKeyOf(fields) === null) return null;
-  const group = groupOf(groups, fields);
-  if (group === null) return refuse(REFUSAL_REASON.GroupNotFound);
-  return group.isArchived ? refuse(REFUSAL_REASON.GroupArchived) : null;
-};
+type GroupCheck = (groups: readonly Group[], fields: GroupFields) => ApplyRefusal | null;
+
+const refusalUnless =
+  (isAllowed: (group: Group) => boolean): GroupCheck =>
+  (groups, fields) => {
+    if (groupKeyOf(fields) === null) return null;
+    const group = groupOf(groups, fields);
+    if (group === null) return refuse(REFUSAL_REASON.GroupNotFound);
+    return isAllowed(group) ? null : refuse(REFUSAL_REASON.GroupArchived);
+  };
+
+/** Why no exercise may be put into the group `fields` name; null: it may, or they name none. */
+export const putRefusal: GroupCheck = refusalUnless(takesExercises);
+
+/** Why the group `fields` name may not be changed itself; null: it may. */
+export const groupRefusal: GroupCheck = refusalUnless(({ isArchived }) => !isArchived);

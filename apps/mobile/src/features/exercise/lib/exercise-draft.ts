@@ -11,6 +11,7 @@ import {
   recordedForm,
   savedSets,
   type SettingDefaults,
+  takesExercises,
 } from '@tally/shared/exercise';
 import {
   type CatalogEdits,
@@ -79,7 +80,7 @@ export const openNew = ({ name, group, defaults, newId }: Fresh): OpenedForm => 
 
 /** The groups an exercise may be put into. */
 export const offeredGroups = (groups: readonly Group[]): readonly Group[] =>
-  groups.filter(({ isArchived }) => !isArchived);
+  groups.filter(takesExercises);
 
 /**
  * The draft of a form that can be saved: in one of the groups it offers, or in none. Its group may have

@@ -14,7 +14,7 @@ import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier, ApplySuccess } from './apply-result';
 import { openCatalogExerciseOf } from './catalog-exercise-of';
-import { groupRefusal } from './known-groups';
+import { putRefusal } from './known-groups';
 import type { ReadModel } from './read-model';
 import { applied, refuse, upsertRow } from './row-change-builders';
 import { placed, setChanges } from './set-changes';
@@ -63,7 +63,7 @@ export const applySaveCatalogExercise: Applier<typeof COMMAND_KIND.SaveCatalogEx
   // An edited group is stored whatever the type is; one that is not is the catalog's, if the type has any.
   const group = edits.changesGroup ? edits : exercise;
   return (
-    groupRefusal(found.groups, group) ??
+    putRefusal(found.groups, group) ??
     writeEdits(model, { ...edits, sets: [...placed(sets)] }, command)
   );
 };

@@ -5,7 +5,7 @@ import type { CommandOf } from '../command';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
-import { groupRefusal, knownGroups } from './known-groups';
+import { knownGroups, putRefusal } from './known-groups';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
 import { applied, refuse, upsertRow } from './row-change-builders';
@@ -34,8 +34,7 @@ const formChanges = (
 /** A new own exercise with its sets (requirements 4.6). It destroys nothing, so it has no inverse. */
 export const applyCreateExercise: Applier<typeof COMMAND_KIND.CreateExercise> = (model, command) =>
   model.getExercise(command.payload.id) === null
-    ? (groupRefusal(knownGroups(model), command.payload) ??
-      applied(formChanges(model, command, [])))
+    ? (putRefusal(knownGroups(model), command.payload) ?? applied(formChanges(model, command, [])))
     : refuse(REFUSAL_REASON.ExerciseExists);
 
 /**
@@ -48,7 +47,7 @@ export const applySaveExercise: Applier<typeof COMMAND_KIND.SaveExercise> = (mod
   const groups = knownGroups(model);
   if (isGroupArchived(groups, exercise)) return refuse(REFUSAL_REASON.GroupArchived);
   return (
-    groupRefusal(groups, command.payload) ??
+    putRefusal(groups, command.payload) ??
     applied(formChanges(model, command, model.getExerciseSets(exercise.id)))
   );
 };

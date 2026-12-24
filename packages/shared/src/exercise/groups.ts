@@ -72,6 +72,9 @@ export const groupOf = (groups: readonly Group[], fields: GroupFields): Group | 
   return groups.find((group) => group.key === key) ?? null;
 };
 
+/** Whether an exercise may be put into it: a form offers no other group, and a command takes no other. */
+export const takesExercises = (group: Group): boolean => !group.isArchived;
+
 /** Whether what `fields` say the group of is in the archive with it. */
 export const isGroupArchived = (groups: readonly Group[], fields: GroupFields): boolean =>
   groupOf(groups, fields)?.isArchived ?? false;
