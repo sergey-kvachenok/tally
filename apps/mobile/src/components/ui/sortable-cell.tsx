@@ -121,7 +121,7 @@ export const SortableCell = memo(function SortableCell({
 
 /**
  * The first move of the finger is the drag's: decided on the native side, before the list around takes it.
- * A second finger ends it. The callbacks run in JS, with the rest of the drag.
+ * A second finger on an element ends it; one beside the elements does not, and the first drags on. The callbacks run in JS, with the rest of the drag.
  */
 const AT_ONCE_WITH_ONE_FINGER = {
   minDistance: 0,

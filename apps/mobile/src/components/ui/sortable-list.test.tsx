@@ -1,4 +1,4 @@
-import { act, useMemo, useState } from 'react';
+import { act, useEffect, useMemo, useState } from 'react';
 import { Animated, AppState, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,6 +31,8 @@ const taken = vi.fn<(ids: readonly string[]) => boolean>(() => true);
 const drawn = vi.fn();
 const { find, byTestId, drag } = gesturesOn(() => m.container);
 
+/** Another list than the one that is shown, as after an answer of the server. */
+let showOnly: (ids: string) => void;
 const renderItem = (id: string, isLifted: boolean) => {
   drawn(id);
   return <Text testID={id}>{isLifted ? `${id} lifted` : id}</Text>;
@@ -38,6 +40,9 @@ const renderItem = (id: string, isLifted: boolean) => {
 const List = ({ first }: { readonly first: string }) => {
   const [shown, setShown] = useState(first);
   const ids = useMemo(() => shown.split(''), [shown]);
+  useEffect(() => {
+    showOnly = setShown;
+  }, []);
   return (
     <SortableList
       ids={ids}
@@ -388,6 +393,48 @@ describe('a sortable list that scrolls', () => {
     expect(offset()).toBeCloseTo(96);
     expect(placeOf('A')).toBe('translateX(0px) translateY(0px)');
     expect(isLifted()).toBe(false);
+    expect(taken).not.toHaveBeenCalled();
+  });
+
+  it('a list that changes while it scrolls ends the drag, and the next one is a drag again', async () => {
+    await openLong();
+    await holdAtBottom();
+    frames(11);
+    act(() => {
+      showOnly(LONG.slice(1));
+    });
+    expect(vi.getTimerCount()).toBe(0);
+    frames(20);
+    expect(offset()).toBeCloseTo(96);
+    expect(taken).not.toHaveBeenCalled();
+    // The list hears a finger's scroll again: the drag begins from where that left it.
+    act(() => {
+      const list = byTestId(SCROLL);
+      list.scrollTop = 150;
+      list.dispatchEvent(new window.Event('scroll'));
+    });
+    const next = drag('K', { x: 50, y: 25 });
+    expect(isLifted()).toBe(true);
+    await measured();
+    next.by(0, -20);
+    frames(3);
+    expect(offset()).toBeCloseTo(150 - 2 * 9.6 * (1 - 5 / 64));
+    next.up(100, 20);
+    expect(taken).toHaveBeenCalledOnce();
+  });
+
+  it('a list that loses another element under the finger puts the lifted one back', async () => {
+    await openLong();
+    const finger = await holdAtBottom();
+    frames(11);
+    act(() => {
+      showOnly(LONG.slice(0, -1));
+    });
+    expect(isLifted()).toBe(false);
+    expect(placeOf('A')).toBe('translateX(0px) translateY(0px)');
+    finger.by(10, 0);
+    finger.up();
+    expect(placeOf('A')).toBe('translateX(0px) translateY(0px)');
     expect(taken).not.toHaveBeenCalled();
   });
 

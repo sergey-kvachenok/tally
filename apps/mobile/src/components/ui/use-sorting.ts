@@ -137,6 +137,10 @@ export const useSorting = (
       cancel: end,
     };
   });
+  // The list is another one now, under the finger: the drag was of the one before.
+  useEffect(() => {
+    if (drag.current !== null && drag.current.from !== ids) touch.cancel();
+  }, [ids, touch]);
   // The app leaves the foreground, or the screen its place in front.
   useOnLeave(touch.cancel);
   return { frames: laid.frames, height, liftedId: lifted?.id ?? null, touch };
