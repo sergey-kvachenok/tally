@@ -3,13 +3,14 @@ import { KeyboardAvoidingView, Modal, StyleSheet, View } from 'react-native';
 
 import { PART_TEST_ID } from './part-test-ids';
 import { TapArea } from './tap-area';
+import { useWindowTurn } from './window-turn';
 
 type Props = {
   /** What TalkBack calls the way out. */
   readonly closeLabel: string;
   /** Also a tap beside what it shows and the system's back. */
   readonly onClose: () => void;
-  /** It has its place on the screen: a field in it may take the focus. */
+  /** It is on the screen: a field in it may take the focus, and the keyboard comes. May be said again. */
   readonly onShown?: (() => void) | undefined;
   /** Something is typed in it: it stays above the keyboard. */
   readonly hasField?: boolean;
@@ -32,33 +33,36 @@ export const Overlay = ({
   scrim,
   testID,
   children,
-}: Props) => (
-  <Modal
-    visible
-    transparent
-    animationType="none"
-    statusBarTranslucent
-    navigationBarTranslucent
-    onRequestClose={onClose}
-    onShow={onShown}
-  >
-    <KeyboardAvoidingView behavior="padding" enabled={hasField} style={styles.screen}>
-      {/* TalkBack goes out by the system's back or by a button, so this one is only for a finger. */}
-      <View aria-hidden style={StyleSheet.absoluteFill}>
-        <TapArea
-          testID={PART_TEST_ID.outside(testID)}
-          accessibilityLabel={closeLabel}
-          onPress={onClose}
-          pressedStyle={styles.outsidePressed}
-          style={[styles.outside, { backgroundColor: scrim }]}
-        >
-          {null}
-        </TapArea>
-      </View>
-      {children}
-    </KeyboardAvoidingView>
-  </Modal>
-);
+}: Props) => {
+  const { isVisible, onShow } = useWindowTurn(hasField, onShown);
+  return (
+    <Modal
+      visible={isVisible}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}
+      onShow={onShow}
+    >
+      <KeyboardAvoidingView behavior="padding" enabled={hasField} style={styles.screen}>
+        {/* TalkBack goes out by the system's back or by a button, so this one is only for a finger. */}
+        <View aria-hidden style={StyleSheet.absoluteFill}>
+          <TapArea
+            testID={PART_TEST_ID.outside(testID)}
+            accessibilityLabel={closeLabel}
+            onPress={onClose}
+            pressedStyle={styles.outsidePressed}
+            style={[styles.outside, { backgroundColor: scrim }]}
+          >
+            {null}
+          </TapArea>
+        </View>
+        {children}
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+};
 
 const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'flex-end' },
