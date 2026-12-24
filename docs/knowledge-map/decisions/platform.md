@@ -99,8 +99,8 @@
 - **Screenshots** are generated, not kept: `docs/screenshots/` is ignored; the script
   (`scripts/screenshots.mjs`) writes every tab × theme × mode, and the tabs that show the state of the sync
   once more in each of its states, and the library and the form of an exercise in the states a
-  tap, a search, typing or a held tile opens. It fails, right before the capture, on a tab without its screen's
-  content, on another theme, mode or state of the sync than it asked for, and on a library or a form
+  tap, a search, typing or a held tile opens. It fails, right before the capture, on a tab without
+  its screen's content, on another theme, mode or state of the sync than it asked for, and on a library or a form
   in another state: per state the script names what is chosen, the elements that must show text and
   the ones that must be absent (`libraryStates`, `formStates`; the search has its words and its answer
   per language of the app, and `--locale` takes no other). It first checks that the start route opens

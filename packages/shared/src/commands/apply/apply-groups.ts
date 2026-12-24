@@ -5,6 +5,7 @@ import {
   movedGroups,
   nextGroupPlace,
 } from '../../exercise/groups';
+import { hasNoDuplicates } from '../../model/catalog-seed';
 import { groupFieldsOf, groupKeyOf, type GroupPlace } from '../../model/group';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import { REFUSAL_REASON } from '../refusal';
@@ -79,7 +80,7 @@ export const applyOrderGroups: Applier<typeof COMMAND_KIND.OrderGroups> = (model
   const refusal = order.map((fields) => groupRefusal(groups, fields)).find((no) => no !== null);
   if (refusal !== undefined) return refusal;
   const keys = order.flatMap((fields) => groupKeyOf(fields) ?? []);
-  if (new Set(keys).size < keys.length) return refuse(REFUSAL_REASON.GroupNamedTwice);
+  if (!hasNoDuplicates(keys)) return refuse(REFUSAL_REASON.GroupNamedTwice);
   if (keys.length < groups.filter(isLiveGroup).length) return refuse(REFUSAL_REASON.GroupLeftOut);
   const idOf = new Map(rows.places.map((row) => [groupKeyOf(row), row.id]));
   const newIds = placeIds.values();

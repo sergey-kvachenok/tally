@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { hasNoDuplicates } from '../../model/catalog-seed';
 import {
   archivedGroupSchema,
   GROUP_ROW_RULES,
@@ -41,5 +42,5 @@ export const orderGroupsPayloadSchema = z.strictObject({
   order: z.array(whichGroupSchema),
   placeIds: z
     .array(groupPlaceSchema.shape.id)
-    .refine((ids) => new Set(ids).size === ids.length, { error: REPEATED_ID_MESSAGE }),
+    .refine(hasNoDuplicates, { error: REPEATED_ID_MESSAGE }),
 });
