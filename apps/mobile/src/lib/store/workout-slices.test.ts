@@ -1,6 +1,7 @@
 import { COMMAND_KIND, COMMAND_SOURCE, type ImplementedKind } from '@tally/shared/commands';
 import { EMPTY_SET_VALUES, newSet, weightIn } from '@tally/shared/exercise';
 import { TABLE_NAME } from '@tally/shared/model';
+import { cardExerciseOf, isDone } from '@tally/shared/workout';
 import {
   DEADLIFT,
   makeCatalog,
@@ -45,8 +46,7 @@ const running = (db = openSettingsDb()) => {
     run(COMMAND_KIND.AddWorkoutExercise, {
       id: testUuid(n),
       workoutId: TEST_ID.Workout,
-      exerciseSlug: isOwn ? null : exercise,
-      exerciseId: isOwn ? exercise : null,
+      ...cardExerciseOf(exercise, isOwn),
       sets: Array.from({ length: sets }, (_, at) => ({
         id: testUuid(n + 1 + at),
         ...EMPTY_SET_VALUES,
@@ -62,7 +62,7 @@ describe('the workout in the store', () => {
   it.each([1, 2, 3])('point updates give what the full projection does (seed %i)', (seed) => {
     const h = running();
     const pick = seededPick(seed);
-    const undone = () => Object.values(h.store.getState().workoutSets).filter((s) => !s.doneAt);
+    const undone = () => Object.values(h.store.getState().workoutSets).filter((s) => !isDone(s));
     let undo: ReturnType<typeof h.run>['inverse'] = null;
     for (let step = 0; step < 40; step += 1) {
       const n = 10_000 + step * 10;

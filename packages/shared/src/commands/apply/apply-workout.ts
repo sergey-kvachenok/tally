@@ -11,7 +11,7 @@ import {
   type WorkoutExercise,
   type WorkoutSet,
 } from '../../model/workout';
-import { changedSets, isDone, isFilled, mayHold } from '../../workout/card-sets';
+import { changedSets, isDone, isFilled, mayHold, setNumbersOf } from '../../workout/card-sets';
 import { cardSettingsOf, entersWorkout } from '../../workout/entry';
 import { REFUSAL_REASON } from '../refusal';
 import type { COMMAND_KIND } from '../vocabulary';
@@ -66,17 +66,12 @@ const cardSetsOf = (
   sets: readonly (SetValues & { readonly id: string })[],
   defaults: SettingDefaults,
 ): readonly Omit<WorkoutSet, 'userId' | 'workoutExerciseId'>[] =>
-  setsAsRecorded(exercise, sets, defaults).map(
-    ({ id, weight, distance, reps, timeSec }, position) => ({
-      id,
-      position,
-      weight,
-      distance,
-      reps,
-      timeSec,
-      doneAt: null,
-    }),
-  );
+  setsAsRecorded(exercise, sets, defaults).map((set, position) => ({
+    id: set.id,
+    position,
+    ...setNumbersOf(set),
+    doneAt: null,
+  }));
 
 /** «+ Упражнение»: the exercise as the last card (requirements 5.5). */
 export const applyAddWorkoutExercise: Applier<typeof COMMAND_KIND.AddWorkoutExercise> = (

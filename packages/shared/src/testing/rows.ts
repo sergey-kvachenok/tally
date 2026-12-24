@@ -1,5 +1,5 @@
 import { nextGroupPlace } from '../exercise/groups';
-import { newSet } from '../exercise/set-editor';
+import { EMPTY_SET_VALUES, newSet } from '../exercise/set-editor';
 import type { ArchivedExercise } from '../model/archived-exercise';
 import { LOCALE } from '../model/constants';
 import { EMPTY_EXERCISE_SETTINGS, type Exercise, type ExerciseSet } from '../model/exercise';
@@ -12,6 +12,7 @@ import { EXERCISE_TYPE } from '../model/exercise-constants';
 import { type ArchivedGroup, type GroupPlace, NO_GROUP, type OwnGroup } from '../model/group';
 import { initialSettings, type UserSettings } from '../model/user';
 import type { Workout, WorkoutExercise, WorkoutSet } from '../model/workout';
+import { setNumbersOf } from '../workout/card-sets';
 import { cardSettingsOf } from '../workout/entry';
 import { SQUAT } from './catalog';
 import { TEST_NOW } from './clock';
@@ -127,10 +128,7 @@ export const makeWorkoutSet = (overrides: Partial<WorkoutSet> = {}): WorkoutSet 
   userId: TEST_ID.User,
   workoutExerciseId: TEST_ID.WorkoutExercise,
   position: 0,
-  weight: null,
-  distance: null,
-  reps: null,
-  timeSec: null,
+  ...setNumbersOf(EMPTY_SET_VALUES),
   doneAt: null,
   ...overrides,
 });

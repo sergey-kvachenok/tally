@@ -1,3 +1,4 @@
+import { picked } from '../exercise/exercise-parts';
 import { mayRecord, type Recording, SET_FIELDS, setFieldsOf } from '../exercise/exercise-type';
 import { distanceIn, weightIn } from '../exercise/set-editor';
 import type { SetNumbers, SetValues } from '../model/exercise';
@@ -6,6 +7,11 @@ import type { CardSettings, WorkoutSet } from '../model/workout';
 // The sets of a card (requirements 5.2). The numbers of a set are in the units of its card.
 
 type AnySet = SetNumbers & Pick<WorkoutSet, 'id' | 'doneAt'>;
+
+/** The numbers of a set, and nothing else it holds. */
+export const setNumbersOf = (set: SetNumbers): SetNumbers =>
+  // SET_FIELDS names every field of SetNumbers.
+  picked<SetNumbers>(set, SET_FIELDS) as SetNumbers;
 
 /** The numbers with the units the card says they are in. */
 export const withUnits = (
