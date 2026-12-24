@@ -93,7 +93,7 @@
   exist for screenshots of the screens (`pnpm screenshots`, `web.output: 'single'`); no user
   runs the web build. On web there is no SQLite, session or sync:
   `src/lib/runtime/use-app-runtime.web.ts` fills the store from `src/lib/preview` (a fixture
-  on the shared memory model, picked by `?theme=&mode=&sync=` on any screen: the keys and the page
+  on the shared memory model, picked by `?theme=&mode=&sync=&workout=` on any screen: the keys and the page
   state that answers them, `src/lib/preview/preview-query.ts`; the exercise catalog is the one the
   app ships with, and exercises of the user's own stand beside it, `PREVIEW_EXERCISE`). A command goes
   through the production command builder and the shared appliers into that model and the store, with no
