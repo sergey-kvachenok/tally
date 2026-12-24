@@ -3,7 +3,7 @@ import { EXERCISE_SETS_MAX, type PlannedSet, type SetValues } from '@tally/share
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
-import { AddButton, takeFocusedField, UiText, useIsReadOnly } from '@/components/ui';
+import { AddButton, PART_TEST_ID, takeFocusedField, UiText, useIsReadOnly } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
@@ -72,7 +72,7 @@ export const SetEditor = ({
         index === open ? (
           <OpenSet
             key={set.id}
-            testID={`${testID}-open`}
+            testID={PART_TEST_ID.open(testID)}
             set={set}
             index={index}
             looks={looks}
@@ -88,7 +88,7 @@ export const SetEditor = ({
         ) : (
           <SetRow
             key={set.id}
-            testID={`${testID}-${index}`}
+            testID={PART_TEST_ID.row(testID, index)}
             set={set}
             index={index}
             looks={looks}
@@ -104,7 +104,7 @@ export const SetEditor = ({
           }}
         >
           <AddButton
-            testID={`${testID}-add`}
+            testID={PART_TEST_ID.add(testID)}
             place="card"
             label={t(MESSAGE_KEY.SetAdd)}
             accessibilityLabel={t(MESSAGE_KEY.SetAddLabel)}

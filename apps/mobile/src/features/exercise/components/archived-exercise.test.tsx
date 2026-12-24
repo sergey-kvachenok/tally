@@ -110,13 +110,13 @@ describe.each([
 
   it('has no −, +, «+ Подход» and «Удалить», and the choices that were not made are pale', () => {
     expect([
-      find(`${Rest}-less`),
-      find(`${Rest}-more`),
-      find(`${Sets}-add`),
-      find(`${Sets}-open-delete`),
+      find(PART_TEST_ID.less(Rest)),
+      find(PART_TEST_ID.more(Rest)),
+      find(PART_TEST_ID.add(Sets)),
+      find(PART_TEST_ID.delete(PART_TEST_ID.open(Sets))),
     ]).toEqual([null, null, null, null]);
-    expect(find(`${Sets}-1`)).not.toBeNull();
-    expect(find(`${Equipment}-toggle`)).not.toBeNull();
+    expect(find(PART_TEST_ID.row(Sets, 1))).not.toBeNull();
+    expect(find(PART_TEST_ID.toggle(Equipment))).not.toBeNull();
     expect(byTestId(EXERCISE_TEST_ID.type('weight_reps')).style.opacity).toBe('1');
     expect(byTestId(EXERCISE_TEST_ID.type('time')).style.opacity).toBe('0.35');
     expect(byTestId(EXERCISE_TEST_ID.group('chest')).style.opacity).toBe('0.35');

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYNC_TEST_ID } from '@tally/shared/model';
 import { TEST_ID } from '@tally/shared/testing';
 
+import { PART_TEST_ID } from '@/components/ui';
 import { countOutbox } from '@/lib/db/outbox';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
 import { INITIAL_APP_STATE } from '@/lib/store/app-state';
@@ -124,7 +125,7 @@ describe('SettingsScreen', () => {
   });
 
   it('sends one command for a held «+», on release', () => {
-    tap(`${REST}-toggle`);
+    tap(PART_TEST_ID.toggle(REST));
     touch(`${REST}-rest-more`, 'touchstart');
     pass(HOLD_MS);
     // Five steps of 15 s in the second, ever faster.
@@ -139,7 +140,7 @@ describe('SettingsScreen', () => {
   });
 
   it('keeps a rest still being typed when the app goes to the background and is ended there', () => {
-    tap(`${REST}-toggle`);
+    tap(PART_TEST_ID.toggle(REST));
     typeIn(`${REST}-rest-field`, '2:05');
     const comeBack = goToBackground();
     // The next start of the app reads this database.
@@ -153,7 +154,7 @@ describe('SettingsScreen', () => {
   });
 
   it('keeps the number a held «+» has reached and stops there when the app goes away', () => {
-    tap(`${REST}-toggle`);
+    tap(PART_TEST_ID.toggle(REST));
     touch(`${REST}-rest-more`, 'touchstart');
     // A browser reports a press 50 ms after the touch.
     pass(500);
@@ -169,7 +170,7 @@ describe('SettingsScreen', () => {
   });
 
   it('takes a rest typed on the number keyboard with one command, shown with a colon', () => {
-    tap(`${REST}-toggle`);
+    tap(PART_TEST_ID.toggle(REST));
     expect(byTestId(`${REST}-rest-field`).getAttribute('inputmode')).toBe('decimal');
     enter(`${REST}-rest-field`, '2.00');
     expect(shownRest()).toBe('2:00');
@@ -183,7 +184,7 @@ describe('SettingsScreen', () => {
     ['', 'toast.wrongTime'],
     ['x', 'toast.wrongTime'],
   ])('refuses «%s» as the default rest, says why and keeps the previous one', (text, why) => {
-    tap(`${REST}-toggle`);
+    tap(PART_TEST_ID.toggle(REST));
     enter(`${REST}-rest-field`, text);
     expect(message()).toBe(why);
     expect(shownRest()).toBe('1:30');
@@ -192,10 +193,10 @@ describe('SettingsScreen', () => {
   });
 
   it('hides the rest while the timer is off and keeps its value', () => {
-    tap(`${REST}-toggle`);
+    tap(PART_TEST_ID.toggle(REST));
     tap(`${REST}-off`);
     expect(byTestId(REST).textContent).toBe('Таймер отдыхаВыкл');
-    tap(`${REST}-toggle`);
+    tap(PART_TEST_ID.toggle(REST));
     expect(isShown(`${REST}-rest`)).toBe(false);
     expect(settings()).toMatchObject({ restTimerEnabled: false, defaultRestSec: 90 });
   });

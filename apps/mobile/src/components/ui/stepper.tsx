@@ -6,6 +6,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 import { ICON } from './icon-shapes';
 import { LabelRow } from './label-row';
 import { NumberField } from './number-field';
+import { PART_TEST_ID } from './part-test-ids';
 import { StepperButton } from './stepper-button';
 import { type StepperRules, useStepperValue } from './use-stepper-value';
 
@@ -47,7 +48,7 @@ export const Stepper = ({
         style={{ flexDirection: 'row', alignItems: 'center', gap: stepper.gap, maxWidth: '100%' }}
       >
         <StepperButton
-          testID={`${testID}-less`}
+          testID={PART_TEST_ID.less(testID)}
           icon={ICON.Minus}
           accessibilityLabel={`${label}: ${lessLabel}`}
           onStep={() => {
@@ -65,7 +66,7 @@ export const Stepper = ({
           keyboardType={keyboardType}
         />
         <StepperButton
-          testID={`${testID}-more`}
+          testID={PART_TEST_ID.more(testID)}
           icon={ICON.Plus}
           accessibilityLabel={`${label}: ${moreLabel}`}
           onStep={() => {

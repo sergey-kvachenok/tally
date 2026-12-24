@@ -111,15 +111,15 @@ const toast = () => {
 };
 
 const { Sets, Rest, WeightStep, Equipment, Name, Note, Save, Units, Fields } = EXERCISE_TEST_ID;
-const OPEN = `${Sets}-open`;
-const ADD = `${Sets}-add`;
+const OPEN = PART_TEST_ID.open(Sets);
+const ADD = PART_TEST_ID.add(Sets);
 const WEIGHT = `${OPEN}-weight-field`;
 const REPS = `${OPEN}-reps-field`;
 const TIME = `${OPEN}-timeSec-field`;
 const DISTANCE = `${OPEN}-distance-field`;
 const REST = `${Rest}-field`;
-const STEP_FOLD = `${WeightStep}-toggle`;
-const EQUIPMENT_FOLD = `${Equipment}-toggle`;
+const STEP_FOLD = PART_TEST_ID.toggle(WeightStep);
+const EQUIPMENT_FOLD = PART_TEST_ID.toggle(Equipment);
 const shown = (id: string) => (byTestId(id) as HTMLInputElement).value;
 /** Each set of the list as it is read: the open one from its fields. */
 const list = () =>
@@ -554,7 +554,7 @@ describe('the field being typed in', () => {
     tap(ADD);
     expect(list()).toEqual(['Подход 1: Вес, lb 225; Повторы —', '225 —']);
     typeIn(WEIGHT, 'x');
-    tap(`${Sets}-0`);
+    tap(PART_TEST_ID.row(Sets, 0));
     expect(toast()).toBe('toast.wrongNumber');
     expect(list()).toEqual(['Подход 1: Вес, lb 225; Повторы —', '225 —']);
   });
@@ -621,7 +621,7 @@ describe('the numbers', () => {
     enter(WEIGHT, '999');
     press(`${OPEN}-weight-more`);
     expect(shown(WEIGHT)).toBe('999');
-    press(`${Rest}-more`);
+    press(PART_TEST_ID.more(Rest));
     expect(shown(REST)).toBe('1:45');
     chooseType('bodyweight');
     press(`${OPEN}-weight-less`);
@@ -659,9 +659,9 @@ describe('the list of sets', () => {
     enter(WEIGHT, '100');
     tap(ADD);
     tap(ADD);
-    tap(`${Sets}-1`);
+    tap(PART_TEST_ID.row(Sets, 1));
     enter(WEIGHT, '90');
-    tap(`${Sets}-0`);
+    tap(PART_TEST_ID.row(Sets, 0));
     enter(REPS, '5');
     enter(WEIGHT, '105');
     expect(list()).toEqual([
@@ -673,14 +673,14 @@ describe('the list of sets', () => {
 
   it('a removed set gives its place to the next, and the only one stays', () => {
     openNew();
-    expect(find(`${OPEN}-delete`)).toBeNull();
+    expect(find(PART_TEST_ID.delete(OPEN))).toBeNull();
     enter(REPS, '5');
     tap(ADD);
     enter(REPS, '4');
-    tap(`${Sets}-0`);
-    tap(`${OPEN}-delete`);
+    tap(PART_TEST_ID.row(Sets, 0));
+    tap(PART_TEST_ID.delete(OPEN));
     expect(list()).toEqual(['— 4']);
-    expect(find(`${OPEN}-delete`)).toBeNull();
+    expect(find(PART_TEST_ID.delete(OPEN))).toBeNull();
   });
 
   it('takes no more than fifty, and says so', () => {
@@ -1158,8 +1158,8 @@ describe('an own exercise', () => {
     enter(REPS, '9');
     enter(Note, '  ');
     tap(ADD);
-    tap(`${Sets}-1`);
-    tap(`${OPEN}-delete`);
+    tap(PART_TEST_ID.row(Sets, 1));
+    tap(PART_TEST_ID.delete(OPEN));
     tap(Save);
     const { exercises, sets } = stored();
     expect(exercises).toEqual([{ ...ROW, name: 'Тяга к поясу', note: null }]);
@@ -1442,8 +1442,8 @@ describe('an exercise of the catalog', () => {
     enter(Name, 'Становая тяга');
     tap(EXERCISE_TEST_ID.group('hamstrings'));
     enter(WEIGHT, '');
-    tap(`${Sets}-1`);
-    tap(`${OPEN}-delete`);
+    tap(PART_TEST_ID.row(Sets, 1));
+    tap(PART_TEST_ID.delete(OPEN));
     tap(Save);
     expect(edits()).toEqual({
       rows: [makeExerciseEdits({ id: testUuid(602), exerciseSlug: 'deadlift' })],

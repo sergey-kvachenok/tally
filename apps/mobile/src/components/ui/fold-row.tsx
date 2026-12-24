@@ -6,6 +6,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 import { Icon } from './icon';
 import { ICON } from './icon-shapes';
 import { LabelRow } from './label-row';
+import { PART_TEST_ID } from './part-test-ids';
 import { TapArea } from './tap-area';
 import { UiText } from './ui-text';
 
@@ -50,7 +51,7 @@ export const FoldRow = ({
     return (
       <View testID={testID} style={[line, { gap: row.gap, paddingVertical: row.openPadding }]}>
         <TapArea
-          testID={`${testID}-toggle`}
+          testID={PART_TEST_ID.toggle(testID)}
           accessibilityLabel={openTitle}
           accessibilityState={{ expanded: true }}
           onPress={onToggle}
@@ -75,7 +76,7 @@ export const FoldRow = ({
   return (
     <LabelRow testID={testID} label={title} style={line}>
       <TapArea
-        testID={`${testID}-toggle`}
+        testID={PART_TEST_ID.toggle(testID)}
         accessibilityLabel={`${title}: ${value}`}
         accessibilityState={{ expanded: false }}
         onPress={onToggle}

@@ -348,9 +348,14 @@ const openCardioForm = (...fields) =>
 const formStates = [
   {
     state: 'form',
-    act: inOrder(openForm, tap(`${Sets}-add`)),
+    act: inOrder(openForm, tap(PART_TEST_ID.add(Sets))),
     chosen: formTypeId(EXERCISE_TYPE.WeightReps),
-    shows: [`${Sets}-0`, `${Sets}-open-delete`, WeightStep, Equipment],
+    shows: [
+      PART_TEST_ID.row(Sets, 0),
+      PART_TEST_ID.delete(PART_TEST_ID.open(Sets)),
+      WeightStep,
+      Equipment,
+    ],
     hides: [ownOf(WeightStep), ownOf(Equipment), LIBRARY_TEST_ID.Lookalike],
   },
   {
@@ -380,7 +385,7 @@ const formStates = [
     act: openArchived,
     chosen: formTypeId(EXERCISE_TYPE.WeightReps),
     shows: [EXERCISE_TEST_ID.Archived, EXERCISE_TEST_ID.Return],
-    hides: [EXERCISE_TEST_ID.Save, EXERCISE_TEST_ID.Archive, `${Sets}-add`],
+    hides: [EXERCISE_TEST_ID.Save, EXERCISE_TEST_ID.Archive, PART_TEST_ID.add(Sets)],
   },
   {
     state: 'form-group-archived',
@@ -388,7 +393,7 @@ const formStates = [
     chosen: formTypeId(EXERCISE_TYPE.WeightReps),
     shows: [EXERCISE_TEST_ID.Archived],
     text: PREVIEW_NAME.ArchivedGroup,
-    hides: [EXERCISE_TEST_ID.Save, EXERCISE_TEST_ID.Delete, `${Sets}-add`],
+    hides: [EXERCISE_TEST_ID.Save, EXERCISE_TEST_ID.Delete, PART_TEST_ID.add(Sets)],
   },
   {
     state: 'form-bodyweight',
@@ -443,14 +448,14 @@ const formStates = [
   },
   {
     state: 'form-weight-step',
-    act: inOrder(openForm, tap(`${WeightStep}-toggle`)),
+    act: inOrder(openForm, tap(PART_TEST_ID.toggle(WeightStep))),
     shows: [ownOf(WeightStep)],
     hides: [ownOf(Equipment)],
     scrollTo: Equipment,
   },
   {
     state: 'form-equipment',
-    act: inOrder(openForm, tap(`${Equipment}-toggle`)),
+    act: inOrder(openForm, tap(PART_TEST_ID.toggle(Equipment))),
     shows: [ownOf(Equipment)],
     hides: [ownOf(WeightStep)],
     scrollTo: Note,
@@ -460,8 +465,8 @@ const formStates = [
     act: openOwn,
     chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.UpperBack),
     // Three stored sets: the first is open.
-    shows: [`${Sets}-1`, `${Sets}-2`, Equipment],
-    hides: [`${Sets}-0`, ownOf(Equipment), Reset],
+    shows: [PART_TEST_ID.row(Sets, 1), PART_TEST_ID.row(Sets, 2), Equipment],
+    hides: [PART_TEST_ID.row(Sets, 0), ownOf(Equipment), Reset],
   },
   {
     state: 'form-own-delete',
@@ -482,8 +487,8 @@ const formStates = [
     state: 'form-catalog',
     act: openUntouched,
     chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.Hamstrings),
-    shows: [`${Sets}-open`, Equipment],
-    hides: [`${Sets}-1`, Reset],
+    shows: [PART_TEST_ID.open(Sets), Equipment],
+    hides: [PART_TEST_ID.row(Sets, 1), Reset],
   },
   {
     state: 'form-catalog-archive',
@@ -496,8 +501,8 @@ const formStates = [
     state: 'form-catalog-edited',
     act: openEdited,
     chosen: EXERCISE_TEST_ID.group(MUSCLE_GROUP.Chest),
-    shows: [`${Sets}-1`, Reset],
-    hides: [`${Sets}-2`],
+    shows: [PART_TEST_ID.row(Sets, 1), Reset],
+    hides: [PART_TEST_ID.row(Sets, 2)],
     scrollTo: Reset,
   },
 ];

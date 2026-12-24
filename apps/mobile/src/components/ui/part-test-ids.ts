@@ -12,4 +12,14 @@ export const PART_TEST_ID = {
   outside: (testID: string): string => `${testID}-outside`,
   back: (testID: string): string => `${testID}-back`,
   clear: (testID: string): string => `${testID}-clear`,
+  /** «−» and «+» of a stepper. */
+  less: (testID: string): string => `${testID}-less`,
+  more: (testID: string): string => `${testID}-more`,
+  /** The line that folds and unfolds the rest. */
+  toggle: (testID: string): string => `${testID}-toggle`,
+  /** Of a list: a row by its place, the one that is open, what takes that one away, and one more. */
+  row: (testID: string, index: number): string => `${testID}-${index}`,
+  open: (testID: string): string => `${testID}-open`,
+  delete: (testID: string): string => `${testID}-delete`,
+  add: (testID: string): string => `${testID}-add`,
 } as const;
