@@ -1,0 +1,296 @@
+import { catalogRowsOf, DISTANCE_UNIT, TABLE_NAME, WORKOUT_TEST_ID } from '@tally/shared/model';
+import {
+  DEADLIFT,
+  makeCatalog,
+  makeSettings,
+  makeWorkout,
+  makeWorkoutExercise,
+  makeWorkoutSet,
+  PLANK,
+  SQUAT,
+  TEST_NOW,
+  testUuid,
+} from '@tally/shared/testing';
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { PART_TEST_ID } from '@/components/ui';
+import { DOUBLE_TAP_MS } from '@/components/ui/use-one-at-a-time';
+import { catalogOf } from '@/lib/db/catalog-view';
+import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store';
+import { type AppHarness, startAppHarness } from '@/testing/app-harness';
+import { restartIds } from '@/testing/counted-ids';
+import { mountWithToasts } from '@/testing/mount-with-toasts';
+import type { Mounted } from '@/testing/render-harness';
+import { gesturesOn, labelOf } from '@/testing/screen-gestures';
+
+import { openCard } from '../hooks/workout-ui-store';
+import { WorkoutScreen } from './workout-screen';
+
+// The running workout (requirements 5.2), over the real dispatcher and SQLite.
+
+vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
+
+const { Set: SET, Complete, Begun, OpenBegun, Line, PagesBefore, PagesAfter } = WORKOUT_TEST_ID;
+const { card } = WORKOUT_TEST_ID;
+const WEIGHT = `${SET}-weight`;
+const REPS = `${SET}-reps`;
+
+let app: AppHarness;
+let m: Mounted;
+const { find, byTestId, tap, tapTwice, typeIn } = gesturesOn(() => document.body);
+const open = () => {
+  m = mountWithToasts(<WorkoutScreen />);
+};
+/** Longer than two taps that are one, tapped twice. */
+const later = () => {
+  act(() => {
+    vi.advanceTimersByTime(DOUBLE_TAP_MS);
+  });
+};
+const complete = () => {
+  tap(Complete);
+  later();
+};
+
+type SetRow = readonly [weight: number | null, reps: number | null];
+/** A card of the catalog's exercise with these sets, the first `done` of them done. */
+const seedCard = (place: number, exerciseSlug: string, sets: readonly SetRow[], done = 0) => {
+  const id = testUuid(700 + place * 10);
+  app.seed({
+    [TABLE_NAME.WorkoutExercises]: [
+      makeWorkoutExercise({ id, position: place, exerciseSlug, exerciseId: null }),
+    ],
+    [TABLE_NAME.WorkoutSets]: sets.map(([weight, reps], position) =>
+      makeWorkoutSet({
+        id: testUuid(701 + place * 10 + position),
+        workoutExerciseId: id,
+        position,
+        weight,
+        reps,
+        doneAt: position < done ? TEST_NOW : null,
+      }),
+    ),
+  });
+};
+const doneSets = () =>
+  app
+    .rows(TABLE_NAME.WorkoutSets)
+    .filter(({ doneAt }) => doneAt !== null)
+    .map(({ id }) => id)
+    .sort();
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  restartIds();
+  openCard('');
+  app = startAppHarness(makeCatalog(1, SQUAT, DEADLIFT, PLANK));
+  app.seed({
+    [TABLE_NAME.UserSettings]: [makeSettings({ distanceUnit: DISTANCE_UNIT.Km })],
+    [TABLE_NAME.Workouts]: [makeWorkout()],
+  });
+});
+afterEach(() => {
+  m.unmount();
+  app.stop();
+  vi.useRealTimers();
+});
+
+describe('the open exercise', () => {
+  it('a workout without exercises asks for the first one', () => {
+    open();
+    expect(byTestId(WORKOUT_TEST_ID.Empty).textContent).toBe('Добавьте первое упражнение.');
+    expect(find(card(0))).toBeNull();
+  });
+
+  it('shows the set whose turn it is, the edges of the others and all of them in a line', () => {
+    seedCard(
+      0,
+      SQUAT.slug,
+      [
+        [80, 8],
+        [80, 7],
+        [null, 6],
+      ],
+      1,
+    );
+    open();
+    expect(byTestId(SET).textContent).toContain('Подход 2');
+    expect(byTestId(PagesBefore).children).toHaveLength(1);
+    expect(byTestId(PagesAfter).children).toHaveLength(1);
+    expect(byTestId(Line).textContent).toBe('80×8 · 80×7 · —×6');
+  });
+
+  it('the edges are at most three a side', () => {
+    seedCard(
+      0,
+      SQUAT.slug,
+      Array.from({ length: 9 }, () => [80, 8] as const),
+      4,
+    );
+    open();
+    expect(byTestId(PagesBefore).children).toHaveLength(3);
+    expect(byTestId(PagesAfter).children).toHaveLength(3);
+  });
+
+  it('a set alone has no line and no edges', () => {
+    seedCard(0, SQUAT.slug, [[80, 8]]);
+    open();
+    for (const id of [Line, PagesBefore, PagesAfter]) expect(find(id)).toBeNull();
+  });
+});
+
+describe('«Готово»', () => {
+  it('tapped twice does one set, and the next one opens', () => {
+    seedCard(0, SQUAT.slug, [
+      [80, 8],
+      [85, 6],
+      [90, 4],
+    ]);
+    open();
+    tapTwice(Complete);
+    expect(doneSets()).toEqual([testUuid(701)]);
+    expect(byTestId(SET).textContent).toContain('Подход 2');
+    // The second of two fast taps comes when the next set is already there.
+    tap(Complete);
+    expect(doneSets()).toEqual([testUuid(701)]);
+    later();
+    complete();
+    expect(doneSets()).toEqual([testUuid(701), testUuid(702)]);
+  });
+
+  it('goes from the last set of an exercise to the next exercise, and a finished one is muted', () => {
+    seedCard(0, SQUAT.slug, [[80, 8]]);
+    seedCard(1, DEADLIFT.slug, [[100, 5]]);
+    open();
+    expect(labelOf(byTestId(card(1)))).toBe('Становая тяга, сделано 0 из 1 подхода');
+    complete();
+    expect(labelOf(byTestId(card(0)))).toBe('Присед, сделан 1 из 1 подхода');
+    expect(byTestId(card(1)).contains(byTestId(SET))).toBe(true);
+    complete();
+    // The workout is done: the last exercise stays open with what was done in it.
+    expect(find(SET)).toBeNull();
+    expect(byTestId(card(1)).contains(byTestId(Line))).toBe(true);
+    expect(byTestId(Line).textContent).toBe('100×5');
+  });
+
+  it('waits for every number, and takes the one that is still being typed', () => {
+    seedCard(0, SQUAT.slug, [
+      [null, 8],
+      [null, 8],
+    ]);
+    open();
+    const isInactive = () => byTestId(Complete).getAttribute('aria-disabled') === 'true';
+    expect(isInactive()).toBe(true);
+    typeIn(`${WEIGHT}-field`, 'x');
+    expect(isInactive()).toBe(true);
+    typeIn(`${WEIGHT}-field`, '82,5');
+    expect(isInactive()).toBe(false);
+    typeIn(`${WEIGHT}-field`, '');
+    expect(isInactive()).toBe(true);
+    typeIn(`${WEIGHT}-field`, '82,5');
+    complete();
+    expect(doneSets()).toEqual([testUuid(701)]);
+    // The number passed on to the empty set after it.
+    expect(byTestId(Line).textContent).toBe('82,5×8 · 82,5×8');
+  });
+
+  it('a number is stepped in the units and by the step of the card', () => {
+    seedCard(0, SQUAT.slug, [[80, 8]]);
+    open();
+    tap(PART_TEST_ID.more(REPS));
+    expect(app.rows(TABLE_NAME.WorkoutSets)).toMatchObject([{ weight: 80, reps: 9 }]);
+  });
+});
+
+it('an exercise that was retired from the catalog keeps its name', () => {
+  showCatalog(
+    shownCatalogStore,
+    catalogOf(catalogRowsOf(makeCatalog(2, SQUAT, { ...DEADLIFT, isRetired: true }))),
+  );
+  seedCard(0, SQUAT.slug, [[80, 8]]);
+  seedCard(1, DEADLIFT.slug, [[100, 5]]);
+  open();
+  expect(labelOf(byTestId(card(1)))).toBe('Становая тяга, сделано 0 из 1 подхода');
+});
+
+describe('several exercises', () => {
+  beforeEach(() => {
+    seedCard(0, SQUAT.slug, [
+      [80, 8],
+      [80, 8],
+    ]);
+    seedCard(1, DEADLIFT.slug, [
+      [100, 5],
+      [100, 5],
+    ]);
+  });
+
+  it('one is open; another one that is begun is reminded of, and its button opens it', () => {
+    open();
+    complete();
+    expect(find(Begun)).toBeNull();
+    tap(card(1));
+    later();
+    expect(byTestId(card(1)).contains(byTestId(SET))).toBe(true);
+    expect(byTestId(Begun).textContent).toBe('Присед · сделан 1 из 2 подходов.Открыть');
+    tap(OpenBegun);
+    later();
+    expect(byTestId(card(0)).contains(byTestId(SET))).toBe(true);
+    expect(byTestId(SET).textContent).toContain('Подход 2');
+    expect(find(Begun)).toBeNull();
+  });
+
+  it('a workout opened again is at the set after the one done last', () => {
+    open();
+    tap(card(1));
+    later();
+    complete();
+    m.unmount();
+    // A start of the app knows only what is stored.
+    openCard('');
+    open();
+    expect(byTestId(card(1)).contains(byTestId(SET))).toBe(true);
+    expect(byTestId(SET).textContent).toContain('Подход 2');
+  });
+
+  it('what is typed is taken before another exercise opens, and a refused text keeps this one', () => {
+    open();
+    typeIn(`${REPS}-field`, '1,5');
+    tap(card(1));
+    later();
+    expect(byTestId(card(0)).contains(byTestId(SET))).toBe(true);
+    typeIn(`${REPS}-field`, '12');
+    tap(card(1));
+    expect(byTestId(card(1)).contains(byTestId(SET))).toBe(true);
+    expect(labelOf(byTestId(card(0)))).toBe('Присед, сделано 0 из 2 подходов');
+    expect(app.rows(TABLE_NAME.WorkoutSets)).toMatchObject([
+      { weight: 80, reps: 12 },
+      { weight: 80, reps: 8 },
+      { weight: 100, reps: 5 },
+      { weight: 100, reps: 5 },
+    ]);
+  });
+
+  it('a number changed or a set done renders its card only; the clock renders none', () => {
+    open();
+    m.reset();
+    tap(PART_TEST_ID.more(REPS));
+    expect(m.renders.get('WorkoutCard')).toBe(1);
+    expect(m.renders.get('WorkoutClock')).toBeUndefined();
+    m.reset();
+    tap(Complete);
+    expect(m.renders.get('WorkoutCard')).toBe(1);
+    expect(m.renders.get('WorkoutClock')).toBeUndefined();
+  });
+});
+
+it('a tick of the clock renders the clock alone', () => {
+  seedCard(0, SQUAT.slug, [[80, 8]]);
+  open();
+  m.reset();
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  expect([...m.renders.keys()]).toEqual(['WorkoutClock']);
+});

@@ -4,7 +4,13 @@ import type { SettingDefaults } from '../../exercise/exercise-settings';
 import { isGroupArchived } from '../../exercise/groups';
 import type { ExerciseFields, SetValues } from '../../model/exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
-import type { CardExercise, Workout, WorkoutExercise, WorkoutSet } from '../../model/workout';
+import {
+  type CardExercise,
+  isRunning,
+  type Workout,
+  type WorkoutExercise,
+  type WorkoutSet,
+} from '../../model/workout';
 import { changedSets, isDone, isFilled, mayHold } from '../../workout/card-sets';
 import { cardSettingsOf, entersWorkout } from '../../workout/entry';
 import { REFUSAL_REASON } from '../refusal';
@@ -33,9 +39,7 @@ type Found<T> = ({ readonly ok: true } & T) | ApplyRefusal;
 const runningWorkoutOf = (model: ReadModel, id: string): Found<{ readonly workout: Workout }> => {
   const workout = model.getWorkout(id);
   if (workout === null) return refuse(REFUSAL_REASON.WorkoutNotFound);
-  return workout.finishedAt === null
-    ? { ok: true, workout }
-    : refuse(REFUSAL_REASON.WorkoutFinished);
+  return isRunning(workout) ? { ok: true, workout } : refuse(REFUSAL_REASON.WorkoutFinished);
 };
 
 /** The exercise as the library has it now; refused when it is not there or is in the archive. */

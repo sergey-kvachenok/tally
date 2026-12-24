@@ -3,7 +3,7 @@ import { hasTime, type Recording } from '../exercise/exercise-type';
 import { EMPTY_SET_VALUES } from '../exercise/set-editor';
 import { cardioFieldsOf, cardioFlagsOf } from '../model/cardio-fields';
 import { type ExerciseSettings, type SetValues, setValuesSchema } from '../model/exercise';
-import type { CardSettings } from '../model/workout';
+import type { CardExercise, CardSettings } from '../model/workout';
 
 // How an exercise enters a workout (requirements 3.2 «С чего начинается тренировка»).
 
@@ -12,6 +12,14 @@ import type { CardSettings } from '../model/workout';
  * 10b), and until then the list does not offer it and the command refuses it.
  */
 export const entersWorkout = (exercise: Recording): boolean => !hasTime(exercise);
+
+/** The id an exercise has in the library: the slug of a catalog one, the row's id of an own one. */
+export const exerciseKeyOf = ({ exerciseSlug, exerciseId }: CardExercise): string | null =>
+  exerciseSlug ?? exerciseId;
+
+/** The same the other way: how a card names the exercise of the library. */
+export const cardExerciseOf = (key: string, isOwn: boolean): CardExercise =>
+  isOwn ? { exerciseSlug: null, exerciseId: key } : { exerciseSlug: key, exerciseId: null };
 
 /** What a card keeps of how the library has the exercise now. */
 export const cardSettingsOf = (

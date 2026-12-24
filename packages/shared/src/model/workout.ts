@@ -22,6 +22,9 @@ export const workoutSchema = z.object({
 });
 export type Workout = z.infer<typeof workoutSchema>;
 
+export const isRunning = ({ finishedAt }: Pick<Workout, 'finishedAt'>): boolean =>
+  finishedAt === null;
+
 /** The exercise a card is about: one of the catalog, or one of the user's own. */
 export const cardExerciseShape = {
   exerciseSlug: catalogExerciseRowShape.exerciseSlug.nullable(),

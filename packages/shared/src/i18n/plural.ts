@@ -37,6 +37,20 @@ export const WILL_GO: CountedWord = {
   many: MESSAGE_KEY.WillGoMany,
 };
 
+/** Of sets: «сделан 1 из 5 подходов», «сделано 2 из 5 подходов». */
+export const DID: CountedWord = {
+  one: MESSAGE_KEY.DidOne,
+  few: MESSAGE_KEY.DidFew,
+  many: MESSAGE_KEY.DidMany,
+};
+
+/** «из 1 подхода», «из 5 подходов». */
+export const OF_SETS: CountedWord = {
+  one: MESSAGE_KEY.OfSetsOne,
+  few: MESSAGE_KEY.OfSetsFew,
+  many: MESSAGE_KEY.OfSetsMany,
+};
+
 /** 2–4, 22–24, …, but not 12–14: the same in Russian and Polish. */
 const isFew = (count: number): boolean => {
   const units = count % 10;

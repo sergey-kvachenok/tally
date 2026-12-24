@@ -56,6 +56,8 @@ export const APP_ROUTES = {
    * of an own one, the slug of a catalog one. */
   newExercise: (params: NewExerciseParams = {}): string => `/exercise/new${queryOf(params)}`,
   exercise: (id: string): string => `/exercise/${id}`,
+  /** The running workout, over the tabs. */
+  workout: (): string => '/workout',
 } as const;
 
 /** The testID of a tab's screen root (the screenshot script waits for it). */
@@ -142,4 +144,34 @@ export const EXERCISE_TEST_ID = {
   type: (type: ExerciseType): string => `exercise-type-${type}`,
   timer: (mode: SetTimerMode): string => `exercise-timer-${mode}`,
   group: (group: GroupKey): string => `exercise-group-${group}`,
+} as const;
+
+/** The testIDs of «Сегодня» without a program and of the running workout (the screenshot script taps and reads them). */
+export const WORKOUT_TEST_ID = {
+  Start: 'workout-start',
+  /** The card of the running workout on «Сегодня». */
+  Running: 'workout-running',
+  Screen: 'screen-workout',
+  Clock: 'workout-clock',
+  /** «Добавьте первое упражнение.» */
+  Empty: 'workout-empty',
+  Add: 'workout-add',
+  AddSheet: 'workout-add-sheet',
+  AddSearch: 'workout-add-search',
+  NothingFound: 'workout-add-nothing-found',
+  FoldAll: 'workout-add-fold-all',
+  /** The open set of the open exercise, its «Готово», and the reminder of a begun one with its button. */
+  Set: 'workout-set',
+  Complete: 'workout-complete',
+  Begun: 'workout-begun',
+  OpenBegun: 'workout-begun-open',
+  /** The line of all sets under the open one, and the edges of the sets before it and after it. */
+  Line: 'workout-sets',
+  PagesBefore: 'workout-pages-before',
+  PagesAfter: 'workout-pages-after',
+  /** An exercise by its place in the workout. */
+  card: (place: number): string => `workout-card-${place}`,
+  /** A group of the sheet, and an exercise in it. */
+  group: (group: GroupKey): string => `workout-add-group-${group}`,
+  offered: (id: string): string => `workout-add-exercise-${id}`,
 } as const;
