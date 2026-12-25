@@ -14,21 +14,21 @@ and the session in SQLite. Nothing of it is extended.
   or computes workouts, statistics or a setting of the app. Which server it is, and what exactly it
   answers about the right, is decided before step 19.
 - **When the app contacts it** (CLAUDE.md, "Invariants"):
-  - Free: never by itself, only after a tap on the sign-in, the purchase or a restore; the same
-    after Pro ended (proposed) and signed in without Pro (proposed);
+  - Free: never by itself; after a tap, every action on the account, the purchase and a restore that
+    requirements 8.2 and 8.3 give; the same after Pro ended (proposed) and signed in without Pro
+    (proposed);
   - trial and Pro: to check the right and to send copies (requirements 8.3).
 - **Nothing on the phone waits for it.** Workouts, statistics and the file work the same whatever it
   answers.
-- **A stranger's account neither reads nor writes a copy.** The app ships no key of the server; the
-  limits of size and frequency are the server's.
+- **A stranger's account neither reads nor writes a copy.** How the server keeps the copies and the
+  limits it sets: `backup-file.md`, "Security of the file".
 
 ## Sign-in
 
 - **Google or Apple, never anonymous,** and only for copies, a purchase and a restore from a copy
   (requirements 8.3).
-- **The session is in the phone's secure storage,** never in SQLite, and moves to another phone
-  neither with Android's cloud backup nor with a transfer from phone to phone (step 19). The id of
-  the account is kept beside it, never in a row or in the file (proposed).
+- **The session:** `backup-file.md`, "Security of the file". The id of the account is kept beside it,
+  never in a row or in the file (proposed).
 - **Account actions are online operations, not commands.** They never dispatch and have no inverse;
   each settles. No answer or an error changes nothing on the phone and says so. «Выйти» alone needs
   no network (requirements 8.3).
@@ -40,9 +40,8 @@ and the session in SQLite. Nothing of it is extended.
 ## The right to Pro
 
 - **The server checks the purchase with the store** and decides on the right to write copies. A
-  changed app gets neither a second trial nor a copy written without the right (step 21). What a
-  store decides (price, length of the trial, dates) is read from it, never written in the app
-  (requirements 8.2 «Где задаются числа»).
+  changed app gets neither a second trial nor a copy written without the right (step 21). Where the
+  price, the length of the trial and the dates live: requirements 8.2 «Где задаются числа».
 - **The locks are the phone's, asked in one place** (step 22). They hide the analysis of
   requirements 8.2, never the history; a formula never depends on the plan. A changed app can take
   them off: a known limitation.
@@ -54,9 +53,8 @@ and the session in SQLite. Nothing of it is extended.
 What is kept, when a copy is made and what the user decides: requirements 8.3. The content and its
 security: `backup-file.md`.
 
-- **The numbers are settings of the server** (how many copies, how long each is kept); the phone
-  shows the dates it is given (requirements 8.2 «Где задаются числа»). The server counts a term from
-  the end of the access (proposed).
+- **The numbers** (how many copies, how long each is kept): requirements 8.2 «Где задаются числа».
+  The server counts a term from the end of the access (proposed).
 - **The date and the number of workouts go beside the copy,** because the list and the rule of the
   smaller copy (requirements 8.3) need them and the server never opens a copy.
 - **A late or old upload never overwrites a newer copy, and an old phone never writes over a new
@@ -76,8 +74,10 @@ security: `backup-file.md`.
 ## Deletion is confirmed by the server
 
 The server deletes the account and all its copies, the ones kept after a failed restore too, then
-answers the phone (requirements 8.3). Without its answer nothing counts as deleted. The data of the
-phone stays. Whether a store also asks for a deletion on a website is checked before step 24.
+answers the phone (requirements 8.3). The data of the phone stays. A repeat is safe. What the user
+sees when the server deleted and only its answer was lost, so that «Ничего не удалено» of
+requirements 8.3 would be untrue, is decided before step 23. Whether a store also asks for a
+deletion on a website is checked before step 24.
 
 ## What the device showed
 

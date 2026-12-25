@@ -33,35 +33,42 @@ is the only home of these conditions.
 - **Limits before and while reading:** the size of the file; the size unpacked, where the unpacking
   stops at the limit; the number of rows; the length of every text. The numbers are named constants
   set from a measurement (step 16).
-- **Every row passes its Zod schema, then the checks and references of a temporary database.** One
-  bad row refuses the whole file.
+- **Every row passes its Zod schema, then the checks and references of a temporary database,** opened
+  as every connection is (`local-data.md`, "The database") and given the shipped catalog first. Then
+  the whole of the data is held to the rules the commands keep and the tables cannot: the bounds by
+  type and unit, a set in every exercise, the places, no running workout. The predicates are the
+  commands' own, shared, never a copy. All of it comes before anything is replaced, for a restore and
+  for «Добавить мои» alike, and one bad row refuses the whole file.
 - **No session, key or id of the phone** is in a file or in the data set aside; one found in a file
   is an unknown key, so the file is refused. A restore never touches the sign-in.
 - **The server neither reads nor unpacks a copy.** It chooses the name and the folder by the account
   of the session, never the phone; the storage is closed to the public; it limits the size, the
   frequency and the number of copies and checks the right to write.
-- **The session** is in the phone's secure storage (Keychain, Keystore), not in SQLite, and outside
-  the system backup (step 19; `account.md`).
-- **Proof:** a set of harmful files in the tests — SQL in a name, `__proto__` and unknown keys,
-  foreign tables, an archive bomb, a million rows, a cut file, broken references, numbers out of
-  bounds, a version from the future. Each is refused, and the rows of the phone and the sign-in are
-  as before. Codex makes a separate security review of step 16.
-- **Remaining risk:** a well-formed file with invented workouts. It changes the data of this phone
-  only, and «Вернуть как было» is there.
+- **The session** is in the phone's secure storage (Keychain, Keystore), not in SQLite, and moves to
+  another phone neither with the system backup nor with a transfer from phone to phone (step 19).
+- **Proof:** a set of harmful files in the tests — SQL in the place of a table or a column name (an
+  unknown key), `__proto__` and unknown keys, foreign tables, an archive bomb, a million rows, a cut
+  file, broken references, numbers out of bounds, 1,500 kg, an own exercise without sets, a version
+  from the future. Each is refused, and the rows of the phone and the sign-in are as before. SQL in
+  a name is text: a user may name an exercise like that and their own file must open, so it is
+  stored and shown as typed and nothing runs. Codex makes a separate security review of step 16.
+- **Remaining risk:** a well-formed file with invented workouts. It changes the data of this phone,
+  where «Вернуть как было» is there, and the cloud copies made afterwards; those of earlier days
+  stay.
 
 ## Restore, add mine, go back, erase
 
 - **A restore is whole or nothing.** The file is read into a temporary database made by the
-  migrations at the file's version and brought to the current one; only then the phone's data is
-  replaced, in one transaction (proposed). An interruption at any moment leaves all of the old data
-  or all of the new. Too little space, a refused file and a failure change nothing (requirements
-  8.1).
+  migrations at the file's version and brought to the current one (proposed); only then the phone's
+  data is set aside and replaced. The two are one recoverable operation: an interruption at any
+  moment leaves the old data and the old point to go back to, or the finished result. The same holds
+  for «Добавить мои к файлу», «Вернуть как было» and the erase. Too little space, a refused file and
+  a failure change nothing (requirements 8.1).
 - **A file newer than the app is refused** by its format, its schema (requirements 8.1,
   «Файл из более новой версии») or its catalog (proposed).
 - **Restore and «Вернуть как было» come together** (step 16b): there is never a build that replaces
-  and cannot go back. What the phone had is set aside first, whole; how long and what replaces it:
-  requirements 8.1; the number of days is a constant of the app (requirements 8.2
-  «Где задаются числа»).
+  and cannot go back. What the phone had is set aside whole; how long and what replaces it:
+  requirements 8.1.
 - **«Добавить мои к файлу»** adds what requirements 8.1 lists. Two workouts are the same when their
   ids are. Rows with one id and different content (one own exercise changed on two phones) are never
   replaced silently; the rule for them is decided before step 16v.
@@ -69,8 +76,8 @@ is the only home of these conditions.
 - **«Стереть всё с телефона»** leaves the state of a first start; what was set aside goes too
   (requirements 8.1), and so do the snapshots made before a migration (proposed).
 - **None of them is a command.** They never dispatch, are not undone by «Отменить», and none runs
-  while a workout runs or a draft is there (requirements 8.1). An open «Отменить» is closed, the
-  timers and the notifications are reset (proposed), and a button of an old notification changes
-  nothing in the restored data (step 18).
+  while a workout runs or a draft is there; saving to a file works then too, without the two in it
+  (requirements 8.1). An open «Отменить» is closed, and the timers and the notifications are reset
+  (proposed); a button of an old notification: `workout-screen.md`, "The lock-screen card".
 - **A started upload of a cloud copy is cancelled** by a replacement, a return and an erase (step
   20).
