@@ -85,5 +85,19 @@ screen; 3b rebuilds it on a clean install.
   that failed, a catalog that could not be stored, a migration, a restore. `dispatch` never throws;
   what each failure of a gesture leaves: `.claude/rules/state-model.md`, "One gesture = one
   transaction".
+- **Only what has to be fixed goes to Sentry** (owner, 26 Dec 2026: little noise, only the
+  important; how, below, is proposed). The rest of the sink's reports stay in the log of the phone. From step 3a:
+  - sent: a crash, a render that threw, and a failure after which data may be lost or wrong or a
+    function does not work (those named above, rows that do not belong together);
+  - not sent: what the app expects and answers itself (a refused command, a file it does not open,
+    a dialog the user closed, no network) and what spoils no function (a font of the preview);
+  - the same failure is sent once per start of the app, however often it repeats;
+  - no performance traces, statistics of sessions, screenshots or recordings; with a report go its
+    kind, the stack and the versions of the app and of the system, not the touches or the lines of
+    the log before it, which may name an exercise.
+
+  Whether a kind is sent is said once, where the kinds are declared
+  (`apps/mobile/src/lib/errors/constants.ts`), so a new kind has to choose.
+
 - **A report carries no data of the user:** no row, no name of an exercise, no note, no address. The
   reports and the updates of the app do not go to our server and stay on for Free (proposed).
