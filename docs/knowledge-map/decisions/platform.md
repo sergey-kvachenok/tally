@@ -67,8 +67,8 @@ the sync in the preview and the screenshots until step 3a. Nothing of it is exte
   numbers that Google Play will accept later, and is never submitted to a store by itself.
 - **The system's own backup.** What goes into Android's cloud backup and what into a transfer from
   phone to phone is set apart, decided by the owner before step 17 and proven by a real restore.
-  Data set aside for «Вернуть как было» and the snapshots go into neither; nor, later, do the
-  session (`backup-file.md`) and the right to write copies (`account.md`).
+  Data set aside for «Вернуть как было» and the snapshots go into neither; of the session:
+  `backup-file.md`, "Security of the file"; of the right to write copies: `account.md`, "Cloud copies".
 - **Native modules and the fingerprint.** Adding or removing a native module changes the
   fingerprint, so the first merge after it needs a new development build
   (`eas build --profile development`) before OTA updates reach phones; when CI makes its own build:

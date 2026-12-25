@@ -16,9 +16,9 @@ step builds it; they are reviewed then. Voice belongs to Pro.
 - **Dry-run first.** A voice command is validated and applied on a copy, then dispatched and
   shown as a filled active row; the toast offers "Undo" when the command has an inverse.
 - **Voice flag.** One registry of the vocabulary, built with voice, says what voice may call: a
-  command is allowed only when an inverse exists. Commands it does not allow are never called by
-  voice, and the server refuses to answer with one. Open: which gestures without an inverse voice
-  may call (filling a set, «Готово»); decided before voice is built.
+  command is allowed when an inverse exists. Whether some without an inverse are allowed too (filling
+  a set, «Готово») is open and decided before voice is built. Commands it does not allow are never
+  called by voice, and the server refuses to answer with one.
 - **Withheld voice.** Withheld although an inverse exists (the registry does not allow them):
   device-bound, history- or undo-only, spatial, structural and automatic commands, and deleting
   a workout.

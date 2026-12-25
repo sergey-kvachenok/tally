@@ -69,11 +69,11 @@ the source), the check of its size and the answers of the server. Nothing of it 
   joined in one place"). An exercise without an edit has no row (`data-model.md`, "A catalog
   exercise is referred to directly"); a row that stays keeps its id. The applier refuses edits that
   over the catalog do not make an exercise a form could save (`exerciseFormPayloadSchema`). It has
-  no inverse, as `SaveExercise`. `ResetCatalogExercise` deletes the edits with their sets; its
-  inverse, `RestoreCatalogExercise`, brings all of them back as the rows were, the sets in the shape
-  `RestoreExercise` has (`storedSetsSchema`: a set too many and two at one place too), and is not
-  checked against the catalog, so that a change of the catalog never keeps an «Отменить» from
-  bringing back what was there.
+  no inverse, as `SaveExercise`. `ResetCatalogExercise` takes the edits back with their sets (what
+  then becomes of the row: the same section); its inverse, `RestoreCatalogExercise`, brings all of
+  them back as the rows were, the sets in the shape `RestoreExercise` has (`storedSetsSchema`: a set
+  too many and two at one place too), and is not checked against the catalog, so that a change of
+  the catalog never keeps an «Отменить» from bringing back what was there.
 - **The archive is no edit.** `ArchiveCatalogExercise` and its inverse `UnarchiveCatalogExercise` write
   and delete one row of their own (`data-model.md`, "The archive is rows of its own"), never the edits,
   and no save, reset or «Отменить» of a reset writes that row. An exercise in the archive is neither
@@ -81,7 +81,9 @@ the source), the check of its size and the answers of the server. Nothing of it 
   exercise went there still brings the edits back, and the exercise stays in the archive. One case writes
   an edit: an exercise that comes back while its group is in the archive comes back without a group, in
   the same command, and its inverse, `RearchiveCatalogExercise`, puts back both the row of the archive and
-  the edits as they were, none when there were none.
+  the edits as they were, none when there were none. From step 3b that first row of edits gets an id of
+  its own, never the id of the row of the archive: in a restored file that id may be taken by the edits
+  of another exercise.
 - **A group is archived without a word to its exercises.** `ArchiveGroup` and its inverse
   `UnarchiveGroup` write and delete one row of the group (`data-model.md`, "An archived group is a row of
   its own"), so they cost the same for a group of any size. An exercise in a group of the archive is

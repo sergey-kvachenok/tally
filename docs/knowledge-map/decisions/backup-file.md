@@ -44,8 +44,8 @@ is the only home of these conditions.
 - **The server neither reads nor unpacks a copy.** It chooses the name and the folder by the account
   of the session, never the phone; the storage is closed to the public; it limits the size, the
   frequency and the number of copies and checks the right to write.
-- **The session** is in the phone's secure storage (Keychain, Keystore), not in SQLite, and moves to
-  another phone neither with the system backup nor with a transfer from phone to phone (step 19).
+- **The session** is in the phone's secure storage (Keychain, Keystore), not in SQLite, and is in
+  neither the system backup nor a transfer from phone to phone (step 19).
 - **Proof:** a set of harmful files in the tests — SQL in the place of a table or a column name (an
   unknown key), `__proto__` and unknown keys, foreign tables, an archive bomb, a million rows, a cut
   file, broken references, numbers out of bounds, 1,500 kg, an own exercise without sets, a version
@@ -53,8 +53,8 @@ is the only home of these conditions.
   a name is text: a user may name an exercise like that and their own file must open, so it is
   stored and shown as typed and nothing runs. Codex makes a separate security review of step 16.
 - **Remaining risk:** a well-formed file with invented workouts. It changes the data of this phone,
-  where «Вернуть как было» is there, and the cloud copies made afterwards; those of earlier days
-  stay.
+  where «Вернуть как было» is there, and the cloud copies made afterwards, which push out the oldest
+  as any copy does (requirements 8.3).
 
 ## Restore, add mine, go back, erase
 

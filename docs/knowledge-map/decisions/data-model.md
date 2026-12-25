@@ -93,19 +93,23 @@ reset leaves empty, until step 3b. Nothing of it is extended.
   - A workout recorded live has its start and its end; without an end it runs. How a workout
     recorded later and its draft say what they are (requirements 7.1) is decided before the
     constraints of 3b and before step 5, without an invented time. One workout runs at a time: a
-    partial unique index refuses a second. Neither the title nor the time of a running one is
-    stored: they are read from its cards and its start. What a finished one stores (its day,
-    duration and pauses, the place and the plan of each set, the type and the units, the program
-    workout it came from) the owner approves before step 5; its start and its duration may be
-    unknown, since a past workout can be recorded later (requirements 7.1).
+    partial unique index refuses a second. The time of a running one is not stored, it is read from
+    its start. Where the title of a workout comes from (without a program, with one, of a repeated
+    one: requirements 3.2, 5.2) and that it outlives the program is part of what the owner approves
+    before step 5. What a finished one stores (its day, duration and pauses, the place and the plan
+    of each set, the type and the units, the program workout it came from) the owner approves before
+    step 5; its start and its duration may be unknown, since a past workout can be recorded later
+    (requirements 7.1).
   - A card names its exercise (above; the same one may stand in a workout twice) and keeps what the
     exercise was when it entered: its type, what cardio records, the units, and the steps of a weight. All
     of it is resolved then (`cardSettingsOf`, `packages/shared/src/workout/entry.ts`), so none of it
     follows a later change of the library or of the app's settings. The name and the note are not kept
     on a card: they are the library's (requirements 5.5).
   - A set has its place, its numbers and, in a workout recorded live, the time of its «Готово»,
-    which a later edit never moves; without it such a set is not done. Its numbers are in the units
-    of its card, so the set names none and every value is converted before it enters a card.
+    which a later edit never moves; without it a set of a running workout is not done. A set added
+    to a past workout (requirements 7.1) had no «Готово»: that it is done and when it was done are
+    two facts, decided with the workout recorded later (above). Its numbers are in the units of its
+    card, so the set names none and every value is converted before it enters a card.
   - The places of the cards and of the sets are not unique in the tables: they are the commands' rule
     (`commands.md`, "Cards stay at positions 0..n-1").
 - **Programs store differences only.** A program workout names the exercise as "A catalog
