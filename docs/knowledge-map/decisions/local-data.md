@@ -91,10 +91,14 @@ screen; 3b rebuilds it on a clean install.
     function does not work (those named above, rows that do not belong together);
   - not sent: what the app expects and answers itself (a refused command, a file it does not open,
     a dialog the user closed, no network) and what spoils no function (a font of the preview);
-  - the same failure is sent once per start of the app, however often it repeats;
+  - the same failure (one kind, one operation, one cause) is sent once per start of the app, however
+    often it repeats; another operation or another cause is another failure, of the same kind too.
+    The log of the phone keeps every one;
   - no performance traces, statistics of sessions, screenshots or recordings; with a report go its
-    kind, the stack and the versions of the app and of the system, not the touches or the lines of
-    the log before it, which may name an exercise.
+    kind, the stack and the versions of the app and of the system, besides what the protocol of
+    Sentry itself needs. No user and no id of one, and not the touches or the lines of the log
+    before it, which may name an exercise. This holds for a crash of the native side too, which the
+    filter of the JavaScript side (`beforeSend`) does not see.
 
   Whether a kind is sent is said once, where the kinds are declared
   (`apps/mobile/src/lib/errors/constants.ts`), so a new kind has to choose.
