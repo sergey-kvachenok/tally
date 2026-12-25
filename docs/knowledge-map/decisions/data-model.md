@@ -6,8 +6,8 @@ function named below that the code does not have is the target of the step that 
 database is opened, checked and migrated: `local-data.md`.
 
 Still in the code: the server's schema (`supabase/`) and the keys generated from it until step 2b;
-the owner (`user_id`) and the clocks (`client_ts`, `updated_at`) of every row until step 3b. Nothing
-of it is extended.
+the owner (`user_id`) and the clocks (`client_ts`, `updated_at`) of every row, and the row of edits a
+reset leaves empty, until step 3b. Nothing of it is extended.
 
 ## Shape and integrity
 
@@ -16,6 +16,8 @@ of it is extended.
   stored, an exception needs the owner's approval); what each new key does on a delete, and that
   "Undo" restores it exactly; what the change does to the file, to a restore and to a database
   already on a phone (`backup-file.md`, `local-data.md`).
+- **The schema is normalized:** one table per entity with explicit columns, no JSON in place of
+  fields.
 - **A row of the user** has an `id` (a client uuid) or the natural key its rule below names. From
   step 3b it has no owner and no clock: a time that is a fact (the start of a workout, the «Готово»
   of a set) is a column with a meaning of its own.
@@ -34,14 +36,15 @@ of it is extended.
 ## Entities
 
 - **Catalog and the user's changes are stored apart** (requirements 2.3). The catalog is reference
-  data that ships with the app (`local-data.md`, "The catalog"); an exercise whose own fields, names
-  or synonyms changed carries the `catalogVersion` of that change. Own exercises are user rows that
-  no catalog update touches.
+  data that ships with the app (`local-data.md`, "The catalog"); every exercise carries the
+  `catalogVersion` of the source it came with. Own exercises are user rows that no catalog update
+  touches.
 - **The catalog's source owns retirement** (owner, 23 Dec 2026). A released entry never disappears:
   a retired one stays in the source, marked, with its names, so what the user recorded under it
   keeps its name on any phone and after a restore of an old file. The source moves to
-  `packages/shared` in step 2a, and the check that refuses a lost entry or a change without a new
-  catalog version moves with it.
+  `packages/shared` in step 2a with its check, which compares the real source with the catalog as
+  last released, kept in the repository (how: step 2a). It refuses a lost entry, another type or
+  other cardio fields, and changed content without a newer version.
 - **A save writes only what its form edits.** A command that saves a form never sends again a column
   the form does not edit: it would write back an old copy of a fact that has another writer. A fact
   with another writer that would stand on a row a form saves whole is a row of its own (the archive,
@@ -49,13 +52,15 @@ of it is extended.
 - **A published catalog entry keeps its type and its cardio fields**, a retired one too. They say
   what a set records, so under others the sets the user gave the exercise would lose numbers at the
   next save. An exercise that is to record something else is a new entry, and the old one is
-  retired. The check of the source refuses the change.
+  retired.
 - **A catalog exercise is referred to directly** (owner, 16 Dec 2026). A card of a workout and a
   program workout name a catalog exercise by its catalog entry and an own exercise by its own row
   (requirements 3.2); a set names its card only. The user's edits of a catalog exercise are one
-  separate user row, which appears at the first edit of that exercise. The row is keyed by the
-  catalog exercise: one per exercise (requirements 2.3). It holds only the changed fields of
-  requirements 2.3; «Сбросить свои правки» (requirements 4.7) clears them and leaves the row.
+  separate user row, keyed by the catalog exercise: one per exercise (requirements 2.3). It holds
+  only the changed fields of requirements 2.3 and, from step 3b, exists only while it holds one
+  (`saysAnything`, `packages/shared/src/exercise/catalog-edits.ts`): the first edit writes it, a
+  reset and the last edit taken back delete it, and each inverse restores what was there. A reset
+  that has to leave the exercise without a group (requirements 4.7) leaves that one edit.
 - **Ready programs** are reference data that ships in the app (`local-data.md`, "The catalog");
   taking one copies it into the user's programs (requirements 6.5).
 - **One group per exercise**, or none (requirements 2.2): a catalog muscle group or an own
@@ -83,9 +88,11 @@ of it is extended.
   moves it for everyone who did not edit its group, into an archived group or out of one too.
 - **Units and types are stored as recorded**: requirements 3.2 «Единицы» and «Тип в истории»
   say what each number and each past workout keep; body weight: requirements 7.1.
-- **A workout is a row, its cards are rows and their sets are rows** (`workouts`, `workout_exercises`,
+- **A workout is a row**, its cards are rows and their sets are rows (`workouts`, `workout_exercises`,
   `workout_sets`; `packages/shared/src/model/workout.ts`; owner, 24 Dec 2026).
-  - A workout has its start and its end; without an end it runs. One workout runs at a time: a
+  - A workout recorded live has its start and its end; without an end it runs. How a workout
+    recorded later and its draft say what they are (requirements 7.1) is decided before the
+    constraints of 3b and before step 5, without an invented time. One workout runs at a time: a
     partial unique index refuses a second. Neither the title nor the time of a running one is
     stored: they are read from its cards and its start. What a finished one stores (its day,
     duration and pauses, the place and the plan of each set, the type and the units, the program
@@ -93,11 +100,12 @@ of it is extended.
     unknown, since a past workout can be recorded later (requirements 7.1).
   - A card names its exercise (above; the same one may stand in a workout twice) and keeps what the
     exercise was when it entered: its type, what cardio records, the units, and the steps of a weight. All
-    of it is resolved then (`cardSettingsOf`, `packages/shared/src/workout/entry.ts`), so nothing in a
-    running workout or in the history follows a later change of the library or of the app's settings.
-  - A set has its place, its numbers and the time of its «Готово», which a later edit never moves;
-    without it the set is not done. Its numbers are in the units of its card, so the set names none and
-    every value is converted before it enters a card.
+    of it is resolved then (`cardSettingsOf`, `packages/shared/src/workout/entry.ts`), so none of it
+    follows a later change of the library or of the app's settings. The name and the note are not kept
+    on a card: they are the library's (requirements 5.5).
+  - A set has its place, its numbers and, in a workout recorded live, the time of its «Готово»,
+    which a later edit never moves; without it such a set is not done. Its numbers are in the units
+    of its card, so the set names none and every value is converted before it enters a card.
   - The places of the cards and of the sets are not unique in the tables: they are the commands' rule
     (`commands.md`, "Cards stay at positions 0..n-1").
 - **Programs store differences only.** A program workout names the exercise as "A catalog
@@ -195,7 +203,8 @@ of it is extended.
   total is stored, so an edit of an old workout changes every number at once. A slow query is made
   faster; no second store of totals is built (step 13).
 - **One owner per formula** (the measure of each type, the estimated maximum, the week, the
-  average), whichever screen, period or plan asks for it (requirements 7.3, 8.2).
+  average), whichever screen, period or plan asks for it (requirements 7.3, 8.2). The calculation of
+  «Лучший раз» is built in step 5b, for the start values, and reused in 13v.
 - **Numbers are exact until they are shown.** What is converted, compared and rounded, and when:
   requirements 3.2 «Единицы». An empty value is not counted (requirements 7.3).
 - **A workout belongs to the day it was done**, not to the day it was recorded (requirements 7.1);

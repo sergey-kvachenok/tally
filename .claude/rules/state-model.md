@@ -45,14 +45,17 @@ rows until step 3b. Nothing of it is extended.
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
   appliers read each row once (`readThrough`).
-- **No history queries on the hot path.** The gestures of a running workout must read no
-  history: the step that builds the workout reads last time's sets for all its exercises in
-  one statement, keeps them per workout and exercise, and reads them again when a history row
-  or the running workout changes. Caches and queues are bounded.
-- **One gesture = one transaction, one store notification, one toast** (`GestureRunner`). All or
-  nothing: a throw rolls back SQLite, re-projects the store and restores the toast. A group
-  (`dispatchGroup`) and an Undo run in one savepoint; a refusal or a missing inverse rolls it back
-  with an error.
+- **No history queries on the hot path.** The entry of an exercise into a workout reads its last and
+  its best time in one statement (a start: of all its exercises together); every later gesture of
+  the running workout reads no history. What was read is kept per workout and exercise and read again
+  when a history row changes. Caches and queues are bounded.
+- **One gesture = one transaction**, one store notification, one toast (`GestureRunner`). All or
+  nothing, and the outcomes stay apart. A throw rolls SQLite back, projects the store again and
+  brings the earlier toast back. A refused command of a group (`dispatchGroup`) and a refused "Undo"
+  roll back too, and a toast says that it failed. A command that was written and could not be shown
+  is reported and answered as applied.
+- **A group without an inverse is atomic too** (from step 5a: an exercise created and added). The
+  caller says that the gesture has no "Undo"; only then a missing inverse aborts nothing.
 - **Subscriptions by slice.** Components read through `useAppStore` with a selector of their own
   slice that returns a stored value or a primitive (several values: several calls); never the
   whole store or a whole collection, never a selector that builds a new object (lint catches an

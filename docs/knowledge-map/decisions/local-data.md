@@ -6,7 +6,9 @@ the restore: `backup-file.md`.
 
 Still in the code: the queue, the sync, the refusals and the fetch of the catalog from the server
 until step 3a; the owner and the clocks of the rows, and a database without checks and references,
-until step 3b. Nothing of it is extended.
+until step 3b. Nothing of it is extended. In 3a the owner of the rows stays the one the phone has (the
+bound account, else the provisional id) and the database is not rebuilt, so every row stays on its
+screen; 3b rebuilds it on a clean install.
 
 ## The database
 
@@ -16,7 +18,9 @@ until step 3b. Nothing of it is extended.
   (`backup-file.md`). Numbers that follow from the rows are not kept (`data-model.md`,
   "Statistics").
 - **One `tally.db`,** opened with expo-sqlite's synchronous API (appliers read synchronously), WAL
-  journal.
+  journal. One opening function sets what a connection needs, from step 3b the enforcing of the
+  references too, which SQLite by default leaves off on each. The app, the tests and the temporary
+  database of a restore open through it.
 - **The database refuses what is wrong** (from step 3b): a value outside its domain, a reference to
   a row that is not there and a duplicate, also when the write goes past the commands. A command
   still refuses first, with a reason the screen can say. The checks, keys, references and unique
@@ -24,7 +28,8 @@ until step 3b. Nothing of it is extended.
   What needs several rows or the meaning of a type stays the command's rule.
   - Before 3b the list of constraints is written against the later steps, so that none of them has
     to be taken back: after a merge one exercise stands in a workout twice (requirements 4.10); the
-    draft of a past workout is neither running nor finished (requirements 7.1); a finished workout
+    draft of a past workout is neither running nor finished, and a workout recorded later has no
+    time of its start (requirements 7.1; `data-model.md`, "A workout is a row"); a finished workout
     outlives the deleted program it came from (requirements 6.1).
   - Every uniqueness that rests on the owner of a row today gets its replacement when the owner
     goes.
@@ -77,7 +82,8 @@ until step 3b. Nothing of it is extended.
 
 - **Loud errors.** A failure nothing else surfaces goes to one sink
   (`apps/mobile/src/lib/errors/error-sink.ts`), once per incident: a local write that threw, a start
-  that failed, a catalog that could not be stored, a migration, a restore. `dispatch` never throws:
-  it answers `local_apply_failed`, and SQLite, the store and the toast stay as they were.
+  that failed, a catalog that could not be stored, a migration, a restore. `dispatch` never throws;
+  what each failure of a gesture leaves: `.claude/rules/state-model.md`, "One gesture = one
+  transaction".
 - **A report carries no data of the user:** no row, no name of an exercise, no note, no address. The
   reports and the updates of the app do not go to our server and stay on for Free (proposed).
