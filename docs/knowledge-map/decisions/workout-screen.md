@@ -11,8 +11,8 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   `packages/shared/src/workout/turns.ts` say whose turn it is, for both). With every set done the
   exercise done last stays open, after a start too (`openingCard`, the same file).
 - **The running time is counted, never stored.** It is the phone's clock minus the start of the
-  workout. One timer moves it, only while «Сегодня» or the workout is in front and the app is in
-  the foreground; coming back shows the time that passed.
+  workout and, from step 8, minus the pauses. One timer moves it, only while «Сегодня» or the
+  workout is in front and the app is in the foreground; coming back shows the time that passed.
 - **«Готово» takes the number that is still being typed**, and is inactive until every number of the
   set is there. A second fast tap is not for the next set, which comes under the same finger.
 - **The screen scrolls only when the turn moves to a set that is not wholly visible**, and at once
@@ -20,11 +20,13 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
 - **Start values are written when the exercise enters the workout** (requirements 3.2; which source
   comes first is said there): from the program, «Прошлый раз», «Лучший раз» or the library, all read
   on the phone. A source without data is an inactive choice of the menu (requirements 5.5).
-- **One current timer, persisted on the phone.** The preparation, a timed set or a rest is one
+- **One current timer**, persisted on the phone. The preparation, a timed set or a rest is one
   phone-only record: phase, exercise and set, end time, mode and the adjustments already applied
   (requirements 5.3, 5.7). A killed app resumes from it when reopened; like the running workout it
   is not in the file (`backup-file.md`). The rest recorded with a set is computed from it when the
-  set is done (requirements 5.3).
+  set is done; a rest that «Начать подход» ended stays in it, exact, until then (requirements 5.3).
+  What deletes a set, a card or a workout takes the timer that points at it along; whether its
+  «Отменить» brings the timer back is not in the requirements: it is asked before step 6a.
 - **On Android the app's own native code plays the signals** of requirements 5.4, vibration and
   sound, with alarm usage. They are never left to a notification channel, which the system mutes
   ("What the device showed", below). They fire with the screen off and are rescheduled whenever the
