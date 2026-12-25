@@ -12,6 +12,8 @@ paths:
   config `app.config.ts` reads the build environment. No other `process.env` in the app.
 - Domain data reaches screens only through feature hooks over the store / SQLite
   (`src/lib/store`, `src/lib/db`); a screen never writes either directly.
+- An element whose step has not come is absent, never inactive. A number that may change is not
+  written in a screen: requirements 8.2 «Где задаются числа» says where it lives.
 - Colours, fonts, radii and sizes come only from `useTheme()`; numeric design values live only
   in `src/lib/theme/tokens.ts`. A new theme is one new file in `src/lib/theme/themes/` of
   shape `ThemeTokens` (what themes differ by: `decisions/platform.md`). Every new or changed
