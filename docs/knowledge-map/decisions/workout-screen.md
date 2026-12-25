@@ -17,31 +17,31 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   set is there. A second fast tap is not for the next set, which comes under the same finger.
 - **The screen scrolls only when the turn moves to a set that is not wholly visible**, and at once
   when the phone asks for less motion; a changed number, or the screen being opened, moves nothing.
-- **Start values are written when the exercise enters the workout** (requirements 3.2): from
-  the program, «Прошлый раз» (local sets, `offline.md`) or the library on the phone; «Лучший раз»
-  only from the server's answer, so without it the next source is used and the menu choice is
-  inactive (requirements 5.5).
+- **Start values are written when the exercise enters the workout** (requirements 3.2; which source
+  comes first is said there): from the program, «Прошлый раз», «Лучший раз» or the library, all read
+  on the phone. A source without data is an inactive choice of the menu (requirements 5.5).
 - **One current timer, persisted on the phone.** The preparation, a timed set or a rest is one
   phone-only record: phase, exercise and set, end time, mode and the adjustments already applied
-  (requirements 5.3, 5.7). A killed app resumes from it when reopened; it is never sent to the
-  server. The rest recorded with a set is computed from it when the set is done (requirements
-  5.3).
+  (requirements 5.3, 5.7). A killed app resumes from it when reopened; like the running workout it
+  is not in the file (`backup-file.md`). The rest recorded with a set is computed from it when the
+  set is done (requirements 5.3).
 - **On Android the app's own native code plays the signals** of requirements 5.4, vibration and
-  sound, with alarm usage. They are never left to a notification channel, which the system
-  mutes ("What the device showed", below). They fire with the screen off and without the
-  server, and are rescheduled whenever the timer record changes. The three short and the long
-  one are one pattern started before the set, not four alarms.
-- **Exact alarms may be refused.** Android gives them only with a permission that is off by
-  default, so a signal must also fire without it: the foreground service of the running
-  workout's card did. Which of the two starts the signal, or both, is settled in step 10. How
-  the forgotten-workout question of 5.8 is delivered is settled in step 12, and iOS is not
-  checked.
-- **The lock-screen card** (requirements 5.7) is the Android persistent notification first;
-  the iOS Live Activity comes only after it is checked on a device. Its buttons and the
-  notification's buttons call the same commands as the screen (CLAUDE.md, "Invariants"). The
-  notification libraries checked draw no layout of our own, so the card is a small Expo module
-  of this repository. A button that needs no unlock runs the command in a headless JS task; a
-  button with the lock opens the app through an activity intent, and the system asks to unlock.
+  sound, with alarm usage. They are never left to a notification channel, which the system mutes
+  ("What the device showed", below). They fire with the screen off and are rescheduled whenever the
+  timer record changes. The three short and the long one are one pattern started before the set, not
+  four alarms.
+- **Exact alarms may be refused.** Android gives them only with a permission that is off by default,
+  so a signal must also fire without it: the foreground service of the running workout did. Which of
+  the two starts the signal, or both, is settled in step 6a, where the service appears; its card
+  comes in step 18. How the forgotten-workout question of 5.8 is delivered is settled in step 8, and
+  iOS is not checked.
+- **The lock-screen card** (requirements 5.7) is the Android persistent notification first; the iOS
+  Live Activity comes with iOS, after it is checked on a device. Its buttons and the notification's
+  buttons call the same commands as the screen (CLAUDE.md, "Invariants"). The notification libraries
+  checked draw no layout of our own, so the card is a small Expo module of this repository. A button
+  that needs no unlock runs the command in a headless JS task; a button with the lock opens the app
+  through an activity intent, and the system asks to unlock. A button of an old notification changes
+  neither another workout nor restored data (step 18).
 - **A forgotten workout is never finished by itself**: it pauses and waits for the user
   (requirements 5.8); nothing finishes a workout automatically.
 - **Steppers are action-sized** (`TOUCH.actionDp`) like every button of the set editor
@@ -49,9 +49,9 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
 
 ## What the device showed
 
-Step 4, 22 Dec 2026: a probe build (not merged) on the Android 16 emulator. An emulator cannot
-show how the vibration feels, a manufacturer's battery saver or a processor that really sleeps:
-those wait for the owner's phone (`docs/acceptance.md`, step 21v).
+Step 4 of the earlier plan, 22 Dec 2026: a probe build (not merged) on the Android 16 emulator. An
+emulator cannot show how the vibration feels, a manufacturer's battery saver or a processor that
+really sleeps: those wait for the owner's phone (`docs/acceptance.md`, step 17v).
 
 | Question                                                     | What was seen                                                                                                                                 |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
