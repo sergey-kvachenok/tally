@@ -10,7 +10,7 @@ the sync in the preview and the screenshots until step 3a. Nothing of it is exte
 - **Two environments on one phone.** `APP_ENV` (dev / prod) selects `app.tally.dev` / `app.tally`,
   the name "Tally Dev" / "Tally" and the EAS Update channel `dev` / `prod`. Keys live in GitHub /
   EAS Secrets.
-- **Runtime version policy `fingerprint`.** An OTA update never reaches an incompatible
+- **Runtime version policy**: `fingerprint`. An OTA update never reaches an incompatible
   native build. CI builds natively only when EAS has no usable build of the profile for the
   commit's runtime version (`apps/mobile/deploy/native-build.ts`), not when the fingerprint differs
   from the previous push: that misses a failed run and a build made by hand. The profiles and steps
@@ -37,38 +37,38 @@ the sync in the preview and the screenshots until step 3a. Nothing of it is exte
   13+ themed icons. They are replaced together with the SVG. Both apps use the same icon files;
   the dev app is told apart by its name.
 - **Dependency policy:** `docs/dependencies.md`.
-- **Branches** (owner, 16 Dec 2026). Each step is its own branch. The orchestrator pushes it and
-  opens a pull request into `develop`, so CI (`.github/workflows/ci.yml`) runs at its head;
-  developer agents never push, and pushing a step branch needs no separate approval. `develop` is
-  protected on GitHub, so nothing reaches it but a merged pull request (what the protection
-  requires: `docs/setup.md`, "GitHub"); `main` does not exist on the remote yet and is protected
-  when it is first pushed. The orchestrator merges a step by merging its pull request
-  on GitHub with a merge commit, never a squash, so the step's commits keep their SHAs, and only
-  after the merge gate (CLAUDE.md, "Definition of done") is met and the owner says so; the local
-  `develop` is then fast-forwarded from the remote. Deployment runs only through the deploy
-  workflows: a merge into `develop` runs `.github/workflows/deploy-dev.yml`; `main` deploys to
-  prod (`deploy-prod.yml`), and anything that reaches it is a release (merging `develop` →
-  `main`) that needs the owner's approval.
+- **Branches** (owner, 16 Dec 2026). Each part of a step is a branch and a pull request of its own.
+  The orchestrator pushes it and opens the pull request into `develop`, so CI
+  (`.github/workflows/ci.yml`) runs at its head; developer agents never push, and pushing a step
+  branch needs no separate approval. `develop` is protected on GitHub, so nothing reaches it but a
+  merged pull request (what the protection requires: `docs/setup.md`, "GitHub"); `main` does not
+  exist on the remote yet and is protected when it is first pushed. The orchestrator merges a part
+  by merging its pull request on GitHub with a merge commit, never a squash, so its commits keep
+  their SHAs, and only after the merge gate (CLAUDE.md, "Definition of done") is met and the owner
+  says so; the local `develop` is then fast-forwarded from the remote. Deployment runs only through
+  the deploy workflows: a merge into `develop` runs `.github/workflows/deploy-dev.yml`; `main`
+  deploys to prod (`deploy-prod.yml`), and anything that reaches it is a release (merging `develop`
+  → `main`) that needs the owner's approval.
 - **First install.** The first build on which the owner logs real workouts, a development build
   included. It ends rewritable migrations (`local-data.md`, "Migrations") and free changes of the
   file's format (`backup-file.md`). The owner records it here with its date and build (step 17v); an
   agent reads this line before rewriting a migration or the format. Recorded: none (25 Dec 2026).
 - **The pilot** runs from the first install to the public release, without sign-in, server or
   subscription.
-  - Putting a release on the owner's phone is an act of its own, with his word. An unfinished step
-    is not released; what is new is tried in "Tally Dev". Steps 19–23 reach the owner as one
-    release, when all are ready.
+  - Putting a release on the owner's phone is an act of its own, with the owner's word. An
+    unfinished step is not released; what is new is tried in "Tally Dev". Steps 19–23 reach the owner
+    as one release, when all are ready.
   - An update that changes the database first passes on a copy of the previous released version with
     data. After it the old version never returns: a mistake is corrected by a new release. An urgent
     fix starts from the released version.
-  - The file is the only protection until cloud copies (step 20): the owner saves it outside the
-    phone once a week and before every update that changes the database.
+  - The file is the only protection for the whole pilot, until the public release: the owner saves it
+    outside the phone once a week and before every update that changes the database.
 - **The "Tally" build for direct install** (step 17b) has the permanent name, signing key and build
   numbers that Google Play will accept later, and is never submitted to a store by itself.
 - **The system's own backup.** What goes into Android's cloud backup and what into a transfer from
   phone to phone is set apart, decided by the owner before step 17 and proven by a real restore.
   Data set aside for «Вернуть как было» and the snapshots go into neither; nor, later, do the
-  session and the right to write copies (`account.md`).
+  session (`backup-file.md`) and the right to write copies (`account.md`).
 - **Native modules and the fingerprint.** Adding or removing a native module changes the
   fingerprint, so the first merge after it needs a new development build
   (`eas build --profile development`) before OTA updates reach phones; when CI makes its own build:

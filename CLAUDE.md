@@ -20,7 +20,7 @@ Branches and environments: `decisions/platform.md`.
 The code still holds the old way: the server (`supabase/`) until step 2b, the sync, the account and
 the queue until 3a, the owner and the clocks of the rows until 3b. Nothing of it is extended.
 
-## 1. One source of truth: the same behaviour is never copied
+## 1. One source of truth
 
 **Every behaviour and every fact has exactly one hand-written owner.** Behaviour = logic, a rule, a
 calculation, a validation, an ordering, a default, a mapping, a capability check, the composition of
@@ -61,12 +61,11 @@ before is out of scope. For each fact in scope:
    and the preview.
 3. Reuse the existing owner of the shared decision, even when it covers only part of the task:
    call it, add a parameter, or extract the shared core.
-4. **Separation test** for each close match: name the potentially shared decision and the
-   outcome it controls at each site, then apply a plausible change to that decision itself (a
-   change to an adapter or an unrelated part of either site proves nothing). If both sites must
-   follow it, share that decision and keep their independent work local; if one outcome stays
-   correct, they are separate. No shared decision found is never a reason to abstract
-   unrelated work.
+4. **Separation test** for each close match: name the potentially shared decision and the outcome it
+   controls at each site, then apply a plausible change to that decision itself (a change to an
+   adapter or an unrelated part of either site proves nothing). If both sites must follow it, share
+   that decision and keep their independent work local; if one outcome stays correct, they are
+   separate. No shared decision found is never a reason to abstract unrelated work.
 
 **Owner record**, made against the reviewed head SHA, one entry per fact in scope: fact →
 queries run and the closest matches with paths (separations included; evidence that could not
@@ -80,9 +79,8 @@ structural number, an unrelated policy that happens to have the same value.
 
 ### Rules per kind of fact
 
-- **Membership, keys, ranges, subsets:** derive them from the owner. A subset whose membership
-  or order is a policy of its own is declared once in a typed registry; its consumers derive
-  from that.
+- **Membership, keys, ranges, subsets:** derive them from the owner. A subset whose membership or order
+  is a policy of its own is declared once in a typed registry; its consumers derive from that.
 - **Literals and defaults:** import or derive an existing domain value even when an inline
   literal type-checks. Equal numbers share an owner only when the policy is shared.
 - **Shapes and projections:** derive boundary types (`z.infer`), codecs, column lists and field
@@ -112,10 +110,10 @@ owner, and why is the other not imported, generated or deleted?"
 The user profile is one person with one phone (requirements 1).
 
 - Probability × harm for that profile decides whether a new mechanism is warranted. A likely case or
-  data loss on one phone is handled now; a rare case with small harm becomes a line in "Known
-  limitations" (the plan, "Simplification decisions"), not code; a rare case with severe harm can
-  still need protection. Before adding a mechanism for a rare scenario, reproduce or measure it on a
-  device when practical.
+  data loss on one phone is handled now; a rare case with small harm becomes a line of the plan's
+  section 5, «Известные ограничения», not code; a rare case with severe harm can still need
+  protection. Before adding a mechanism for a rare scenario, reproduce or measure it on a device
+  when practical.
 - Proceed with reversible, in-scope implementation choices. Ask the author first before changing
   acceptance, architecture, an approved exception or the migration / file / release contract, and
   before a new mechanism for a rare case (a migration, a field of the file, a decision rule). Report
@@ -129,7 +127,9 @@ The user profile is one person with one phone (requirements 1).
   the reviewer verifies only the focused fixes of the open blockers, not a full round (the sign-off:
   "Definition of done"); a third full round only for a P1 finding.
 
-## 3. Invariants (violating one is a correctness bug)
+## 3. Invariants
+
+Violating one is a correctness bug.
 
 - **No `Math.random()` / `Date.now()` in domain logic, seeds or fixtures:** ids and the clock are
   injected (`state-model.md`; the clock as `clock: () => Date`). All stored timestamps are UTC.
