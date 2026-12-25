@@ -104,4 +104,4 @@ screen; 3b rebuilds it on a clean install.
   (`apps/mobile/src/lib/errors/constants.ts`), so a new kind has to choose.
 
 - **A report carries no data of the user:** no row, no name of an exercise, no note, no address. The
-  reports and the updates of the app do not go to our server and stay on for Free (proposed).
+  reports and the updates of the app do not go to our server and stay on for Free.

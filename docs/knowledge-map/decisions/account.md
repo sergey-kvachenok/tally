@@ -16,7 +16,7 @@ and the session in SQLite. Nothing of it is extended.
 - **When the app contacts it** (CLAUDE.md, "Invariants"):
   - after a tap, in every state: the actions on the account, the purchase and a restore that
     requirements 8.2 and 8.3 give;
-  - by itself on Free: never; the same after Pro ended (proposed) and signed in without Pro
+  - by itself on Free: never; the same after Pro ended, and when signed in without Pro
     (proposed);
   - by itself in the trial and in Pro: to check the right and to send copies (requirements 8.3).
 - **Nothing on the phone waits for it.** Workouts, statistics and the file work the same whatever it
