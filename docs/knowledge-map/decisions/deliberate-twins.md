@@ -23,9 +23,10 @@ Duplication found and not listed is a defect all the same.
 
 ## Removal
 
-| Duplicate (sites)                                                                                                       | Single owner when it closes                         | Closes with                               |
-| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------- |
-| The last-write-wins merge: `mergeRowChange` and `apply_row_changes`; both run `MERGE_CORPUS` (`@tally/shared/corpora`)  | `mergeRowChange`, without the clocks from step 3b   | Step 2b                                   |
-| The acceptance of `clientTs`: `timestampSchema` and `cmd_try_timestamptz`; both run `CLIENT_TS_CORPUS`                  | `timestampSchema`, the form of a stored time        | Step 2b                                   |
-| Row-local scalar domains and enum membership in the SQL checks of `supabase/migrations`, generated from the Zod schemas | The Zod schemas                                     | Step 2b                                   |
-| Build mirrors: the build environment (`APP_ENV`, `EXPO_PUBLIC_ENV`, `EAS_UPDATE_CHANNEL`)                               | The shared constants; `APP_ENV` for the environment | The next change to the script or variable |
+| Duplicate (sites)                                                                                                                                                          | Single owner when it closes                         | Closes with                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------- |
+| The last-write-wins merge: `mergeRowChange` and `apply_row_changes`; both run `MERGE_CORPUS` (`@tally/shared/corpora`)                                                     | `mergeRowChange`, without the clocks from step 3b   | Step 2b                                   |
+| The acceptance of `clientTs`: `timestampSchema` and `cmd_try_timestamptz`; both run `CLIENT_TS_CORPUS`                                                                     | `timestampSchema`, the form of a stored time        | Step 2b                                   |
+| Row-local scalar domains and enum membership in the SQL checks of `supabase/migrations`, generated from the Zod schemas                                                    | The Zod schemas                                     | Step 2b                                   |
+| What a source of the catalog may change of a released one: `catalogReleaseRefusals` (over the record) and the guard of `supabase/seed/catalog-load.ts` (over the database) | `catalogReleaseRefusals`                            | Step 2b                                   |
+| Build mirrors: the build environment (`APP_ENV`, `EXPO_PUBLIC_ENV`, `EAS_UPDATE_CHANNEL`)                                                                                  | The shared constants; `APP_ENV` for the environment | The next change to the script or variable |

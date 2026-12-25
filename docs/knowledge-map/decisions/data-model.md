@@ -41,10 +41,17 @@ reset leaves empty, until step 3b. Nothing of it is extended.
   touches.
 - **The catalog's source owns retirement** (owner, 23 Dec 2026). A released entry never disappears:
   a retired one stays in the source, marked, with its names, so what the user recorded under it
-  keeps its name on any phone and after a restore of an old file. The source moves to
-  `packages/shared` in step 2a with its check, which compares the real source with the catalog as
-  last released, kept in the repository (how: step 2a). It refuses a lost entry, another type or
-  other cardio fields, and changed content without a newer version.
+  keeps its name on any phone and after a restore of an old file. The source is
+  `packages/shared/src/catalog/catalog.json`.
+- **A change of the catalog is held to what was released.** Released means merged into `develop`,
+  since every merge publishes an update to "Tally Dev". A record beside the source says what that was:
+  the version, a digest of the content, and what each entry records, the retired ones too. It is
+  history, not a copy of the source: only `pnpm catalog:release` writes it, in the pull request that
+  changes the source, and it writes nothing when the change is refused. Refused are a lost entry,
+  another type or other cardio fields, changed content without a newer version, and an older
+  version; an order says nothing. `pnpm test` fails for the same reasons, and when the record was not
+  brought up to date (`packages/shared/src/catalog/release.ts`). A record changed by hand is seen in
+  the review only.
 - **A save writes only what its form edits.** A command that saves a form never sends again a column
   the form does not edit: it would write back an old copy of a fact that has another writer. A fact
   with another writer that would stand on a row a form saves whole is a row of its own (the archive,
