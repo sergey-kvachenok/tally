@@ -7,7 +7,7 @@ import { groupTiles, listIn, ofType, typesAmong } from './filter';
 import { libraryIn } from './library';
 
 // Requirements 4.1, 4.2 and 4.4 on the catalog the app ships; the counts were made by hand from
-// supabase/seed/catalog.json, version 2.
+// packages/shared/src/catalog/catalog.json, version 2.
 
 const library = libraryIn(shippedCatalogView(), INITIAL_APP_STATE, 'ru');
 const tiles = (...args: Parameters<typeof groupTiles>) =>

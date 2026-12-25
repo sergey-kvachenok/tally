@@ -1,3 +1,4 @@
+import catalogSource from '@tally/shared/catalog.json';
 import { COMMAND_KIND, COMMAND_SOURCE, SERVER_REFUSAL } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { groupsInOrder, isLiveGroup, listOf, newSet } from '@tally/shared/exercise';
@@ -21,7 +22,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
 import { orderGroups } from '../../apps/mobile/src/features/library/lib/order-groups';
-import catalogSource from '../seed/catalog.json';
 import { catalogLoadSql } from '../seed/catalog-load';
 import {
   deletedByStranger,

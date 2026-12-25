@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import catalogSource from '@tally/shared/catalog.json';
 import type { Clock } from '@tally/shared/commands';
 import { LOCALE } from '@tally/shared/model';
 import { TEST_ID, testUuid } from '@tally/shared/testing';
@@ -27,7 +28,6 @@ import {
   type ManualTimers,
   manualTimers,
 } from '../../apps/mobile/src/lib/sync/testing/manual-timers';
-import catalogSource from '../seed/catalog.json';
 import type { SchemaDb } from './harness';
 import { serverStandIn, type ServerStandIn } from './server-stand-in';
 import { settingsDifferences, settingsRow } from './write-path';

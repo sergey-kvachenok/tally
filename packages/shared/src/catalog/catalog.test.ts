@@ -1,7 +1,7 @@
-import { catalogSeedSchema } from '@tally/shared/model';
 import { describe, expect, it } from 'vitest';
 
-import source from '../seed/catalog.json';
+import { catalogSeedSchema } from '../model/catalog-seed';
+import source from './catalog.json';
 
 // The catalog source against requirements 2, spelled here as independent examples: what the
 // schema lets an entry of each type hold, and the content the owner approved.
@@ -17,7 +17,11 @@ const accepts = (...exercises: unknown[]) =>
 
 describe('an entry of the catalog source', () => {
   it.each([
-    ['weight × reps with equipment', press],
+    ['weight × reps with a barbell', press],
+    ['weight × reps with a dumbbell', { ...press, equipment: 'dumbbell' }],
+    ['weight × reps on a machine', { ...press, equipment: 'machine' }],
+    ['weight × reps on a cable', { ...press, equipment: 'cable' }],
+    ['weight × reps with a kettlebell', { ...press, equipment: 'kettlebell' }],
     ['weight × reps, equipment not specified', { ...press, equipment: null }],
     ['bodyweight', { ...common, type: 'bodyweight', muscleGroup: 'lats' }],
     ['time', { ...common, type: 'time', muscleGroup: 'core' }],
@@ -29,9 +33,12 @@ describe('an entry of the catalog source', () => {
   });
 
   it.each([
+    ['a type requirements 2.1 do not list', { ...press, type: 'stretching' }],
     ['equipment requirements 2.3 do not list', { ...press, equipment: 'bodyweight' }],
     ['equipment on another type', { ...press, type: 'time' }],
     ['no group outside cardio', { ...press, muscleGroup: undefined }],
+    ['a group requirements 2.2 do not list', { ...press, muscleGroup: 'neck' }],
+    ['two groups', { ...press, muscleGroup: ['chest', 'triceps'] }],
     ['a group on cardio', { ...run, muscleGroup: 'quads' }],
     ['equipment on cardio', { ...run, equipment: null }],
     ['cardio that records nothing', { ...run, cardioFields: [] }],
@@ -40,6 +47,8 @@ describe('an entry of the catalog source', () => {
     ['secondary muscles', { ...press, secondary: [] }],
     ['a name of 61 characters', { ...press, names: localized('x'.repeat(61)) }],
     ['a language without a name', { ...press, names: { ru: 'Name', en: 'Name' } }],
+    ['a language without synonyms', { ...press, synonyms: { ru: [], en: [] } }],
+    ['a language the app has not', { ...press, names: { ...localized('Name'), de: 'Name' } }],
     ['a synonym twice', { ...press, synonyms: localized(['Same', 'Same']) }],
   ])('may not hold %s', (_, entry) => {
     expect(accepts(entry)).toBe(false);
@@ -97,6 +106,19 @@ describe('catalog.json', () => {
     const groups = seed.exercises.flatMap((entry) =>
       'muscleGroup' in entry ? [entry.muscleGroup] : [],
     );
-    expect(new Set(groups).size).toBe(12);
+    expect([...new Set(groups)].sort()).toEqual([
+      'biceps',
+      'calves',
+      'chest',
+      'core',
+      'forearms',
+      'glutes',
+      'hamstrings',
+      'lats',
+      'quads',
+      'shoulders',
+      'triceps',
+      'upper_back',
+    ]);
   });
 });

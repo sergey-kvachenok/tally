@@ -1,4 +1,4 @@
-// pnpm db:catalog — makes a database hold the exercise catalog of supabase/seed/catalog.json. The deploy
+// pnpm db:catalog — makes a database hold the exercise catalog of packages/shared/src/catalog/catalog.json. The deploy
 // workflow runs it after the migrations and before the app update; the script it runs, and what it
 // refuses, is supabase/seed/catalog-load.ts. The connection is the environment of psql (psql.mjs); the
 // role must be `postgres`. It prints the version and two counts, or why nothing was loaded.
@@ -11,7 +11,7 @@ import { runnerImport } from 'vite';
 import { psqlRows } from './psql.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = join(ROOT, 'supabase/seed/catalog.json');
+const SOURCE = join(ROOT, 'packages/shared/src/catalog/catalog.json');
 const LOADER = join(ROOT, 'supabase/seed/catalog-load.ts');
 
 const { module } = await runnerImport(LOADER, { configFile: false, logLevel: 'error' });

@@ -15,13 +15,13 @@ import { SERVER_SCHEMA } from '../schema/server-schema';
 import { sqlLiteral } from '../schema/sql-text';
 
 // The one writer of the server's catalog tables: a script, one transaction, that makes them hold the
-// content of the catalog's source (supabase/seed/catalog.json). It compares the whole content, set based:
+// content of the catalog's source (packages/shared/src/catalog/catalog.json). It compares the whole content, set based:
 // an exercise whose own fields, names or synonyms differ is written and stamped with the version of
 // the source, and nothing else is touched. It refuses what a phone would never learn of (a phone asks
 // only for stamps above its own version): a source older than the newest version loaded, and other
 // content under a version already loaded. It refuses too what would harm what the user recorded: a
 // source without an exercise loaded before (a retired one stays in it, marked), and one that records
-// something else than it did (supabase/seed/README.md).
+// something else than it did (packages/shared/src/catalog/README.md).
 // scripts/load-catalog.mjs runs it through psql.
 
 /** Why the script refuses, by the SQLSTATE it raises: the log of a deployment shows no more. */

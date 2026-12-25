@@ -1,7 +1,7 @@
+import source from '@tally/shared/catalog.json';
 import { CYCLING, DEADLIFT, JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import source from '../seed/catalog.json';
 import { CATALOG_LOAD_REFUSAL, catalogLoadSql } from '../seed/catalog-load';
 import { type Row, SchemaDb, sqlStateOf } from './harness';
 

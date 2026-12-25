@@ -1,3 +1,4 @@
+import source from '@tally/shared/catalog.json';
 import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import { NO_CATALOG_EDITS } from '@tally/shared/model';
 import { fixedClock, JUMP_ROPE, makeCatalog, PLANK, SQUAT, TEST_ID } from '@tally/shared/testing';
@@ -5,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { storedCatalog } from '../../apps/mobile/src/lib/db/testing/stored-catalog';
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
-import source from '../seed/catalog.json';
 import { catalogLoadSql } from '../seed/catalog-load';
 import { SchemaDb } from './harness';
 import { cleanInstall, type Phone, startApp } from './phone';
