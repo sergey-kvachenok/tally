@@ -24,7 +24,8 @@ until step 3b. Nothing of it is extended.
   What needs several rows or the meaning of a type stays the command's rule.
   - Before 3b the list of constraints is written against the later steps, so that none of them has
     to be taken back: after a merge one exercise stands in a workout twice (requirements 4.10); the
-    draft of a past workout is neither running nor finished (requirements 7.1).
+    draft of a past workout is neither running nor finished (requirements 7.1); a finished workout
+    outlives the deleted program it came from (requirements 6.1).
   - Every uniqueness that rests on the owner of a row today gets its replacement when the owner
     goes.
   - The rows of one command are checked as a whole: the order of its list never makes a right

@@ -22,7 +22,7 @@ the sync in the preview and the screenshots until step 3a. Nothing of it is exte
   (`docs/dependencies.md`).
 - **Themes.** The themes, each light and dark: requirements 1 and 8, registry `THEMES`
   (`apps/mobile/src/lib/theme/themes/index.ts`). The colours of all but the first, and whether
-  the themes differ only by palette or by fonts and shapes too, are open (requirements 1, 8.1). A theme stays one
+  the themes differ only by palette or by fonts and shapes too, are open (requirements 1, 8.4). A theme stays one
   `ThemeTokens` file that can carry its own fonts and shapes, and no code assumes a palette-only
   theme; the token files today carry their own fonts and radii (`themes/chalk.ts`, `clay.ts`,
   `steel.ts`, `night.ts`). The look is requirements 10; the prototype's look in «Мел» is the
