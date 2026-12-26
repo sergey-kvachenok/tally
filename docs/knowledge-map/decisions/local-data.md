@@ -4,12 +4,6 @@ The phone's SQLite database is the only store of the user's data (CLAUDE.md, "Wh
 the user sees of it: requirements 1 and 8.1. What each entity holds: `data-model.md`; the file and
 the restore: `backup-file.md`.
 
-Still in the code: the owner and the clocks of the rows, and a database without checks and references,
-until step 3b. Nothing of it is extended. The owner is the one the phone has
-(`apps/mobile/src/lib/db/phone-owner.ts`), so every row stays on its screen, and a database of the
-builds before 3a is not rebuilt: it keeps the queue of commands and the keys of the account, which
-nothing reads; 3b rebuilds it on a clean install.
-
 ## The database
 
 - **What the phone keeps.** Every row the user made, the whole history included; the catalog; and
@@ -18,29 +12,49 @@ nothing reads; 3b rebuilds it on a clean install.
   (`backup-file.md`). Numbers that follow from the rows are not kept (`data-model.md`,
   "Statistics").
 - **One `tally.db`,** opened with expo-sqlite's synchronous API (appliers read synchronously), WAL
-  journal. One opening function sets what a connection needs, from step 3b the enforcing of the
-  references too, which SQLite by default leaves off on each. The app, the tests and the temporary
-  database of a restore open through it.
-- **The database refuses what is wrong** (from step 3b): a value outside its domain, a reference to
+  journal. The app, the tests and the temporary database of a restore open through one function
+  ("Opening").
+- **The database refuses what is wrong:** a value outside its domain, a reference to
   a row that is not there and a duplicate, also when the write goes past the commands. A command
   still refuses first, with a reason the screen can say. The checks, keys, references and unique
   indexes are generated from the Zod row schemas (`data-model.md`, "Table shapes have one owner").
   What needs several rows or the meaning of a type stays the command's rule.
-  - Before 3b the list of constraints is written against the later steps, so that none of them has
-    to be taken back: after a merge one exercise stands in a workout twice (requirements 4.10); the
+  - A constraint is held against the later steps before it is added, so that none has to be taken
+    back: after a merge one exercise stands in a workout twice (requirements 4.10); the
     draft of a past workout is neither running nor finished, and a workout recorded later has no
     time of its start (requirements 7.1; `data-model.md`, "A workout is a row"); a finished workout
     outlives the deleted program it came from (requirements 6.1).
-  - Every uniqueness that rests on the owner of a row today gets its replacement when the owner
-    goes.
-  - The rows of one command are checked as a whole: the order of its list never makes a right
-    command fail.
+  - The rows of one command are checked as a whole: the references are deferred to the end of the
+    transaction, and the writer deletes before it writes and children before parents, so the order of
+    its list never makes a right command fail.
+  - A new row is inserted and never takes the place of another: an id that is already there refuses the
+    command (`ROW_CHANGE_OP.Insert`).
 - **The first settings row is a system write.** The first start writes it
   (`apps/mobile/src/lib/runtime/first-settings.ts`), with the phone's language (requirements 8
   «Язык») and the defaults of `DEFAULT_SETTINGS`, never through dispatch.
 - **System writers never dispatch.** They are the first settings row, the shipped catalog, the
   migrations, and the restore, «Вернуть как было» and the erase of `backup-file.md`. They write
   through helpers of their own and have no inverse command.
+
+## Opening
+
+One function opens a database (`openDatabase`, `apps/mobile/src/lib/db/open-database.ts`). Before it
+knows that the database is whole and not newer than the app it writes nothing to it.
+
+- **The order.** The sizes of the files, before SQLite sees them: SQLite deletes a journal whose
+  database is missing or empty, and the last changes are in it. Then the version; then a check of the
+  whole file (`quick_check`), without which a file with a broken page inside opens as a sound one; then
+  the journal mode and the migrations. The enforcing of the references, which SQLite leaves off on each
+  connection, is turned on and read back. A connection that is not used is closed.
+- **A database newer than the app is not opened, and a damaged one is never replaced by an empty one.**
+  Its data stays as it is; not every byte of a newer one does, since SQLite folds its own journal into the
+  file when it closes it (owner, 26 Dec 2026). What the user sees:
+  requirements 1 «Данные на телефоне не открываются». Damage is what SQLite itself calls so, or a check
+  that finds something; any other failure of a start keeps the general screen with its reason.
+- **Damage that is found while the app runs** stops every command and shows the same screen. «Повторить»
+  closes the connection and opens the database anew.
+- **What the check does not see:** a reference to nothing, an index that does not match its table, a wrong
+  value within its domain. The full checks run around a migration (step 17a) and a restore (step 16b).
 
 ## Migrations
 
@@ -57,8 +71,6 @@ nothing reads; 3b rebuilds it on a clean install.
 - **A complete snapshot is made before a migration,** what is still in the journal included, and the
   way back to it is proven (step 17a). What was set aside for «Вернуть как было» goes through the
   same migrations. Proven for skipped versions, an interruption and too little space.
-- **A database newer than the app is not opened, and a damaged one is never silently replaced by an
-  empty one** (step 3b). What the user sees then is not in the requirements: it is asked before 3b.
 
 ## The catalog
 
@@ -83,7 +95,7 @@ nothing reads; 3b rebuilds it on a clean install.
 
 - **Loud errors.** A failure nothing else surfaces goes to one sink
   (`apps/mobile/src/lib/errors/error-sink.ts`), once per incident: a local write that threw, a start
-  that failed, a catalog that could not be stored, a migration, a restore. `dispatch` never throws;
+  that failed, a database that is refused, a catalog that could not be stored, a migration, a restore. `dispatch` never throws;
   what each failure of a gesture leaves: `.claude/rules/state-model.md`, "One gesture = one
   transaction".
 - **Only what has to be fixed goes to Sentry** (owner, 26 Dec 2026: little noise, only the

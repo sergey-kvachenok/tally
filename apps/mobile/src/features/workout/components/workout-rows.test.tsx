@@ -23,7 +23,7 @@ import { TodayScreen } from './today-screen';
 import { WorkoutScreen } from './workout-screen';
 
 // What a workout done on the screens leaves in the database (requirements 5.1, 5.2, 5.5): every field of
-// every row but its clocks, which go with step 3b.
+// every row.
 
 vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 

@@ -17,9 +17,6 @@ never a choice.
 Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo, expo-router, SQLite).
 Branches and environments: `decisions/platform.md`.
 
-The code still holds the old way: the owner and the clocks of the rows until step 3b. Nothing of it is
-extended.
-
 ## 1. One source of truth
 
 **Every behaviour and every fact has exactly one hand-written owner.** Behaviour = logic, a rule, a
@@ -38,7 +35,7 @@ the two equal" is forbidden by name.** The only approved exceptions are the "All
   `packages/shared`, run on the phone.
 - The user's data → the phone's SQLite, its only store (`decisions/local-data.md`). The file and a
   cloud copy are copies of it (`decisions/backup-file.md`), never a second truth.
-- Persisted integrity → that database, from step 3b: its checks, keys and references are generated
+- Persisted integrity → that database: its checks, keys and references are generated
   from the Zod row schemas and refuse a wrong write past the commands too. A command refuses first
   (a second active workout).
 - Statistics → the phone computes them from the recorded sets: one owner per formula, no stored
