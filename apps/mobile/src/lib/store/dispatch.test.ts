@@ -17,6 +17,7 @@ import { openMigratedNodeDb } from '../db/testing/node-local-db';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { DISPATCH_FAILURE } from './dispatch-types';
 import { createHarness, openSettingsDb, settingsInput } from './testing/harness';
+import { TOAST_KIND } from './toast-store';
 
 const restTimerOff = settingsInput({ restTimerEnabled: false });
 const REST_TIMER_COLUMN = columnNamesOf(userSettingsSchema).restTimerEnabled;
@@ -161,7 +162,7 @@ describe('dispatch', () => {
       expect(h.dispatch(settingsInput({ theme: 'night' })).ok).toBe(true);
       expect(theme(h)).toBe('night');
       expect(h.toasts.getState().current).toMatchObject({
-        kind: 'undo',
+        kind: TOAST_KIND.Undo,
         inverses: [{ payload: { theme: 'chalk' } }],
       });
       expect(h.dispatch(restTimerOff).ok).toBe(true);

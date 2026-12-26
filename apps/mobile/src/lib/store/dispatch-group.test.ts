@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createDispatchGroup, runInverses } from './dispatch-group';
+import { DISPATCH_FAILURE } from './dispatch-types';
 import { createHarness, settingsInput } from './testing/harness';
 
 const message = { key: MESSAGE_KEY.ToastUpdateSettings };
@@ -62,7 +63,7 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
     h.dispatch(settingsInput({ theme: 'night' }));
     const [before, shown] = [snapshotLocalDb(h.db), h.store.getState()];
     const back = { kind: COMMAND_KIND.UpdateSettings, payload: { theme: 'chalk' } } as const;
-    expect(runInverses(h.dispatch, [back, REFUSED], h.gesture)).toBe('refused');
+    expect(runInverses(h.dispatch, [back, REFUSED], h.gesture)).toBe(DISPATCH_FAILURE.Refused);
     expect(h.store.getState()).toEqual(shown);
     expect(snapshotLocalDb(h.db)).toEqual(before);
   });
