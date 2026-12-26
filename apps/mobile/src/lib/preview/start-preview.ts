@@ -6,6 +6,7 @@ import { systemClock } from '../runtime/system-clock';
 import type { AppState } from '../store/app-state';
 import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
+import { registerHistory } from '../store/history-reader';
 import { showCatalog, shownCatalogStore } from '../store/shown-catalog-store';
 import { toastStore } from '../store/toast-store';
 import { projectInto } from '../store/store-writes';
@@ -37,6 +38,7 @@ export const startPreview = (params: PreviewParams, root: HTMLElement): void => 
   );
   projectInto(appStore, model);
   registerDispatcher(createPreviewDispatcher(model, appStore, toastStore));
+  registerHistory(model);
   showCatalog(shownCatalogStore, shippedCatalogView());
   showState(root, appStore.getState(), params);
   appStore.subscribe((state) => {

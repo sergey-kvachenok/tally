@@ -10,6 +10,7 @@ import type { AppStore } from '../store/app-store';
 import { createDispatcher } from '../store/dispatch';
 import type { Dispatch } from '../store/dispatch-types';
 import { createGestureRunner, type GestureRunner } from '../store/gesture';
+import type { HistoryReader } from '../store/history-reader';
 import { showCatalog, type ShownCatalogStore } from '../store/shown-catalog-store';
 import { projectInto } from '../store/store-writes';
 import type { ToastStore } from '../store/toast-store';
@@ -19,7 +20,7 @@ import { ensureFirstSettings } from './first-settings';
 // start-runtime.ts; test ones elsewhere), so the same assembly runs on the device and in the tests. Its
 // start asks nothing of the network. It writes the first settings row when the phone has none, and the
 // shipped catalog when the phone's is older or missing; it reads the catalog for the screens, projects the
-// store, and makes the dispatcher and the gesture runner.
+// store, and makes the dispatcher, the gesture runner and what reads the history.
 
 export type RuntimeDeps = {
   readonly db: LocalDb;
@@ -36,16 +37,22 @@ export type RuntimeDeps = {
   readonly report: ReportError;
 };
 
-type Runtime = { readonly dispatch: Dispatch; readonly gesture: GestureRunner };
+type Runtime = {
+  readonly dispatch: Dispatch;
+  readonly gesture: GestureRunner;
+  readonly history: HistoryReader;
+};
 
 export const createRuntime = (deps: RuntimeDeps): Runtime => {
   const { db, store, toasts, clock, zone, newId, report } = deps;
   ensureFirstSettings(db, deps.locale);
   storeShippedCatalog(db, deps.shippedCatalog);
   showCatalog(deps.shownCatalog, readCatalog(db));
-  projectInto(store, createSqliteReadModel(db));
+  const model = createSqliteReadModel(db);
+  projectInto(store, model);
   return {
     dispatch: createDispatcher({ db, store, toasts, clock, zone, newId, report }),
     gesture: createGestureRunner({ db, store, toasts, report }),
+    history: model,
   };
 };

@@ -208,6 +208,51 @@ describe('the archive', () => {
     expect(find(row('deadlift'))).not.toBeNull();
   });
 
+  it('an own exercise is in it as one of the catalog is, and in no list, count or search', () => {
+    const own = { exerciseSlug: null, exerciseId: BENCH.id };
+    app.seed({
+      [TABLE_NAME.ArchivedExercises]: [alone(1, 'deadlift'), { ...alone(2, ''), ...own }],
+    });
+    show(<ArchiveScreen />);
+    expect(listed()).toEqual([
+      'Архив',
+      'Бицепс бедра',
+      'Становая тяга, Вес',
+      'Мои базовые',
+      'Жим в Смите, Вес',
+    ]);
+    m.unmount();
+    show(<LibraryScreen />);
+    expect(labelOf(byTestId(LIBRARY_TEST_ID.group(MINE.id)))).toBe('Мои базовые, 0 упражнений');
+    tap(MORE);
+    expect(labelOf(byTestId(OpenArchive))).toBe('Архив, 2');
+    tap(PART_TEST_ID.outside(Menu));
+    typeIn(LIBRARY_TEST_ID.Search, 'смит');
+    expect(find(LIBRARY_TEST_ID.NothingFound)).not.toBeNull();
+    m.unmount();
+    show(<ArchiveScreen />);
+    expect(labelOf(byTestId(returnExercise(BENCH.id)))).toBe('Вернуть: Жим в Смите');
+    tap(returnExercise(BENCH.id));
+    expect(toast()).toContain('Вернули: Жим в Смите → Мои базовые');
+    undo();
+    expect(app.rows(TABLE_NAME.ArchivedExercises)).toContainEqual(expect.objectContaining(own));
+  });
+
+  it('an own exercise whose group is there too comes back without a group, and «Отменить» gives it back', () => {
+    const own = { exerciseSlug: null, exerciseId: BENCH.id };
+    app.seed({
+      [TABLE_NAME.ArchivedGroups]: [groupRow(1, { ownGroupId: MINE.id })],
+      [TABLE_NAME.ArchivedExercises]: [{ ...alone(1, ''), ...own }],
+    });
+    show(<ArchiveScreen />);
+    tap(returnExercise(BENCH.id));
+    expect(toast()).toContain('Вернули: Жим в Смите → без группы');
+    expect(app.rows(TABLE_NAME.Exercises)).toMatchObject([{ id: BENCH.id, ownGroupId: null }]);
+    undo();
+    expect(app.rows(TABLE_NAME.Exercises)).toEqual([BENCH]);
+    expect(app.rows(TABLE_NAME.ArchivedExercises)).toHaveLength(1);
+  });
+
   // The example of requirements 4.9.
   it('an exercise whose group is there too comes back without a group, and the group without it', () => {
     app.seed({

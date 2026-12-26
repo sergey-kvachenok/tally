@@ -63,7 +63,7 @@ const makeExercises = (): StartedApp => {
 const editOwn = (app: StartedApp, id: string, changed: Partial<ExerciseDraft>) => {
   const row = app.state().exercises[id];
   if (row === undefined) throw new Error(`no exercise: ${id}`);
-  return save(app, openStored(row, readOwnSets(app.state(), id), defaultsOf(app)), changed);
+  return save(app, openStored(row, readOwnSets(app.state(), id), defaultsOf(app), false), changed);
 };
 
 const editCatalog = (app: StartedApp, slug: string, changed: Partial<ExerciseDraft>) => {

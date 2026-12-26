@@ -8,6 +8,7 @@ import { reportError } from '../errors/error-sink';
 import { detectLocale, refreshLocale } from '../i18n/use-messages';
 import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
+import { registerHistory } from '../store/history-reader';
 import { newUuid } from '../store/new-uuid';
 import { shownCatalogStore } from '../store/shown-catalog-store';
 import { toastStore } from '../store/toast-store';
@@ -63,7 +64,7 @@ const close = (db: LocalDb): void => {
 };
 
 const runOver = (db: LocalDb): Running => {
-  const { dispatch, gesture } = createRuntime({
+  const { dispatch, gesture, history } = createRuntime({
     db,
     store: appStore,
     toasts: toastStore,
@@ -83,12 +84,14 @@ const runOver = (db: LocalDb): Running => {
     onBackground: () => undefined,
   });
   // The last of it: a start that failed takes no command.
+  registerHistory(history);
   registerDispatcher(dispatch, gesture);
   return {
     db,
     stop: () => {
       stopWatching();
       registerDispatcher(null);
+      registerHistory(null);
     },
   };
 };
