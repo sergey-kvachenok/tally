@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { act, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { mount, type Mounted } from '@/testing/render-harness';
@@ -73,4 +73,24 @@ describe('a number wider than its place', () => {
     typeIn('field', '9');
     expect([full, sizeOf(byTestId('field'))]).toEqual([22, 22]);
   });
+});
+
+it('a field centres its number without `textAlign` until it is typed in, so that a swipe on it scrolls', () => {
+  m = mount(<Field />);
+  const look = () => {
+    const { textAlign, paddingLeft } = getComputedStyle(byTestId('field'));
+    return [textAlign, Number.parseFloat(paddingLeft)];
+  };
+  const [align, room] = look();
+  expect(align).toBe('left');
+  // (60 - 2 signs x 22 x 0.6) / 2
+  expect(room).toBeCloseTo(16.8);
+  act(() => {
+    byTestId('field').focus();
+  });
+  expect(look()).toEqual(['center', 0]);
+  act(() => {
+    byTestId('field').blur();
+  });
+  expect(look()).toEqual([align, room]);
 });
