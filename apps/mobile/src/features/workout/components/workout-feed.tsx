@@ -1,6 +1,6 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { WORKOUT_TEST_ID } from '@tally/shared/model';
-import { type ComponentRef, useCallback, useContext, useRef } from 'react';
+import { type ComponentRef, Fragment, useCallback, useContext, useRef } from 'react';
 import { View } from 'react-native';
 
 import { AddButton, OneAtATimeContext, takeFocusedField, UiText, useReveal } from '@/components/ui';
@@ -17,7 +17,8 @@ type Props = { readonly workoutId: string; readonly onAdd: () => void };
 /** The exercises of the workout, one of them open, and «+ Упражнение». */
 export const WorkoutFeed = ({ workoutId, onAdd }: Props) => {
   const t = useMessages();
-  const { gap, empty, add } = useTheme().theme.layout.workout;
+  const { colors, layout } = useTheme().theme;
+  const { empty, add } = layout.workout;
   const oneAtATime = useContext(OneAtATimeContext);
   const openedId = useOpenedId();
   const ids = useAppStore((state) => selectCardIds(state, workoutId));
@@ -34,7 +35,7 @@ export const WorkoutFeed = ({ workoutId, onAdd }: Props) => {
     [oneAtATime],
   );
   return (
-    <View style={{ gap }}>
+    <View>
       {ids.length > 0 ? null : (
         <View
           style={{
@@ -49,14 +50,13 @@ export const WorkoutFeed = ({ workoutId, onAdd }: Props) => {
         </View>
       )}
       {ids.map((id, place) => (
-        <WorkoutCard
-          key={id}
-          id={id}
-          place={place}
-          isOpen={id === openId}
-          onOpen={open}
-          frame={frame}
-        />
+        <Fragment key={id}>
+          {/* Two closed ones that are neighbours have a line between them, and the open one is a card. */}
+          {place === 0 || id === openId || ids[place - 1] === openId ? null : (
+            <View style={{ height: layout.hairline, backgroundColor: colors.line }} />
+          )}
+          <WorkoutCard id={id} place={place} isOpen={id === openId} onOpen={open} frame={frame} />
+        </Fragment>
       ))}
       <View style={{ paddingTop: add.top, paddingBottom: add.bottom }}>
         <AddButton

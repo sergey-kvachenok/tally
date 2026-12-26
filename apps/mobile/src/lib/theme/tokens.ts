@@ -301,17 +301,32 @@ export const LAYOUT = {
   tapCard: { padding: 16, gap: 12 },
   /** The exercises of a workout, one under another. */
   workout: {
-    gap: 10,
     empty: { top: 35, side: 4, bottom: 19 },
     add: { top: 10, bottom: 12 },
     closed: { minHeight: 60, vertical: 8, side: 14, gap: 10 },
-    open: { side: 12, bottom: 12, title: { top: 10, bottom: 4, left: 2, gap: 8, minHeight: 44 } },
+    open: {
+      outside: 8,
+      top: 2,
+      side: 14,
+      bottom: 14,
+      title: { top: 10, bottom: 4, left: 2, gap: 8, minHeight: 44 },
+    },
     /** A dot per set; `inLine` as wide as they may stand beside the name. */
     dots: { size: 9, gap: 3, maxWidth: 80 },
-    /** The edges of the sets before the open one and after it, each narrower than the one before by `step`. */
-    pages: { most: 3, height: 7, step: 9, radius: 12, outside: 7, above: 6, under: 6, overlap: 4 },
+    /**
+     * The sets before the open one and after it, as sheets of paper under it: of each `seen` is seen,
+     * and it is narrower by `step` a side than the one over it.
+     */
+    pages: { most: 3, height: 17, seen: 3, step: 4 },
     /** All sets in one line under them. */
-    line: { top: 6, right: 7, left: 9, minHeight: 30, chip: { side: 5, radius: 6, gap: 2 } },
+    line: {
+      top: 10,
+      right: 4,
+      bottom: 6,
+      left: 6,
+      minHeight: 34,
+      chip: { side: 5, radius: 6, gap: 2 },
+    },
     complete: { top: 8, bottom: 10, height: 56, radius: 14, gap: 8 },
     /** `textLeast`: with less room for the text its button goes under it. */
     begun: { top: 8, bottom: 2, vertical: 10, side: 12, radius: 12, gap: 8, textLeast: 140 },

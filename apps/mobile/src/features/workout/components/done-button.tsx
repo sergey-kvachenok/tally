@@ -31,8 +31,6 @@ export const DoneButton = ({ isInactive, onPress }: Props) => {
         minHeight: complete.height,
         marginTop: complete.top,
         marginBottom: complete.bottom,
-        borderWidth: theme.layout.border,
-        borderColor: isInactive ? c.line : c.text,
         borderRadius: complete.radius,
         backgroundColor: isInactive ? c.surfaceRaised : c.accentSecondary,
       }}
