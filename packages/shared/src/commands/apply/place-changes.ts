@@ -3,6 +3,9 @@
 
 type Placed = { readonly position: number };
 
+/** The place of one more row, after all of them. */
+export const placeAtEnd = (rows: readonly Placed[]): number => rows.length;
+
 /** The rows whose place in the list is not the one they have, at the place of the list. */
 export const movedToPlace = <T extends Placed>(rows: readonly T[]): readonly T[] =>
   rows.flatMap((row, position) => (row.position === position ? [] : [{ ...row, position }]));

@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import type { PlannedSet } from '../model/exercise';
 import { testUuid } from '../testing';
-import { addSet, editSet, emptiedSets, newSet, removeSet, setsRead, weightIn } from './set-editor';
+import {
+  addSet,
+  editSet,
+  emptiedSets,
+  newSet,
+  placeAfterRemoved,
+  removeSet,
+  setsRead,
+  weightIn,
+} from './set-editor';
 
 const set = (n: number, reps: number | null, isCustomized = false): PlannedSet => ({
   ...newSet(testUuid(n)),
@@ -45,6 +54,10 @@ describe('the set editor', () => {
   it('removes a set, never the only one', () => {
     expect(removeSet(THREE, 1).map(({ id }) => id)).toEqual([testUuid(1), testUuid(3)]);
     expect(removeSet([set(1, 8)], 0)).toHaveLength(1);
+    // The next one opens, and after the last one the one before it.
+    expect([0, 1, 2].map((index) => placeAfterRemoved(index, removeSet(THREE, index)))).toEqual([
+      0, 1, 1,
+    ]);
   });
 
   it('empties the first sets', () => {

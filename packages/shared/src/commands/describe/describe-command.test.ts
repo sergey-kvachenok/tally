@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { LOCALES } from '../../model/constants';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import { formatMessage } from '../../i18n/format';
 import { createMemoryModel, makeCommand, makeSettings, TEST_ID } from '../../testing';
 import { COMMAND_KIND } from '../vocabulary';
 import { describeCommand } from './describe-command';
 
-const LOCALES = ['ru', 'en', 'pl'] as const;
 const model = createMemoryModel({ [TABLE_NAME.UserSettings]: [makeSettings()] });
 
 describe('describeCommand', () => {

@@ -75,6 +75,10 @@ export const addSet = <S extends PlannedSet>(sets: SetList<S>, id: string): SetL
 export const removeSet = <S extends PlannedSet>(sets: SetList<S>, index: number): SetList<S> =>
   isOnlySet(sets) ? sets : sets.filter((_set, at) => at !== index);
 
+/** Where the set to open is among those `left` once the open one at `index` is gone: the next, or the last. */
+export const placeAfterRemoved = (index: number, left: readonly unknown[]): number =>
+  Math.min(index, left.length - 1);
+
 /** The first `count` sets with nothing entered. */
 export const emptiedSets = <S extends PlannedSet>(sets: SetList<S>, count: number): SetList<S> =>
   sets.slice(0, count).map((set) => ({ ...set, ...EMPTY_SET_VALUES, isCustomized: false }));

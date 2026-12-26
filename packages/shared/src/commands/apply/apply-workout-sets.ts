@@ -12,7 +12,7 @@ import {
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
-import { movedToPlace, withRowsBack } from './place-changes';
+import { movedToPlace, placeAtEnd, withRowsBack } from './place-changes';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
 import { applied, deleteRow, insertRow, refuse, upsertRow } from './row-change-builders';
@@ -89,7 +89,7 @@ export const applyAddWorkoutSet: Applier<typeof COMMAND_KIND.AddWorkoutSet> = (m
     insertRow(TABLE_NAME.WorkoutSets, {
       id,
       workoutExerciseId,
-      position: found.sets.length,
+      position: placeAtEnd(found.sets),
       ...setNumbersOf(last),
       doneAt: null,
     }),

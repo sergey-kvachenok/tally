@@ -16,6 +16,7 @@ import type { Applier } from './apply-result';
 import { newCard } from './card-changes';
 import { openCatalogExerciseOf } from './catalog-exercise-of';
 import { knownGroups } from './known-groups';
+import { placeAtEnd } from './place-changes';
 import type { ReadModel } from './read-model';
 import { applied, insertRow, refuse, upsertRow } from './row-change-builders';
 import { type Found, runningWorkoutOf } from './running-workout-of';
@@ -85,7 +86,7 @@ export const applyAddWorkoutExercise: Applier<typeof COMMAND_KIND.AddWorkoutExer
   const row = {
     ...card,
     ...cardSettingsOf(exercise, defaults),
-    position: (cards.at(-1)?.position ?? -1) + 1,
+    position: placeAtEnd(cards),
   };
   return applied(newCard(row, cardSetsOf(exercise, sets, defaults)));
 };
