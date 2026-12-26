@@ -53,8 +53,8 @@ paths:
   the running workout reads no history. After a start of the app the history is read once for each
   exercise, as its card first opens. What was read is kept per workout and exercise
   (`readPastTimes`, `src/lib/store/history-reader.ts`) and read again when a history row changes: a write of
-  a workout row and one that comes from no command forget it (`store-writes.ts`), and so must a command that
-  edits a finished workout (step 12). An exercise that is only being created is not asked about. Caches
+  a workout row and one that comes from no command forget it (`store-writes.ts`), so does a gesture that
+  rolls back (`gesture.ts`), and so must a command that edits a finished workout (step 12). An exercise that is only being created is not asked about. Caches
   and queues are bounded.
 - **One gesture = one transaction**, one store notification, one toast (`GestureRunner`). All or
   nothing, and the outcomes stay apart. A throw rolls SQLite back and brings the store and the toast
