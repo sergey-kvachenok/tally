@@ -11,4 +11,5 @@ catalog entry keeps its type and its cardio fields". To edit it:
 - **Keep the slug,** of a renamed exercise too: what a user records names a catalog exercise by it.
 - **To take an exercise out,** add `"isRetired": true` to its entry and leave the rest.
 - **`pnpm catalog:check`** compares the source with the one on `develop` and says what is refused and
-  what to do. CI runs it on every pull request.
+  what to do. CI runs it on every pull request. Run by hand on a branch behind `develop`, it also names
+  what the branch does not have yet: merge `develop` first.
