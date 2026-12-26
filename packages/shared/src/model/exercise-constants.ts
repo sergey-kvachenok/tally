@@ -74,8 +74,7 @@ export const DISTANCE_PRECISION = 0.1;
 /** The decimals of a stored number that has a unit: a weight, a weight step, a distance. */
 export const MEASURE_SCALE = 2;
 
-// The bounds of requirements 2.3; of a number that has a unit: measure-bounds.ts. A whole exercise at
-// its bounds fits into one command of the server's size cap (commands.md, "Envelope").
+// The bounds of requirements 2.3; of a number that has a unit: measure-bounds.ts.
 
 /** The least weight step. */
 export const WEIGHT_STEP_MIN = 0.01;

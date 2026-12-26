@@ -27,7 +27,6 @@ export { InactiveAction } from './inactive-action';
 export { InfoBox } from './info-box';
 export { PillButton } from './pill-button';
 export { ReadOnly, useIsReadOnly } from './read-only';
-export { Notice } from './notice';
 export { RowGroup } from './row-group';
 export { ListFold } from './list-fold';
 export { ListRow } from './list-row';

@@ -1,27 +1,13 @@
 import type { Locale } from '../model/constants';
 import { MESSAGE_KEY, type MessageKey } from './keys';
 
-// A word that agrees with a whole number: «1 изменение», «3 изменения», «5 изменений». The rules are
+// A word that agrees with a whole number: «1 упражнение», «3 упражнения», «5 упражнений». The rules are
 // written here because Hermes, which runs the app on the phone, has no Intl.PluralRules.
 
 type PluralForm = 'one' | 'few' | 'many';
 
 /** A word in each form; a language with fewer forms repeats one. */
 export type CountedWord = Readonly<Record<PluralForm, MessageKey>>;
-
-/** A change of the user's that has not reached the server. */
-export const CHANGES: CountedWord = {
-  one: MESSAGE_KEY.ChangesOne,
-  few: MESSAGE_KEY.ChangesFew,
-  many: MESSAGE_KEY.ChangesMany,
-};
-
-/** What becomes of them: «1 изменение — отправится», «3 изменения — отправятся». */
-export const WILL_BE_SENT: CountedWord = {
-  one: MESSAGE_KEY.WillBeSentOne,
-  few: MESSAGE_KEY.WillBeSentFew,
-  many: MESSAGE_KEY.WillBeSentMany,
-};
 
 /** «1 упражнение», «3 упражнения», «5 упражнений». */
 export const EXERCISES: CountedWord = {

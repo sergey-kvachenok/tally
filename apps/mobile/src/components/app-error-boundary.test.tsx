@@ -29,7 +29,7 @@ describe('AppErrorBoundary', () => {
     const retry = vi.fn(() => Promise.resolve());
     m = mount(<AppErrorBoundary error={new Error('boom')} retry={retry} />);
     expect(byTestId(ERROR_SCREEN_TEST_ID)?.textContent).toContain('Что-то пошло не так');
-    expect(logged).toHaveBeenCalledWith('[tally] render: boom');
+    expect(logged).toHaveBeenCalledWith('[tally] render: a render threw: boom');
     const button = byTestId(`${ERROR_SCREEN_TEST_ID}-retry`);
     expect(button?.textContent).toBe('Повторить');
     act(() => {

@@ -5,9 +5,6 @@ below are the target of steps 19–23, which live only in "Tally Dev" until all 
 (`platform.md`, "The pilot"). Before step 19 there is no sign-in, no server and no check of a plan,
 and no code is written for them.
 
-Still in the code until step 3a: the anonymous account, its binding, the registration of the phone
-and the session in SQLite. Nothing of it is extended.
-
 ## The server
 
 - **It holds three things:** the account, the right to Pro and opaque copies. It never holds, reads

@@ -1,5 +1,5 @@
 import { applyCommand } from '../commands/apply/apply-command';
-import type { ApplyResult, Clock } from '../commands/apply/apply-result';
+import type { ApplyResult } from '../commands/apply/apply-result';
 import type { ReadModel } from '../commands/apply/read-model';
 import type { Command } from '../commands/command';
 import { inPlaceOrder } from '../exercise/place-order';
@@ -11,13 +11,13 @@ import { isRunning } from '../model/workout';
 import { TEST_ID } from './ids';
 import { createMemoryStore, type MemorySeed, type MemoryStore } from './memory-store';
 
-// An in-memory ReadModel that commits RowWrite[] with the production LWW rule. Tests chain
+// An in-memory ReadModel that commits RowWrite[] with the production rule. Tests chain
 // commands on it and compare its domainState() before and after.
 
 export type MemoryModel = ReadModel &
   MemoryStore & {
-    /** applyCommand, then commit when it applied. */
-    execute(command: Command, clock: Clock): ApplyResult;
+    /** applyCommand, then commit when it applied; the rows say they were written at `at`. */
+    execute(command: Command, at?: string): ApplyResult;
   };
 
 export const createMemoryModel = (
@@ -72,9 +72,9 @@ export const createMemoryModel = (
         .rows(TABLE_NAME.WorkoutSets)
         .filter((set) => cardIds.includes(set.workoutExerciseId))
         .sort(inPlaceOrder),
-    execute: (command, clock) => {
-      const result = applyCommand(model, command, clock);
-      if (result.ok) store.commit(result.changes);
+    execute: (command, at) => {
+      const result = applyCommand(model, command);
+      if (result.ok) store.commit(result.changes, at);
       return result;
     },
   };

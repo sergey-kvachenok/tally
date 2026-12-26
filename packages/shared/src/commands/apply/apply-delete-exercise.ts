@@ -26,12 +26,12 @@ export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = 
   const { changes, removed } =
     running === null
       ? { changes: [], removed: [] }
-      : cardsRemoved(model, running.id, ({ exerciseId }) => exerciseId === id, command);
+      : cardsRemoved(model, running.id, ({ exerciseId }) => exerciseId === id);
   return applied(
     [
       ...changes,
-      ...sets.map((set) => deleteRow(TABLE_NAME.ExerciseSets, set.id, command)),
-      deleteRow(TABLE_NAME.Exercises, id, command),
+      ...sets.map((set) => deleteRow(TABLE_NAME.ExerciseSets, set.id)),
+      deleteRow(TABLE_NAME.Exercises, id),
     ],
     {
       kind: COMMAND_KIND.RestoreExercise,
@@ -53,13 +53,12 @@ export const applyRestoreExercise: Applier<typeof COMMAND_KIND.RestoreExercise> 
     return refuse(REFUSAL_REASON.WorkoutNotFound);
   }
   return applied([
-    upsertRow(TABLE_NAME.Exercises, { ...exercise, userId }, command),
+    upsertRow(TABLE_NAME.Exercises, { ...exercise, userId }),
     ...setChanges(
       TABLE_NAME.ExerciseSets,
       { userId, exerciseId: exercise.id },
       { sets, stored: [] },
-      command,
     ),
-    ...(running === null ? [] : cardsRestored(model, running.id, cards, command)),
+    ...(running === null ? [] : cardsRestored(model, running.id, cards)),
   ]);
 };

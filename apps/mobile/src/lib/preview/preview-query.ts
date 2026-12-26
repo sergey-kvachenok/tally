@@ -2,11 +2,10 @@
 // imports: scripts/screenshots.mjs reads this file directly, so it builds its URLs and checks
 // its pages with the same keys the preview parses and writes.
 
-/** Query keys of a preview URL: the theme, the mode, the state of the sync and the workout it opens with. */
+/** Query keys of a preview URL: the theme, the mode and the workout it opens with. */
 export const PREVIEW_QUERY = {
   Theme: 'theme',
   Mode: 'mode',
-  Sync: 'sync',
   Workout: 'workout',
 } as const;
 type PreviewQueryKey = (typeof PREVIEW_QUERY)[keyof typeof PREVIEW_QUERY];
@@ -46,14 +45,6 @@ export const PREVIEW_NAME = {
   ArchivedGroup: 'Старая программа',
 } as const;
 
-/** What a preview shows of the sync: nothing to say, or a refused change with and without a network. */
-export const PREVIEW_SYNC = {
-  Sent: 'sent',
-  Refused: 'refused',
-  RefusedOffline: 'refused-offline',
-} as const;
-export type PreviewSync = (typeof PREVIEW_SYNC)[keyof typeof PREVIEW_SYNC];
-
 /**
  * The running workout of a preview: none; one without exercises; one exercise at its first, a middle and
  * its last set, and one with nothing in its sets; and several exercises, the first finished, the second
@@ -74,12 +65,10 @@ export type PreviewWorkout = (typeof PREVIEW_WORKOUT)[keyof typeof PREVIEW_WORKO
 export const previewSelection = (
   theme: string,
   mode: string,
-  sync: PreviewSync = PREVIEW_SYNC.Sent,
   workout: PreviewWorkout = PREVIEW_WORKOUT.None,
 ): PreviewSelection => ({
   [PREVIEW_QUERY.Theme]: theme,
   [PREVIEW_QUERY.Mode]: mode,
-  [PREVIEW_QUERY.Sync]: sync,
   [PREVIEW_QUERY.Workout]: workout,
 });
 

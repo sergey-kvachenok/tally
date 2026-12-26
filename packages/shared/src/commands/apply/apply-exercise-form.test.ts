@@ -4,7 +4,6 @@ import { newSet } from '../../exercise/set-editor';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
-  fixedClock,
   makeArchivedGroup,
   makeCommand,
   makeExercise,
@@ -19,7 +18,6 @@ import { describeCommand } from '../describe/describe-command';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 
-const clock = fixedClock();
 const EXERCISES = TABLE_NAME.Exercises;
 const SETS = TABLE_NAME.ExerciseSets;
 const FIRST = TEST_ID.ExerciseSet;
@@ -41,7 +39,7 @@ describe('CreateExercise', () => {
 
   it('makes the exercise, with no workouts, and its sets in the order of the form', () => {
     const model = createMemoryModel();
-    const result = model.execute(create, clock);
+    const result = model.execute(create);
     expect(model.getExercise(TEST_ID.Exercise)).toMatchObject(
       makeExercise({ muscleGroup: 'chest' }),
     );
@@ -56,7 +54,7 @@ describe('CreateExercise', () => {
 
   it('refuses an exercise that is there', () => {
     const model = createMemoryModel({ [EXERCISES]: [makeExercise()] });
-    expect(model.execute(create, clock)).toEqual({
+    expect(model.execute(create)).toEqual({
       ok: false,
       refusal: REFUSAL_REASON.ExerciseExists,
     });
@@ -75,7 +73,7 @@ describe('SaveExercise', () => {
       [EXERCISES]: [makeExercise({ note: 'Сиденье на 4' })],
       [SETS]: [makeExerciseSet({ reps: 8 }), makeExerciseSet({ id: SECOND, position: 1 }), other],
     });
-    const result = model.execute(save, clock);
+    const result = model.execute(save);
     expect(result.ok && result.inverse).toBeUndefined();
     expect(model.getExercise(TEST_ID.Exercise)).toMatchObject({
       name: 'Жим',
@@ -89,7 +87,7 @@ describe('SaveExercise', () => {
   });
 
   it('refuses an exercise that is not there', () => {
-    expect(createMemoryModel().execute(save, clock)).toEqual({
+    expect(createMemoryModel().execute(save)).toEqual({
       ok: false,
       refusal: REFUSAL_REASON.ExerciseNotFound,
     });
@@ -112,16 +110,16 @@ describe('the group of an own exercise', () => {
   const save = makeCommand(COMMAND_KIND.SaveExercise, inOwn);
 
   it('is an own group there is, not in the archive', () => {
-    expect(createMemoryModel().execute(create, clock)).toEqual({
+    expect(createMemoryModel().execute(create)).toEqual({
       ok: false,
       refusal: REFUSAL_REASON.GroupNotFound,
     });
-    expect(createMemoryModel(ARCHIVED).execute(create, clock)).toEqual({
+    expect(createMemoryModel(ARCHIVED).execute(create)).toEqual({
       ok: false,
       refusal: REFUSAL_REASON.GroupArchived,
     });
     const model = createMemoryModel(KNOWN);
-    expect(model.execute(create, clock).ok).toBe(true);
+    expect(model.execute(create).ok).toBe(true);
     expect(model.rows(EXERCISES)).toMatchObject([OWN]);
   });
 
@@ -131,16 +129,16 @@ describe('the group of an own exercise', () => {
     const away = makeCommand(COMMAND_KIND.SaveExercise, makeExerciseForm());
     const remove = makeCommand(COMMAND_KIND.DeleteExercise, { id: TEST_ID.Exercise });
     for (const command of [save, away, remove]) {
-      expect(model.execute(command, clock)).toEqual(refused);
+      expect(model.execute(command)).toEqual(refused);
     }
     const outside = createMemoryModel({ ...ARCHIVED, [EXERCISES]: [makeExercise()] });
-    expect(outside.execute(save, clock)).toEqual(refused);
+    expect(outside.execute(save)).toEqual(refused);
   });
 
   it('does not stop the «Отменить» of a delete made before it was archived', () => {
     const model = createMemoryModel(ARCHIVED);
     const restore = makeCommand(COMMAND_KIND.RestoreExercise, stored);
-    expect(model.execute(restore, clock).ok).toBe(true);
+    expect(model.execute(restore).ok).toBe(true);
     expect(model.rows(EXERCISES)).toMatchObject([OWN]);
   });
 

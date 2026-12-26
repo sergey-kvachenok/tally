@@ -35,8 +35,6 @@ type TableFacts<T extends TableName> = {
   /** Each list: the fields only one row holds together, besides the key. */
   readonly unique?: readonly (readonly FieldOf<T>[])[];
   readonly uniqueWhileNull?: readonly UniqueWhileNull<FieldOf<T>, NullableFieldOf<T>>[];
-  /** Per field that names a row of another table, that table: the row goes with the one it names. */
-  readonly cascade?: Readonly<Partial<Record<FieldOf<T>, TableName>>>;
 };
 
 /** The field that names the owner of a row, the same in every table. */
@@ -61,9 +59,9 @@ export const TABLE_FACTS = {
     unique: ONCE_PER_GROUP,
   },
   exercises: { key: 'id', ops: [Upsert, Delete] },
-  exercise_sets: { key: 'id', ops: [Upsert, Delete], cascade: { exerciseId: 'exercises' } },
+  exercise_sets: { key: 'id', ops: [Upsert, Delete] },
   exercise_edits: { key: 'id', ops: [Upsert], unique: [[OWNER_FIELD, 'exerciseSlug']] },
-  exercise_edit_sets: { key: 'id', ops: [Upsert, Delete], cascade: { editsId: 'exercise_edits' } },
+  exercise_edit_sets: { key: 'id', ops: [Upsert, Delete] },
   archived_exercises: {
     key: 'id',
     ops: [Upsert, Delete],
@@ -76,10 +74,9 @@ export const TABLE_FACTS = {
       { index: 'workouts_active_idx', fields: [OWNER_FIELD], whileNull: 'finishedAt' },
     ],
   },
-  workout_exercises: { key: 'id', ops: [Upsert, Delete], cascade: { workoutId: 'workouts' } },
+  workout_exercises: { key: 'id', ops: [Upsert, Delete] },
   workout_sets: {
     key: 'id',
     ops: [Upsert, Delete],
-    cascade: { workoutExerciseId: 'workout_exercises' },
   },
 } as const satisfies { readonly [T in TableName]: TableFacts<T> };

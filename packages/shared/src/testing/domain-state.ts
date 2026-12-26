@@ -19,8 +19,8 @@ const projectRow = (row: StoredRow): StoredRow =>
   Object.fromEntries(Object.entries(row).filter(([key]) => !CLOCK_FIELDS.includes(key)));
 
 /**
- * Inverse round trips are equal field for field except the clocks: clientTs / updatedAt move
- * forward by design (last write wins), so comparing them would forbid a correct undo.
+ * Inverse round trips are equal field for field except the clocks, clientTs / updatedAt: they say when
+ * a row was written last, and an undo writes it later.
  */
 export const projectDomainState = (rows: DomainRows): DomainState => {
   const state: Partial<Record<TableName, readonly StoredRow[]>> = {};

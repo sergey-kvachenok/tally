@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-// Two apps on one phone: APP_ENV selects applicationId, name and update channel.
+// Two apps on one phone: APP_ENV selects applicationId and name, and is the update channel.
 // Secrets never live here; EXPO_PUBLIC_* come from .env locally and EAS Secrets in CI.
 const APP_ENV = process.env.APP_ENV === 'prod' ? 'prod' : 'dev';
 
@@ -21,8 +21,8 @@ const SENTRY_PLUGIN = {
 };
 
 const APP = {
-  dev: { name: 'Tally Dev', applicationId: 'app.tally.dev', scheme: 'tally-dev', channel: 'dev' },
-  prod: { name: 'Tally', applicationId: 'app.tally', scheme: 'tally', channel: 'prod' },
+  dev: { name: 'Tally Dev', applicationId: 'app.tally.dev', scheme: 'tally-dev' },
+  prod: { name: 'Tally', applicationId: 'app.tally', scheme: 'tally' },
 }[APP_ENV];
 
 // The approved logo (logo.svg) and, beside it, its PNG renders for the launchers; both apps
@@ -78,7 +78,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => ({
   runtimeVersion: { policy: 'fingerprint' },
   updates: {
     ...(EAS_PROJECT_ID ? { url: `https://u.expo.dev/${EAS_PROJECT_ID}` } : {}),
-    requestHeaders: { 'expo-channel-name': APP.channel },
+    requestHeaders: { 'expo-channel-name': APP_ENV },
     fallbackToCacheTimeout: 0,
   },
   android: {

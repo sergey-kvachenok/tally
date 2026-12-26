@@ -11,7 +11,6 @@ import {
   groupTileMessage,
   withoutGroupMessage,
 } from './library-messages';
-import { discardedMessage, refusedMessage, unsentMessage } from './sync-messages';
 
 const CHEST = { key: 'chest', ownName: null, isArchived: false };
 
@@ -27,51 +26,17 @@ describe('formatMessage', () => {
     expect(formatMessage('ru', number)).toBe('Не меньше 2,5');
   });
 
-  it.each([
-    ['ru', ['1 изменение — отправится', '3 изменения — отправятся', '5 изменений — отправятся']],
-    ['ru', ['11 изменений — отправятся', '12 изменений — отправятся', '21 изменение — отправится']],
-    ['ru', ['22 изменения — отправятся', '111 изменений — отправятся']],
-    ['pl', ['1 zmiana — wyślemy', '3 zmiany — wyślemy', '5 zmian — wyślemy', '12 zmian — wyślemy']],
-    ['pl', ['21 zmian — wyślemy', '22 zmiany — wyślemy', '112 zmian — wyślemy']],
-    ['en', ['1 change — will be sent', '2 changes — will be sent', '21 changes — will be sent']],
-  ] as const)('writes the words that agree with a number in its form: %s', (locale, texts) => {
-    for (const text of texts) {
-      expect(formatMessage(locale, unsentMessage(parseInt(text, 10), 'network'))).toContain(text);
-    }
-  });
-
-  // The texts of requirements 8 «Аккаунт» and «Сервер не принял изменение».
-  it('names what the waiting changes wait for', () => {
-    const waiting = 'Не отправлено: 2 изменения — отправятся, когда';
-    expect(formatMessage('ru', unsentMessage(2, 'network'))).toBe(`${waiting} будет сеть`);
-    expect(formatMessage('ru', unsentMessage(2, 'session'))).toBe(`${waiting} войдёте снова`);
-    expect(formatMessage('ru', unsentMessage(2, 'refusal'))).toBe(
-      `${waiting} решите, что делать с непринятым изменением`,
-    );
-  });
-
-  it.each([
-    [1, '1 изменение. Сервер его не принял, на телефоне оно есть.'],
-    [2, '2 изменения. Сервер их не принял, на телефоне они есть.'],
-    [21, '21 изменение. Сервер их не принял, на телефоне они есть.'],
-  ])('says of %s refused changes how many they are', (count, text) => {
-    expect(formatMessage('ru', refusedMessage(count))).toBe(`Не сохранено в аккаунте: ${text}`);
-  });
-
   it('says how many exercises have no group', () => {
     expect(formatMessage('ru', withoutGroupMessage(1))).toBe('1 упражнение без группы');
     expect(formatMessage('ru', withoutGroupMessage(2))).toBe('2 упражнения без группы');
   });
 
-  it('says how many were discarded', () => {
-    expect(formatMessage('ru', discardedMessage(1))).toBe('Убрано: 1 изменение');
-    expect(formatMessage('pl', discardedMessage(5))).toBe('Odrzucono: 5 zmian');
-  });
-
   it.each([
     ['ru', ['0 упражнений', '1 упражнение', '4 упражнения', '11 упражнений', '24 упражнения']],
+    ['ru', ['21 упражнение', '112 упражнений']],
     ['en', ['0 exercises', '1 exercise', '4 exercises', '11 exercises', '24 exercises']],
     ['pl', ['0 ćwiczeń', '1 ćwiczenie', '4 ćwiczenia', '11 ćwiczeń', '24 ćwiczenia']],
+    ['pl', ['21 ćwiczeń', '112 ćwiczeń']],
   ] as const)('says how many exercises there are: %s', (locale, texts) => {
     for (const text of texts) {
       expect(formatMessage(locale, exerciseCountMessage(parseInt(text, 10)))).toBe(text);

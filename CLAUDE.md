@@ -17,8 +17,8 @@ never a choice.
 Stack: pnpm monorepo — `packages/shared` (pure TS + Zod), `apps/mobile` (Expo, expo-router, SQLite).
 Branches and environments: `decisions/platform.md`.
 
-The code still holds the old way: the sync, the account and the queue until step 3a, the owner and
-the clocks of the rows until 3b. Nothing of it is extended.
+The code still holds the old way: the owner and the clocks of the rows until step 3b. Nothing of it is
+extended.
 
 ## 1. One source of truth
 

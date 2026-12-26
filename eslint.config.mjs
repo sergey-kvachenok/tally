@@ -10,11 +10,6 @@ import tseslint from 'typescript-eslint';
 const HEX_COLOUR = String.raw`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$`;
 const FONT_NAME = String.raw`\b(Onest|Manrope|IBM ?Plex|Golos ?Text|Unbounded)\b`;
 
-/** supabase-js is used only in src/lib/sync. */
-const SUPABASE_IN_SYNC = {
-  group: ['@supabase/*'],
-  message: 'supabase-js lives only in src/lib/sync.',
-};
 /** Features talk to each other only through their index.ts barrels. */
 const FEATURE_BARREL = {
   group: ['@/features/*/*', '!@/features/*/index'],
@@ -200,7 +195,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['react', 'react-*', 'expo', 'expo-*', '@expo/*', '@supabase/*'],
+              group: ['react', 'react-*', 'expo', 'expo-*', '@expo/*'],
               message: 'packages/shared is pure TS + zod.',
             },
           ],
@@ -209,14 +204,13 @@ export default tseslint.config(
     },
   },
   {
-    // supabase-js is used only in src/lib/sync.
+    // Screens reach the store through its hooks and other features through their barrels.
     files: ['apps/mobile/app/**', 'apps/mobile/src/features/**', 'apps/mobile/src/components/**'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
-            SUPABASE_IN_SYNC,
             {
               group: ['zustand', 'zustand/*'],
               message: 'Screens read the app store through useAppStore only.',
@@ -230,7 +224,6 @@ export default tseslint.config(
   {
     // The rest of src/lib (runtime, store, …) imports shared through its entry points.
     files: ['apps/mobile/src/lib/**/*.{ts,tsx}'],
-    ignores: ['apps/mobile/src/lib/sync/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -254,7 +247,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@tally/shared', '@tally/shared/*', '@supabase/*', '@/features/*'],
+              group: ['@tally/shared', '@tally/shared/*', '@/features/*'],
               message: 'components/ui is domain-free.',
             },
           ],
@@ -267,7 +260,7 @@ export default tseslint.config(
     // It may import zustand; every other import rule of the features still holds.
     files: ['apps/mobile/src/features/*/hooks/*-ui-store.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [SUPABASE_IN_SYNC, FEATURE_BARREL] }],
+      'no-restricted-imports': ['error', { patterns: [FEATURE_BARREL] }],
     },
   },
   {

@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND } from '@tally/shared/commands';
 import type { Group } from '@tally/shared/exercise';
 import { groupArchivedMessage, MESSAGE_KEY } from '@tally/shared/i18n';
 import { APP_ROUTES, groupFieldsOf, type GroupKey, TAB } from '@tally/shared/model';
@@ -13,8 +13,6 @@ import { groupsOf } from '../lib/library';
 import { orderGroups } from '../lib/order-groups';
 import { returnGroup } from '../lib/return-commands';
 
-const source = COMMAND_SOURCE.Ui;
-
 /** What is done to a group itself (requirements 4.8, 4.9); false: it could not be, and nothing changed. */
 export const useGroupGestures = () => {
   const gesture = useGesture();
@@ -22,7 +20,7 @@ export const useGroupGestures = () => {
   const create = (name: string): boolean => {
     const id = newUuid();
     const payload = { id, placeId: newUuid(), name };
-    const input = { kind: COMMAND_KIND.CreateGroup, payload, source };
+    const input = { kind: COMMAND_KIND.CreateGroup, payload };
     if (!gesture(input, { undoable: false })) return false;
     router.push(APP_ROUTES.libraryGroup(id));
     showDone({ key: MESSAGE_KEY.ToastGroupCreated, params: { name } });
@@ -30,12 +28,12 @@ export const useGroupGestures = () => {
   };
   /** The new name says itself: nothing else is said. */
   const rename = (id: GroupKey, name: string): boolean =>
-    gesture({ kind: COMMAND_KIND.RenameGroup, payload: { id, name }, source }, { undoable: false });
+    gesture({ kind: COMMAND_KIND.RenameGroup, payload: { id, name } }, { undoable: false });
   /** The library opens; `count` is how many exercises went with the group. */
   const archive = (group: Group, count: number): void => {
     const payload = { id: newUuid(), ...groupFieldsOf(group.key) };
     const isArchived = gesture(
-      { kind: COMMAND_KIND.ArchiveGroup, payload, source },
+      { kind: COMMAND_KIND.ArchiveGroup, payload },
       { message: groupArchivedMessage(group, count) },
     );
     if (isArchived) router.dismissTo(APP_ROUTES.tab(TAB.Library));

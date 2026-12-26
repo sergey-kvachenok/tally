@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { cardExerciseOf, startSets } from '@tally/shared/workout';
 import { useCallback } from 'react';
@@ -21,7 +21,6 @@ export const useAddExercise = (workoutId: string): ((id: string, name: string) =
       const library = isOwn ? readOwnSets(state, id) : readCatalogEditSets(state, id);
       const isAdded = gesture({
         kind: COMMAND_KIND.AddWorkoutExercise,
-        source: COMMAND_SOURCE.Ui,
         payload: ({ newId }) => {
           cardId = newId();
           return {

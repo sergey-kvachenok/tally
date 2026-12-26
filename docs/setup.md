@@ -6,14 +6,13 @@ the local `.env`.
 
 ## Identifiers
 
-Account and project identifiers are not secrets (the Supabase URL ships in the app), but they
-never appear in tracked files (`pnpm ids:check` refuses them). Each lives in the environment;
-the commands below read it from the shell. GitHub stores them as secrets, not variables: the
+Account and project identifiers are not secrets, but they never appear in tracked files
+(`pnpm ids:check` refuses them). Each lives in the environment; the commands below read it from the shell. GitHub stores them as secrets, not variables: the
 repository is public and only a secret's value is masked in the workflow logs.
 
 | Variable                    | What                                   | Lives in                                                        |
 | --------------------------- | -------------------------------------- | --------------------------------------------------------------- |
-| `SUPABASE_PROJECT_REF_DEV`  | ref of the dev Supabase project        | GitHub secret; your local env file                              |
+| `SUPABASE_PROJECT_REF_DEV`  | ref of the dev Supabase project        | your local env file                                             |
 | `SUPABASE_PROJECT_REF_PROD` | ref of the prod Supabase project       | your local env file, once the project exists                    |
 | `SENTRY_ORG`                | slug of the Sentry organization        | GitHub secret; EAS `preview`, `production`; your local env file |
 | `EAS_PROJECT_ID`            | EAS project id (`eas init`, §2 step 3) | GitHub secret; EAS environment; `.env`                          |
@@ -30,7 +29,7 @@ set -a; . /path/to/your-local-ids.env; set +a
 ```bash
 corepack enable && corepack prepare pnpm@12.26.0 --activate   # or: npm i -g pnpm@12
 pnpm install
-cp .env.example .env            # fill in the dev project URL and anon key
+cp .env.example .env            # the Sentry DSN; empty = no error reports
 pnpm check                      # the repository checks (the `check` script of package.json)
 ```
 
@@ -44,24 +43,12 @@ work: the app uses native modules).
 3. Put the id into the environment of every build and CI run: `EAS_PROJECT_ID=<id>`
    (`app.config.ts` reads it; add it to `.env` locally and as an **EAS environment variable**
    plus a GitHub secret).
-4. The app's two Supabase values, per EAS environment, in plain text (they ship in the app, and
-   `eas update` cannot read a secret one):
-
-   ```bash
-   eas env:set --name EXPO_PUBLIC_SUPABASE_URL --value "https://$SUPABASE_PROJECT_REF_DEV.supabase.co" --environment development --environment preview --visibility plaintext --non-interactive
-   eas env:set --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value '<anon key of the dev project>' --environment development --environment preview --visibility plaintext --non-interactive
-   ```
-
-   `production` gets the prod project's values when that project exists (§3 step 2).
-   `EXPO_PUBLIC_ENV` is not set here: `eas.json` gives it to a build, the deploy workflows to an
-   update.
-
-5. Create a personal access token at expo.dev → `EXPO_TOKEN` (GitHub secret).
-6. The Android signing key of the dev app, once, before CI builds: in `apps/mobile`,
+4. Create a personal access token at expo.dev → `EXPO_TOKEN` (GitHub secret).
+5. The Android signing key of the dev app, once, before CI builds: in `apps/mobile`,
    `APP_ENV=dev eas credentials --platform android` → profile `preview` → set up a new keystore,
    and keep a downloaded copy. An installed app is updated only by a build signed with the same key.
    Without this step the first non-interactive build makes a key by itself (EAS CLI 18.2 and later).
-7. First builds, installed on your own phone:
+6. First builds, installed on your own phone:
    `eas build --profile development --platform android` (dev client, "Tally Dev")
    from step 21, `eas build --profile production --platform android` (AAB for Play; a local APK for
    yourself: `eas build --profile production --platform android --local` after changing
@@ -69,9 +56,8 @@ work: the app uses native modules).
 
 ## 3. Supabase
 
-1. One project exists: dev, `$SUPABASE_PROJECT_REF_DEV`. The app talks to it until step 3a (its
-   address and key: §2 step 4), with anonymous sign-ins on (Authentication → Providers). What happens
-   to it then: `docs/knowledge-map/decisions/platform.md`, "The dev project of Supabase".
+1. One project exists: dev, `$SUPABASE_PROJECT_REF_DEV`. The app does not talk to it; what it is kept
+   for: `docs/knowledge-map/decisions/platform.md`, "The dev project of Supabase".
 2. Prod, `$SUPABASE_PROJECT_REF_PROD`, is created at step 21, and every line about it here waits for
    that.
 
@@ -96,22 +82,25 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
 
    `tally-mobile` is the phone app, `tally-edge` the Edge Functions (none at present). The two
    `PUT`s turn on **Prevent Storing of IP Addresses** (Project Settings → Security & Privacy);
-   **Data Scrubber** stays on (the default). The mobile app already sends no PII (only the
-   anonymous user id); this makes the server side match. Check:
+   **Data Scrubber** stays on (the default). The app itself names no user; this makes the server side
+   match. Check:
    `sentry api projects/$SENTRY_ORG/tally-edge/ | jq '{scrubIPAddresses, dataScrubber}'` → both
    `true`, and the same for `tally-mobile`.
 
-   Sentry still derives the user's city from the IP address it does not store, so `tally-mobile`
-   also has an **Advanced Data Scrubbing** rule that removes it (`tally-edge` gets the same rule
-   with its first function):
+   Sentry still derives the user's city from the IP address it does not store, and the native SDK adds
+   to a crash an id of the installation, the phone and its state, which the filter of the app does not
+   see. So `tally-mobile` also has **Advanced Data Scrubbing** rules that remove them, and the messages
+   of errors with them (what a report holds: `docs/knowledge-map/decisions/local-data.md`, "Errors";
+   `tally-edge` gets the rule for `$user` with its first function):
 
    ```bash
-   echo '{"relayPiiConfig":"{\"rules\":{\"0\":{\"type\":\"anything\",\"redaction\":{\"method\":\"remove\"}}},\"applications\":{\"$user.geo.**\":[\"0\"]}}"}' |
+   echo '{"relayPiiConfig":"{\"rules\":{\"0\":{\"type\":\"anything\",\"redaction\":{\"method\":\"remove\"}}},\"applications\":{\"$user.**\":[\"0\"],\"$breadcrumb.**\":[\"0\"],\"$error.value\":[\"0\"],\"$logentry.**\":[\"0\"],\"extra.**\":[\"0\"],\"contexts.device.id\":[\"0\"],\"contexts.device.name\":[\"0\"],\"contexts.device.boot_time\":[\"0\"],\"contexts.device.timezone\":[\"0\"],\"contexts.device.locale\":[\"0\"],\"contexts.device.connection_type\":[\"0\"],\"contexts.app.app_start_time\":[\"0\"],\"contexts.app.permissions\":[\"0\"],\"contexts.os.kernel_version\":[\"0\"]}}"}' |
      sentry api projects/$SENTRY_ORG/tally-mobile/ -X PUT --input -
    ```
 
-   The page then lists `[Remove] [Anything] from [$user.geo.**]`. The command replaces every advanced
-   rule of the project: when others exist, add this one to them.
+   The page then lists `[Remove] [Anything] from […]` for each of them. The command replaces every
+   advanced rule of the project: when others exist, add these to them. The fields of the phone are named
+   one by one because a rule for all of them (`contexts.device.**`) is accepted and removes nothing.
 
 2. DSNs: `sentry dsn list $SENTRY_ORG/tally-mobile` and
    `sentry dsn list $SENTRY_ORG/tally-edge`. A DSN is public (it ships in the app) but stays out
@@ -183,8 +172,11 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
    `throw new Error('sentry verify')` in a screen, not committed) — the app shows "Something
    went wrong" with "Try again". Then
    `sentry issue list $SENTRY_ORG/tally-mobile --query "kind:render environment:dev" --period 1h`
-   lists the issue; `sentry issue view <short id>` shows a user with only `id`: no IP
-   address and no city.
+   lists the issue; `sentry issue view <short id>` shows its kind and operation, the stack and the
+   versions, and no message, user, city, device or breadcrumbs. A native crash (in a release build:
+   `adb shell am crash app.tally.dev`, then a start of the app, which sends it; it is listed after some
+   minutes) holds the same and, of the phone, its model and the numbers of its state, but no `id`,
+   `timezone` or `locale`.
 2. Source maps: after the first `deploy-dev` run with the token, an error thrown by the OTA
    update shows `apps/mobile` file names and lines in its stack trace, not
    `index.android.bundle`.
@@ -204,22 +196,11 @@ names no target branch, so Dependabot's pull requests go to the default branch).
   | ---------------------------------- | ---------------------------------------------------------------------- |
   | `EXPO_TOKEN`                       | deploy-dev, deploy-prod (`eas update`, `eas build`, `eas submit`)      |
   | `EAS_PROJECT_ID`                   | deploy-dev, deploy-prod (`app.config.ts`)                              |
-  | `SUPABASE_PROJECT_REF_DEV`         | deploy-dev (hides it in the public log; see "Identifiers")             |
   | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`)                                             |
   | `SEMGREP_APP_TOKEN`                | ci (optional; without it `semgrep ci` runs with the public rule packs) |
   | `SENTRY_AUTH_TOKEN`                | deploy-dev, deploy-prod (source maps after `eas update`; optional)     |
   | `SENTRY_ORG`                       | deploy-dev, deploy-prod (organization slug)                            |
   | `SENTRY_PROJECT`                   | deploy-dev, deploy-prod (`tally-mobile`)                               |
-
-  The address of the dev project in the EAS environment holds its ref, so without the secret
-  `deploy-dev` stops before it publishes anything:
-
-  ```bash
-  gh secret set SUPABASE_PROJECT_REF_DEV --body "$SUPABASE_PROJECT_REF_DEV"
-  ```
-
-  A repository variable of the same name left from an earlier setup is no longer read; delete
-  it (`gh variable delete SUPABASE_PROJECT_REF_DEV`).
 
 - Protect each branch that `docs/knowledge-map/decisions/platform.md`, "Branches", names as
   protected (why, and how a step is merged, are there): changes only through a pull request;
@@ -263,7 +244,7 @@ that build by hand (`eas submit --platform android --profile production --id <bu
 
 Until the first install (`docs/knowledge-map/decisions/platform.md`, "First install") the phone's
 local migration 1 may be rewritten (`.claude/rules/state-model.md`). A phone that ran an earlier
-version of it has `PRAGMA user_version = 1` and skips the new one, so its tables lack the new
-columns: clear the app's data (Android: Settings → Apps → Tally Dev → Storage → Clear storage)
-or reinstall the dev build after such a change. Nothing on such a phone is kept for
-compatibility.
+version of it has `PRAGMA user_version = 1` and skips the new one. A change that only took a table away
+needs nothing: the old table stays and is not read. After a change of a table the app uses, the phone
+lacks the new columns: clear the app's data (Android: Settings → Apps → Tally Dev → Storage → Clear
+storage) or reinstall the dev build. Nothing on such a phone is kept for compatibility.

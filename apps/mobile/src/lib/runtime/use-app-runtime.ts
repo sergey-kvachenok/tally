@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { appSyncErrorReporter } from '../sync/report-sync-error';
-import { reportRuntimeStart } from './report-runtime-start';
+import { ERROR_KIND } from '../errors/constants';
+import { errorDetail } from '../errors/error-detail';
+import { reportError } from '../errors/error-sink';
 import {
   type AppRuntime,
   RUNTIME_READY,
@@ -11,14 +12,14 @@ import {
 } from './runtime-state';
 import { retryRuntimeStart, type RuntimeResult, startRuntimeOnce } from './start-runtime';
 
-/** A failed start is reported (kind runtime) and shown. */
+/** A failed start is reported and shown: without a runtime every dispatch answers not_ready. */
 const settle = (result: RuntimeResult): RuntimeState => {
-  reportRuntimeStart(result, appSyncErrorReporter);
-  if (!result.ok) return { status: RUNTIME_STATUS.Failed, detail: result.detail };
-  return RUNTIME_READY;
+  if (result.ok) return RUNTIME_READY;
+  reportError(ERROR_KIND.Runtime, 'did not start', result.error);
+  return { status: RUNTIME_STATUS.Failed, detail: errorDetail(result.error) };
 };
 
-/** Starts database, dispatch and sync once from the root layout; retry after a failure. */
+/** Starts the database and dispatch once from the root layout; retry after a failure. */
 export const useAppRuntime = (): AppRuntime => {
   const [state, setState] = useState<RuntimeState>(RUNTIME_STARTING);
   useEffect(() => {

@@ -5,8 +5,8 @@ const LOW_SURROGATE_MIN = 0xdc00;
 const LOW_SURROGATE_END = 0xe000;
 
 /**
- * Text a column can store: no NUL and no lone surrogate, which has no UTF-8 form. The server the sync
- * sends to refuses both too. Validation refuses such text, it never cleans it.
+ * Text a column can store: no NUL and no lone surrogate, which has no UTF-8 form (decisions/commands.md,
+ * "Storable text"). Validation refuses such text, it never cleans it.
  */
 export const isStorableText = (text: string): boolean => {
   for (let i = 0; i < text.length; i += 1) {

@@ -1,17 +1,17 @@
 import { type LocalDb, withTransactions } from '../local-db';
 
-// Tests only: a LocalDb that records every statement by operation and table ("select outbox",
+// Tests only: a LocalDb that records every statement by operation and table ("select workouts",
 // "savepoint"), so a test holds an operation's statements under a ceiling (state-model.md).
 // Savepoints are counted too (the transaction is built on this driver).
 
 type CountingDb = LocalDb & {
   readonly statements: () => number;
-  /** Statements per "op table" key, e.g. { 'select outbox': 1, savepoint: 2 }. */
+  /** Statements per "op table" key, e.g. { 'select workouts': 1, savepoint: 2 }. */
   readonly byOp: () => Readonly<Record<string, number>>;
   readonly reset: () => void;
 };
 
-/** "select user_settings", "insert outbox", "savepoint": the operation and its first table. */
+/** "select user_settings", "insert workouts", "savepoint": the operation and its first table. */
 const keyOf = (sql: string): string => {
   const op = (/^\s*(\w+)/.exec(sql)?.[1] ?? '').toLowerCase();
   const ctes = new Set([...sql.matchAll(/(\w+)\s*(?:\([^)]*\))?\s+AS\s+\(/gi)].map((m) => m[1]));

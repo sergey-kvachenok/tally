@@ -15,12 +15,11 @@ import { openMigratedNodeDb } from './testing/node-local-db';
 import { seedChanges } from './testing/seed';
 import { writeRowChanges } from './write-row-changes';
 
-const settingsUpdate = (patch: Record<string, unknown>, clientTs: string): RowChange => ({
+const settingsUpdate = (patch: Record<string, unknown>): RowChange => ({
   table: TABLE_NAME.UserSettings,
   op: ROW_CHANGE_OP.Update,
   id: TEST_ID.User,
   patch,
-  clientTs,
 });
 
 const withSettings = () => {
@@ -28,28 +27,18 @@ const withSettings = () => {
   writeRowChanges(
     db,
     seedChanges({ [TABLE_NAME.UserSettings]: [makeSettings({ defaultRestSec: 90 })] }),
+    TEST_NOW,
   );
   return { db, model: createSqliteReadModel(db, TEST_ID.User) };
 };
 
-describe('writeRowChanges (last write wins through mergeRowChange)', () => {
-  it('inserts an upsert and patches only the fields of an update', () => {
+describe('writeRowChanges (through mergeRowChange)', () => {
+  it('inserts an upsert and patches only the fields of an update; the row says when', () => {
     const { db, model } = withSettings();
-    writeRowChanges(db, [settingsUpdate({ restTimerEnabled: false }, testIsoAt(10))]);
+    writeRowChanges(db, [settingsUpdate({ restTimerEnabled: false })], testIsoAt(10));
     expect(model.getSettings(TEST_ID.User)).toMatchObject({
       restTimerEnabled: false,
       defaultRestSec: 90,
-      clientTs: testIsoAt(10),
-    });
-  });
-
-  it('lets an older command write its own fields but never move the clocks back', () => {
-    const { db, model } = withSettings();
-    writeRowChanges(db, [settingsUpdate({ restTimerEnabled: false }, testIsoAt(10))]);
-    writeRowChanges(db, [settingsUpdate({ defaultRestSec: 60 }, testIsoAt(5))]);
-    expect(model.getSettings(TEST_ID.User)).toMatchObject({
-      restTimerEnabled: false,
-      defaultRestSec: 60,
       clientTs: testIsoAt(10),
       updatedAt: testIsoAt(10),
     });
@@ -61,16 +50,19 @@ describe('writeRowChanges (last write wins through mergeRowChange)', () => {
       table: TABLE_NAME.UserSettings,
       op: ROW_CHANGE_OP.Delete,
       id: TEST_ID.User,
-      clientTs: testIsoAt(1),
     };
-    writeRowChanges(db, [del, settingsUpdate({ restTimerEnabled: false }, testIsoAt(2))]);
+    writeRowChanges(db, [del, settingsUpdate({ restTimerEnabled: false })], testIsoAt(1));
     expect(model.getSettings(TEST_ID.User)).toBeNull();
   });
 
   it('refuses a second row of edits of one catalog exercise in one account, nothing written', () => {
     const { db, model } = withSettings();
     const write = (row: Parameters<typeof makeExerciseEdits>[0]) => {
-      writeRowChanges(db, seedChanges({ [TABLE_NAME.ExerciseEdits]: [makeExerciseEdits(row)] }));
+      writeRowChanges(
+        db,
+        seedChanges({ [TABLE_NAME.ExerciseEdits]: [makeExerciseEdits(row)] }),
+        TEST_NOW,
+      );
     };
     write({ note: 'Пояс' });
     expect(() => {
@@ -89,11 +81,11 @@ describe('writeRowChanges (last write wins through mergeRowChange)', () => {
   it('rolls the whole list back when one change fails', () => {
     const { db, model } = withSettings();
     const changes = [
-      settingsUpdate({ defaultRestSec: 30 }, testIsoAt(1)),
-      settingsUpdate({ defaultRestSec: { bad: 1 } }, testIsoAt(2)),
+      settingsUpdate({ defaultRestSec: 30 }),
+      settingsUpdate({ defaultRestSec: { bad: 1 } }),
     ];
     expect(() => {
-      writeRowChanges(db, changes);
+      writeRowChanges(db, changes, TEST_NOW);
     }).toThrow(TypeError);
     expect(model.getSettings(TEST_ID.User)?.defaultRestSec).toBe(90);
   });
@@ -101,7 +93,7 @@ describe('writeRowChanges (last write wins through mergeRowChange)', () => {
   it('drops columns the phone does not have', () => {
     const db = openMigratedNodeDb();
     const settings = { ...makeSettings(), futureColumn: 'x' };
-    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }));
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }), TEST_NOW);
     const model = createSqliteReadModel(db, TEST_ID.User);
     expect(model.getSettings(TEST_ID.User)).toMatchObject({
       ...makeSettings(),

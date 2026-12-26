@@ -85,8 +85,8 @@ describe('a running workout', () => {
   });
 });
 
-it('the catalog is whole after a first launch without a network', () => {
-  const { db, server } = startApp(catalogSource);
+it('the catalog is whole after a first launch', () => {
+  const { db } = startApp(catalogSource);
   const stored = storedCatalog(db);
   const slugs = catalogSource.exercises.map(({ slug }) => slug);
   expect(Object.keys(stored).sort()).toEqual(slugs.sort());
@@ -96,5 +96,4 @@ it('the catalog is whole after a first launch without a network', () => {
     ru: 'Бег',
     synonyms: ['jogging', 'treadmill', 'bieg', 'bieżnia', 'беговая дорожка'],
   });
-  expect(server.requests).toEqual([]);
 });

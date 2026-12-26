@@ -1,5 +1,6 @@
-import { type MemoryModel, TEST_ID } from '@tally/shared/testing';
+import type { MemoryModel } from '@tally/shared/testing';
 
+import { systemClock } from '../runtime/system-clock';
 import type { AppStore } from '../store/app-store';
 import { buildCommand } from '../store/build-command';
 import { type Dispatch, DISPATCH_FAILURE } from '../store/dispatch-types';
@@ -8,28 +9,23 @@ import { applyTouchedRows } from '../store/store-writes';
 import { toastMessageOf } from '../store/toast-message';
 import { showUndo, type ToastStore } from '../store/toast-store';
 
-/** The dispatch of a preview: the shared applier over the fixture's memory model; nothing is queued. */
+/** The dispatch of a preview: the shared applier over the fixture's memory model. */
 export const createPreviewDispatcher =
   (model: MemoryModel, store: AppStore, toasts: ToastStore): Dispatch =>
   (input, options = {}) => {
-    const clock = () => new Date();
-    const parsed = buildCommand(
-      { clock, newId: newUuid, deviceId: TEST_ID.Device, clientTsAt: (now) => now },
-      input,
-    );
+    const parsed = buildCommand({ clock: systemClock, newId: newUuid }, input);
     if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
     const { command } = parsed;
     const message = toastMessageOf(command, model, options);
-    const result = model.execute(command, clock);
+    const result = model.execute(command, systemClock().toISOString());
     if (!result.ok) {
       return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
     }
     applyTouchedRows(store, model, result.changes);
     showUndo(toasts, {
-      commandId: command.commandId,
       inverse: result.inverse,
       message,
       onUndone: options.onUndone,
     });
-    return { ok: true, command, inverse: result.inverse ?? null };
+    return { ok: true, inverse: result.inverse ?? null };
   };

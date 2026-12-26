@@ -1,10 +1,9 @@
-// pnpm screenshots — web previews of every tab in every theme × mode at 390×844, of the tabs
-// that show a refused change with one, with and without a network, and of the library after the
-// taps and the typing that open its other states, and of the running workout in each of its states. Builds the web target (expo export -p web),
-// serves it with a one-page fallback and captures every preview of apps/mobile/src/lib/preview
+// pnpm screenshots — web previews of every tab in every theme × mode at 390×844, of the library after
+// the taps and the typing that open its other states, and of the running workout in each of its states.
+// Builds the web target (expo export -p web), serves it with a one-page fallback and captures every preview of apps/mobile/src/lib/preview
 // with Playwright (decisions/platform.md). Each capture is checked right before it is written:
 // the screen's own testID is on the page with text in it, and the page root says the store holds
-// the theme, mode and state of the sync the URL asked for; the library, the form of an exercise
+// the theme, mode and workout the URL asked for; the library, the form of an exercise
 // and the workout also show what is chosen and what the state holds, and nothing of another state
 // (libraryStates, formStates, workoutStates). A
 // blank, wrong or default page fails the run. First it checks that the start route ("/") opens the first tab.
@@ -30,7 +29,6 @@ import {
   FIRST_TAB,
   LIBRARY_TEST_ID,
   LIBRARY_TEST_ID_PREFIX,
-  SYNC_TEST_ID,
   TAB,
   TABS,
   tabScreenTestId,
@@ -52,7 +50,6 @@ import {
   PREVIEW_GROUP,
   PREVIEW_NAME,
   PREVIEW_QUERY,
-  PREVIEW_SYNC,
   PREVIEW_WORKOUT,
   previewSearch,
   previewSelection,
@@ -654,21 +651,16 @@ const workoutStates = (words) => [
   },
 ];
 
-/** What is captured: every tab as it opens, the tabs that say something of the sync, the library, the workout. */
+/** What is captured: every tab as it opens, the library, the workout. */
 const scenesIn = (language) => [
   ...TABS.filter((tab) => tab !== TAB.Library).map((tab) => ({
     tab,
-    sync: PREVIEW_SYNC.Sent,
     state: null,
     ...(tab === TAB.Today ? { expected: idleToday } : {}),
   })),
-  ...[PREVIEW_SYNC.Refused, PREVIEW_SYNC.RefusedOffline].flatMap((sync) =>
-    [TAB.Today, TAB.Settings].map((tab) => ({ tab, sync, state: sync })),
-  ),
   ...[...libraryStates(FOUND_BY_SYNONYM[language], CATALOG_NAME[language]), ...formStates].map(
     (library) => ({
       tab: TAB.Library,
-      sync: PREVIEW_SYNC.Sent,
       state: library.state,
       act: library.act,
       expected: library,
@@ -676,7 +668,6 @@ const scenesIn = (language) => [
   ),
   {
     tab: TAB.Today,
-    sync: PREVIEW_SYNC.Sent,
     state: 'running',
     workout: PREVIEW_WORKOUT.Several,
     expected: { shows: [WORKOUT_TEST_ID.Running], hides: [WORKOUT_TEST_ID.Start] },
@@ -684,7 +675,6 @@ const scenesIn = (language) => [
   ...workoutStates(CATALOG_NAME[language]).map((expected) => ({
     tab: TAB.Today,
     path: APP_ROUTES.workout(),
-    sync: PREVIEW_SYNC.Sent,
     state: expected.state,
     workout: expected.workout,
     act: expected.act,
@@ -812,7 +802,7 @@ const expectState = async (
 };
 
 const capture = async (page, base, shot) => {
-  const selection = previewSelection(shot.theme, shot.mode, shot.sync, shot.workout);
+  const selection = previewSelection(shot.theme, shot.mode, shot.workout);
   const search = previewSearch(selection);
   await page.goto(`${base}${shot.path ?? APP_ROUTES.tab(shot.tab)}${search}`);
   const what = `${shot.tab} ${shot.state ?? ''} ${search}`;
@@ -823,12 +813,6 @@ const capture = async (page, base, shot) => {
   if (shot.expected === undefined) await expectText(page, tabScreenTestId(shot.tab), what);
   else await expectState(page, shot.expected, what);
   await expectSelection(page, selection, what);
-  if (shot.sync !== PREVIEW_SYNC.Sent) {
-    await expectText(page, SYNC_TEST_ID.Refused, what);
-    // The last line of «Аккаунт», when the tab has it, brings the plaque into view too.
-    const line = page.locator(byTestId(SYNC_TEST_ID.Unsent));
-    if ((await line.count()) > 0) await line.scrollIntoViewIfNeeded();
-  }
   const state = shot.state === null ? '' : `-${shot.state}`;
   const file = join(out, `${shot.tab}-${shot.theme}-${shot.mode}${state}.png`);
   await page.screenshot({ path: file });

@@ -161,7 +161,6 @@ export const MESSAGE_KEY = {
   // Settings (requirements 8): the sections, each setting with its hint and its choices.
   SettingsApp: 'settings.app',
   SettingsWorkout: 'settings.workout',
-  SettingsAccount: 'settings.account',
   SettingLanguage: 'setting.language',
   SettingLanguageHint: 'setting.language.hint',
   SettingTheme: 'setting.theme',
@@ -191,41 +190,16 @@ export const MESSAGE_KEY = {
   SettingRestTimerHintOff: 'setting.restTimer.hintOff',
   On: 'value.on',
   Off: 'value.off',
-  AccountHint: 'account.hint',
   Rest: 'field.rest',
   Less: 'action.less',
   More: 'action.more',
   Undo: 'action.undo',
   Retry: 'action.retry',
-  Discard: 'action.discard',
-  SignInAgain: 'action.signInAgain',
-  // The changes that wait for the network (requirements 8 «Аккаунт»), then the counted words of
-  // plural.ts.
-  SyncNotSent: 'sync.notSent',
-  ChangesOne: 'plural.changes.one',
-  ChangesFew: 'plural.changes.few',
-  ChangesMany: 'plural.changes.many',
-  WillBeSentOne: 'plural.willBeSent.one',
-  WillBeSentFew: 'plural.willBeSent.few',
-  WillBeSentMany: 'plural.willBeSent.many',
-  // What the waiting changes wait for (sync-messages.ts).
-  WhenNetwork: 'when.network',
-  WhenSignedIn: 'when.signedIn',
-  WhenRefusalDecided: 'when.refusalDecided',
-  // The plaque of a refused change (requirements 8 «Сервер не принял изменение»): its text, and
-  // what its actions need.
-  RefusedOne: 'refused.one',
-  RefusedMany: 'refused.many',
-  RefusedNeedsNetwork: 'refused.needsNetwork',
-  RefusedNeedsSignIn: 'refused.needsSignIn',
   // Failure screens: a render that threw (ErrorBoundary), a runtime that did not start.
   ErrorSomethingWrong: 'error.somethingWrong',
   ErrorStartFailed: 'error.startFailed',
-  // Toasts: after a command (the "Undo" toast), after a failed gesture or undo, and the
-  // discard toasts of requirements 8.
+  // Toasts: after a command (the "Undo" toast), after a failed gesture or undo.
   ToastUpdateSettings: 'toast.updateSettings',
-  ToastDiscarded: 'toast.discarded',
-  ToastDiscardFailed: 'toast.discardFailed',
   ToastGestureFailed: 'toast.gestureFailed',
   ToastUndoFailed: 'toast.undoFailed',
   // A choice or a typed number that was refused: nothing changed.

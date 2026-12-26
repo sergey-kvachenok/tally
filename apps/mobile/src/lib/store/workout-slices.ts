@@ -1,14 +1,14 @@
 import type { ReadModel } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
 
-import type { Projection } from './app-state';
+import type { AppState } from './app-state';
 import { readAgain, withIds } from './read-again';
 import type { TouchedRow } from './touched-rows';
 
 // The slices of the workouts, of the cards in them and of their sets.
 
 export type WorkoutSlices = Pick<
-  Projection,
+  AppState,
   'workouts' | 'workoutExercises' | 'workoutExerciseIds' | 'workoutSets' | 'workoutSetIds'
 >;
 

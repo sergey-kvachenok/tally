@@ -8,7 +8,6 @@ import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
   DEADLIFT,
-  fixedClock,
   JUMP_ROPE,
   makeArchivedGroup,
   makeCatalog,
@@ -27,7 +26,6 @@ import { parseCommand, type PayloadOf } from '../command';
 import { describeCommand } from '../describe/describe-command';
 import { COMMAND_KIND } from '../vocabulary';
 
-const clock = fixedClock();
 const EDITS = TABLE_NAME.ExerciseEdits;
 const SETS = TABLE_NAME.ExerciseEditSets;
 const CATALOG = makeCatalog(1, SQUAT, DEADLIFT, JUMP_ROPE);
@@ -51,7 +49,7 @@ describe('SaveCatalogExercise', () => {
   it('makes the row and its sets, with no workouts and nothing to undo', () => {
     const model = modelOf();
     const sets = [{ ...newSet(SECOND), reps: 8 }, newSet(FIRST)];
-    const result = model.execute(save({ name: 'Приседания', sets }), clock);
+    const result = model.execute(save({ name: 'Приседания', sets }));
     expect(result.ok && result.inverse).toBeUndefined();
     expect(model.rows(EDITS)).toMatchObject([makeExerciseEdits({ name: 'Приседания' })]);
     expect(model.getExerciseEditSets(TEST_ID.ExerciseEdits)).toMatchObject([
@@ -69,20 +67,20 @@ describe('SaveCatalogExercise', () => {
         makeExerciseEditSet({ id: SECOND, editsId: row.id, position: 1 }),
       ],
     });
-    model.execute(save({ restSec: 60, sets: [{ ...newSet(SECOND), reps: 3 }] }), clock);
+    model.execute(save({ restSec: 60, sets: [{ ...newSet(SECOND), reps: 3 }] }));
     expect(model.rows(EDITS)).toMatchObject([makeExerciseEdits({ id: row.id, restSec: 60 })]);
     expect(model.rows(SETS)).toMatchObject([{ id: SECOND, editsId: row.id, position: 0, reps: 3 }]);
   });
 
   it('without an edit makes no row', () => {
     const model = modelOf();
-    expect(model.execute(save({}), clock)).toEqual({ ok: true, changes: [] });
+    expect(model.execute(save({}))).toEqual({ ok: true, changes: [] });
     expect(model.rows(EDITS)).toEqual([]);
   });
 
   it('refuses an exercise the catalog has not', () => {
     const unknown = save({ exerciseSlug: 'flying', note: 'х' });
-    expect(modelOf().execute(unknown, clock)).toEqual({
+    expect(modelOf().execute(unknown)).toEqual({
       ok: false,
       refusal: 'catalog_exercise_not_found',
     });
@@ -96,7 +94,7 @@ describe('SaveCatalogExercise', () => {
       { type: 'bodyweight', sets: [{ ...newSet(FIRST), weight: 301, weightUnit: 'kg' }] },
     ],
   ])('refuses %s, by what the catalog says', (_name, values) => {
-    expect(modelOf().execute(save(values), clock)).toEqual({
+    expect(modelOf().execute(save(values))).toEqual({
       ok: false,
       refusal: 'invalid_payload',
     });
@@ -115,11 +113,11 @@ describe('SaveCatalogExercise', () => {
   ])('refuses a group that %s, under a type without groups too', (_name, seed, refusal) => {
     const cardio = { type: 'cardio', recordsTime: true, changesCardioFields: true } as const;
     const inGroup = { ownGroupId: TEST_ID.OwnGroup, changesGroup: true };
-    expect(modelOf(seed).execute(save({ ...cardio, ...inGroup }), clock)).toEqual({
+    expect(modelOf(seed).execute(save({ ...cardio, ...inGroup }))).toEqual({
       ok: false,
       refusal,
     });
-    expect(modelOf(seed).execute(save(cardio), clock).ok).toBe(true);
+    expect(modelOf(seed).execute(save(cardio)).ok).toBe(true);
   });
 
   it.each<[string, Partial<Edits>, string]>([
@@ -162,13 +160,13 @@ describe('ResetCatalogExercise', () => {
 
   it('clears every edit and the sets, and leaves the other exercises', () => {
     const model = modelOf(seed);
-    model.execute(reset, clock);
+    model.execute(reset);
     expect(model.rows(EDITS)).toMatchObject([makeExerciseEdits(), other]);
     expect(model.rows(SETS)).toEqual([]);
   });
 
   it('is undone to the same rows, sets included', () => {
-    const { before, result, undoResult, after } = roundTrip(modelOf(seed), reset, clock);
+    const { before, result, undoResult, after } = roundTrip(modelOf(seed), reset);
     expect(result.ok).toBe(true);
     expect(undoResult?.ok).toBe(true);
     expect(after).toEqual(before);
@@ -181,7 +179,6 @@ describe('ResetCatalogExercise', () => {
     const { before, result, undoResult, after } = roundTrip(
       modelOf({ [EDITS]: [row], [SETS]: sets }),
       reset,
-      clock,
     );
     expect(result.ok && parseCommand({ ...reset, ...result.inverse }).ok).toBe(true);
     expect(undoResult?.ok).toBe(true);
@@ -200,8 +197,8 @@ describe('ResetCatalogExercise', () => {
       name: 'Приседания',
       sets: [{ ...newSet(SECOND), weight: 101, weightUnit: 'lb' }],
     });
-    expect(model.execute(saved, clock)).toEqual({ ok: false, refusal: 'invalid_payload' });
-    const { before, after } = roundTrip(model, reset, clock);
+    expect(model.execute(saved)).toEqual({ ok: false, refusal: 'invalid_payload' });
+    const { before, after } = roundTrip(model, reset);
     expect(after).toEqual(before);
   });
 
@@ -223,7 +220,7 @@ describe('ResetCatalogExercise', () => {
     ['without a row', {}],
     ['reset before', { [EDITS]: [makeExerciseEdits()] }],
   ])('refuses an exercise %s: there is nothing to reset', (_name, nothing) => {
-    expect(modelOf(nothing).execute(reset, clock)).toEqual({
+    expect(modelOf(nothing).execute(reset)).toEqual({
       ok: false,
       refusal: 'nothing_edited',
     });

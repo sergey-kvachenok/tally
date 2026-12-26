@@ -1,14 +1,8 @@
-import type { ApplyResult, Clock } from '../commands/apply/apply-result';
+import type { ApplyResult } from '../commands/apply/apply-result';
 import type { Command } from '../commands/command';
-import { isoAfter } from './clock';
 import { inverseOf } from './commands';
 import type { DomainState } from './domain-state';
-import { testUuid } from './ids';
 import type { MemoryModel } from './memory-model';
-
-/** The undo runs this long after the command, inside the 5-second window. */
-const UNDO_DELAY_SEC = 3;
-const UNDO_COMMAND_NO = 0xfff;
 
 type RoundTrip = {
   readonly before: DomainState;
@@ -18,16 +12,13 @@ type RoundTrip = {
 };
 
 /**
- * Executes a command, then its inverse with a fresh commandId and a later clientTs, and
- * returns the domain state before and after: equal when the undo restores the state.
+ * Executes a command, then its inverse, and returns the domain state before and after: equal when the
+ * undo restores the state.
  */
-export const roundTrip = (model: MemoryModel, command: Command, clock: Clock): RoundTrip => {
+export const roundTrip = (model: MemoryModel, command: Command): RoundTrip => {
   const before = model.domainState();
-  const result = model.execute(command, clock);
-  const undo = inverseOf(result, {
-    commandId: testUuid(UNDO_COMMAND_NO),
-    clientTs: isoAfter(command.clientTs, UNDO_DELAY_SEC),
-  });
-  const undoResult = undo === null ? null : model.execute(undo, clock);
+  const result = model.execute(command);
+  const undo = inverseOf(result);
+  const undoResult = undo === null ? null : model.execute(undo);
   return { before, result, undoResult, after: model.domainState() };
 };

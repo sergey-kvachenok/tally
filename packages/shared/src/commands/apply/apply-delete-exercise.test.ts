@@ -5,7 +5,6 @@ import { EXERCISE_SETS_MAX } from '../../model/exercise-constants';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
-  fixedClock,
   inverseOf,
   makeCommand,
   makeExercise,
@@ -23,7 +22,6 @@ import { parseCommand } from '../command';
 import { describeCommand } from '../describe/describe-command';
 import { COMMAND_KIND } from '../vocabulary';
 
-const clock = fixedClock();
 const EXERCISES = TABLE_NAME.Exercises;
 const SETS = TABLE_NAME.ExerciseSets;
 const OTHER = testUuid(61);
@@ -58,7 +56,7 @@ const modelOf = (sets = PRESS_SETS) =>
 describe('DeleteExercise', () => {
   it('takes the exercise away with every set of it, and nothing of another', () => {
     const model = modelOf();
-    const result = model.execute(remove, clock);
+    const result = model.execute(remove);
     expect(result.ok && result.changes.map(({ table, op, id }) => [table, op, id])).toEqual([
       ['exercise_sets', 'delete', testUuid(75)],
       ['exercise_sets', 'delete', testUuid(71)],
@@ -74,12 +72,13 @@ describe('DeleteExercise', () => {
   });
 
   it('is undone to the same rows, sets and their order included', () => {
-    const { before, undoResult, after } = roundTrip(modelOf(), remove, clock);
+    const { before, undoResult, after } = roundTrip(modelOf(), remove);
     expect(undoResult?.ok).toBe(true);
     expect(after).toEqual(before);
   });
 
-  // What «Убрать» can leave on a phone (decisions/offline.md, "The user decides about a refusal").
+  // Rows a form would refuse are brought back all the same (decisions/commands.md, "An own exercise is
+  // deleted with its sets by one command").
   it.each([
     [
       'more sets than a form saves',
@@ -96,13 +95,10 @@ describe('DeleteExercise', () => {
     ['no set', []],
   ])('is undone to the same rows with %s', (_name, sets) => {
     const model = modelOf(sets);
-    const undo = inverseOf(model.execute(remove, clock), {
-      commandId: testUuid(900),
-      clientTs: TEST_NOW,
-    });
+    const undo = inverseOf(model.execute(remove));
     // As the phone runs it: checked first, then applied.
     const parsed = parseCommand(undo);
-    expect(parsed.ok && model.execute(parsed.command, clock).ok).toBe(true);
+    expect(parsed.ok && model.execute(parsed.command).ok).toBe(true);
     expect(model.rows(EXERCISES)).toHaveLength(2);
     expect(model.getExercise(TEST_ID.Exercise)).toMatchObject(PRESS);
     expect(model.getExerciseSets(TEST_ID.Exercise)).toMatchObject(sets);
@@ -111,7 +107,7 @@ describe('DeleteExercise', () => {
   it('refuses an exercise that is not there', () => {
     const model = createMemoryModel({ [EXERCISES]: [OTHERS.exercise] });
     const refused = { ok: false, refusal: 'exercise_not_found' };
-    expect(model.execute(remove, clock)).toEqual(refused);
+    expect(model.execute(remove)).toEqual(refused);
     expect(describeCommand(remove, model)).toEqual(refused);
   });
 });
@@ -153,7 +149,7 @@ describe('DeleteExercise of an exercise in the running workout', () => {
 
   it('takes its cards and their sets, and the others close up', () => {
     const model = workout();
-    expect(model.execute(remove, clock).ok).toBe(true);
+    expect(model.execute(remove).ok).toBe(true);
     expect(
       model.getWorkoutExercises(TEST_ID.Workout).map(({ id, position }) => [id, position]),
     ).toEqual([
@@ -169,14 +165,14 @@ describe('DeleteExercise of an exercise in the running workout', () => {
   });
 
   it('is undone to the same rows, done sets and places included', () => {
-    const { before, undoResult, after } = roundTrip(workout(), remove, clock);
+    const { before, undoResult, after } = roundTrip(workout(), remove);
     expect(undoResult?.ok).toBe(true);
     expect(after).toEqual(before);
   });
 
   it('is undone among cards that were added meanwhile', () => {
     const model = workout();
-    const undo = inverseOf(model.execute(remove, clock));
+    const undo = inverseOf(model.execute(remove));
     const added = makeWorkoutExercise({ id: testUuid(290), position: 2, exerciseId: OTHER });
     model.commit([
       {
@@ -184,11 +180,10 @@ describe('DeleteExercise of an exercise in the running workout', () => {
         op: 'upsert',
         id: added.id,
         row: added,
-        clientTs: TEST_NOW,
       },
     ]);
     const parsed = parseCommand(undo);
-    expect(parsed.ok && model.execute(parsed.command, clock).ok).toBe(true);
+    expect(parsed.ok && model.execute(parsed.command).ok).toBe(true);
     expect(
       model.getWorkoutExercises(TEST_ID.Workout).map(({ id, position }) => [id, position]),
     ).toEqual([
@@ -201,12 +196,12 @@ describe('DeleteExercise of an exercise in the running workout', () => {
   });
 
   it('is not undone into another workout', () => {
-    const undo = inverseOf(workout().execute(remove, clock));
+    const undo = inverseOf(workout().execute(remove));
     const model = createMemoryModel({
       [TABLE_NAME.Workouts]: [makeWorkout({ id: testUuid(299) })],
     });
     if (undo === null) throw new Error('no inverse');
-    expect(model.execute(undo, clock)).toEqual({ ok: false, refusal: 'workout_not_found' });
+    expect(model.execute(undo)).toEqual({ ok: false, refusal: 'workout_not_found' });
   });
 });
 
@@ -219,7 +214,7 @@ describe('RestoreExercise', () => {
       cards: [],
     };
     const restore = makeCommand(COMMAND_KIND.RestoreExercise, stored);
-    expect(modelOf().execute(restore, clock)).toEqual({ ok: false, refusal: 'exercise_exists' });
+    expect(modelOf().execute(restore)).toEqual({ ok: false, refusal: 'exercise_exists' });
     const unitless = stored.sets.map((set) => ({ ...set, weight: 60, weightUnit: null }));
     expect(parseCommand({ ...restore, payload: { ...stored, sets: unitless } }).ok).toBe(false);
   });

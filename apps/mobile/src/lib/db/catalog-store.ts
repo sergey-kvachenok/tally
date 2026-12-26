@@ -18,9 +18,8 @@ import { toSqlRow, withBooleans } from './row-mapper';
 import { chunked, sqlList } from './sql-list';
 import { upsertRows } from './upsert-rows';
 
-// The phone's copy of the exercise catalog (decisions/offline.md, "The catalog on the phone"): the
-// one the app ships with, then what the server changed since. System writers write it, never a
-// command, and nothing in it is the user's.
+// The phone's copy of the exercise catalog (decisions/local-data.md, "The catalog on the phone"): the
+// one the app ships with. The start writes it, never a command, and nothing in it is the user's.
 
 const E = columnNamesOf(CATALOG_TABLES[CATALOG_TABLE.Exercises].schema);
 const EXERCISES = CATALOG_TABLE.Exercises;
@@ -39,7 +38,7 @@ const upsert = (db: LocalDb, rows: CatalogRows, table: CatalogTableName): void =
 };
 
 /** Writes the exercises of `rows`; their names and synonyms take the place of the stored ones. */
-export const writeCatalogRows = (db: LocalDb, rows: CatalogRows): void => {
+const writeCatalogRows = (db: LocalDb, rows: CatalogRows): void => {
   const slugs = rows[EXERCISES].map((row) => row.slug);
   db.transaction(() => {
     upsert(db, rows, EXERCISES);

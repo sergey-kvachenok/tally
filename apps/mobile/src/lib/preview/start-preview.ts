@@ -8,29 +8,17 @@ import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
 import { showCatalog, shownCatalogStore } from '../store/shown-catalog-store';
 import { toastStore } from '../store/toast-store';
-import { patchSync, projectInto } from '../store/store-writes';
+import { projectInto } from '../store/store-writes';
 import { createPreviewDispatcher } from './preview-dispatcher';
-import { PREVIEW_SYNC_STATUS, previewSeed } from './preview-fixture';
+import { previewSeed } from './preview-fixture';
 import type { PreviewParams } from './preview-params';
-import {
-  PREVIEW_QUERY,
-  PREVIEW_SYNC,
-  PREVIEW_WORKOUT,
-  type PreviewSync,
-  previewStateAttribute,
-} from './preview-query';
+import { PREVIEW_QUERY, PREVIEW_WORKOUT, previewStateAttribute } from './preview-query';
 
-const syncShown = ({ sync }: AppState): PreviewSync => {
-  if (sync.refused === 0) return PREVIEW_SYNC.Sent;
-  return sync.isOnline ? PREVIEW_SYNC.Refused : PREVIEW_SYNC.RefusedOffline;
-};
-
-/** Writes the theme, the mode, the state of the sync and the workout the store holds onto the page root (the screenshot check). */
+/** Writes the theme, the mode and the workout the store holds onto the page root (the screenshot check). */
 const showState = (root: HTMLElement, state: AppState, params: PreviewParams): void => {
   const { settings } = state;
   root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Theme), settings?.theme ?? '');
   root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Mode), settings?.themeMode ?? '');
-  root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Sync), syncShown(state));
   root.setAttribute(
     previewStateAttribute(PREVIEW_QUERY.Workout),
     Object.keys(state.workouts).length === 0 ? PREVIEW_WORKOUT.None : params.workout,
@@ -49,7 +37,6 @@ export const startPreview = (params: PreviewParams, root: HTMLElement): void => 
   );
   projectInto(appStore, model);
   registerDispatcher(createPreviewDispatcher(model, appStore, toastStore));
-  patchSync(appStore, PREVIEW_SYNC_STATUS[params.sync]);
   showCatalog(shownCatalogStore, shippedCatalogView());
   showState(root, appStore.getState(), params);
   appStore.subscribe((state) => {

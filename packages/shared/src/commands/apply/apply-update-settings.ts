@@ -12,7 +12,7 @@ export const applyUpdateSettings: Applier<typeof COMMAND_KIND.UpdateSettings> = 
   const settings = model.getSettings(model.userId);
   if (settings === null) return refuse(REFUSAL_REASON.SettingsNotFound);
   const patch = command.payload;
-  return applied([updateRow(TABLE_NAME.UserSettings, settings.userId, patch, command)], {
+  return applied([updateRow(TABLE_NAME.UserSettings, settings.userId, patch)], {
     kind: COMMAND_KIND.UpdateSettings,
     payload: previousValues(settings, patch),
   });

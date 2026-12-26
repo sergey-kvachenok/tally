@@ -7,7 +7,6 @@ import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
   draggedBefore,
-  fixedClock,
   makeArchivedGroup,
   makeCommand,
   makeExercise,
@@ -23,7 +22,6 @@ import { parseCommand } from '../command';
 import { COMMAND_KIND } from '../vocabulary';
 import { knownGroups } from './known-groups';
 
-const clock = fixedClock();
 const GROUPS = TABLE_NAME.OwnGroups;
 const PLACES = TABLE_NAME.GroupPlaces;
 const ARCHIVED = TABLE_NAME.ArchivedGroups;
@@ -44,17 +42,17 @@ const refusal = (reason: string) => ({ ok: false, refusal: reason });
 describe('CreateGroup', () => {
   it('stands after every other group, those in the archive too', () => {
     const model = createMemoryModel();
-    model.execute(create(), clock);
+    model.execute(create());
     expect(model.rows(GROUPS)).toMatchObject([{ id: TEST_ID.OwnGroup, name: 'Мои базовые' }]);
     expect(model.rows(PLACES)).toMatchObject([{ ...OWN, position: 12 }]);
-    model.execute(archive(OWN), clock);
+    model.execute(archive(OWN));
     const next = { id: testUuid(50), placeId: testUuid(51), name: 'Дома' };
-    model.execute(makeCommand(COMMAND_KIND.CreateGroup, next), clock);
+    model.execute(makeCommand(COMMAND_KIND.CreateGroup, next));
     expect(model.rows(PLACES)).toMatchObject([{ position: 12 }, { position: 13 }]);
   });
 
   it('refuses the id of a group there is', () => {
-    expect(createMemoryModel(SEED).execute(create(), clock)).toEqual(refusal('group_exists'));
+    expect(createMemoryModel(SEED).execute(create())).toEqual(refusal('group_exists'));
   });
 
   it('takes a name of the length the requirements give and refuses a longer or an empty one', () => {
@@ -69,15 +67,15 @@ describe('CreateGroup', () => {
 describe('RenameGroup', () => {
   it('gives another name and leaves the place', () => {
     const model = createMemoryModel(SEED);
-    model.execute(rename(), clock);
+    model.execute(rename());
     expect(model.rows(GROUPS)).toMatchObject([{ id: TEST_ID.OwnGroup, name: 'Дома' }]);
     expect(model.rows(PLACES)).toEqual([makeGroupPlace()]);
   });
 
   it('refuses a group there is not, and one in the archive', () => {
-    expect(createMemoryModel().execute(rename(), clock)).toEqual(refusal('group_not_found'));
+    expect(createMemoryModel().execute(rename())).toEqual(refusal('group_not_found'));
     const archived = createMemoryModel({ ...SEED, [ARCHIVED]: [makeArchivedGroup()] });
-    expect(archived.execute(rename(), clock)).toEqual(refusal('group_archived'));
+    expect(archived.execute(rename())).toEqual(refusal('group_archived'));
   });
 });
 
@@ -89,13 +87,13 @@ describe('ArchiveGroup and UnarchiveGroup', () => {
     'of %s are each undone to the same rows and write nothing to its exercises',
     (_name, group) => {
       const model = createMemoryModel({ ...SEED, [TABLE_NAME.Exercises]: [makeExercise(group)] });
-      const there = roundTrip(model, archive(group), clock);
+      const there = roundTrip(model, archive(group));
       expect(there.result.ok && there.result.changes).toHaveLength(1);
       expect(there.undoResult?.ok).toBe(true);
       expect(there.after).toEqual(there.before);
 
-      model.execute(archive(group), clock);
-      const back = roundTrip(model, unarchive(group), clock);
+      model.execute(archive(group));
+      const back = roundTrip(model, unarchive(group));
       expect(back.result.ok && back.result.changes).toHaveLength(1);
       expect(back.undoResult?.ok).toBe(true);
       expect(back.after).toEqual(back.before);
@@ -105,11 +103,11 @@ describe('ArchiveGroup and UnarchiveGroup', () => {
 
   it('refuse a group there is not, one that is in the archive and one that is not', () => {
     const model = createMemoryModel();
-    expect(model.execute(archive(OWN), clock)).toEqual(refusal('group_not_found'));
-    expect(model.execute(unarchive(OWN), clock)).toEqual(refusal('group_not_found'));
-    expect(model.execute(unarchive(CHEST), clock)).toEqual(refusal('group_not_archived'));
-    model.execute(archive(CHEST), clock);
-    expect(model.execute(archive(CHEST), clock)).toEqual(refusal('group_archived'));
+    expect(model.execute(archive(OWN))).toEqual(refusal('group_not_found'));
+    expect(model.execute(unarchive(OWN))).toEqual(refusal('group_not_found'));
+    expect(model.execute(unarchive(CHEST))).toEqual(refusal('group_not_archived'));
+    model.execute(archive(CHEST));
+    expect(model.execute(archive(CHEST))).toEqual(refusal('group_archived'));
   });
 
   it('name exactly one group', () => {
@@ -145,7 +143,7 @@ describe('OrderGroups', () => {
   it('the first writes a row for each group that moved; the second keeps their ids', () => {
     const model = createMemoryModel();
     const swapped = draggedBefore(MUSCLE_GROUPS, 'upper_back', 'chest');
-    const first = model.execute(order(swapped), clock);
+    const first = model.execute(order(swapped));
     expect(first).toMatchObject({ ok: true, changes: [{}, {}] });
     expect(first).not.toHaveProperty('inverse');
     expect(model.rows(PLACES)).toMatchObject([
@@ -153,7 +151,7 @@ describe('OrderGroups', () => {
       { id: placeId(1), userId: TEST_ID.User, ...NO_GROUP, muscleGroup: 'chest', position: 1 },
     ]);
     expect(keysIn(model)).toEqual(['upper_back', 'chest', 'lats', ...REST]);
-    model.execute(order(draggedBefore(swapped, 'lats', 'chest'), { from: 20 }), clock);
+    model.execute(order(draggedBefore(swapped, 'lats', 'chest'), { from: 20 }));
     expect(keysIn(model)).toEqual(['upper_back', 'lats', 'chest', ...REST]);
     expect(model.rows(PLACES)).toMatchObject([
       { id: placeId(0), muscleGroup: 'upper_back', position: 0 },
@@ -164,27 +162,27 @@ describe('OrderGroups', () => {
 
   it('own groups go among the muscle ones, and a new group still stands last', () => {
     const model = createMemoryModel(SEED);
-    model.execute(order([TEST_ID.OwnGroup, ...MUSCLE_GROUPS]), clock);
+    model.execute(order([TEST_ID.OwnGroup, ...MUSCLE_GROUPS]));
     expect(keysIn(model)).toEqual([TEST_ID.OwnGroup, 'chest', 'upper_back', 'lats', ...REST]);
     expect(model.rows(PLACES)).toHaveLength(13);
     const next = { id: OTHER, placeId: testUuid(51), name: 'Дома' };
-    model.execute(makeCommand(COMMAND_KIND.CreateGroup, next), clock);
+    model.execute(makeCommand(COMMAND_KIND.CreateGroup, next));
     expect(model.rows(PLACES).at(-1)).toMatchObject({ ownGroupId: OTHER, position: 13 });
     expect(keysIn(model).at(-1)).toBe(OTHER);
   });
 
   it('a group in the archive comes back to its turn', () => {
     const model = createMemoryModel();
-    model.execute(archive(CHEST), clock);
+    model.execute(archive(CHEST));
     const live = MUSCLE_GROUPS.filter((key) => key !== 'chest');
-    model.execute(order(draggedBefore(live, 'lats', 'upper_back')), clock);
-    model.execute(unarchive(CHEST), clock);
+    model.execute(order(draggedBefore(live, 'lats', 'upper_back')));
+    model.execute(unarchive(CHEST));
     expect(keysIn(model)).toEqual(['chest', 'lats', 'upper_back', ...REST]);
   });
 
   it('the present order writes nothing', () => {
     const model = createMemoryModel(SEED);
-    expect(model.execute(order([...MUSCLE_GROUPS, TEST_ID.OwnGroup]), clock)).toEqual({
+    expect(model.execute(order([...MUSCLE_GROUPS, TEST_ID.OwnGroup]))).toEqual({
       ok: true,
       changes: [],
     });
@@ -192,8 +190,7 @@ describe('OrderGroups', () => {
 
   it('refuses a group there is not, one in the archive, one twice and one left out', () => {
     const model = createMemoryModel({ ...SEED, [ARCHIVED]: [makeArchivedGroup()] });
-    const of = (keys: readonly GroupKey[], ids?: number) =>
-      model.execute(order(keys, { ids }), clock);
+    const of = (keys: readonly GroupKey[], ids?: number) => model.execute(order(keys, { ids }));
     expect(of([...MUSCLE_GROUPS, OTHER])).toEqual(refusal('group_not_found'));
     expect(of([TEST_ID.OwnGroup, ...MUSCLE_GROUPS])).toEqual(refusal('group_archived'));
     expect(of([...MUSCLE_GROUPS, 'chest'])).toEqual(refusal('group_named_twice'));

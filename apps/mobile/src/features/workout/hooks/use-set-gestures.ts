@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND } from '@tally/shared/commands';
 import type { SetField } from '@tally/shared/exercise';
 import { nextTurn } from '@tally/shared/workout';
 import { useCallback, useContext } from 'react';
@@ -19,7 +19,6 @@ export const useSetGestures = (workoutId: string, setId: string) => {
     (field: SetField, value: number | null): boolean =>
       gesture({
         kind: COMMAND_KIND.EditWorkoutSet,
-        source: COMMAND_SOURCE.Ui,
         payload: { id: setId, [field]: value },
       }),
     [gesture, setId],
@@ -29,7 +28,6 @@ export const useSetGestures = (workoutId: string, setId: string) => {
       if (!takeFocusedField()) return;
       const isDone = gesture({
         kind: COMMAND_KIND.CompleteWorkoutSet,
-        source: COMMAND_SOURCE.Ui,
         payload: ({ now }) => ({ id: setId, doneAt: now }),
       });
       if (!isDone) return;

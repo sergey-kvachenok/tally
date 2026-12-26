@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { makeCommand, TEST_ENVELOPE, TEST_ID } from '../testing';
-import { parseCommand, withEnvelope } from './command';
-import { IMPLEMENTED_KINDS } from './payloads';
-import { COMMAND_KIND, COMMAND_KINDS } from './vocabulary';
+import { makeCommand, TEST_ID } from '../testing';
+import { parseCommand } from './command';
+import { COMMAND_KIND } from './vocabulary';
 
 const update = makeCommand(COMMAND_KIND.UpdateSettings, { theme: 'night', defaultRestSec: 120 });
 
@@ -22,13 +21,13 @@ describe('parseCommand', () => {
     expect(parseCommand(withPayload({ mood: 'great' })).ok).toBe(false);
   });
 
-  it('refuses an unknown envelope key', () => {
+  it('refuses an unknown key beside the payload, and an unknown kind', () => {
     expect(parseCommand({ ...update, userId: TEST_ID.User }).ok).toBe(false);
+    expect(parseCommand({ ...update, kind: 'Teleport' }).ok).toBe(false);
   });
 
   it('refuses an empty UpdateSettings, a field set to undefined and a value outside its enum', () => {
     const settings = (payload: object) => ({
-      ...TEST_ENVELOPE,
       kind: COMMAND_KIND.UpdateSettings,
       payload,
     });
@@ -43,16 +42,5 @@ describe('parseCommand', () => {
     expect(parsed.ok ? [] : parsed.issues.map((i) => i.path)).toContain('payload.defaultRestSec');
     expect(parseCommand(null).ok).toBe(false);
     expect(parseCommand('UpdateSettings').ok).toBe(false);
-  });
-});
-
-describe('implemented kinds', () => {
-  it('are vocabulary kinds', () => {
-    for (const kind of IMPLEMENTED_KINDS) expect(COMMAND_KINDS).toContain(kind);
-  });
-
-  it('withEnvelope completes an inverse into a parseable command', () => {
-    const inverse = { kind: COMMAND_KIND.UpdateSettings, payload: { restTimerEnabled: false } };
-    expect(parseCommand(withEnvelope(inverse, TEST_ENVELOPE)).ok).toBe(true);
   });
 });

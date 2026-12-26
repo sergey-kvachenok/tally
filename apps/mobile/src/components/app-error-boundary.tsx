@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { FailureScreen } from '@/components/failure-screen';
-import { APP_ERROR_KIND } from '@/lib/errors/constants';
+import { ERROR_KIND } from '@/lib/errors/constants';
 import { reportError } from '@/lib/errors/error-sink';
 import { ThemeProvider } from '@/lib/theme/theme-provider';
 
@@ -17,7 +17,7 @@ export const ERROR_SCREEN_TEST_ID = 'error-screen';
  */
 export const AppErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   useEffect(() => {
-    reportError(APP_ERROR_KIND.Render, error.message, error);
+    reportError(ERROR_KIND.Render, 'a render threw', error);
   }, [error]);
   return (
     <SafeAreaProvider>

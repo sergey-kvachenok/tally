@@ -9,7 +9,7 @@
       "distribution": "internal",
       "channel": "dev",
       "android": { "buildType": "apk" },
-      "env": { "APP_ENV": "dev", "EXPO_PUBLIC_ENV": "dev", "EAS_UPDATE_CHANNEL": "dev" }
+      "env": { "APP_ENV": "dev" }
     },
     "preview": {
       "extends": "development",
@@ -21,7 +21,7 @@
       "channel": "prod",
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
-      "env": { "APP_ENV": "prod", "EXPO_PUBLIC_ENV": "prod", "EAS_UPDATE_CHANNEL": "prod" }
+      "env": { "APP_ENV": "prod" }
     }
   },
   "submit": {

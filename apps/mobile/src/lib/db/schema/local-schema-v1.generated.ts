@@ -196,14 +196,6 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   synonym TEXT NOT NULL,
   PRIMARY KEY (exercise_slug, locale, synonym)
 );`,
-  `CREATE TABLE IF NOT EXISTS outbox (
-  command_id TEXT NOT NULL PRIMARY KEY,
-  kind TEXT NOT NULL,
-  client_ts TEXT NOT NULL,
-  seq INTEGER NOT NULL,
-  envelope TEXT NOT NULL,
-  refusal_reason TEXT
-);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS group_places_user_id_muscle_group_key ON group_places (user_id, muscle_group);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS group_places_user_id_own_group_id_key ON group_places (user_id, own_group_id);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS archived_groups_user_id_muscle_group_key ON archived_groups (user_id, muscle_group);`,
@@ -211,5 +203,4 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   `CREATE UNIQUE INDEX IF NOT EXISTS exercise_edits_user_id_exercise_slug_key ON exercise_edits (user_id, exercise_slug);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS archived_exercises_user_id_exercise_slug_key ON archived_exercises (user_id, exercise_slug);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS workouts_active_idx ON workouts (user_id) WHERE finished_at IS NULL;`,
-  `CREATE INDEX IF NOT EXISTS outbox_order_idx ON outbox (client_ts, seq);`,
 ];

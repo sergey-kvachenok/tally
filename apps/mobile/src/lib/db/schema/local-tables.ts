@@ -12,17 +12,16 @@ import {
 } from '@tally/shared/model';
 import type { z } from 'zod';
 
-import { SYNC_META_TABLE, syncMetaRowSchema } from '../sync-meta';
+import { PHONE_META_TABLE, phoneMetaRowSchema } from '../phone-owner';
 import { createIndexSql, createTableSql, type IndexSpec } from './ddl';
-import { OUTBOX_ORDER_INDEX, OUTBOX_TABLE, outboxRowSchema } from './local';
 
-// Every table the phone keeps, with the columns its row schema gives it: the device-side keys, the
-// user's tables (ROW_SCHEMAS), the exercise catalog (CATALOG_TABLES) and the command outbox.
+// Every table the phone keeps, with the columns its row schema gives it: whose its rows are, the
+// user's tables (ROW_SCHEMAS) and the exercise catalog (CATALOG_TABLES).
 
 export type LocalTableShape = { readonly name: string; readonly columns: readonly ColumnSpec[] };
 
 export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [
-  { name: SYNC_META_TABLE, columns: columnSpecsOf(syncMetaRowSchema, 'key') },
+  { name: PHONE_META_TABLE, columns: columnSpecsOf(phoneMetaRowSchema, 'key') },
   ...TABLE_NAMES.map((table) => ({
     name: table,
     columns: columnSpecsOf<z.ZodRawShape>(ROW_SCHEMAS[table], TABLE_KEY[table]),
@@ -31,7 +30,6 @@ export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [
     name,
     columns: columnSpecsOf<z.ZodRawShape>(schema, ...key),
   })),
-  { name: OUTBOX_TABLE, columns: columnSpecsOf(outboxRowSchema, 'commandId') },
 ];
 
 /** What only one row of the table holds: always, or while a column is null. */
@@ -49,11 +47,8 @@ const uniqueIndexesOf = (table: TableName): readonly IndexSpec[] => [
   })),
 ];
 
-/** The phone's indexes: the unique ones of the user's tables and the outbox's own. */
-export const LOCAL_INDEXES: readonly IndexSpec[] = [
-  ...TABLE_NAMES.flatMap(uniqueIndexesOf),
-  OUTBOX_ORDER_INDEX,
-];
+/** The phone's indexes: the unique ones of the user's tables. */
+export const LOCAL_INDEXES: readonly IndexSpec[] = TABLE_NAMES.flatMap(uniqueIndexesOf);
 
 /**
  * The statements that create the phone's tables and indexes from their row schemas: what

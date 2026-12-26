@@ -90,9 +90,9 @@ export const nextGroupPlace = (places: readonly GroupPlace[]): number =>
   Math.max(...placesOf(places).values()) + 1;
 
 /**
- * The group something is in; null: in none. An own group whose row is not there is none too: the server
- * refused its creation and the user discarded it (decisions/offline.md, "The user decides about a
- * refusal").
+ * The group something is in; null: in none. An own group whose row is not there is none too: the tables
+ * refuse such a reference only from step 3b (decisions/local-data.md, "The database refuses what is
+ * wrong").
  */
 export const groupOf = (groups: readonly Group[], fields: GroupFields): Group | null => {
   const key = groupKeyOf(fields);

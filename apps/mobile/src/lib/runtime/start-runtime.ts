@@ -1,74 +1,48 @@
 import { openLocalDb } from '../db/open-local-db';
 import { SHIPPED_CATALOG } from '../db/shipped-catalog';
-import { ensureSyncMeta, SYNC_META_KEY } from '../db/sync-meta';
-import { errorDetail } from '../errors/error-detail';
-import { identifyUser } from '../errors/error-sink';
+import { reportError } from '../errors/error-sink';
 import { detectLocale, refreshLocale } from '../i18n/use-messages';
-import { watchNetwork } from '../network/watch-network';
 import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
 import { newUuid } from '../store/new-uuid';
 import { shownCatalogStore } from '../store/shown-catalog-store';
-import { patchSync } from '../store/store-writes';
 import { toastStore } from '../store/toast-store';
-import { appSyncErrorReporter } from '../sync/report-sync-error';
-import { getSupabase } from '../sync/supabase-client';
 import { createRuntime } from './create-runtime';
-import { registerRefusalActions } from './refusal-registry';
 import { systemClock } from './system-clock';
-import { SYSTEM_TIMERS } from './system-timers';
-import { isAppActive, watchActivity } from './watch-activity';
+import { watchActivity } from './watch-activity';
 
-// App bootstrap: database, device id, then the runtime (create-runtime.ts) over the device's own
-// database, client, clock, ids and timers. Runs once per process and waits for nothing: the account
-// and every request belong to the sync, which starts here and follows the app's activity.
+// App bootstrap: the runtime (create-runtime.ts) over the device's own database, clock and ids. Runs
+// once per process and waits for nothing.
 
 export type RuntimeResult =
   | { readonly ok: true; readonly stop: () => void }
-  | { readonly ok: false; readonly detail: string };
+  | { readonly ok: false; readonly error: unknown };
 
 const start = (): RuntimeResult => {
-  const db = openLocalDb();
-  const { dispatch, gesture, sync, refusal } = createRuntime({
-    db,
+  const { dispatch, gesture } = createRuntime({
+    db: openLocalDb(),
     store: appStore,
     toasts: toastStore,
     shownCatalog: shownCatalogStore,
-    client: getSupabase(),
-    deviceId: ensureSyncMeta(db, SYNC_META_KEY.DeviceId, newUuid),
     locale: detectLocale(),
     shippedCatalog: SHIPPED_CATALOG,
     clock: systemClock,
     newId: newUuid,
-    timers: SYSTEM_TIMERS,
-    report: appSyncErrorReporter,
-    nameUser: identifyUser,
-    isActive: isAppActive,
+    report: reportError,
   });
   registerDispatcher(dispatch, gesture);
-  registerRefusalActions(refusal);
-  const network = watchNetwork((isOnline) => {
-    patchSync(appStore, { isOnline });
-  });
   const stopWatching = watchActivity({
+    // The phone's language is read again when the app returns: it may have changed meanwhile.
     onForeground: () => {
-      sync.resume();
-      network.refresh();
-      // The phone's language is read again when the app returns: it may have changed meanwhile.
       refreshLocale();
     },
-    onBackground: sync.pause,
+    onBackground: () => undefined,
   });
-  sync.resume();
   return {
     ok: true,
     stop: () => {
       stopWatching();
-      network.stop();
-      refusal.stop();
-      sync.pause();
       registerDispatcher(null);
-      registerRefusalActions(null);
     },
   };
 };
@@ -80,10 +54,7 @@ let failed = false;
 export const startRuntimeOnce = (): Promise<RuntimeResult> => {
   started ??= Promise.resolve()
     .then(start)
-    .catch((error: unknown) => ({
-      ok: false as const,
-      detail: errorDetail(error),
-    }))
+    .catch((error: unknown) => ({ ok: false as const, error }))
     .then((result) => {
       failed = !result.ok;
       return result;

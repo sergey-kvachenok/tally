@@ -17,7 +17,7 @@ it: CLAUDE.md, "Invariants". Design decisions:
 - its `kind` in `COMMAND_KIND`;
 - a payload schema in `payloads/<kind>.ts`, registered in `COMMAND_PAYLOADS`; the
   discriminated union picks it up;
-- `apply/apply-<kind>.ts` returning `ApplyResult`, pure, clock injected, registered in
+- `apply/apply-<kind>.ts` returning `ApplyResult`, pure, registered in
   `APPLIERS`;
 - for a gesture with "Undo", its inverse and a `DESCRIBERS` row (`describeCommand`). `APPLIERS` is
   keyed by `ImplementedKind`, so the type refuses a missing applier. A gesture whose toast says what

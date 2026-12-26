@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND } from '@tally/shared/commands';
 import {
   EXERCISE_TYPE,
   MUSCLE_GROUP,
@@ -141,7 +141,6 @@ it('the card keeps its unit and its step when the exercise changes in the librar
   act(() => {
     app.dispatch({
       kind: COMMAND_KIND.SaveExercise,
-      source: COMMAND_SOURCE.Ui,
       payload: makeExerciseForm({
         id: PAUSED.id,
         name: PAUSED.name,

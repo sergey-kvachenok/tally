@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE, type ImplementedKind } from '@tally/shared/commands';
+import { COMMAND_KIND, type ImplementedKind } from '@tally/shared/commands';
 import { EMPTY_SET_VALUES, newSet, weightIn } from '@tally/shared/exercise';
 import { TABLE_NAME } from '@tally/shared/model';
 import { cardExerciseOf, isDone } from '@tally/shared/workout';
@@ -21,7 +21,6 @@ import { projectInto } from './store-writes';
 import { createHarness, type Harness, openSettingsDb } from './testing/harness';
 import { expectProjected, seededPick } from './testing/projected';
 
-const source = COMMAND_SOURCE.Ui;
 const EXERCISES = [testUuid(160), testUuid(161)] as const;
 const SLUGS = [SQUAT.slug, DEADLIFT.slug] as const;
 
@@ -31,7 +30,7 @@ const running = (db = openSettingsDb()) => {
   const h = createHarness(db);
   projectInto(h.store, createSqliteReadModel(db, TEST_ID.User));
   const run = <K extends ImplementedKind>(kind: K, payload: DispatchInput<K>['payload']) => {
-    const result = h.dispatch({ kind, source, payload });
+    const result = h.dispatch({ kind, payload });
     if (!result.ok) throw new Error(`not applied: ${JSON.stringify(result)}`);
     return result;
   };
@@ -71,7 +70,7 @@ describe('the workout in the store', () => {
       const exercises = Object.keys(h.store.getState().exercises);
       const gesture = pick(6);
       if (undo !== null && gesture < 3) {
-        expect(h.dispatch({ ...undo, source }, { undoable: false }).ok).toBe(true);
+        expect(h.dispatch(undo, { undoable: false }).ok).toBe(true);
         undo = null;
       } else if (gesture === 0 && exercises.length > 0) {
         undo = h.run(COMMAND_KIND.DeleteExercise, { id: exercises[0] ?? '' }).inverse;
@@ -165,7 +164,7 @@ describe('the workout in the store', () => {
 
       if (inverse === null) throw new Error('the delete has no «Отменить»');
       db.reset();
-      expect(h.dispatch({ ...inverse, source }, { undoable: false }).ok).toBe(true);
+      expect(h.dispatch(inverse, { undoable: false }).ok).toBe(true);
       expect(db.statements()).toBeLessThanOrEqual(23);
       expect(cardsShown()).toBe(cards + 1);
     },
@@ -174,7 +173,7 @@ describe('the workout in the store', () => {
   it('refuses a second running workout, and keeps the first', () => {
     const h: Harness = running();
     const payload = { id: testUuid(299), startedAt: TEST_NOW };
-    expect(h.dispatch({ kind: COMMAND_KIND.StartWorkout, source, payload })).toMatchObject({
+    expect(h.dispatch({ kind: COMMAND_KIND.StartWorkout, payload })).toMatchObject({
       ok: false,
       refusal: 'active_workout_exists',
     });

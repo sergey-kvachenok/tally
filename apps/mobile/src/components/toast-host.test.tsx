@@ -1,15 +1,19 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { discardedMessage } from '@tally/shared/i18n';
-import { userSettingsSchema } from '@tally/shared/model';
+import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { TEST_ID } from '@tally/shared/testing';
 
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
-import { countOutbox } from '@/lib/db/outbox';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
+import { failingDb } from '@/lib/db/testing/failing-db';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
-import { createHarness, type Harness, settingsInput } from '@/lib/store/testing/harness';
+import {
+  createHarness,
+  type Harness,
+  openSettingsDb,
+  settingsInput,
+} from '@/lib/store/testing/harness';
 import { showToast, TOAST_KIND, toastStore } from '@/lib/store/toast-store';
 import { mount, type Mounted } from '@/testing/render-harness';
 
@@ -21,10 +25,12 @@ const TOAST_ACTION = PART_TEST_ID.action(TOAST_TEST_ID);
 
 let m: Mounted;
 let h: Harness;
+let db: ReturnType<typeof failingDb>;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  h = createHarness(undefined, undefined, toastStore);
+  db = failingDb(openSettingsDb());
+  h = createHarness(db, undefined, toastStore);
   registerDispatcher(h.dispatch, h.gesture);
   m = mount(<ToastHost />);
 });
@@ -73,33 +79,36 @@ describe('ToastHost', () => {
     expect(byTestId(TOAST_TEST_ID)).toBeNull();
   });
 
-  it('puts a discarded change back on the tap of the same 5 seconds, with no command', () => {
-    const undo = vi.fn();
-    const show = () => {
-      act(() => {
-        const message = discardedMessage(1);
-        showToast(toastStore, { id: 'a', kind: TOAST_KIND.Discarded, message, undo });
-      });
-    };
-    show();
-    expect(byTestId(TOAST_TEST_ID)?.textContent).toBe('Убрано: 1 изменениеОтменить');
-    act(() => {
-      byTestId(TOAST_ACTION)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(undo).toHaveBeenCalledTimes(1);
-    expect(byTestId(TOAST_TEST_ID)).toBeNull();
-    expect(countOutbox(h.db).pending).toBe(0);
-    show();
-    pass(4_999);
-    expect(byTestId(TOAST_ACTION)).not.toBeNull();
-    pass(1);
-    expect(byTestId(TOAST_TEST_ID)).toBeNull();
-  });
+  // The transaction of the whole undo (that of its command is inside it), and the write of its command.
+  it.each(['RELEASE tx_0', `INSERT INTO ${TABLE_NAME.UserSettings}`])(
+    'an undo the database could not finish (%s) leaves everything as it was, to be tapped again',
+    (statement) => {
+      const undo = () => {
+        act(() => {
+          byTestId(TOAST_ACTION)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
+      };
+      const log = vi.spyOn(console, 'error').mockReturnValue();
+      const before = settings();
+      change();
+      const changed = settings();
+      db.failOnce(statement);
+      undo();
+      // By the undo itself, or by the dispatcher of the harness.
+      expect(log.mock.calls.length + h.reported.length).toBe(1);
+      log.mockRestore();
+      expect(settings()).toEqual(changed);
+      expect(h.store.getState().settings).toMatchObject(changed);
+      undo();
+      expect(settings()).toEqual(before);
+      expect(byTestId(TOAST_TEST_ID)).toBeNull();
+    },
+  );
 
   it('keeps a message without an action for the prototype’s 2.4 seconds', () => {
     act(() => {
       const message = { key: 'toast.gestureFailed' } as const;
-      showToast(toastStore, { id: 'a', kind: TOAST_KIND.Refusal, message });
+      showToast(toastStore, { kind: TOAST_KIND.Refusal, message });
     });
     pass(2_399);
     expect(byTestId(TOAST_TEST_ID)).not.toBeNull();

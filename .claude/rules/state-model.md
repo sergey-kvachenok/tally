@@ -8,8 +8,7 @@ paths:
 
 # State model invariants (Zustand + SQLite)
 
-Still in the code: the sync and the queue of commands until step 3a, the owner and the clocks of the
-rows until step 3b. Nothing of it is extended.
+Still in the code: the owner and the clocks of the rows until step 3b. Nothing of it is extended.
 
 - **`dispatch(command)`** validates with Zod, takes new ids from the injected allocator (`newId`),
   applies the command to SQLite and the store in one transaction and shows its toast. A command that
@@ -20,7 +19,7 @@ rows until step 3b. Nothing of it is extended.
 - **Local table shapes are generated** from their Zod row schemas (`decisions/data-model.md`, "Table
   shapes have one owner"; the storage mapper and the stored row schemas:
   `packages/shared/src/model/table-shape`; the tables and indexes the phone keeps:
-  `apps/mobile/src/lib/db/schema/local-tables.ts`, `local.ts`). A shape change edits the row schema
+  `apps/mobile/src/lib/db/schema/local-tables.ts`). A shape change edits the row schema
   and runs the generator through its package script (the root `package.json`):
   `scripts/generate-local-schema.mjs` writes migration 1, never written by hand. `pnpm test` fails
   when the committed migration differs from what the row schemas render, and when the replayed
@@ -39,7 +38,7 @@ rows until step 3b. Nothing of it is extended.
 - **Normalized store, point updates for commands.** Entities by id plus ordered id lists. dispatch
   applies its `RowChange[]` through `applyTouchedRows`: only the slices of the tables the command
   touched are read back, one statement per table. The full projection (`projectInto`) runs on start,
-  after a rolled-back gesture and after a write that comes from no command (a restore,
+  after a point update that failed and after a write that comes from no command (a restore,
   «Вернуть как было», an erase: `decisions/backup-file.md`); the store does not hold the catalog, so
   its writes project nothing. No command re-reads more than it changed.
 - **No N+1.** Several rows of one table for one operation are read and written by one
@@ -50,10 +49,13 @@ rows until step 3b. Nothing of it is extended.
   the running workout reads no history. What was read is kept per workout and exercise and read again
   when a history row changes. Caches and queues are bounded.
 - **One gesture = one transaction**, one store notification, one toast (`GestureRunner`). All or
-  nothing, and the outcomes stay apart. A throw rolls SQLite back, projects the store again and
-  brings the earlier toast back. A refused command of a group (`dispatchGroup`) and a refused "Undo"
-  roll back too, and a toast says that it failed. A command that was written and could not be shown
-  is reported and answered as applied.
+  nothing, and the outcomes stay apart. A throw rolls SQLite back and brings the store and the toast
+  back as they were. A refused command of a group (`dispatchGroup`) and a refused "Undo" roll back
+  too, and a toast says that it failed. A command that was written and could not be shown is reported
+  and answered as applied, and the whole store is read again; if that fails too, no command is taken
+  until the next start, since it would be made from the older rows of the screen. A command that threw
+  inside a group or by itself is answered as failed and said, like a refused one; inside an "Undo" it
+  leaves the toast, to be tapped again.
 - **A group without an inverse is atomic too** (from step 5a: an exercise created and added). The
   caller says that the gesture has no "Undo"; only then a missing inverse aborts nothing.
 - **Subscriptions by slice.** Components read through `useAppStore` with a selector of their own

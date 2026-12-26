@@ -43,7 +43,7 @@ const withDraft =
 
 /** The form of one exercise: what it holds and its changes; how it ends is `useFormEnd`. */
 export const useExerciseForm = (given: OpenedForm, inArchive: InArchive | null) => {
-  // What it was opened with: a change that comes from the server while it is open changes nothing here.
+  // What it was opened with: a change behind it changes nothing here.
   const [opened] = useState(given);
   const [state, setState] = useState<FormState>({
     draft: opened.draft,

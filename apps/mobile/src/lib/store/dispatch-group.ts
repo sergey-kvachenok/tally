@@ -1,11 +1,11 @@
-import type { InverseCommand } from '@tally/shared/commands';
+import type { Command } from '@tally/shared/commands';
 import { MESSAGE_KEY, type MessageRef } from '@tally/shared/i18n';
 
 import {
   type AnyDispatchInput,
   type Dispatch,
   DISPATCH_FAILURE,
-  type DispatchInput,
+  type DispatchFailure,
   type DispatchResult,
 } from './dispatch-types';
 import type { GestureRunner } from './gesture';
@@ -13,17 +13,12 @@ import { showToast, TOAST_KIND, type ToastStore } from './toast-store';
 
 // One gesture that is several commands, and the toast's "Undo" of such a gesture. All or
 // nothing on the phone: they run inside one savepoint; a refusal, or a command without an
-// inverse, rolls the savepoint back (SQLite, outbox and store) and shows an error. Nothing is
-// compensated by inverse commands, so the outbox never holds a pair that cancels out. The
-// server is to apply the commands one by one (decisions/offline.md, "Server dispatcher"), so a
-// group is ordered so that any prefix of it is valid (state-model.md).
+// inverse, rolls the savepoint back (SQLite and the store) and shows an error.
 
 export type DispatchGroup = (
   inputs: readonly AnyDispatchInput[],
   message: MessageRef,
 ) => readonly DispatchResult[];
-
-type Applied = Extract<DispatchResult, { ok: true }>;
 
 const noUndo = { undoable: false } as const;
 
@@ -52,44 +47,50 @@ const allOrNothing = (gesture: GestureRunner, fn: (abort: () => never) => void):
   }
 };
 
-/** Runs inverses newest first as one gesture: all applied, or none (false). */
+/**
+ * Runs inverses newest first as one gesture: all applied, or none. Null when applied, else why the first
+ * one was not.
+ */
 export const runInverses = (
   dispatch: Dispatch,
-  inverses: readonly InverseCommand[],
-  source: DispatchInput['source'],
+  inverses: readonly Command[],
   gesture: GestureRunner,
-): boolean =>
+): DispatchFailure | null => {
+  let failure: DispatchFailure | null = null;
   allOrNothing(gesture, (abort) => {
     for (const inverse of inverses) {
-      const result = dispatch({ kind: inverse.kind, payload: inverse.payload, source }, noUndo);
-      if (!result.ok) abort();
+      const result = dispatch(inverse, noUndo);
+      if (!result.ok) {
+        failure = result.reason;
+        abort();
+      }
     }
   });
+  return failure;
+};
 
 export const createDispatchGroup =
   (dispatch: Dispatch, toasts: ToastStore, gesture: GestureRunner): DispatchGroup =>
   (inputs, message) => {
     const results: DispatchResult[] = [];
-    const inverses: InverseCommand[] = [];
+    const inverses: Command[] = [];
     const done = allOrNothing(gesture, (abort) => {
       for (const input of inputs) {
         // The union of inputs joins Dispatch's generic; each input is one kind's own shape.
-        const result = dispatch(input as DispatchInput, noUndo);
+        const result = dispatch(input as Command, noUndo);
         results.push(result);
         const inverse = result.ok ? result.inverse : null;
         if (inverse === null) abort();
         else inverses.unshift(inverse);
       }
     });
-    const id = results.find((r): r is Applied => r.ok)?.command.commandId ?? 'group';
     if (!done) {
       showToast(toasts, {
-        id,
         kind: TOAST_KIND.Refusal,
         message: { key: MESSAGE_KEY.ToastGestureFailed },
       });
       return results.map((r) => (r.ok ? ROLLED_BACK : r));
     }
-    if (inverses.length > 0) showToast(toasts, { id, kind: TOAST_KIND.Undo, message, inverses });
+    if (inverses.length > 0) showToast(toasts, { kind: TOAST_KIND.Undo, message, inverses });
     return results;
   };

@@ -23,15 +23,15 @@ import type { ReadModel } from './read-model';
 import { applied, refuse, upsertRow } from './row-change-builders';
 
 // The running workout (requirements 5.1, 5.2). None of these gestures has an «Отменить», so none has an
-// inverse. Every row is written whole (decisions/offline.md, "The user decides about a refusal").
+// inverse (decisions/commands.md, "A workout is written by its gestures").
 
-/** «Пустая тренировка». An account has one running workout; the server's index says the same. */
+/** «Пустая тренировка». One workout runs at a time; the table's unique index says the same. */
 export const applyStartWorkout: Applier<typeof COMMAND_KIND.StartWorkout> = (model, command) => {
   const { userId } = model;
   if (model.getWorkout(command.payload.id) !== null) return refuse(REFUSAL_REASON.WorkoutExists);
   if (model.getRunningWorkout(userId) !== null) return refuse(REFUSAL_REASON.ActiveWorkoutExists);
   const workout = { ...command.payload, userId, finishedAt: null };
-  return applied([upsertRow(TABLE_NAME.Workouts, workout, command)]);
+  return applied([upsertRow(TABLE_NAME.Workouts, workout)]);
 };
 
 type Found<T> = ({ readonly ok: true } & T) | ApplyRefusal;
@@ -96,7 +96,7 @@ export const applyAddWorkoutExercise: Applier<typeof COMMAND_KIND.AddWorkoutExer
     userId,
     position: (cards.at(-1)?.position ?? -1) + 1,
   };
-  return applied(newCard(row, cardSetsOf(exercise, sets, defaults), command));
+  return applied(newCard(row, cardSetsOf(exercise, sets, defaults)));
 };
 
 type OpenSet = { readonly set: WorkoutSet; readonly card: WorkoutExercise };
@@ -123,7 +123,7 @@ export const applyEditWorkoutSet: Applier<typeof COMMAND_KIND.EditWorkoutSet> = 
   if (!mayHold(card, { ...set, ...numbers })) return refuse(REFUSAL_REASON.ValueNotRecorded);
   return applied(
     changedSets(model.getWorkoutSets([card.id]), id, numbers).map((row) =>
-      upsertRow(TABLE_NAME.WorkoutSets, row, command),
+      upsertRow(TABLE_NAME.WorkoutSets, row),
     ),
   );
 };
@@ -138,6 +138,6 @@ export const applyCompleteWorkoutSet: Applier<typeof COMMAND_KIND.CompleteWorkou
   if (!found.ok) return found;
   const { card, set } = found;
   return isFilled(card, set)
-    ? applied([upsertRow(TABLE_NAME.WorkoutSets, { ...set, doneAt }, command)])
+    ? applied([upsertRow(TABLE_NAME.WorkoutSets, { ...set, doneAt })])
     : refuse(REFUSAL_REASON.WorkoutSetIncomplete);
 };

@@ -21,7 +21,6 @@ concurrency:
 
 env:
   APP_ENV: dev
-  EAS_UPDATE_CHANNEL: dev
   EAS_ENVIRONMENT: preview
   # The build of eas.json both ways to build make: after a push, and asked for by hand.
   NATIVE_BUILD_PROFILE: preview
@@ -56,28 +55,15 @@ jobs:
           eas-version: latest
       - name: Hide the Expo accounts in the public log
         run: bash scripts/mask-expo-accounts.sh
-      # The address in the EAS environment holds it.
-      - name: Hide the Supabase project ref in the public log
-        env:
-          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_DEV }}
-        run: |
-          if [ -z "$SUPABASE_PROJECT_REF" ]; then
-            echo "::error::Repository secret SUPABASE_PROJECT_REF_DEV is not set, so it cannot be masked (docs/setup.md, GitHub). Nothing was published."
-            exit 1
-          fi
-          echo "::add-mask::$SUPABASE_PROJECT_REF"
       - run: pnpm install --frozen-lockfile
       - name: Does EAS have a native build for this runtime version?
         id: native-build
         if: github.event_name == 'push'
         run: pnpm native:check
-      # The app refuses to start without EXPO_PUBLIC_ENV; eas.json gives it to builds, not to updates.
-      # The other EXPO_PUBLIC_* come from the EAS environment.
+      # EXPO_PUBLIC_* come from the EAS environment; the channel is named as APP_ENV is.
       - name: Publish JS update
         working-directory: apps/mobile
-        env:
-          EXPO_PUBLIC_ENV: ${{ env.APP_ENV }}
-        run: eas update --channel "$EAS_UPDATE_CHANNEL" --environment "$EAS_ENVIRONMENT" --auto --non-interactive
+        run: eas update --channel "$APP_ENV" --environment "$EAS_ENVIRONMENT" --auto --non-interactive
       - name: Upload the update's source maps to Sentry (skipped without SENTRY_AUTH_TOKEN)
         if: env.SENTRY_AUTH_TOKEN != ''
         working-directory: apps/mobile

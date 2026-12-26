@@ -1,12 +1,13 @@
-import { COMMAND_SOURCE, type CommandSource } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 
+import { ERROR_KIND } from '../errors/constants';
+import { reportError } from '../errors/error-sink';
 import { type Dispatch, DISPATCH_FAILURE } from './dispatch-types';
 import type { GestureRunner } from './gesture';
 import { createDispatchGroup, type DispatchGroup, runInverses } from './dispatch-group';
-import { showToast, TOAST_KIND, type ToastRequest, toastStore } from './toast-store';
+import { showToast, TOAST_KIND, toastStore, type UndoableToast } from './toast-store';
 
-// The app-wide dispatcher, registered once the runtime has a database and an identity.
+// The app-wide dispatcher, registered once the runtime has a database.
 // Until then dispatch answers not_ready (an error-shaped value, never a throw).
 
 let registered: Dispatch | null = null;
@@ -27,19 +28,24 @@ export const dispatchCommand: Dispatch = (input, options) =>
     : registered(input, options);
 
 /**
- * The toast's "Undo": each inverse in order with a fresh envelope, as one gesture; a refusal
- * rolls the whole undo back and says so (nothing is half undone).
+ * The toast's "Undo": each inverse in order, as one gesture; whether it is undone. A refusal rolls the
+ * whole undo back and says so (nothing is half undone). A throw, of a command or of the transaction, is
+ * reported and leaves everything as it was, the toast included.
  */
-export const undoToast = (
-  toast: Extract<ToastRequest, { kind: 'undo' }>,
-  source: CommandSource = COMMAND_SOURCE.Ui,
-): boolean => {
-  const done = runInverses(dispatchCommand, toast.inverses, source, runGesture);
-  if (!done) {
-    const message = { key: MESSAGE_KEY.ToastUndoFailed };
-    showToast(toastStore, { id: `${toast.id}-undo`, kind: TOAST_KIND.Refusal, message });
+export const undoToast = (toast: UndoableToast): boolean => {
+  try {
+    const failure = runInverses(dispatchCommand, toast.inverses, runGesture);
+    if (failure === null) return true;
+    if (failure === DISPATCH_FAILURE.LocalApplyFailed) return false;
+  } catch (error) {
+    reportError(ERROR_KIND.LocalApply, 'an undo not applied', error);
+    return false;
   }
-  return done;
+  showToast(toastStore, {
+    kind: TOAST_KIND.Refusal,
+    message: { key: MESSAGE_KEY.ToastUndoFailed },
+  });
+  return false;
 };
 
 /** Several commands as one gesture with one toast (dispatch-group.ts). */
