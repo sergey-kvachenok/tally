@@ -7,7 +7,7 @@ import { TYPE_ICON } from '@/features/library';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { progressOf } from '../hooks/use-card';
+import { progressOf } from '../lib/read-workout';
 import { SetDots } from './set-dots';
 
 type Props = {

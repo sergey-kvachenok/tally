@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { formatParam } from './format';
-import { begunMessage, leavesWorkoutMessage, setsDoneMessage } from './workout-messages';
+import {
+  begunMessage,
+  finishDoneMessage,
+  finishLeftMessage,
+  leavesWorkoutMessage,
+  setsDoneMessage,
+} from './workout-messages';
 
 describe('how many sets are done', () => {
   it.each([
@@ -23,6 +29,26 @@ describe('how many sets are done', () => {
     expect(formatParam('ru', begunMessage('Становая тяга', { done: 1, count: 3 }))).toBe(
       'Становая тяга · сделан 1 из 3 подходов.',
     );
+  });
+});
+
+describe('what is said of a workout that is finished', () => {
+  it.each([
+    ['ru', 4, 17, 'Сделано 4 из 17 подходов', '13 не сделаны'],
+    ['ru', 1, 2, 'Сделано 1 из 2 подходов', '1 не сделан'],
+    ['ru', 1, 22, 'Сделано 1 из 22 подходов', '21 не сделан'],
+    ['ru', 19, 21, 'Сделано 19 из 21 подхода', '2 не сделаны'],
+    ['ru', 1, 1, 'Сделано 1 из 1 подхода', null],
+    ['en', 4, 17, '4 of 17 sets done', '13 not done'],
+    ['en', 1, 1, '1 of 1 set done', null],
+    ['pl', 4, 17, 'Zrobiono 4 z 17 serii', '13 niezrobionych'],
+    ['pl', 3, 5, 'Zrobiono 3 z 5 serii', '2 niezrobione'],
+    ['pl', 4, 5, 'Zrobiono 4 z 5 serii', '1 niezrobiona'],
+    ['pl', 5, 5, 'Zrobiono 5 z 5 serii', null],
+  ] as const)('%s: %i of %i', (locale, done, count, said, leftSaid) => {
+    expect(formatParam(locale, finishDoneMessage({ done, count }))).toBe(said);
+    const left = finishLeftMessage({ done, count });
+    expect(left && formatParam(locale, left)).toBe(leftSaid);
   });
 });
 

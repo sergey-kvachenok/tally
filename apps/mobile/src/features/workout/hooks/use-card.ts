@@ -1,7 +1,5 @@
-import type { SetsProgress } from '@tally/shared/i18n';
 import type { WorkoutExercise, WorkoutSet } from '@tally/shared/model';
 import { exerciseKeyOf } from '@tally/shared/model';
-import { doneCount } from '@tally/shared/workout';
 
 import { NO_NUMBER } from '@/components/ui';
 import { useExerciseField } from '@/features/library';
@@ -29,8 +27,3 @@ export const useCardName = (id: string): string => {
   });
   return useExerciseField(key ?? '', 'name') ?? NO_NUMBER;
 };
-
-export const progressOf = (sets: readonly WorkoutSet[]): SetsProgress => ({
-  done: doneCount(sets),
-  count: sets.length,
-});

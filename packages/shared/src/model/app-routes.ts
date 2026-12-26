@@ -148,6 +148,10 @@ export const WORKOUT_TEST_ID = {
   /** «Добавьте первое упражнение.» */
   Empty: 'workout-empty',
   Add: 'workout-add',
+  /** Under it: «Завершить тренировку» with its sheet, or, with no set done, «Отменить тренировку». */
+  Finish: 'workout-finish',
+  FinishSheet: 'workout-finish-sheet',
+  Cancel: 'workout-cancel',
   AddSheet: 'workout-add-sheet',
   AddSearch: 'workout-add-search',
   NothingFound: 'workout-add-nothing-found',

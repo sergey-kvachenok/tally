@@ -1,6 +1,5 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { APP_ROUTES, TAB, WORKOUT_TEST_ID } from '@tally/shared/model';
-import { Redirect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { FormScroll, OneAtATimeContext, Screen, useOneAtATime } from '@/components/ui';
@@ -13,11 +12,13 @@ import { useTheme } from '@/lib/theme/use-theme';
 import { useGuardOnReturn } from '../hooks/use-guard-on-return';
 import { AddExerciseSheet } from './add-exercise-sheet';
 import { WorkoutClock } from './workout-clock';
+import { WorkoutEnd } from './workout-end';
 import { WorkoutFeed } from './workout-feed';
+import { WorkoutOver } from './workout-over';
 
 const TODAY = APP_ROUTES.tab(TAB.Today);
 
-/** The running workout over the whole screen (requirements 5.2); «Сегодня» when there is none. */
+/** The running workout over the whole screen (requirements 5.2); «Сегодня» once there is none. */
 export const WorkoutScreen = () => {
   const t = useMessages();
   const { content } = useTheme().theme.layout;
@@ -29,7 +30,7 @@ export const WorkoutScreen = () => {
   const add = useCallback(() => {
     setAdding(true);
   }, []);
-  if (workout === null) return <Redirect href={TODAY} />;
+  if (workout === null) return <WorkoutOver onLeave={goBack} />;
   return (
     <OneAtATimeContext value={oneAtATime}>
       <Screen
@@ -46,6 +47,7 @@ export const WorkoutScreen = () => {
           }}
         >
           <WorkoutFeed workoutId={workout.id} onAdd={add} />
+          <WorkoutEnd workoutId={workout.id} />
         </FormScroll>
       </Screen>
       {isAdding ? (

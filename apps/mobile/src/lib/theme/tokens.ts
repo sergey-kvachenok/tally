@@ -318,6 +318,8 @@ export const LAYOUT = {
   workout: {
     empty: { top: 35, side: 4, bottom: 19 },
     add: { top: 10, bottom: 12 },
+    /** «Завершить тренировку» or «Отменить тренировку» under it. */
+    end: { top: 6 },
     closed: { minHeight: 60, vertical: 8, side: 14, gap: 10 },
     open: {
       outside: 8,

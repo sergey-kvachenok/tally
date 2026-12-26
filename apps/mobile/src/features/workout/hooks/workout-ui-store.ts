@@ -75,7 +75,7 @@ export const showStepChoices = (cardId: string, isOpen: boolean): void => {
   useWorkoutUi.setState(({ stepOpen }) => ({ stepOpen: { ...stepOpen, [cardId]: isOpen } }));
 };
 
-/** Tests only: what is left of it by a start of the app. */
+/** The workout is over, or a test begins: nothing of it is remembered, as after a start of the app. */
 export const forgetWorkoutUi = (): void => {
   useWorkoutUi.setState(AT_START);
 };

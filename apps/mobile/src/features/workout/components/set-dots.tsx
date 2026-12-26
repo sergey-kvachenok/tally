@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { progressOf } from '../hooks/use-card';
+import { progressOf } from '../lib/read-workout';
 
 /** A dot per set of an exercise, as many filled from the left as there are done sets (requirements 5.2). */
 export const SetDots = ({ sets }: { readonly sets: readonly WorkoutSet[] }) => {

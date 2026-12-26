@@ -37,6 +37,13 @@ export const OF_SETS: CountedWord = {
   many: MESSAGE_KEY.OfSetsMany,
 };
 
+/** Of sets: «1 не сделан», «13 не сделаны». */
+export const NOT_DONE: CountedWord = {
+  one: MESSAGE_KEY.NotDoneOne,
+  few: MESSAGE_KEY.NotDoneFew,
+  many: MESSAGE_KEY.NotDoneMany,
+};
+
 /** What goes along: «вместе с 1 сделанным подходом», «с 2 сделанными подходами». */
 export const WITH_DONE_SETS: CountedWord = {
   one: MESSAGE_KEY.WithDoneSetsOne,
