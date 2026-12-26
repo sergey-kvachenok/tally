@@ -15,10 +15,15 @@ import {
   makeExerciseEditSet,
   makeOwnGroup,
   makeSettings,
+  makeWorkout,
+  makeWorkoutExercise,
+  makeWorkoutSet,
   type MemorySeed,
   roundTrip,
   SQUAT,
   TEST_ID,
+  TEST_NOW,
+  testIsoAt,
   testUuid,
 } from '../../testing';
 import { describeCommand } from '../describe/describe-command';
@@ -69,6 +74,30 @@ describe('ArchiveCatalogExercise', () => {
     expect(undoResult?.ok).toBe(true);
     expect(after).toEqual(before);
     expect([model.rows(EDITS), model.rows(SETS)]).toEqual(edits);
+  });
+
+  // Requirements 4.9: the archive only hides it from the library.
+  it('leaves the running workout as it is, and its sets are done as before', () => {
+    const model = modelOf({
+      [TABLE_NAME.Workouts]: [makeWorkout()],
+      [TABLE_NAME.WorkoutExercises]: [
+        makeWorkoutExercise({ exerciseSlug: 'squat', exerciseId: null }),
+      ],
+      [TABLE_NAME.WorkoutSets]: [
+        makeWorkoutSet({ weight: 100, reps: 5, doneAt: TEST_NOW }),
+        makeWorkoutSet({ id: testUuid(301), position: 1, weight: 100, reps: 5 }),
+      ],
+    });
+    const workout = () => [
+      model.rows(TABLE_NAME.Workouts),
+      model.rows(TABLE_NAME.WorkoutExercises),
+      model.rows(TABLE_NAME.WorkoutSets),
+    ];
+    const before = workout();
+    expect(model.execute(archive()).ok).toBe(true);
+    expect(workout()).toEqual(before);
+    const next = { id: testUuid(301), doneAt: testIsoAt(60) };
+    expect(model.execute(makeCommand(COMMAND_KIND.CompleteWorkoutSet, next)).ok).toBe(true);
   });
 
   it('is said under the name the user sees', () => {

@@ -4,21 +4,19 @@ import {
   makeCatalog,
   makeSettings,
   makeWorkout,
-  makeWorkoutExercise,
-  makeWorkoutSet,
   PLANK,
   SQUAT,
-  TEST_NOW,
-  testUuid,
 } from '@tally/shared/testing';
 import { act } from 'react';
+import { Dimensions } from 'react-native';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
 import { mount, type Mounted } from '@/testing/render-harness';
 import { gesturesOn } from '@/testing/screen-gestures';
+import { seedCard as seedCardIn } from '@/testing/workout-cards';
 
-import { openCard } from '../hooks/workout-ui-store';
+import { forgetWorkoutUi, openCard } from '../hooks/workout-ui-store';
 import { WorkoutFeed } from './workout-feed';
 
 // What the look of a workout says of it (requirements 5.2): the dots, the sheets of the stack and the
@@ -26,7 +24,7 @@ import { WorkoutFeed } from './workout-feed';
 
 vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
-const { card, PagesBefore, PagesAfter } = WORKOUT_TEST_ID;
+const { card, Begun, PagesBefore, PagesAfter } = WORKOUT_TEST_ID;
 const WORKOUT = makeWorkout();
 
 let app: AppHarness;
@@ -34,25 +32,14 @@ let m: Mounted;
 const { byTestId } = gesturesOn(() => m.container);
 
 /** A card with five sets, those at the places `done` done. */
-const seedCard = (place: number, exerciseSlug: string, done: readonly number[]) => {
-  const id = testUuid(700 + place * 10);
-  app.seed({
-    [TABLE_NAME.WorkoutExercises]: [
-      makeWorkoutExercise({ id, position: place, exerciseSlug, exerciseId: null }),
-    ],
-    [TABLE_NAME.WorkoutSets]: [0, 1, 2, 3, 4].map((position) =>
-      makeWorkoutSet({
-        id: testUuid(701 + place * 10 + position),
-        workoutExerciseId: id,
-        position,
-        weight: 80,
-        reps: 8,
-        doneAt: done.includes(position) ? TEST_NOW : null,
-      }),
-    ),
-  });
-  return id;
-};
+const seedCard = (place: number, slug: string, done: readonly number[]) =>
+  seedCardIn(
+    app,
+    place,
+    slug,
+    Array.from({ length: 5 }, () => [80, 8] as const),
+    done,
+  );
 const open = (id: string) => {
   act(() => {
     openCard(id);
@@ -66,7 +53,8 @@ beforeEach(() => {
 afterEach(() => {
   m.unmount();
   app.stop();
-  openCard('');
+  forgetWorkoutUi();
+  vi.restoreAllMocks();
 });
 
 it('the dots count the done sets from the left; the sheets show which sets are done', () => {
@@ -101,4 +89,17 @@ it('a line stands between two closed exercises that are neighbours, and none bes
   expect(lines()).toEqual([false, false]);
   open(third ?? '');
   expect(lines()).toEqual([true, false]);
+});
+
+it.each([
+  ['beside its text', 1, /^[1-9]\d*px$/],
+  ['under the whole of it with a font of 200%', 2, /^$/],
+])('the button of the reminder stands %s', (_, fontScale, least) => {
+  vi.spyOn(Dimensions, 'get').mockReturnValue({ width: 411, height: 800, scale: 2, fontScale });
+  seedCard(0, SQUAT.slug, [0]);
+  openCard(seedCard(1, DEADLIFT.slug, []));
+  m = mount(<WorkoutFeed workoutId={WORKOUT.id} onAdd={() => undefined} />);
+  const [text] = byTestId(Begun).children;
+  expect(text?.textContent).toContain('сделан 1 из 5 подходов');
+  expect((text as HTMLElement).style.flexBasis).toMatch(least);
 });

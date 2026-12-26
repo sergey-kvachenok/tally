@@ -7,46 +7,50 @@ type TurnSet = Pick<WorkoutSet, 'id' | 'doneAt'>;
 export type TurnCard = { readonly id: string; readonly sets: readonly TurnSet[] };
 export type Turn = { readonly cardId: string; readonly setId: string };
 
-type Step = Turn & { readonly doneAt: string | null };
-
-/** Every set in the order it is done: card by card. A superset is done round by round, and says it here. */
-const steps = (cards: readonly TurnCard[]): readonly Step[] =>
-  cards.flatMap(({ id: cardId, sets }) =>
-    sets.map(({ id: setId, doneAt }) => ({ cardId, setId, doneAt })),
-  );
-
-const firstOpen = (list: readonly Step[]): Turn | null => {
-  const step = list.find((one) => !isDone(one));
-  return step === undefined ? null : { cardId: step.cardId, setId: step.setId };
-};
-
-/** The set to do after `setId`: the next one that is not done, and after the last one the earlier ones. */
-export const nextTurn = (cards: readonly TurnCard[], setId: string): Turn | null => {
-  const all = steps(cards);
-  const after = all.findIndex((step) => step.setId === setId) + 1;
-  return firstOpen(all.slice(after)) ?? firstOpen(all.slice(0, after));
-};
-
+/** The set done last, and of two done at one time the later in the order; null: none is done. */
 const doneLast = (cards: readonly TurnCard[]): Turn | null =>
-  steps(cards).reduce<Step | null>(
-    (latest, step) =>
-      step.doneAt !== null && step.doneAt >= (latest?.doneAt ?? '') ? step : latest,
-    null,
-  );
+  cards
+    .flatMap(({ id: cardId, sets }) =>
+      sets.map(({ id: setId, doneAt }) => ({ cardId, setId, doneAt })),
+    )
+    .reduce<(Turn & { readonly doneAt: string }) | null>(
+      (latest, { doneAt, ...step }) =>
+        doneAt !== null && doneAt >= (latest?.doneAt ?? '') ? { ...step, doneAt } : latest,
+      null,
+    );
+
+/**
+ * The set a card opens at, and the one its turn is at. The exercise of the set done last goes on after that
+ * set, and after its last one with one that was passed by; any other begins at its first set that is not
+ * done. Null: all of them are done.
+ */
+export const openingSet = (cards: readonly TurnCard[], cardId: string): string | null => {
+  const sets = cards.find(({ id }) => id === cardId)?.sets ?? [];
+  const last = doneLast(cards)?.setId;
+  // The place after it; the first one when it is a set of another exercise.
+  const after = sets.findIndex(({ id }) => id === last) + 1;
+  return [...sets.slice(after), ...sets.slice(0, after)].find((set) => !isDone(set))?.id ?? null;
+};
+
+/** The turn after a set of the card was done: in that card, then in those after it, then in those before it. */
+export const nextTurn = (cards: readonly TurnCard[], cardId: string): Turn | null => {
+  const at = cards.findIndex(({ id }) => id === cardId);
+  for (const { id } of [...cards.slice(at), ...cards.slice(0, at)]) {
+    const setId = openingSet(cards, id);
+    if (setId !== null) return { cardId: id, setId };
+  }
+  return null;
+};
 
 /** Whose turn it is in a workout just opened: after the set done last, and in a new one the first. */
 export const turnNow = (cards: readonly TurnCard[]): Turn | null => {
-  const last = doneLast(cards);
-  return last === null ? firstOpen(steps(cards)) : nextTurn(cards, last.setId);
+  const from = doneLast(cards)?.cardId ?? cards[0]?.id;
+  return from === undefined ? null : nextTurn(cards, from);
 };
 
 /** The card such a workout opens at: the one whose turn it is, and with every set done the one done last. */
 export const openingCard = (cards: readonly TurnCard[]): string | null =>
   (turnNow(cards) ?? doneLast(cards))?.cardId ?? null;
-
-/** The set a card opens at: the first that is not done; null: all of them are. */
-export const openingSet = (sets: readonly TurnSet[]): string | null =>
-  sets.find((set) => !isDone(set))?.id ?? null;
 
 /** Another exercise that is begun and not finished, to be reminded of before the open one is done. */
 export const begunCard = (cards: readonly TurnCard[], openCardId: string): string | null =>

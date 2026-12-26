@@ -1,4 +1,4 @@
-import { cardSettingsOf } from '@tally/shared/workout';
+import { cardExerciseOf, cardSettingsOf } from '@tally/shared/workout';
 import { TABLE_NAME, WEIGHT_UNIT } from '@tally/shared/model';
 import {
   makeExercise,
@@ -10,13 +10,20 @@ import {
   testUuid,
 } from '@tally/shared/testing';
 
-import { PREVIEW_CATALOG, PREVIEW_WORKOUT, type PreviewWorkout } from './preview-query';
+import {
+  PREVIEW_CATALOG,
+  PREVIEW_EXERCISE,
+  PREVIEW_WORKOUT,
+  type PreviewWorkout,
+} from './preview-query';
 
 /** How long the workout of a preview runs when it opens. */
 const RUNS_FOR_MS = (12 * 60 + 34) * 1000;
 
 type Card = {
-  readonly exerciseSlug: string;
+  /** Its id in the library (cardExerciseOf). */
+  readonly exercise: string;
+  readonly isOwn?: boolean;
   /** The weight and the repetitions of each set. */
   readonly sets: readonly (readonly [number | null, number | null])[];
   /** How many of them are done. */
@@ -31,19 +38,20 @@ const CARDS: Readonly<Record<PreviewWorkout, readonly Card[]>> = {
   [PREVIEW_WORKOUT.None]: [],
   [PREVIEW_WORKOUT.Empty]: [],
   [PREVIEW_WORKOUT.First]: [
-    { exerciseSlug: SQUAT, sets: [EIGHT, EIGHT, EIGHT, EIGHT, EIGHT], done: 0 },
+    { exercise: SQUAT, sets: [EIGHT, EIGHT, EIGHT, EIGHT, EIGHT], done: 0 },
   ],
   [PREVIEW_WORKOUT.Middle]: [
-    { exerciseSlug: SQUAT, sets: [EIGHT, EIGHT, EIGHT, EIGHT, EIGHT], done: 2 },
+    { exercise: SQUAT, sets: [EIGHT, EIGHT, EIGHT, EIGHT, EIGHT], done: 2 },
   ],
-  [PREVIEW_WORKOUT.Last]: [
-    { exerciseSlug: SQUAT, sets: [EIGHT, EIGHT, EIGHT, EIGHT, EIGHT], done: 4 },
+  [PREVIEW_WORKOUT.Last]: [{ exercise: SQUAT, sets: [EIGHT, EIGHT, EIGHT, EIGHT, EIGHT], done: 4 }],
+  [PREVIEW_WORKOUT.Unfilled]: [{ exercise: SQUAT, sets: [[null, null]], done: 0 }],
+  [PREVIEW_WORKOUT.Own]: [
+    { exercise: PREVIEW_EXERCISE.InGroup, isOwn: true, sets: [EIGHT, EIGHT, EIGHT], done: 2 },
   ],
-  [PREVIEW_WORKOUT.Unfilled]: [{ exerciseSlug: SQUAT, sets: [[null, null]], done: 0 }],
   [PREVIEW_WORKOUT.Several]: [
-    { exerciseSlug: SQUAT, sets: [EIGHT, EIGHT, EIGHT], done: 3 },
+    { exercise: SQUAT, sets: [EIGHT, EIGHT, EIGHT], done: 3 },
     {
-      exerciseSlug: DEADLIFT,
+      exercise: DEADLIFT,
       sets: [
         [100, 5],
         [100, 5],
@@ -52,7 +60,7 @@ const CARDS: Readonly<Record<PreviewWorkout, readonly Card[]>> = {
       done: 1,
     },
     {
-      exerciseSlug: PREVIEW_CATALOG.Edited,
+      exercise: PREVIEW_CATALOG.Edited,
       sets: [
         [80, 5],
         [90, 5],
@@ -81,8 +89,8 @@ export const previewWorkoutSeed = (workout: PreviewWorkout, now: Date): MemorySe
     [TABLE_NAME.Workouts]: [
       makeWorkout({ startedAt: new Date(now.getTime() - RUNS_FOR_MS).toISOString() }),
     ],
-    [TABLE_NAME.WorkoutExercises]: cards.map(({ id, position, exerciseSlug }) =>
-      makeWorkoutExercise({ id, position, exerciseSlug, exerciseId: null, ...SETTINGS }),
+    [TABLE_NAME.WorkoutExercises]: cards.map(({ id, position, exercise, isOwn = false }) =>
+      makeWorkoutExercise({ id, position, ...cardExerciseOf(exercise, isOwn), ...SETTINGS }),
     ),
     [TABLE_NAME.WorkoutSets]: cards.flatMap(({ id, position: place, sets, done }) =>
       sets.map(([weight, reps], position) =>

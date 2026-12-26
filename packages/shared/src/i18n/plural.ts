@@ -37,6 +37,13 @@ export const OF_SETS: CountedWord = {
   many: MESSAGE_KEY.OfSetsMany,
 };
 
+/** What goes along: «вместе с 1 сделанным подходом», «с 2 сделанными подходами». */
+export const WITH_DONE_SETS: CountedWord = {
+  one: MESSAGE_KEY.WithDoneSetsOne,
+  few: MESSAGE_KEY.WithDoneSetsFew,
+  many: MESSAGE_KEY.WithDoneSetsMany,
+};
+
 /** 2–4, 22–24, …, but not 12–14: the same in Russian and Polish. */
 const isFew = (count: number): boolean => {
   const units = count % 10;

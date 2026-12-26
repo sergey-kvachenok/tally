@@ -20,6 +20,12 @@ export const exerciseKeyOf = ({ exerciseSlug, exerciseId }: CardExercise): strin
 export const cardExerciseOf = (key: string, isOwn: boolean): CardExercise =>
   isOwn ? { exerciseSlug: null, exerciseId: key } : { exerciseSlug: key, exerciseId: null };
 
+/** Whether a card is of the user's own exercise, and so goes when that one is deleted (requirements 4.7). */
+export const isCardOfOwn =
+  (exerciseId: string) =>
+  (card: CardExercise): boolean =>
+    card.exerciseId === exerciseId;
+
 /** What a card keeps of how the library has the exercise now. */
 export const cardSettingsOf = (
   exercise: ExerciseSettings & Recording,

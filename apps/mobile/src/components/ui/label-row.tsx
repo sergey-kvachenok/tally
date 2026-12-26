@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
-import { type StyleProp, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { type StyleProp, View, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { BrokenLabel } from './broken-label';
+import { LabelBox } from './label-box';
 import { UiText } from './ui-text';
 
 type Props = {
@@ -23,15 +25,10 @@ const SPACE = /\s/;
 /** A row "label, control": with a large system font the control goes under its label. */
 export const LabelRow = ({ label, children, labelLeast, testID, style }: Props) => {
   const { row } = useTheme().theme.layout;
-  const { fontScale } = useWindowDimensions();
-  const beside =
-    labelLeast === undefined || fontScale > 1
-      ? {}
-      : SPACE.test(label)
-        ? { flexBasis: labelLeast, minWidth: 0, marginRight: -row.labelInGap }
-        : // One word is never broken: a longer one has the control under it. The least width takes
-          // the same room as above, so all the rows of a set have their controls in one place.
-          { minWidth: labelLeast - row.labelInGap };
+  const [first = label] = label.split(SPACE, 1);
+  const rest = label.slice(first.length).trim();
+  // One word is never broken: a longer one has the control under it.
+  const isWord = rest === '';
   return (
     <View
       testID={testID}
@@ -48,11 +45,13 @@ export const LabelRow = ({ label, children, labelLeast, testID, style }: Props) 
         style,
       ]}
     >
-      {/* No flexShrink: Yoga takes the only child that both grows and shrinks for 0 wide, so the
-          control would never wrap and would crush the label instead. */}
-      <UiText weight="semiBold" style={{ flexGrow: 1, maxWidth: '100%', ...beside }}>
-        {label}
-      </UiText>
+      <LabelBox least={labelLeast} isWhole={isWord}>
+        {labelLeast === undefined || isWord ? (
+          <UiText weight="semiBold">{label}</UiText>
+        ) : (
+          <BrokenLabel label={label} first={first} rest={rest} />
+        )}
+      </LabelBox>
       {children}
     </View>
   );

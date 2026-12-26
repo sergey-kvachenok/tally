@@ -1,14 +1,19 @@
-import { catalogRowsOf, DISTANCE_UNIT, TABLE_NAME, WORKOUT_TEST_ID } from '@tally/shared/model';
+import { COMMAND_KIND } from '@tally/shared/commands';
+import {
+  catalogRowsOf,
+  DISTANCE_UNIT,
+  EXERCISE_TYPE,
+  TABLE_NAME,
+  WORKOUT_TEST_ID,
+} from '@tally/shared/model';
 import {
   DEADLIFT,
   makeCatalog,
   makeSettings,
   makeWorkout,
-  makeWorkoutExercise,
-  makeWorkoutSet,
   PLANK,
   SQUAT,
-  TEST_NOW,
+  testIsoAt,
   testUuid,
 } from '@tally/shared/testing';
 import { act } from 'react';
@@ -25,15 +30,25 @@ import { restartIds } from '@/testing/counted-ids';
 import { mountWithToasts } from '@/testing/mount-with-toasts';
 import type { Mounted } from '@/testing/render-harness';
 import { gesturesOn, labelOf } from '@/testing/screen-gestures';
+import { seedCard as seedCardIn, type SetRow } from '@/testing/workout-cards';
 
-import { openCard } from '../hooks/workout-ui-store';
+import { forgetWorkoutUi, openCard } from '../hooks/workout-ui-store';
 import { WorkoutScreen } from './workout-screen';
 
 // The running workout (requirements 5.2), over the real dispatcher and SQLite.
 
 vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
-const { Set: SET, Complete, Begun, OpenBegun, Line, PagesBefore, PagesAfter } = WORKOUT_TEST_ID;
+const {
+  Set: SET,
+  Complete,
+  Begun,
+  OpenBegun,
+  Line,
+  PagesBefore,
+  PagesAfter,
+  Rows,
+} = WORKOUT_TEST_ID;
 const { card } = WORKOUT_TEST_ID;
 const WEIGHT = `${SET}-weight`;
 const REPS = `${SET}-reps`;
@@ -56,26 +71,9 @@ const complete = () => {
   later();
 };
 
-type SetRow = readonly [weight: number | null, reps: number | null];
-/** A card of the catalog's exercise with these sets, the first `done` of them done. */
-const seedCard = (place: number, exerciseSlug: string, sets: readonly SetRow[], done = 0) => {
-  const id = testUuid(700 + place * 10);
-  app.seed({
-    [TABLE_NAME.WorkoutExercises]: [
-      makeWorkoutExercise({ id, position: place, exerciseSlug, exerciseId: null }),
-    ],
-    [TABLE_NAME.WorkoutSets]: sets.map(([weight, reps], position) =>
-      makeWorkoutSet({
-        id: testUuid(701 + place * 10 + position),
-        workoutExerciseId: id,
-        position,
-        weight,
-        reps,
-        doneAt: position < done ? TEST_NOW : null,
-      }),
-    ),
-  });
-};
+/** A card with these sets, the first `done` of them done. */
+const seedCard = (place: number, slug: string, sets: readonly SetRow[], done = 0) =>
+  seedCardIn(app, place, slug, sets, [...sets.keys()].slice(0, done));
 const isInactive = () => byTestId(Complete).getAttribute('aria-disabled') === 'true';
 const doneSets = () =>
   app
@@ -87,7 +85,7 @@ const doneSets = () =>
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   restartIds();
-  openCard('');
+  forgetWorkoutUi();
   db = failingDb(openSettingsDb());
   app = startAppHarness(makeCatalog(1, SQUAT, DEADLIFT, PLANK), db);
   app.seed({
@@ -175,8 +173,10 @@ describe('«Готово»', () => {
     complete();
     // The workout is done: the last exercise stays open with what was done in it.
     expect(find(SET)).toBeNull();
-    expect(byTestId(card(1)).contains(byTestId(Line))).toBe(true);
-    expect(byTestId(Line).textContent).toBe('100×5');
+    expect(byTestId(card(1)).contains(byTestId(Rows))).toBe(true);
+    expect(labelOf(byTestId(PART_TEST_ID.row(Rows, 0)))).toBe(
+      'Подход 1, сделан: Вес, кг 100; Повторы 5',
+    );
   });
 
   it('waits for every number, and takes the one that is still being typed', () => {
@@ -193,10 +193,111 @@ describe('«Готово»', () => {
     typeIn(`${WEIGHT}-field`, '');
     expect(isInactive()).toBe(true);
     typeIn(`${WEIGHT}-field`, '82,5');
+    // Until «Готово» the sets after it are empty.
+    expect(byTestId(Line).textContent).toBe('—×8 · —×8');
     complete();
     expect(doneSets()).toEqual([testUuid(701)]);
-    // The number passed on to the empty set after it.
     expect(byTestId(Line).textContent).toBe('82,5×8 · 82,5×8');
+  });
+
+  it('fills the sets after it with the number it was done with, however many taps made it', () => {
+    seedCard(0, SQUAT.slug, [
+      [80, null],
+      [80, null],
+    ]);
+    open();
+    for (let taps = 0; taps < 3; taps += 1) tap(PART_TEST_ID.more(REPS));
+    const reps = () => app.rows(TABLE_NAME.WorkoutSets).map((set) => set.reps);
+    expect(reps()).toEqual([3, null]);
+    complete();
+    expect(reps()).toEqual([3, 3]);
+  });
+
+  it('goes on in its exercise with a set that was passed by, after a start of the app too', () => {
+    seedCard(
+      0,
+      SQUAT.slug,
+      Array.from({ length: 5 }, () => [80, 8] as const),
+      1,
+    );
+    seedCard(1, DEADLIFT.slug, [[100, 5]]);
+    app.dispatch({
+      kind: COMMAND_KIND.CompleteWorkoutSet,
+      payload: { id: testUuid(705), doneAt: testIsoAt(1) },
+    });
+    const isAtSet = (number: number) =>
+      byTestId(card(0)).contains(byTestId(SET)) &&
+      byTestId(SET).textContent.includes(`Подход ${String(number)}`);
+    open();
+    expect(isAtSet(2)).toBe(true);
+    complete();
+    expect(isAtSet(3)).toBe(true);
+    m.unmount();
+    forgetWorkoutUi();
+    open();
+    expect(isAtSet(3)).toBe(true);
+  });
+
+  it('goes on to an exercise that was begun at its first set not done, after a start too', () => {
+    seedCard(0, SQUAT.slug, [[80, 8]]);
+    seedCard(1, DEADLIFT.slug, [
+      [100, 5],
+      [100, 5],
+      [100, 5],
+    ]);
+    app.dispatch({
+      kind: COMMAND_KIND.CompleteWorkoutSet,
+      payload: { id: testUuid(712), doneAt: testIsoAt(-60) },
+    });
+    openCard(testUuid(700));
+    const isAtFirst = () =>
+      byTestId(card(1)).contains(byTestId(SET)) && byTestId(SET).textContent.includes('Подход 1');
+    open();
+    complete();
+    expect(isAtFirst()).toBe(true);
+    m.unmount();
+    forgetWorkoutUi();
+    open();
+    expect(isAtFirst()).toBe(true);
+  });
+
+  describe('of an exercise with the body’s own weight', () => {
+    const seedPullUps = (...sets: readonly SetRow[]) => {
+      seedCard(0, SQUAT.slug, sets);
+      const [row] = app.rows(TABLE_NAME.WorkoutExercises);
+      if (row === undefined) throw new Error('no card');
+      app.seed({
+        [TABLE_NAME.WorkoutExercises]: [{ ...row, type: EXERCISE_TYPE.Bodyweight }],
+      });
+    };
+    const stored = () => app.rows(TABLE_NAME.WorkoutSets).map(({ weight, reps }) => [weight, reps]);
+
+    it('needs no added weight: it is recorded as 0, and the next set stays empty', () => {
+      seedPullUps([null, null], [null, 8]);
+      open();
+      expect(isInactive()).toBe(true);
+      typeIn(`${REPS}-field`, '10');
+      expect(isInactive()).toBe(false);
+      complete();
+      expect(stored()).toEqual([
+        [0, 10],
+        [null, 8],
+      ]);
+      expect(byTestId(Line).textContent).toBe('0×10 · —×8');
+    });
+
+    it('is done without the weight that was cleared, and not with a text that is no number', () => {
+      seedPullUps([10, 8]);
+      open();
+      typeIn(`${WEIGHT}-field`, 'x');
+      complete();
+      expect(doneSets()).toEqual([]);
+      expect(byTestId(TOAST_TEST_ID).textContent).not.toBe('');
+      typeIn(`${WEIGHT}-field`, '');
+      complete();
+      expect(stored()).toEqual([[0, 8]]);
+      expect(doneSets()).toEqual([testUuid(701)]);
+    });
   });
 
   it('does nothing when the number typed before it could not be written', () => {
@@ -234,7 +335,7 @@ describe('«Готово»', () => {
     expect(isFirstOpen()).toBe(true);
     expect(labelOf(byTestId(card(1)))).toBe('Становая тяга, сделан 1 из 1 подхода');
     m.unmount();
-    openCard('');
+    forgetWorkoutUi();
     open();
     expect(isFirstOpen()).toBe(true);
   });
@@ -256,6 +357,20 @@ it('an exercise that was retired from the catalog keeps its name', () => {
   seedCard(1, DEADLIFT.slug, [[100, 5]]);
   open();
   expect(labelOf(byTestId(card(1)))).toBe('Становая тяга, сделано 0 из 1 подхода');
+});
+
+it('an exercise that went to the archive stays in the workout, with its name', () => {
+  seedCard(0, SQUAT.slug, [[80, 8]]);
+  open();
+  act(() => {
+    app.dispatch({
+      kind: COMMAND_KIND.ArchiveCatalogExercise,
+      payload: { id: testUuid(950), exerciseSlug: SQUAT.slug, editsId: testUuid(951) },
+    });
+  });
+  expect(byTestId(card(0)).textContent).toContain('Присед');
+  complete();
+  expect(doneSets()).toEqual([testUuid(701)]);
 });
 
 describe('several exercises', () => {
@@ -292,7 +407,7 @@ describe('several exercises', () => {
     complete();
     m.unmount();
     // A start of the app knows only what is stored.
-    openCard('');
+    forgetWorkoutUi();
     open();
     expect(byTestId(card(1)).contains(byTestId(SET))).toBe(true);
     expect(byTestId(SET).textContent).toContain('Подход 2');

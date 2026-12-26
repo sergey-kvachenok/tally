@@ -148,11 +148,10 @@ export const LAYOUT = {
   /** Between two cards of a section, and what a hint under them keeps free below it. */
   card: { gap: 10, hintBottom: 13 },
   /**
-   * `labelInGap`: how much of the gap and of the control's edge a label of several words may take; the
-   * least width of a label of one word is less by it. 2 more than the gap: «Дистанция,» needs it on a
-   * phone 390 wide.
+   * `labelOver`: how far the first word of a label may run over the label's edge, into the gap before the
+   * control, with the space after it. «Дистанция,» needs it on a phone 390 wide.
    */
-  row: { minHeight: 64, gap: 8, labelInGap: 10, openPadding: 12 },
+  row: { minHeight: 64, gap: 8, labelOver: 14, openPadding: 12 },
   /** A chip in a row of a card, and one that stands in a section by itself. */
   chip: {
     iconGap: 4,
@@ -165,16 +164,26 @@ export const LAYOUT = {
   switch: { padding: 2, radius: 12, option: { height: 36, minWidth: 42, side: 8, radius: 9 } },
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
-  /** `labelLeast`: about the longest word of a label of several, «Дистанция,»: such a label is broken only between words (LabelRow). */
-  stepper: { button: 46, field: 86, gap: 8, labelLeast: 85 },
+  /** `labelLeast`: the least width a label has beside the buttons. */
+  stepper: { button: 46, field: 86, gap: 8, labelLeast: 75 },
   /**
    * An icon that acts alone, one in a box, one that ends a row, one beside a value, one that begins a line of small text, one in a chip, one in small text; `mark`:
-   * the sign of a thing done, on its button. `strokes`: a stroke of its own.
+   * the sign of a thing done, on its button; `inRow`: the same in a row. `strokes`: a stroke of its own.
    */
   icon: {
-    size: { alone: 22, boxed: 20, end: 18, value: 16, line: 15, chip: 14, inText: 11, mark: 24 },
+    size: {
+      alone: 22,
+      boxed: 20,
+      end: 18,
+      value: 16,
+      line: 15,
+      chip: 14,
+      inText: 11,
+      mark: 24,
+      inRow: 15,
+    },
     stroke: 2,
-    strokes: { inText: 3, mark: 2.8 },
+    strokes: { inText: 3, mark: 2.8, inRow: 2.6 },
   },
   /** A round button that is an icon alone, on a screen and inside a field, where it is its whole touch zone. */
   iconButton: { alone: 44, inField: TOUCH.minDp },
@@ -245,6 +254,8 @@ export const LAYOUT = {
     end: 28,
     headMinHeight: 34,
     rowMinHeight: 52,
+    /** The round sign of a done set, in the room at the end. */
+    check: 24,
     open: { vertical: 6, outside: 4, top: 2, side: 12, bottom: 4, radius: 14, headMinHeight: 42 },
     remove: { gap: 4, padding: 6, side: 8, radius: 10 },
     add: { top: 10, bottom: 12, hintBottom: 13 },
@@ -328,12 +339,17 @@ export const LAYOUT = {
       right: 4,
       bottom: 6,
       left: 6,
+      gap: 8,
       minHeight: 34,
       chip: { side: 5, radius: 6, gap: 2 },
     },
+    /** The round arrow at the end of that line and of «Свернуть». */
+    arrow: 24,
+    /** «Свернуть» under the spread sets. */
+    fold: { top: 10, bottom: 8, height: 32, left: 12, right: 6, gap: 4 },
     complete: { top: 8, bottom: 10, height: 56, radius: 14, gap: 8 },
-    /** `textLeast`: with less room for the text its button goes under it. */
-    begun: { top: 8, bottom: 2, vertical: 10, side: 12, radius: 12, gap: 8, textLeast: 140 },
+    /** `labelLeast`: with less room for its icon and text the button goes under them. */
+    begun: { top: 8, bottom: 2, vertical: 10, side: 12, radius: 12, gap: 8, labelLeast: 164 },
   },
   /** What a screen's «⋯» opens, under the header's buttons. */
   menu: { right: 14, minWidth: 210, padding: 6, item: { gap: 10, side: 12, radius: 12 } },

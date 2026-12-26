@@ -220,7 +220,7 @@ export const ExerciseForm = ({ opened, inArchive }: Props) => {
           />
         )}
         {form.remove === null ? null : (
-          <DeleteButton name={opened.draft.name} onDelete={form.remove} />
+          <DeleteButton id={opened.draft.id} name={opened.draft.name} onDelete={form.remove} />
         )}
       </FormScroll>
     </Screen>

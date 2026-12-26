@@ -3,6 +3,7 @@ export { Card } from './card';
 export { ChoiceCards } from './choice-cards';
 export { Footer } from './footer';
 export { Menu } from './menu';
+export { LabelBox } from './label-box';
 export { Letters } from './letters';
 export { LinkRow } from './link-row';
 export { OwnChip } from './own-chip';

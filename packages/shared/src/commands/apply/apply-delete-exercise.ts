@@ -1,5 +1,6 @@
 import { isGroupArchived } from '../../exercise/groups';
 import { TABLE_NAME } from '../../model/row-change-tables';
+import { isCardOfOwn } from '../../workout/entry';
 import { restoreExercisePayloadOf } from '../payloads/delete-exercise';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
@@ -26,7 +27,7 @@ export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = 
   const { changes, removed } =
     running === null
       ? { changes: [], removed: [] }
-      : cardsRemoved(model, running.id, ({ exerciseId }) => exerciseId === id);
+      : cardsRemoved(model, running.id, isCardOfOwn(id));
   return applied(
     [
       ...changes,

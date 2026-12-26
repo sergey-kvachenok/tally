@@ -1,6 +1,6 @@
 import type { SetsProgress } from '@tally/shared/i18n';
 import type { WorkoutExercise, WorkoutSet } from '@tally/shared/model';
-import { exerciseKeyOf, isDone } from '@tally/shared/workout';
+import { doneCount, exerciseKeyOf } from '@tally/shared/workout';
 
 import { NO_NUMBER } from '@/components/ui';
 import { useExerciseField } from '@/features/library';
@@ -30,6 +30,6 @@ export const useCardName = (id: string): string => {
 };
 
 export const progressOf = (sets: readonly WorkoutSet[]): SetsProgress => ({
-  done: sets.filter(isDone).length,
+  done: doneCount(sets),
   count: sets.length,
 });

@@ -1,17 +1,19 @@
 import { stepInUse } from '@tally/shared/exercise';
 import { WORKOUT_TEST_ID, type WorkoutExercise, type WorkoutSet } from '@tally/shared/model';
-import { openingSet } from '@tally/shared/workout';
+import { isDone } from '@tally/shared/workout';
 import type { ComponentRef, RefObject } from 'react';
 import { View } from 'react-native';
 
 import { UiText } from '@/components/ui';
-import { useSetLooks } from '@/features/exercise';
+import { SetList, useSetLooks } from '@/features/exercise';
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { useOpenPage } from '../hooks/use-open-page';
+import { useStackGestures } from '../hooks/use-stack-gestures';
 import { CurrentSet } from './current-set';
+import { FoldButton } from './fold-button';
 import { SetDots } from './set-dots';
-import { SetPages } from './set-pages';
-import { SetsLine } from './sets-line';
+import { StackedSets } from './stacked-sets';
 
 type Props = {
   readonly name: string;
@@ -23,17 +25,30 @@ type Props = {
 };
 
 /**
- * The open exercise (requirements 5.2): the set whose turn it is, the edges of the others around it and
- * all of them in one line. Once every set is done only the line is left.
+ * The open exercise (requirements 5.2): its open set as the top page of a stack, or spread out, a row per
+ * set in the list the form of an exercise has. Once every set is done it is spread and stays so.
  */
 export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
   const { title, top, side, bottom } = useTheme().theme.layout.workout.open;
   const { weightUnit, distanceUnit } = card;
   const looks = useSetLooks(card, { weightUnit, weightStep: stepInUse(card), distanceUnit });
-  const setId = openingSet(sets);
+  const { setId, isSpread } = useOpenPage(card.workoutId, card.id);
+  const { spread, fold, openAt } = useStackGestures(card.id);
   const at = sets.findIndex(({ id }) => id === setId);
   const set = sets[at];
-  const isLineShown = set === undefined || sets.length > 1;
+  const page =
+    set === undefined ? null : (
+      // Another set is another gesture: nothing typed or held goes over to it.
+      <CurrentSet
+        key={set.id}
+        card={card}
+        set={set}
+        index={at}
+        looks={looks}
+        onOpenCard={onOpenCard}
+        frame={frame}
+      />
+    );
   return (
     <View
       style={{
@@ -62,31 +77,25 @@ export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
         </UiText>
         <SetDots sets={sets} />
       </View>
-      {set === undefined ? null : (
+      {isSpread ? (
         <>
-          {at === 0 ? null : (
-            <SetPages
-              testID={WORKOUT_TEST_ID.PagesBefore}
-              side="before"
-              sets={sets.slice(0, at).reverse()}
-            />
-          )}
-          {/* Another set is another gesture: nothing typed or held goes over to it. */}
-          <CurrentSet
-            key={set.id}
-            card={card}
-            set={set}
-            index={at}
+          <SetList
+            testID={WORKOUT_TEST_ID.Rows}
+            sets={sets}
             looks={looks}
-            onOpenCard={onOpenCard}
-            frame={frame}
-          />
-          {at === sets.length - 1 ? null : (
-            <SetPages testID={WORKOUT_TEST_ID.PagesAfter} side="after" sets={sets.slice(at + 1)} />
-          )}
+            open={at}
+            isDone={isDone}
+            onOpen={openAt}
+          >
+            {page}
+          </SetList>
+          {page === null ? null : <FoldButton onPress={fold} />}
         </>
+      ) : (
+        <StackedSets sets={sets} at={at} looks={looks} onSpread={spread}>
+          {page}
+        </StackedSets>
       )}
-      {isLineShown ? <SetsLine sets={sets} looks={looks} /> : null}
     </View>
   );
 };

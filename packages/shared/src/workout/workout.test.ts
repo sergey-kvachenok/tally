@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { newSet } from '../exercise/set-editor';
 import { makeWorkoutExercise, TEST_NOW, testIsoAt, testUuid } from '../testing';
-import { isCardDone, isFilled, withUnits } from './card-sets';
+import { canBeDone, isCardDone, withUnits } from './card-sets';
 import { startSets } from './entry';
 import { begunCard, nextTurn, openingCard, openingSet, type TurnCard, turnNow } from './turns';
 
@@ -15,20 +15,52 @@ const cardsOf = (...sets: (string | null)[][]): TurnCard[] =>
 const D = TEST_NOW;
 
 describe('whose turn it is', () => {
+  // The sets of a card are done at the times given, the last of them just now.
+  const [T1, T2, T3] = [testIsoAt(1), testIsoAt(2), testIsoAt(3)];
   it.each([
-    ['the next set of the exercise', cardsOf([D, null, null], [null]), '0.0', '0.1'],
-    ['then the first of the next exercise', cardsOf([D, D], [null, null]), '0.1', '1.0'],
-    ['passing by what is done', cardsOf([D, D], [D, null]), '0.1', '1.1'],
-    ['then the earlier exercises', cardsOf([D, null], [D]), '1.0', '0.1'],
-    ['and an earlier set of the exercise', cardsOf([null, D]), '0.1', '0.0'],
-    ['none when all is done', cardsOf([D], [D]), '1.0', null],
+    ['the next set of the exercise', cardsOf([T1, null, null], [null]), 'card0', '0.1'],
+    [
+      'a set of the exercise that was passed by, not the next exercise',
+      cardsOf([T1, null, null, null, T2], [null]),
+      'card0',
+      '0.1',
+    ],
+    [
+      'a later set rather than one that was passed by',
+      cardsOf([null, T1, null], [null]),
+      'card0',
+      '0.2',
+    ],
+    [
+      'the one after the set done last, not after the furthest',
+      cardsOf([T2, null, T1, null]),
+      'card0',
+      '0.1',
+    ],
+    ['then the next exercise', cardsOf([null], [T1, T2], [null, null]), 'card1', '2.0'],
+    ['then an exercise before it', cardsOf([null], [null], [T1]), 'card2', '0.0'],
+    ['passing by a finished one', cardsOf([T2], [T1], [null]), 'card0', '2.0'],
+    [
+      'in one that was begun, its first set not done',
+      cardsOf([T2, T3], [null, T1, null]),
+      'card0',
+      '1.0',
+    ],
+    ['none when all is done', cardsOf([T1], [T2]), 'card1', null],
   ])('%s', (_name, cards, done, next) => {
     expect(nextTurn(cards, done)?.setId ?? null).toBe(next);
+    // After a start of the app, which knows only what was done when, it is the same.
+    expect(turnNow(cards)?.setId ?? null).toBe(next);
   });
 
-  it('is after the set done last when the workout is opened again', () => {
-    const cards = cardsOf([null, null], [testIsoAt(5), testIsoAt(9), null], [testIsoAt(7), null]);
-    expect(turnNow(cards)).toEqual({ cardId: 'card1', setId: '1.2' });
+  it('is at the set its card opens at; any other card opens at its first set not done', () => {
+    const cards = cardsOf([null, T1, null], [T2, null, T3, null], [T1, null], [T1]);
+    expect(turnNow(cards)).toEqual({ cardId: 'card1', setId: '1.3' });
+    const opening = cards.map(({ id }) => openingSet(cards, id));
+    expect(opening).toEqual(['0.0', '1.3', '2.1', null]);
+  });
+
+  it('is the first set in a new workout, and none in one without exercises', () => {
     expect(turnNow(cardsOf([null], [null]))).toEqual({ cardId: 'card0', setId: '0.0' });
     expect(turnNow([])).toBeNull();
   });
@@ -37,12 +69,6 @@ describe('whose turn it is', () => {
     expect(openingCard(cardsOf([testIsoAt(5)], [null]))).toBe('card1');
     expect(openingCard(cardsOf([testIsoAt(5)], [testIsoAt(9)], [testIsoAt(7)]))).toBe('card1');
     expect(openingCard([])).toBeNull();
-  });
-
-  it('opens a card at its first set that is not done', () => {
-    const [begun, done] = cardsOf([D, null, null], [D]);
-    expect(openingSet(begun?.sets ?? [])).toBe('0.1');
-    expect(openingSet(done?.sets ?? [])).toBeNull();
   });
 });
 
@@ -58,10 +84,16 @@ describe('the sets of a card', () => {
   const card = makeWorkoutExercise({ weightUnit: 'lb' });
   const numbers = { weight: 0, distance: null, reps: 5, timeSec: null };
 
-  it('have what the exercise records, a 0 too', () => {
-    expect(isFilled(card, numbers)).toBe(true);
-    expect(isFilled(card, { ...numbers, weight: null })).toBe(false);
-    expect(isFilled({ ...card, type: 'cardio', recordsDistance: true }, numbers)).toBe(false);
+  it('can be done with every number the exercise records, a 0 too', () => {
+    expect(canBeDone(card, numbers)).toBe(true);
+    expect(canBeDone(card, { ...numbers, weight: null })).toBe(false);
+    expect(canBeDone({ ...card, type: 'cardio', recordsDistance: true }, numbers)).toBe(false);
+  });
+
+  it('can be done without an added weight, and not without repetitions', () => {
+    const pullUps = { ...card, type: 'bodyweight' } as const;
+    expect(canBeDone(pullUps, { ...numbers, weight: null })).toBe(true);
+    expect(canBeDone(pullUps, { ...numbers, reps: null })).toBe(false);
   });
 
   it('are in the units of the card', () => {

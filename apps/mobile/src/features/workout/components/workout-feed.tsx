@@ -8,8 +8,10 @@ import { useMessages } from '@/lib/i18n/use-messages';
 import { useAppStore } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { openCard, useOpenedId } from '../hooks/workout-ui-store';
-import { selectCardIds, selectOpenCardId, selectOpenSetId } from '../lib/read-workout';
+import { openOtherCard } from '../hooks/open-other-card';
+import { useOpenPage } from '../hooks/use-open-page';
+import { useOpenedId } from '../hooks/workout-ui-store';
+import { selectCardIds, selectOpenCardId } from '../lib/read-workout';
 import { WorkoutCard } from './workout-card';
 
 type Props = { readonly workoutId: string; readonly onAdd: () => void };
@@ -23,16 +25,17 @@ export const WorkoutFeed = ({ workoutId, onAdd }: Props) => {
   const openedId = useOpenedId();
   const ids = useAppStore((state) => selectCardIds(state, workoutId));
   const openId = useAppStore((state) => selectOpenCardId(state, workoutId, openedId));
-  const openSetId = useAppStore((state) => selectOpenSetId(state, openId));
+  const { setId, isSpread } = useOpenPage(workoutId, openId);
   const frame = useRef<ComponentRef<typeof View>>(null);
-  useReveal(openSetId, frame);
+  // Spreading the sets out moves the open one too.
+  useReveal(setId === null ? null : `${setId} ${String(isSpread)}`, frame);
   const open = useCallback(
     (id: string) => {
       oneAtATime(() => {
-        if (takeFocusedField()) openCard(id);
+        if (takeFocusedField()) openOtherCard(workoutId, id);
       });
     },
-    [oneAtATime],
+    [oneAtATime, workoutId],
   );
   return (
     <View>

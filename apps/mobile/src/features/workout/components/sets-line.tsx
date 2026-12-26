@@ -8,6 +8,7 @@ import { useLocale } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { setText } from '../lib/set-text';
+import { FoldArrow } from './fold-arrow';
 
 const SEPARATOR = ' · ';
 
@@ -38,46 +39,47 @@ type Props = {
   readonly looks: readonly SetFieldLook[];
 };
 
-/** All sets of an exercise in one line, a check on the done ones. */
+/** All sets of an exercise in one line, a check on the done ones, and the arrow that spreads them out. */
 export const SetsLine = ({ sets, looks }: Props) => {
   const locale = useLocale();
-  const { setList, workout } = useTheme().theme.layout;
-  const { line } = workout;
+  const { line } = useTheme().theme.layout.workout;
   return (
     <View
-      testID={WORKOUT_TEST_ID.Line}
       style={{
         flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignContent: 'center',
         alignItems: 'center',
+        gap: line.gap,
         minHeight: line.minHeight,
-        marginHorizontal: -setList.open.outside,
-        marginBottom: line.bottom,
         paddingTop: line.top,
         paddingRight: line.right,
         paddingLeft: line.left,
       }}
     >
-      {sets.map((set, index) => {
-        const text = setText(looks, set, locale);
-        return (
-          <View key={set.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {isDone(set) ? (
-              <DoneSet text={text} />
-            ) : (
-              <UiText size="setLine" weight="semiBold" tone="textSecondary">
-                {text}
-              </UiText>
-            )}
-            {index === sets.length - 1 ? null : (
-              <UiText size="setLine" weight="semiBold" tone="textSecondary">
-                {SEPARATOR}
-              </UiText>
-            )}
-          </View>
-        );
-      })}
+      <View
+        testID={WORKOUT_TEST_ID.Line}
+        style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}
+      >
+        {sets.map((set, index) => {
+          const text = setText(looks, set, locale);
+          return (
+            <View key={set.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {isDone(set) ? (
+                <DoneSet text={text} />
+              ) : (
+                <UiText size="setLine" weight="semiBold" tone="textSecondary">
+                  {text}
+                </UiText>
+              )}
+              {index === sets.length - 1 ? null : (
+                <UiText size="setLine" weight="semiBold" tone="textSecondary">
+                  {SEPARATOR}
+                </UiText>
+              )}
+            </View>
+          );
+        })}
+      </View>
+      <FoldArrow isOpen={false} tone="text" />
     </View>
   );
 };

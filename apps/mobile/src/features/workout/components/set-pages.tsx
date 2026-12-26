@@ -15,24 +15,13 @@ type Props = {
 export const SetPages = ({ sets, side, testID }: Props) => {
   const { theme } = useTheme();
   const { border, setList, workout } = theme.layout;
-  const { outside, vertical, radius } = setList.open;
+  const { radius } = setList.open;
   const { most, height, seen, step } = workout.pages;
   const c = theme.colors;
   const isBefore = side === 'before';
   const hidden = height - seen;
   return (
-    // What the edges show, the dots and the line of the sets say.
-    <View
-      testID={testID}
-      aria-hidden
-      style={{
-        flexDirection: isBefore ? 'column-reverse' : 'column',
-        marginHorizontal: -outside,
-        // The first edge comes right out of the open set: its margin goes to the far side of them.
-        ...(isBefore ? { marginTop: vertical, marginBottom: -vertical } : { marginTop: -vertical }),
-        zIndex: -1,
-      }}
-    >
+    <View testID={testID} style={{ flexDirection: isBefore ? 'column-reverse' : 'column' }}>
       {sets.slice(0, most).map((set, index) => (
         <View
           key={set.id}

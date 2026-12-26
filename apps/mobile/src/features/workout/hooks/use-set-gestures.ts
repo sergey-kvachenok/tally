@@ -1,5 +1,6 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
 import type { SetField } from '@tally/shared/exercise';
+import type { WorkoutExercise } from '@tally/shared/model';
 import { nextTurn } from '@tally/shared/workout';
 import { useCallback, useContext } from 'react';
 
@@ -8,10 +9,13 @@ import { readAppState } from '@/lib/store/use-app-store';
 import { useGesture } from '@/lib/store/use-gesture';
 
 import { readTurnCards } from '../lib/read-workout';
-import { openCard } from './workout-ui-store';
+import { passTurn } from './workout-ui-store';
 
 /** What the user does to the open set of a workout. */
-export const useSetGestures = (workoutId: string, setId: string) => {
+export const useSetGestures = (
+  { id: cardId, workoutId }: Pick<WorkoutExercise, 'id' | 'workoutId'>,
+  setId: string,
+) => {
   const gesture = useGesture();
   // «Готово» of the next set comes under the finger: a second fast tap was not meant for it.
   const oneAtATime = useContext(OneAtATimeContext);
@@ -31,9 +35,11 @@ export const useSetGestures = (workoutId: string, setId: string) => {
         payload: ({ now }) => ({ id: setId, doneAt: now }),
       });
       if (!isDone) return;
-      const next = readAppState((state) => nextTurn(readTurnCards(state, workoutId), setId));
-      if (next !== null) openCard(next.cardId);
+      passTurn(
+        cardId,
+        readAppState((state) => nextTurn(readTurnCards(state, workoutId), cardId)),
+      );
     });
-  }, [gesture, oneAtATime, setId, workoutId]);
+  }, [cardId, gesture, oneAtATime, setId, workoutId]);
   return { change, complete };
 };

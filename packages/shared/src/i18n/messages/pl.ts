@@ -61,6 +61,8 @@ export const pl: Messages = {
   [MESSAGE_KEY.ExerciseHintSets]:
     'Dotknij serii, aby ustawić ją osobno. Tak ćwiczenie trafi do każdego nowego treningu; zmiany w treningu zostają w nim.',
   [MESSAGE_KEY.SetNumber]: 'Seria {number}',
+  [MESSAGE_KEY.SetNumberDone]: 'Seria {number}, zrobiona',
+  [MESSAGE_KEY.SetsAll]: 'Wszystkie serie',
   [MESSAGE_KEY.SetAdd]: 'Seria',
   [MESSAGE_KEY.SetAddLabel]: 'Dodaj serię',
   [MESSAGE_KEY.SetsLimit]: 'Nie więcej niż {max} serii',
@@ -101,6 +103,11 @@ export const pl: Messages = {
   [MESSAGE_KEY.ExerciseDeleteTitle]: 'Usunąć „{name}”?',
   [MESSAGE_KEY.ExerciseDeleteForever]:
     'Ćwiczenie zostanie usunięte na zawsze, nie trafi do archiwum',
+  [MESSAGE_KEY.ExerciseDeleteWorkout]: 'Zniknie z trwającego treningu',
+  [MESSAGE_KEY.ExerciseDeleteWorkoutDone]: 'Zniknie z trwającego treningu razem z {done} {sets}',
+  [MESSAGE_KEY.WithDoneSetsOne]: 'zrobioną serią',
+  [MESSAGE_KEY.WithDoneSetsFew]: 'zrobionymi seriami',
+  [MESSAGE_KEY.WithDoneSetsMany]: 'zrobionymi seriami',
   [MESSAGE_KEY.ExerciseDeleteHistory]: 'Nie było z nim treningów, więc historia nie zginie',
   [MESSAGE_KEY.ExerciseArchive]: 'Przenieś do archiwum',
   [MESSAGE_KEY.Note]: 'Notatka',
@@ -152,6 +159,7 @@ export const pl: Messages = {
   [MESSAGE_KEY.WorkoutAddTitle]: 'Dodaj ćwiczenie',
   [MESSAGE_KEY.UnfoldAll]: 'Rozwiń wszystkie',
   [MESSAGE_KEY.FoldAll]: 'Zwiń wszystkie',
+  [MESSAGE_KEY.Fold]: 'Zwiń',
   [MESSAGE_KEY.SetsDone]: '{did} {done} z {count} {sets}',
   [MESSAGE_KEY.DidOne]: 'zrobiona',
   [MESSAGE_KEY.DidFew]: 'zrobione',

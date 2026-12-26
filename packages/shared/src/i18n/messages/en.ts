@@ -62,6 +62,8 @@ export const en: Messages = {
   [MESSAGE_KEY.ExerciseHintSets]:
     'Tap a set to change it on its own. The exercise enters every new workout like this; changes in a workout stay in it.',
   [MESSAGE_KEY.SetNumber]: 'Set {number}',
+  [MESSAGE_KEY.SetNumberDone]: 'Set {number}, done',
+  [MESSAGE_KEY.SetsAll]: 'All sets',
   [MESSAGE_KEY.SetAdd]: 'Set',
   [MESSAGE_KEY.SetAddLabel]: 'Add a set',
   [MESSAGE_KEY.SetsLimit]: 'No more than {max} sets',
@@ -103,6 +105,12 @@ export const en: Messages = {
   [MESSAGE_KEY.ExerciseDeleteTitle]: 'Delete “{name}”?',
   [MESSAGE_KEY.ExerciseDeleteForever]:
     'The exercise is deleted for good; it does not go to the archive',
+  [MESSAGE_KEY.ExerciseDeleteWorkout]: 'It leaves the workout in progress',
+  [MESSAGE_KEY.ExerciseDeleteWorkoutDone]:
+    'It leaves the workout in progress together with {done} {sets}',
+  [MESSAGE_KEY.WithDoneSetsOne]: 'done set',
+  [MESSAGE_KEY.WithDoneSetsFew]: 'done sets',
+  [MESSAGE_KEY.WithDoneSetsMany]: 'done sets',
   [MESSAGE_KEY.ExerciseDeleteHistory]: 'It was never in a workout, so no history is lost',
   [MESSAGE_KEY.ExerciseArchive]: 'Move to archive',
   [MESSAGE_KEY.Note]: 'Note',
@@ -154,6 +162,7 @@ export const en: Messages = {
   [MESSAGE_KEY.WorkoutAddTitle]: 'Add an exercise',
   [MESSAGE_KEY.UnfoldAll]: 'Unfold all',
   [MESSAGE_KEY.FoldAll]: 'Fold all',
+  [MESSAGE_KEY.Fold]: 'Fold',
   [MESSAGE_KEY.SetsDone]: '{done} of {count} {sets} {did}',
   [MESSAGE_KEY.DidOne]: 'done',
   [MESSAGE_KEY.DidFew]: 'done',

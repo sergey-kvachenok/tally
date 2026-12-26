@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { EMPTY_SET_VALUES, newSet } from '../../exercise/set-editor';
+import { EXERCISE_TYPE } from '../../model/exercise-constants';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
@@ -30,6 +31,7 @@ import {
 import type { PayloadOf } from '../command';
 import { parseCommand } from '../command';
 import { COMMAND_KIND } from '../vocabulary';
+import { upsertRow } from './row-change-builders';
 
 const { Workouts, WorkoutExercises, WorkoutSets, Exercises, UserSettings } = TABLE_NAME;
 const CATALOG = makeCatalog(1, SQUAT, DEADLIFT, PLANK, JUMP_ROPE, CYCLING);
@@ -317,23 +319,12 @@ describe('EditWorkoutSet', () => {
     expect(inverseOf(result)).toBeNull();
   });
 
-  it('passes a number on to the later sets that have none and are not done', () => {
-    const model = withSets(
-      { weight: null },
-      { weight: null },
-      { weight: 90 },
-      { weight: null },
-      { weight: null, doneAt: TEST_NOW },
-      { weight: null },
-    );
-    expect(model.execute(edit(1, { weight: 60 })).ok).toBe(true);
+  it('leaves the empty numbers of the other sets empty', () => {
+    const model = withSets({ weight: null }, { weight: null });
+    expect(model.execute(edit(0, { weight: 60 })).ok).toBe(true);
     expect(numbersOf(model)).toEqual([
-      [null, 5],
-      [60, 5],
-      [90, 5],
       [60, 5],
       [null, 5],
-      [60, 5],
     ]);
   });
 
@@ -369,12 +360,64 @@ describe('CompleteWorkoutSet', () => {
     ]);
   });
 
+  it('passes its numbers on to the later sets that have none and are not done', () => {
+    const model = withSets(
+      { weight: null, reps: null },
+      { weight: 60, reps: 3 },
+      { weight: 90, reps: null },
+      { weight: null, reps: 8 },
+      { weight: null, reps: null, doneAt: TEST_NOW },
+      { weight: null, reps: null },
+    );
+    const result = model.execute(complete(1));
+    expect(result.ok && result.changes).toHaveLength(4);
+    expect(numbersOf(model)).toEqual([
+      [null, null],
+      [60, 3],
+      [90, 3],
+      [60, 8],
+      [null, null],
+      [60, 3],
+    ]);
+    const done = model.getWorkoutSets([TEST_ID.WorkoutExercise]).map(({ doneAt }) => doneAt);
+    expect(done).toEqual([null, testIsoAt(60), null, null, TEST_NOW, null]);
+  });
+
+  it('of the body’s own weight records an empty added weight as 0, which passes on to none', () => {
+    const model = withSets({ weight: null }, { weight: null, reps: null }, { weight: 10 });
+    model.commit([
+      upsertRow(WorkoutExercises, makeWorkoutExercise({ type: EXERCISE_TYPE.Bodyweight })),
+    ]);
+    expect(model.execute(complete(0)).ok).toBe(true);
+    expect(numbersOf(model)).toEqual([
+      [0, 5],
+      [null, 5],
+      [10, 5],
+    ]);
+    // A 0 that was entered is a number as any other.
+    expect(model.execute(edit(1, { weight: 0, reps: null })).ok).toBe(true);
+    expect(model.execute(complete(1))).toEqual(refused('workout_set_incomplete'));
+    expect(model.execute(edit(1, { reps: 6 })).ok).toBe(true);
+    expect(model.execute(edit(2, { weight: null })).ok).toBe(true);
+    expect(model.execute(complete(1)).ok).toBe(true);
+    expect(numbersOf(model)).toEqual([
+      [0, 5],
+      [0, 6],
+      [0, 5],
+    ]);
+  });
+
   it('is refused while a number is empty, a second time, and in a finished workout', () => {
-    const model = withSets({ reps: null }, {});
+    const model = withSets({ reps: null }, {}, { weight: null });
     expect(model.execute(complete(0))).toEqual(refused('workout_set_incomplete'));
+    expect(model.execute(complete(2))).toEqual(refused('workout_set_incomplete'));
     expect(model.execute(complete(1)).ok).toBe(true);
     expect(model.execute(complete(1, testIsoAt(90)))).toEqual(refused('workout_set_done'));
-    expect(model.rows(WorkoutSets)).toMatchObject([{ doneAt: null }, { doneAt: testIsoAt(60) }]);
+    expect(model.rows(WorkoutSets)).toMatchObject([
+      { doneAt: null },
+      { doneAt: testIsoAt(60) },
+      { doneAt: null },
+    ]);
     const finished = makeWorkout({ finishedAt: TEST_NOW });
     model.commit([{ table: Workouts, op: 'upsert', id: finished.id, row: finished }]);
     expect(model.execute(complete(0))).toEqual(refused('workout_finished'));

@@ -7,11 +7,11 @@ import { ScrollView, View } from 'react-native';
 import { ICON, OutlinedButton, Screen, useOneAtATime } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { TAB_TITLE } from '@/lib/navigation/tab-titles';
+import { selectRunningWorkout } from '@/lib/store/selectors';
 import { useAppStore } from '@/lib/store/use-app-store';
 import { useGesture } from '@/lib/store/use-gesture';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { selectRunningWorkout } from '../lib/read-workout';
 import { RunningCard } from './running-card';
 
 const goToWorkout = (): void => {

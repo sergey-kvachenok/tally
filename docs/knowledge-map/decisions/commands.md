@@ -36,22 +36,24 @@ adds its rules here.
   more than the tables do.
 - **An own exercise is deleted with its sets by one command.** `DeleteExercise` names every set the
   phone has of it (above, "Apply seam"), and every card it has in the running workout with its sets,
-  done ones too (requirements 4.7); the other cards close up. `RestoreExercise` puts each card back
-  at its place; it is refused once that workout runs no more. It says the rows as they were, each
-  set at its place, and is held to the tables' rules only, so an «Отменить» brings back what was
-  there whatever a form would say of it. When programs (step 9) and the draft of a past workout
+  done ones too (requirements 4.7); the other cards close up. Which cards those are the sheet and the
+  applier ask one predicate (`isCardOfOwn`, `packages/shared/src/workout/entry.ts`), so the sheet
+  names what goes. `RestoreExercise` puts each card back at its place; it is refused once that
+  workout runs no more. It says the rows as they were, each set at its place, and is held to the
+  tables' rules only, so an «Отменить» brings back what was there whatever a form would say of it. When programs (step 9) and the draft of a past workout
   (step 12g) name exercises, the delete and its restore carry those places too (requirements 4.7).
 - **A workout is written by its gestures** (requirements 5.1, 5.2). `StartWorkout` and
   `CompleteWorkoutSet` carry the time of the tap. `AddWorkoutExercise` carries the numbers its sets
   start with in the units they were entered in, chosen in one place (`startSets`,
   `packages/shared/src/workout/entry.ts`); the applier takes the rest of the card from the library,
   and converts the numbers. `EditWorkoutSet` is one command per completed gesture and names the
-  numbers that changed. An empty number that is filled fills the later sets that are not done where
-  it is empty, and nothing else passes on (`changedSets`,
-  `packages/shared/src/workout/card-sets.ts`). A set that is done is neither done again nor changed
-  by these commands (changing it: step 5a). Which set is next is said by `nextTurn`
-  (`packages/shared/src/workout/turns.ts`), and no command stores it. None of these four has an
-  inverse: the requirements give them no «Отменить».
+  numbers that changed, of that set only. `CompleteWorkoutSet` writes the set and the later ones that
+  its numbers fill in one command (`setsOnDone`, `packages/shared/src/workout/card-sets.ts`): what
+  passes on is the plan the set holds, never what a timer measured (step 6b). Whether a set can be
+  done the screen and the applier ask one predicate (`canBeDone`, the same file). A set that is done
+  is neither done again nor changed by these commands (changing it: step 5a). Which set is next is
+  said by `nextTurn` (`packages/shared/src/workout/turns.ts`), and no command stores it. None of these
+  four has an inverse: the requirements give them no «Отменить».
 - **An exercise with a time enters a workout from step 6b**, with the timer of a set. Until then the
   list does not offer it and the command refuses it, by one predicate (`entersWorkout`,
   `packages/shared/src/workout/entry.ts`), which goes with that step.
@@ -105,9 +107,9 @@ adds its rules here.
   are pure functions of `packages/shared/src/exercise`, over the shape every planned set shares
   (`plannedSetShape`). The list itself is `SetEditor` (`apps/mobile/src/features/exercise`): it takes
   the sets and says what the user did, and knows neither a command nor whose sets they are. The form
-  of an exercise uses both. The open set of a workout takes its numbers and their buttons from there; what
-  a gesture does to the sets of a card is the workout's (above), since nothing passes on to a set that has
-  a number.
+  of an exercise uses both. A workout takes from there the open set with its numbers and buttons and,
+  when its sets are spread out, the list of rows (`SetList`); what a gesture does to the sets of a card is
+  the workout's (above), since there an edit changes its own set only.
 - **A form keeps its changes to itself until it is saved.** Nothing of it is a command before
   «Создать» or «Сохранить», so leaving it needs no undo, and it is not among the actions that ask
   first (requirements 1 «Общее»). A save takes the field that is still being typed in first, and a

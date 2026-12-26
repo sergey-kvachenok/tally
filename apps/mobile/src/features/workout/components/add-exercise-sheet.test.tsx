@@ -156,5 +156,5 @@ it('the card keeps its unit and its step when the exercise changes in the librar
   );
   tap(PART_TEST_ID.more(`${WORKOUT_TEST_ID.Set}-weight`));
   expect(app.rows(TABLE_NAME.WorkoutSets)).toMatchObject([{ weight: 62.5, reps: 5 }]);
-  expect(byTestId(WORKOUT_TEST_ID.Set).textContent).toContain('Вес, кг');
+  expect(byTestId(WORKOUT_TEST_ID.Set).textContent).toContain('Вес,\u00A0кг');
 });
