@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { DOUBLE_TAP_MS } from '@/components/ui/use-one-at-a-time';
+import { failingDb } from '@/lib/db/testing/failing-db';
 import { openSettingsDb } from '@/lib/store/testing/harness';
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
 import { restartIds } from '@/testing/counted-ids';
@@ -49,8 +50,9 @@ const counted = (count: number): readonly SetRow[] =>
   Array.from({ length: count }, (_, at) => [80, at + 1] as const);
 
 let app: AppHarness;
+let db: ReturnType<typeof failingDb>;
 let m: Mounted;
-const { find, byTestId, tap, tapTwice, typeIn, enter } = gesturesOn(() => document.body);
+const { find, byTestId, tap, tapTwice, touch, typeIn, enter } = gesturesOn(() => document.body);
 const open = () => {
   m = mountWithToasts(<WorkoutScreen />);
 };
@@ -88,7 +90,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   restartIds();
   forgetWorkoutUi();
-  app = startAppHarness(makeCatalog(1, SQUAT, DEADLIFT), openSettingsDb());
+  db = failingDb(openSettingsDb());
+  app = startAppHarness(makeCatalog(1, SQUAT, DEADLIFT), db);
   app.seed({
     [TABLE_NAME.UserSettings]: [makeSettings()],
     [TABLE_NAME.Workouts]: [makeWorkout()],
@@ -327,22 +330,66 @@ describe('«Удалить»', () => {
     });
   });
 
-  it('is undone after the number typed in another set is taken; a refused one keeps «Отменить»', () => {
+  it.each([
+    ['95', 95, undefined],
+    ['x', 80, 'Введите число, например 102,5'],
+  ])('is undone after «%s» typed in another set is taken or refused', (text, weight, said) => {
+    seedCard(app, 0, SQUAT.slug, counted(3));
+    open();
+    tapSlowly(DELETE);
+    typeIn(`${WEIGHT}-field`, text);
+    tapSlowly(UNDO);
+    expect(storedSets()).toEqual([
+      [80, 1, null],
+      [weight, 2, null],
+      [80, 3, null],
+    ]);
+    expect(page()).toEqual(['1', 'stacked']);
+    expect(message()).toBe(said);
+  });
+
+  it('that could not be undone is to be tapped again, though a text was refused with it', () => {
     seedCard(app, 0, SQUAT.slug, counted(3));
     open();
     tapSlowly(DELETE);
     typeIn(`${WEIGHT}-field`, 'x');
+    db.failOnce(`INSERT INTO ${TABLE_NAME.WorkoutSets}`);
     tapSlowly(UNDO);
+    expect(app.reported).toHaveLength(1);
     expect(reps()).toEqual([2, 3]);
-    expect(message()).toContain('Подход удалён');
-    typeIn(`${WEIGHT}-field`, '95');
     tapSlowly(UNDO);
-    expect(storedSets()).toEqual([
-      [80, 1, null],
-      [95, 2, null],
-      [80, 3, null],
-    ]);
-    expect(find(UNDO)).toBeNull();
+    expect(reps()).toEqual([1, 2, 3]);
+  });
+});
+
+describe('a held + of an exercise that a second finger leaves', () => {
+  /** Of the exercise at the place 0; the button goes away under the finger. */
+  const hold = () => {
+    touch(PART_TEST_ID.more(WEIGHT), 'touchstart');
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+  };
+  const isOpen = (place: number) => byTestId(card(place)).contains(find(SET));
+
+  it('keeps its number, and the exercise that was tapped stays open', () => {
+    seedCard(app, 0, SQUAT.slug, counted(1));
+    seedCard(app, 1, DEADLIFT.slug, counted(1));
+    open();
+    hold();
+    tapSlowly(card(1));
+    expect(isOpen(1)).toBe(true);
+    expect(storedSets()[0]?.[0]).toBeGreaterThan(80);
+  });
+
+  it('keeps its number, and the exercise that «Готово» of the last set led to stays open', () => {
+    seedCard(app, 0, SQUAT.slug, counted(1));
+    seedCard(app, 1, DEADLIFT.slug, counted(1));
+    open();
+    hold();
+    tapSlowly(Complete);
+    expect(isOpen(1)).toBe(true);
+    expect(storedSets()[0]?.[0]).toBeGreaterThan(80);
   });
 });
 

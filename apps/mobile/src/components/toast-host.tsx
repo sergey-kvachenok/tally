@@ -39,14 +39,15 @@ export const ToastHost = () => {
   const onUndo = hasUndo(toast)
     ? () => {
         // An undo may take the page of the field being typed in away: what is typed is taken first, as before
-        // any other control acts. A refused text is put back by its field, and the undo stays to be tapped
-        // again in place of the reason.
-        if (!takeFocusedField()) {
-          showToast(toastStore, toast);
+        // any other control acts. A refused one changes nothing for the undo, and its reason, the newer toast,
+        // stays.
+        takeFocusedField();
+        const { current } = toastStore.getState();
+        if (!undoToast(toast)) {
+          // One that failed left what it says in its place, or this toast is there to try again.
+          if (toastStore.getState().current === current) showToast(toastStore, toast);
           return;
         }
-        // One that failed left what it says in its place, or the toast itself to try again.
-        if (!undoToast(toast)) return;
         dismissToast(toastStore, toast);
         toast.onUndone?.();
       }
