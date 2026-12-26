@@ -10,7 +10,7 @@ import type { Harness } from './harness';
 // "Store projection"), and the picks of its random gestures.
 
 /** Every slice of the projection, without the state of the sync. */
-const projectionOf = (state: AppState): object =>
+export const projectionOf = (state: AppState): object =>
   Object.fromEntries(
     (Object.keys(EMPTY_PROJECTION) as (keyof Projection)[]).map((slice) => [slice, state[slice]]),
   );
