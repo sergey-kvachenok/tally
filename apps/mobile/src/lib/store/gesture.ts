@@ -62,13 +62,17 @@ export const createGestureRunner = ({ db, store, toasts, report }: GestureDeps):
       store.batch(() => {
         written.push(level(fn));
       });
-      if (shown.length > 1) toasts.setState({ current: mergeToasts(shown) });
     } catch (error) {
       // Once it is written, a listener that throws does not make it a failed one.
       if (written.length === 0) throw error;
       report(ERROR_KIND.LocalApply, 'a gesture applied, not shown', error);
     } finally {
       unsubscribe();
+    }
+    try {
+      if (shown.length > 1) toasts.setState({ current: mergeToasts(shown) });
+    } catch (error) {
+      report(ERROR_KIND.LocalApply, 'a gesture applied, its toast not shown', error);
     }
     return written[0] as T;
   };

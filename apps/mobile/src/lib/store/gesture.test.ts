@@ -57,32 +57,26 @@ describe('a gesture', () => {
     ]);
   });
 
-  it('that was written is answered as done, whatever a screen that hears of it throws', () => {
+  it('that was written is answered as done, with the whole «Отменить», whatever a screen throws', () => {
     const h = createHarness();
-    h.store.subscribe(() => {
+    const fail = () => {
       throw new Error('a screen');
-    });
-    const result = h.gesture(() => h.dispatch(settingsInput({ theme: 'night' })));
-    expect(result.ok).toBe(true);
-    expect(h.reported).toEqual(['local_apply']);
-    expect(h.store.getState().settings?.theme).toBe('night');
-    expect(createSqliteReadModel(h.db).getSettings()?.theme).toBe('night');
-  });
-
-  it('answers what it did, whatever the toast throws', () => {
-    const h = createHarness();
-    const unsubscribe = h.toasts.subscribe(() => {
-      throw new Error('a toast');
+    };
+    h.store.subscribe(fail);
+    h.toasts.subscribe(({ current }) => {
+      if (current?.kind === TOAST_KIND.Undo && current.inverses.length > 1) fail();
     });
     const result = h.gesture(() => [
       h.dispatch(settingsInput({ theme: 'night' })),
       h.dispatch(settingsInput({ restTimerEnabled: false })),
     ]);
-    unsubscribe();
     expect(result.map(({ ok }) => ok)).toEqual([true, true]);
-    expect(createSqliteReadModel(h.db).getSettings()).toMatchObject({
-      theme: 'night',
-      restTimerEnabled: false,
+    expect(h.reported).toEqual(['local_apply', 'local_apply']);
+    const written = { theme: 'night', restTimerEnabled: false };
+    expect(h.store.getState().settings).toMatchObject(written);
+    expect(createSqliteReadModel(h.db).getSettings()).toMatchObject(written);
+    expect(h.toasts.getState().current).toMatchObject({
+      inverses: [{ payload: { restTimerEnabled: true } }, { payload: { theme: 'chalk' } }],
     });
   });
 
