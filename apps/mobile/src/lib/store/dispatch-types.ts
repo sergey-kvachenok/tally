@@ -19,7 +19,7 @@ type PayloadContext = {
   readonly newId: () => string;
   readonly now: string;
   /** The day where the phone is (localDayOf). */
-  readonly today: string;
+  readonly today: () => string;
 };
 
 /** A payload, or a builder for payloads that need new entity ids or the current time. */

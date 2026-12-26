@@ -41,7 +41,9 @@ paths:
 - **Frequent gestures** (drag, held ±, swipes) move through `Animated` values or component
   state, never `setState` of shared state per move and never a command per tick.
 - **Locale, Intl and `t`** are created once (refreshed on foreground) — only `src/lib/i18n`
-  calls `getLocales`, only the shared formatters create `Intl` objects.
+  calls `getLocales`, only the shared formatters create `Intl` objects. One exception: the reader of
+  the time zone (`systemZone`, `src/lib/runtime/system-clock.ts`) makes one per call, since a kept one
+  goes stale; so it is asked only where the day is a fact, never by every gesture.
 - **Ticking things** (clock, stopwatch) are their own small components: a tick re-renders only
   them.
 - **The workout screen gets** a render-count test (`src/testing/render-harness.tsx`,

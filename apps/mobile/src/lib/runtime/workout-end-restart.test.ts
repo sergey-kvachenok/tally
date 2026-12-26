@@ -18,7 +18,7 @@ const [FIRST_SET, SECOND_SET] = [testUuid(220), testUuid(221)];
 const startNow = (app: StartedApp, id: string = TEST_ID.Workout) =>
   app.run({
     kind: COMMAND_KIND.StartWorkout,
-    payload: ({ now, today }) => ({ id, startedAt: now, localDay: today }),
+    payload: ({ now, today }) => ({ id, startedAt: now, localDay: today() }),
   });
 
 type Card = readonly [id: string, exercise: ReturnType<typeof namedExerciseOf>, setId: string];
