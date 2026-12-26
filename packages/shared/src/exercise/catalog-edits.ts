@@ -78,7 +78,8 @@ export const openedAsEdited = (
   edits: CatalogEdits = NO_CATALOG_EDITS,
 ): ExerciseFields => withEquipmentOfType(joined(catalog, edits));
 
-const isSameEdits = (a: CatalogEdits, b: CatalogEdits): boolean =>
+/** Whether two rows of edits say the same. */
+export const isSameEdits = (a: CatalogEdits, b: CatalogEdits): boolean =>
   (Object.keys(NO_CATALOG_EDITS) as (keyof CatalogEdits)[]).every((field) => a[field] === b[field]);
 
 const isSame = (

@@ -1,7 +1,12 @@
-import { withoutGroup } from '../../exercise/catalog-edits';
+import { isSameEdits, withoutGroup } from '../../exercise/catalog-edits';
 import { listAfterReturn } from '../../exercise/groups';
-import { exerciseEditsSchema, NO_CATALOG_EDITS } from '../../model/exercise-edits';
+import {
+  type ExerciseEdits,
+  exerciseEditsSchema,
+  NO_CATALOG_EDITS,
+} from '../../model/exercise-edits';
 import { TABLE_NAME } from '../../model/row-change-tables';
+import type { PayloadOf } from '../command';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
@@ -11,6 +16,18 @@ import { applied, deleteRow, insertRow, refuse, upsertRow } from './row-change-b
 // The archive of catalog exercises (requirements 4.7, 4.9): a row says that the exercise is in it.
 // The user's edits of the exercise stay as they are, but for the group of one whose group is in the
 // archive too: it comes back without a group.
+
+type Rearchived = PayloadOf<typeof COMMAND_KIND.RearchiveCatalogExercise>;
+
+/** The row of edits a return without a group leaves of the one there was. */
+const editsWithoutGroup = ({
+  exerciseSlug,
+  editsId,
+  edits,
+}: Pick<Rearchived, 'exerciseSlug' | 'editsId' | 'edits'>): ExerciseEdits =>
+  edits === null
+    ? { id: editsId, exerciseSlug, ...withoutGroup(NO_CATALOG_EDITS) }
+    : { ...edits, ...withoutGroup(edits) };
 
 /** «Убрать в архив». */
 export const applyArchiveCatalogExercise: Applier<typeof COMMAND_KIND.ArchiveCatalogExercise> = (
@@ -49,31 +66,34 @@ export const applyUnarchiveCatalogExercise: Applier<
     });
   }
   const edits = found.edits === null ? null : exerciseEditsSchema.parse(found.edits);
-  const written =
-    edits === null
-      ? insertRow(TABLE_NAME.ExerciseEdits, {
-          id: editsId,
-          exerciseSlug,
-          ...withoutGroup(NO_CATALOG_EDITS),
-        })
-      : upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, ...withoutGroup(edits) });
-  return applied([out, written], {
+  const undone = { id, exerciseSlug, editsId, edits };
+  const write = edits === null ? insertRow : upsertRow;
+  return applied([out, write(TABLE_NAME.ExerciseEdits, editsWithoutGroup(undone))], {
     kind: COMMAND_KIND.RearchiveCatalogExercise,
-    payload: { id, exerciseSlug, edits },
+    payload: undone,
   });
 };
 
-/** The «Отменить» of a return without a group: in the archive again, the edits as they were. */
+/**
+ * The «Отменить» of a return without a group: in the archive again, the edits as they were. Refused once
+ * they are not what the return left: what was edited since would be lost without a word.
+ */
 export const applyRearchiveCatalogExercise: Applier<
   typeof COMMAND_KIND.RearchiveCatalogExercise
 > = (model, command) => {
-  const { edits, ...row } = command.payload;
+  const { edits, editsId, ...row } = command.payload;
   const found = openCatalogExerciseOf(model, row.exerciseSlug);
   if (!found.ok) return found;
-  const back = insertRow(TABLE_NAME.ArchivedExercises, row);
-  if (edits !== null) return applied([back, upsertRow(TABLE_NAME.ExerciseEdits, edits)]);
+  const left = editsWithoutGroup(command.payload);
+  const isAsLeft = found.edits?.id === left.id && isSameEdits(found.edits, left);
+  // The row that goes would take its sets with it; the return gave it none.
+  if (!isAsLeft || (edits === null && model.getExerciseEditSets(editsId).length > 0)) {
+    return refuse(REFUSAL_REASON.EditsChanged);
+  }
   return applied([
-    back,
-    ...(found.edits === null ? [] : [deleteRow(TABLE_NAME.ExerciseEdits, found.edits.id)]),
+    insertRow(TABLE_NAME.ArchivedExercises, row),
+    edits === null
+      ? deleteRow(TABLE_NAME.ExerciseEdits, editsId)
+      : upsertRow(TABLE_NAME.ExerciseEdits, edits),
   ]);
 };

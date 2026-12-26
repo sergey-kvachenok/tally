@@ -24,10 +24,12 @@ export const unarchiveCatalogExercisePayloadSchema = z.strictObject({
 
 /**
  * RearchiveCatalogExercise: its row in the archive, and the row of its edits as it was, null when there was
- * none. The sets the user gave it are not in it: to leave the archive changes none of them.
+ * none and the return wrote the first, `editsId`. The sets the user gave it are not in it: to leave the
+ * archive changes none of them.
  */
 export const rearchiveCatalogExercisePayloadSchema = z.strictObject({
   ...archivedExerciseSchema.shape,
+  editsId,
   edits: z
     .strictObject(exerciseEditsSchema.shape)
     .superRefine(keepsRowRules(CATALOG_EDITS_RULES))

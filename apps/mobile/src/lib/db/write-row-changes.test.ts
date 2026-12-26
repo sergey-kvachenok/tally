@@ -1,4 +1,10 @@
-import { ROW_CHANGE_OP, ROW_EXISTS, type RowChange, type RowWrite } from '@tally/shared/commands';
+import {
+  ROW_CHANGE_OP,
+  ROW_EXISTS,
+  type RowChange,
+  type RowWrite,
+  WRONG_KEY,
+} from '@tally/shared/commands';
 import { SETTINGS_ROW, TABLE_NAME } from '@tally/shared/model';
 import {
   DEADLIFT,
@@ -92,6 +98,25 @@ describe('writeRowChanges (through mergeRowChange)', () => {
       writeRowChanges(db, changes);
     }).toThrow(ROW_EXISTS);
     expect(model.rows(table)).toEqual([done]);
+    expect(model.getSettings()?.defaultRestSec).toBe(90);
+  });
+
+  it('refuses a change that names another row than the one it writes, nothing written', () => {
+    const { db, model } = withSettings();
+    const table = TABLE_NAME.Exercises;
+    const [there, next] = [makeExercise(), makeExercise({ id: testUuid(61), name: 'Тяга' })];
+    writeRowChanges(db, seedChanges({ [table]: [there] }));
+    const wrong: readonly RowWrite[] = [
+      { table, op: ROW_CHANGE_OP.Insert, id: next.id, row: { ...next, id: there.id } },
+      { table, op: ROW_CHANGE_OP.Upsert, id: next.id, row: { ...next, id: there.id } },
+      { table, op: ROW_CHANGE_OP.Update, id: there.id, patch: { id: next.id } },
+    ];
+    for (const change of wrong) {
+      expect(() => {
+        writeRowChanges(db, [settingsUpdate({ defaultRestSec: 30 }), change]);
+      }).toThrow(WRONG_KEY);
+    }
+    expect(model.rows(table)).toEqual([there]);
     expect(model.getSettings()?.defaultRestSec).toBe(90);
   });
 

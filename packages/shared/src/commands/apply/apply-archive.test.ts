@@ -23,6 +23,7 @@ import {
 } from '../../testing';
 import { describeCommand } from '../describe/describe-command';
 import { COMMAND_KIND } from '../vocabulary';
+import { ROW_CHANGE_OP, type RowWrite } from './row-change';
 import { upsertRow } from './row-change-builders';
 
 const ARCHIVED = TABLE_NAME.ArchivedExercises;
@@ -203,6 +204,39 @@ describe('an exercise that comes back while its group is in the archive', () => 
     model.execute(unarchive());
     expect(model.rows(EDITS)).toMatchObject([{ note: 'Пояс', ...WITHOUT_GROUP }]);
     expect(model.rows(SETS)).toEqual(EDITED[SETS]);
+  });
+
+  it('stays where it is on an «Отменить» made before it was edited again', () => {
+    const edited = makeExerciseEdits({ note: 'Пояс' });
+    const starts: readonly MemorySeed[] = [{}, { [EDITS]: [edited] }];
+    for (const start of starts) {
+      // Without the row it is in the group of the archive again.
+      const changes: (readonly [refusal: string, (id: string) => RowWrite])[] = [
+        [
+          'edits_changed',
+          (id) => ({ table: EDITS, op: ROW_CHANGE_OP.Update, id, patch: { note: 'Лямки' } }),
+        ],
+        ['group_archived', (id) => ({ table: EDITS, op: ROW_CHANGE_OP.Delete, id })],
+      ];
+      for (const [refusal, change] of changes) {
+        const model = modelOf({ [ARCHIVED]: [ALONE], [GROUPS]: [QUADS], ...start });
+        const back = model.execute(unarchive());
+        if (!back.ok || back.inverse === undefined) throw new Error('expected an inverse');
+        model.commit([change(start[EDITS]?.[0]?.id ?? EDITS_ID)]);
+        const before = model.domainState();
+        expect(model.execute(back.inverse)).toEqual({ ok: false, refusal });
+        expect(model.domainState()).toEqual(before);
+      }
+    }
+  });
+
+  it('nor takes the sets it was given since with it', () => {
+    const model = modelOf({ [ARCHIVED]: [ALONE], [GROUPS]: [QUADS] });
+    const back = model.execute(unarchive());
+    if (!back.ok || back.inverse === undefined) throw new Error('expected an inverse');
+    model.commit([upsertRow(SETS, makeExerciseEditSet({ editsId: EDITS_ID, reps: 5 }))]);
+    expect(model.execute(back.inverse)).toEqual({ ok: false, refusal: 'edits_changed' });
+    expect(model.rows(SETS)).toHaveLength(1);
   });
 
   it('is said to be without a group; one whose group is not there, to be in its group', () => {
