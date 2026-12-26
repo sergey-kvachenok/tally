@@ -23,7 +23,7 @@ export const WorkoutFeed = ({ workoutId, onAdd }: Props) => {
   const openedId = useOpenedId();
   const ids = useAppStore((state) => selectCardIds(state, workoutId));
   const openId = useAppStore((state) => selectOpenCardId(state, workoutId, openedId));
-  const openSetId = useAppStore((state) => selectOpenSetId(state, openId));
+  const openSetId = useAppStore((state) => selectOpenSetId(state, workoutId, openId));
   const frame = useRef<ComponentRef<typeof View>>(null);
   useReveal(openSetId, frame);
   const open = useCallback(

@@ -40,7 +40,12 @@ describe('whose turn it is', () => {
     ['then the next exercise', cardsOf([null], [T1, T2], [null, null]), 'card1', '2.0'],
     ['then an exercise before it', cardsOf([null], [null], [T1]), 'card2', '0.0'],
     ['passing by a finished one', cardsOf([T2], [T1], [null]), 'card0', '2.0'],
-    ['in a begun one, where that one goes on', cardsOf([T3], [null, T1, null]), 'card0', '1.2'],
+    [
+      'in one that was begun, its first set not done',
+      cardsOf([T2, T3], [null, T1, null]),
+      'card0',
+      '1.0',
+    ],
     ['none when all is done', cardsOf([T1], [T2]), 'card1', null],
   ])('%s', (_name, cards, done, next) => {
     expect(nextTurn(cards, done)?.setId ?? null).toBe(next);
@@ -48,11 +53,11 @@ describe('whose turn it is', () => {
     expect(turnNow(cards)?.setId ?? null).toBe(next);
   });
 
-  it('names the set its card opens at', () => {
-    const cards = cardsOf([null, T1, null], [T2, null, T3], [null]);
-    expect(turnNow(cards)).toEqual({ cardId: 'card1', setId: '1.1' });
-    expect(openingSet(cards[1]?.sets ?? [])).toBe('1.1');
-    expect(openingSet(cards[0]?.sets ?? [])).toBe('0.2');
+  it('is at the set its card opens at; any other card opens at its first set not done', () => {
+    const cards = cardsOf([null, T1, null], [T2, null, T3, null], [T1, null], [T1]);
+    expect(turnNow(cards)).toEqual({ cardId: 'card1', setId: '1.3' });
+    const opening = cards.map(({ id }) => openingSet(cards, id));
+    expect(opening).toEqual(['0.0', '1.3', '2.1', null]);
   });
 
   it('is the first set in a new workout, and none in one without exercises', () => {

@@ -1,13 +1,14 @@
 import { stepInUse } from '@tally/shared/exercise';
 import { WORKOUT_TEST_ID, type WorkoutExercise, type WorkoutSet } from '@tally/shared/model';
-import { openingSet } from '@tally/shared/workout';
 import type { ComponentRef, RefObject } from 'react';
 import { View } from 'react-native';
 
 import { UiText } from '@/components/ui';
 import { useSetLooks } from '@/features/exercise';
+import { useAppStore } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { selectOpenSetId } from '../lib/read-workout';
 import { CurrentSet } from './current-set';
 import { SetDots } from './set-dots';
 import { SetPages } from './set-pages';
@@ -30,7 +31,7 @@ export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
   const { title, top, side, bottom } = useTheme().theme.layout.workout.open;
   const { weightUnit, distanceUnit } = card;
   const looks = useSetLooks(card, { weightUnit, weightStep: stepInUse(card), distanceUnit });
-  const setId = openingSet(sets);
+  const setId = useAppStore((state) => selectOpenSetId(state, card.workoutId, card.id));
   const at = sets.findIndex(({ id }) => id === setId);
   const set = sets[at];
   const isLineShown = set === undefined || sets.length > 1;

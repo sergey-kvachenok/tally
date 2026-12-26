@@ -10,9 +10,9 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   a start of the app the workout opens at the turn after the set done last (`turnNow` and `nextTurn`
   in `packages/shared/src/workout/turns.ts` say whose turn it is, for both). Which set of an exercise
   that is, and so at which one its card opens, one function says for all of them (`openingSet`, the
-  same file): the next not done after the one done last in that exercise, then one passed by. An
-  exercise the user comes back to thus goes on where it was left. With every set done the
-  exercise done last stays open, after a start too (`openingCard`, the same file).
+  same file): the exercise of the set done last goes on after that set, then with one passed by; any
+  other begins at its first set not done. With every set done the exercise done last stays open,
+  after a start too (`openingCard`, the same file).
 - **The running time is counted, never stored.** It is the phone's clock minus the start of the
   workout and, from step 8, minus the pauses. One timer moves it, only while «Сегодня» or the
   workout is in front and the app is in the foreground; coming back shows the time that passed.

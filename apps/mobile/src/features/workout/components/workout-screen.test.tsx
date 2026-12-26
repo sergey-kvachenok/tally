@@ -246,6 +246,29 @@ describe('«Готово»', () => {
     expect(isAtSet(3)).toBe(true);
   });
 
+  it('goes on to an exercise that was begun at its first set not done, after a start too', () => {
+    seedCard(0, SQUAT.slug, [[80, 8]]);
+    seedCard(1, DEADLIFT.slug, [
+      [100, 5],
+      [100, 5],
+      [100, 5],
+    ]);
+    app.dispatch({
+      kind: COMMAND_KIND.CompleteWorkoutSet,
+      payload: { id: testUuid(712), doneAt: testIsoAt(-60) },
+    });
+    openCard(testUuid(700));
+    const isAtFirst = () =>
+      byTestId(card(1)).contains(byTestId(SET)) && byTestId(SET).textContent.includes('Подход 1');
+    open();
+    complete();
+    expect(isAtFirst()).toBe(true);
+    m.unmount();
+    openCard('');
+    open();
+    expect(isAtFirst()).toBe(true);
+  });
+
   describe('of an exercise with the body’s own weight', () => {
     const seedPullUps = (...sets: readonly SetRow[]) => {
       seedCard(0, SQUAT.slug, sets);

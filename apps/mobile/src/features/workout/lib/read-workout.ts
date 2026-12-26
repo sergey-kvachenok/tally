@@ -34,8 +34,11 @@ export const selectOpenCardId = (
 };
 
 /** The set the open card is open at; null: every set of it is done. */
-export const selectOpenSetId = (state: AppState, cardId: string | null): string | null =>
-  cardId === null ? null : openingSet(readSets(state, cardId));
+export const selectOpenSetId = (
+  state: AppState,
+  workoutId: string,
+  cardId: string | null,
+): string | null => (cardId === null ? null : openingSet(readTurnCards(state, workoutId), cardId));
 
 /** Another exercise that is begun and not finished. */
 export const selectBegunId = (state: AppState, workoutId: string, openId: string): string | null =>
