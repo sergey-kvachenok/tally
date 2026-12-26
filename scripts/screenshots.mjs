@@ -393,6 +393,27 @@ const openCardioForm = (...fields) =>
 /** The states of the form of an exercise, as `libraryStates`; `scrollTo` is brought into view. */
 const formStates = [
   {
+    // «История и прогресс» with the number of finished workouts.
+    state: 'form-history',
+    workout: PREVIEW_WORKOUT.Past,
+    act: openUntouched,
+    shows: [EXERCISE_TEST_ID.History],
+    text: /· 3 /,
+    inactive: EXERCISE_TEST_ID.History,
+    hides: [Reset],
+    scrollTo: EXERCISE_TEST_ID.Archive,
+  },
+  {
+    // Without one it has no number.
+    state: 'form-history-none',
+    act: openUntouched,
+    shows: [EXERCISE_TEST_ID.History],
+    text: /^\D+$/,
+    inactive: EXERCISE_TEST_ID.History,
+    hides: [Reset],
+    scrollTo: EXERCISE_TEST_ID.Archive,
+  },
+  {
     state: 'form',
     act: inOrder(openForm, tap(PART_TEST_ID.add(Sets))),
     chosen: formTypeId(EXERCISE_TYPE.WeightReps),
@@ -752,6 +773,30 @@ const workoutStates = (words) => [
     act: inOrder(tap(WORKOUT_TEST_ID.Cancel), tap(PART_TEST_ID.action(TOAST_TEST_ID))),
     shows: [WORKOUT_TEST_ID.card(0), WORKOUT_TEST_ID.Set],
     hides: [TOAST_TEST_ID],
+  },
+  {
+    // Over the spread sets, of the last workout with it, though an earlier one was stronger.
+    state: 'workout-last-time',
+    workout: PREVIEW_WORKOUT.Past,
+    act: tap(PART_TEST_ID.toggle(Line)),
+    shows: [WORKOUT_TEST_ID.LastTime],
+    text: /102.5×5 · 102.5×5 · 100×5$/,
+    exists: [Rows],
+    hides: [Line],
+  },
+  {
+    // It starts from its best time, 100×5, and not from the last, 90×8.
+    state: 'workout-best-time',
+    workout: PREVIEW_WORKOUT.Past,
+    act: inOrder(
+      openSheet,
+      tap(WORKOUT_TEST_ID.FoldAll),
+      tap(WORKOUT_TEST_ID.offered(PREVIEW_CATALOG.Untouched)),
+    ),
+    shows: [Line],
+    text: /^95×5\s*·\s*100×5$/,
+    inside: [WORKOUT_TEST_ID.card(1), WORKOUT_TEST_ID.Set],
+    hides: [WORKOUT_TEST_ID.LastTime, WORKOUT_TEST_ID.AddSheet],
   },
   {
     state: 'workout-finish',

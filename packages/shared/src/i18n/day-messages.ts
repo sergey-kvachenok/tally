@@ -22,8 +22,13 @@ const MONTHS: readonly MessageKey[] = [
  * (requirements 7 «Год»). Both are days where the user was, so no zone is asked.
  */
 export const dayMessage = (localDay: string, today: string): MessageRef => {
-  const [year = 0, month = 0, day = 0] = localDay.split('-').map(Number);
-  const inMonth = { day, month: { key: MONTHS[month - 1] ?? MESSAGE_KEY.MonthJan } };
+  const [year, month, day] = localDay.split('-').map(Number);
+  const name = month === undefined ? undefined : MONTHS[month - 1];
+  // A stored day always is one (`localDaySchema`).
+  if (year === undefined || day === undefined || name === undefined) {
+    throw new Error(`not a day: ${localDay}`);
+  }
+  const inMonth = { day, month: { key: name } };
   return today.startsWith(localDay.slice(0, 'YYYY'.length))
     ? { key: MESSAGE_KEY.DayOfThisYear, params: inMonth }
     : { key: MESSAGE_KEY.DayOfYear, params: { ...inMonth, year } };
