@@ -51,14 +51,16 @@ paths:
   when a history row changes. Caches and queues are bounded.
 - **One gesture = one transaction**, one store notification, one toast (`GestureRunner`). All or
   nothing, and the outcomes stay apart. A throw rolls SQLite back and brings the store and the toast
-  back as they were. A refused command of a group (`dispatchGroup`) and a refused "Undo" roll back
-  too, and a toast says that it failed. A command that was written and could not be shown is reported
-  and answered as applied, and the whole store is read again; if that fails too, no command is taken
-  until the next start, since it would be made from the older rows of the screen. A command that threw
-  inside a group or by itself is answered as failed and said, like a refused one, and so is a group
-  whose transaction could not end (a reference to nothing is found only then); inside an "Undo" it
-  leaves the toast, to be tapped again. Where SQLite itself rolled everything back (a full disk),
-  nothing that follows in the same transaction is written (`withTransactions`).
+  back as they were, also that of a gesture inside another one that goes on. Once a gesture is
+  written, what a screen throws when it hears of it is reported and the answer stays. A refused
+  command of a group (`dispatchGroup`) and a refused "Undo" roll back too, and a toast says that it
+  failed. A command that was written and could not be shown is reported and answered as applied, and
+  the whole store is read again; if that fails too, no command is taken until the next start, since
+  it would be made from the older rows of the screen. A command that threw inside a group or by
+  itself is answered as failed and said, like a refused one, and so is a group whose transaction
+  could not end (a reference to nothing is found only then); inside an "Undo" it leaves the toast,
+  to be tapped again. Where SQLite itself rolled everything back (a full disk), or a level could not
+  be taken back, nothing of that transaction is written (`withTransactions`).
 - **A group without an inverse is atomic too** (from step 5a: an exercise created and added). The
   caller says that the gesture has no "Undo"; only then a missing inverse aborts nothing.
 - **Subscriptions by slice.** Components read through `useAppStore` with a selector of their own

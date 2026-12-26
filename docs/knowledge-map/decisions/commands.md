@@ -78,7 +78,8 @@ adds its rules here.
   exercise went there still brings the edits back, and the exercise stays in the archive. One case writes
   an edit: an exercise that comes back while its group is in the archive comes back without a group, in
   the same command, and its inverse, `RearchiveCatalogExercise`, puts back both the row of the archive and
-  the edits as they were, none when there were none. That first row of edits has an id of
+  the edits as they were, none when there were none; it is refused once the edits are no longer what the
+  return left, so that nothing edited since is lost. That first row of edits has an id of
   its own (`editsId`), never the id of the row of the archive: in a restored file that id may be taken by the edits
   of another exercise.
 - **A group is archived without a word to its exercises.** `ArchiveGroup` and its inverse

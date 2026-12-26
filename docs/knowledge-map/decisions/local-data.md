@@ -28,7 +28,8 @@ the restore: `backup-file.md`.
     transaction, and the writer deletes before it writes and children before parents, so the order of
     its list never makes a right command fail.
   - A new row is inserted and never takes the place of another: an id that is already there refuses the
-    command (`ROW_CHANGE_OP.Insert`).
+    command (`ROW_CHANGE_OP.Insert`), and so does a change that names another row than the one it writes
+    (`mergeRowChange`).
 - **The first settings row is a system write.** The first start writes it
   (`apps/mobile/src/lib/runtime/first-settings.ts`), with the phone's language (requirements 8
   «Язык») and the defaults of `DEFAULT_SETTINGS`, never through dispatch.
@@ -45,14 +46,18 @@ knows that the database is whole and not newer than the app it writes nothing to
   database is missing or empty, and the last changes are in it. Then the version; then a check of the
   whole file (`quick_check`), without which a file with a broken page inside opens as a sound one; then
   the journal mode and the migrations. The enforcing of the references, which SQLite leaves off on each
-  connection, is turned on and read back. A connection that is not used is closed.
+  connection, is turned on and read back. Every opening is a connection of its own, never the one
+  expo-sqlite still holds, and one that is not used is closed with nothing left open in it.
 - **A database newer than the app is not opened, and a damaged one is never replaced by an empty one.**
   Its data stays as it is; not every byte of a newer one does, since SQLite folds its own journal into the
   file when it closes it (owner, 26 Dec 2026). What the user sees:
   requirements 1 «Данные на телефоне не открываются». Damage is what SQLite itself calls so, or a check
   that finds something; any other failure of a start keeps the general screen with its reason.
 - **Damage that is found while the app runs** stops every command and shows the same screen. «Повторить»
-  closes the connection and opens the database anew.
+  closes the connection and opens the database anew. Each time the database is refused is one report, with
+  SQLite's code, made where the runtime fails and not by each command that meets it.
+- **SQLite's result code decides what damage is,** never its text, so every statement goes through the
+  prepared path of expo-sqlite: `execSync` says a failure without its code.
 - **What the check does not see:** a reference to nothing, an index that does not match its table, a wrong
   value within its domain. The full checks run around a migration (step 17a) and a restore (step 16b).
 
