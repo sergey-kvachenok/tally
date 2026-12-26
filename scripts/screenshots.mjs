@@ -563,7 +563,7 @@ const openSheet = tap(WORKOUT_TEST_ID.Add);
 /** The numbers of the open set. */
 const WEIGHT_FIELD = `${WORKOUT_TEST_ID.Set}-weight`;
 /** What only an open set of several, the first, a middle or the last, has around it. */
-const { PagesBefore, PagesAfter, Line, Complete, Begun } = WORKOUT_TEST_ID;
+const { PagesBefore, PagesAfter, Line, Rows, Complete, Begun } = WORKOUT_TEST_ID;
 const INACTIVE = '[aria-disabled="true"]';
 
 /** «Сегодня» while no workout runs. */
@@ -591,6 +591,32 @@ const workoutStates = (words) => [
     shows: [WORKOUT_TEST_ID.Set, Line],
     exists: [PagesBefore, PagesAfter],
     hides: [Begun],
+  },
+  {
+    // A tap on the edges over the open set: every set has its row, the open one its place among them.
+    state: 'workout-spread',
+    workout: PREVIEW_WORKOUT.Middle,
+    act: tap(PART_TEST_ID.toggle(PagesBefore)),
+    shows: [PART_TEST_ID.row(Rows, 0), PART_TEST_ID.row(Rows, 4), PART_TEST_ID.toggle(Rows)],
+    inside: [Rows, WORKOUT_TEST_ID.Set],
+    hides: [Line, PagesBefore, PagesAfter],
+  },
+  {
+    // The last set chosen there is the top page, though it is not its turn.
+    state: 'workout-chosen',
+    workout: PREVIEW_WORKOUT.Middle,
+    act: inOrder(tap(PART_TEST_ID.toggle(Line)), apart, tap(PART_TEST_ID.row(Rows, 4))),
+    shows: [WORKOUT_TEST_ID.Set, Line],
+    exists: [PagesBefore],
+    hides: [PagesAfter, Rows],
+  },
+  {
+    // Its last set is done: the rows stay, and nothing is left to stack them under.
+    state: 'workout-all-done',
+    workout: PREVIEW_WORKOUT.Last,
+    act: tap(Complete),
+    shows: [0, 1, 2, 3, 4].map((index) => PART_TEST_ID.row(Rows, index)),
+    hides: [WORKOUT_TEST_ID.Set, PART_TEST_ID.toggle(Rows), Line],
   },
   {
     state: 'workout-last',

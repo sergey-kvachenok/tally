@@ -32,7 +32,8 @@ export const CurrentSet = ({ card, set, index, looks, onOpenCard, frame }: Props
   const [typing, setTyping] = useState<Typing | null>(null);
   const numbers = typing === null ? set : { ...set, [typing.field]: typing.value };
   return (
-    <View ref={frame} collapsable={false}>
+    // The edges of the other sets lie in its margins, and a tap there is theirs.
+    <View ref={frame} collapsable={false} pointerEvents="box-none">
       <OpenSet
         testID={WORKOUT_TEST_ID.Set}
         set={set}

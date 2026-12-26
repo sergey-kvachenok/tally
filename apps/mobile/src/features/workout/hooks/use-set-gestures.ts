@@ -9,7 +9,7 @@ import { readAppState } from '@/lib/store/use-app-store';
 import { useGesture } from '@/lib/store/use-gesture';
 
 import { readTurnCards } from '../lib/read-workout';
-import { openCard } from './workout-ui-store';
+import { passTurn } from './workout-ui-store';
 
 /** What the user does to the open set of a workout. */
 export const useSetGestures = (
@@ -35,8 +35,10 @@ export const useSetGestures = (
         payload: ({ now }) => ({ id: setId, doneAt: now }),
       });
       if (!isDone) return;
-      const next = readAppState((state) => nextTurn(readTurnCards(state, workoutId), cardId));
-      if (next !== null) openCard(next.cardId);
+      passTurn(
+        cardId,
+        readAppState((state) => nextTurn(readTurnCards(state, workoutId), cardId)),
+      );
     });
   }, [cardId, gesture, oneAtATime, setId, workoutId]);
   return { change, complete };

@@ -8,7 +8,7 @@ import { showDone } from '@/lib/store/show-message';
 import { readAppState } from '@/lib/store/use-app-store';
 import { useGesture } from '@/lib/store/use-gesture';
 
-import { openCard } from './workout-ui-store';
+import { openOtherCard } from './open-other-card';
 
 /** Puts an exercise of the library at the end of the workout and opens it; false when it could not. */
 export const useAddExercise = (workoutId: string): ((id: string, name: string) => boolean) => {
@@ -32,7 +32,7 @@ export const useAddExercise = (workoutId: string): ((id: string, name: string) =
         },
       });
       if (!isAdded) return false;
-      openCard(cardId);
+      openOtherCard(workoutId, cardId);
       showDone({ key: MESSAGE_KEY.ToastWorkoutAdded, params: { name } });
       return true;
     },

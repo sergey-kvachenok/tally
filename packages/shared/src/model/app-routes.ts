@@ -158,6 +158,8 @@ export const WORKOUT_TEST_ID = {
   Line: 'workout-sets',
   PagesBefore: 'workout-pages-before',
   PagesAfter: 'workout-pages-after',
+  /** The sets of the open exercise spread out, a row each. */
+  Rows: 'workout-rows',
   /** An exercise by its place in the workout. */
   card: (place: number): string => `workout-card-${place}`,
   /** A group of the sheet, and an exercise in it. */

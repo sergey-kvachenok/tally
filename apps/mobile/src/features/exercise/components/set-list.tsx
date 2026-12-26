@@ -9,13 +9,13 @@ import type { ListedSet, SetFieldLook } from '../lib/set-fields';
 import { SetColumns } from './set-columns';
 import { SetRow } from './set-row';
 
-type Props = {
-  readonly sets: readonly ListedSet[];
+type Props<S extends ListedSet> = {
+  readonly sets: readonly S[];
   /** The numbers of each set, in the order of the columns. */
   readonly looks: readonly SetFieldLook[];
   /** The index of the open set; none has it when no set is open. */
   readonly open: number;
-  readonly isDone?: (index: number) => boolean;
+  readonly isDone?: (set: S) => boolean;
   readonly onOpen: (index: number) => void;
   /** The open set, in its place among the rows. */
   readonly children: ReactNode;
@@ -23,7 +23,7 @@ type Props = {
 };
 
 /** The sets of an exercise one under another: the names of the columns, and a row for each but the open one. */
-export const SetList = ({
+export const SetList = <S extends ListedSet>({
   sets,
   looks,
   open,
@@ -31,7 +31,7 @@ export const SetList = ({
   onOpen,
   children,
   testID,
-}: Props) => {
+}: Props<S>) => {
   const nameIn = useNameInUnit();
   const { setList } = useTheme().theme.layout;
   const columnName = (text: string) => (
@@ -57,7 +57,7 @@ export const SetList = ({
             set={set}
             index={index}
             looks={looks}
-            isDone={isDone(index)}
+            isDone={isDone(set)}
             onOpen={onOpen}
           />
         ),

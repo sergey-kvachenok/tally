@@ -1,5 +1,5 @@
 import type { WorkoutExercise, WorkoutSet } from '@tally/shared/model';
-import { begunCard, openingCard, openingSet, type TurnCard } from '@tally/shared/workout';
+import { begunCard, isDone, openingCard, openingSet, type TurnCard } from '@tally/shared/workout';
 
 import type { AppState } from '@/lib/store/app-state';
 
@@ -33,12 +33,21 @@ export const selectOpenCardId = (
   return openingCard(readTurnCards(state, workoutId));
 };
 
-/** The set the open card is open at; null: every set of it is done. */
+/**
+ * The set a card is open at: the one it was opened or left at, while that one is not done, and otherwise
+ * the one it opens at. Null: every set of it is done.
+ */
 export const selectOpenSetId = (
   state: AppState,
   workoutId: string,
   cardId: string | null,
-): string | null => (cardId === null ? null : openingSet(readTurnCards(state, workoutId), cardId));
+  openedSetId: string | null,
+): string | null => {
+  if (cardId === null) return null;
+  const opened = readSets(state, cardId).find(({ id }) => id === openedSetId);
+  if (opened !== undefined && !isDone(opened)) return opened.id;
+  return openingSet(readTurnCards(state, workoutId), cardId);
+};
 
 /** Another exercise that is begun and not finished. */
 export const selectBegunId = (state: AppState, workoutId: string, openId: string): string | null =>
