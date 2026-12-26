@@ -1,3 +1,6 @@
+import { isRunning, type Workout } from '@tally/shared/model';
+import { doneCount, isCardOfOwn } from '@tally/shared/workout';
+
 import type { AppState } from './app-state';
 
 // Selectors return slices of the state or primitives, so the result is referentially stable
@@ -24,3 +27,22 @@ export const readCatalogEditSets = (state: AppState, slug: string) =>
   (state.exerciseEditSetIds[selectCatalogEdit(state, slug)?.id ?? ''] ?? []).flatMap(
     (setId) => state.exerciseEditSets[setId] ?? [],
   );
+
+export const selectRunningWorkout = (state: AppState): Workout | undefined =>
+  Object.values(state.workouts).find(isRunning);
+
+/**
+ * How many done sets of the user's own exercise go from the running workout when it is deleted; null: the
+ * exercise is not in it.
+ */
+export const selectDoneInRunning = (state: AppState, exerciseId: string): number | null => {
+  const running = selectRunningWorkout(state);
+  const cards = Object.values(state.workoutExercises)
+    .filter(isCardOfOwn(exerciseId))
+    .filter(({ workoutId }) => workoutId === running?.id);
+  if (cards.length === 0) return null;
+  const ids = new Set(cards.map(({ id }) => id));
+  return doneCount(
+    Object.values(state.workoutSets).filter(({ workoutExerciseId }) => ids.has(workoutExerciseId)),
+  );
+};

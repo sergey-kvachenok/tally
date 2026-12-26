@@ -36,10 +36,11 @@ adds its rules here.
   more than the tables do.
 - **An own exercise is deleted with its sets by one command.** `DeleteExercise` names every set the
   phone has of it (above, "Apply seam"), and every card it has in the running workout with its sets,
-  done ones too (requirements 4.7); the other cards close up. `RestoreExercise` puts each card back
-  at its place; it is refused once that workout runs no more. It says the rows as they were, each
-  set at its place, and is held to the tables' rules only, so an «Отменить» brings back what was
-  there whatever a form would say of it. When programs (step 9) and the draft of a past workout
+  done ones too (requirements 4.7); the other cards close up. Which cards those are the sheet and the
+  applier ask one predicate (`isCardOfOwn`, `packages/shared/src/workout/entry.ts`), so the sheet
+  names what goes. `RestoreExercise` puts each card back at its place; it is refused once that
+  workout runs no more. It says the rows as they were, each set at its place, and is held to the
+  tables' rules only, so an «Отменить» brings back what was there whatever a form would say of it. When programs (step 9) and the draft of a past workout
   (step 12g) name exercises, the delete and its restore carry those places too (requirements 4.7).
 - **A workout is written by its gestures** (requirements 5.1, 5.2). `StartWorkout` and
   `CompleteWorkoutSet` carry the time of the tap. `AddWorkoutExercise` carries the numbers its sets

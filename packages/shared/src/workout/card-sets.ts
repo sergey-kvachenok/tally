@@ -46,6 +46,9 @@ export const canBeDone = (card: Recording, numbers: SetNumbers): boolean => {
 
 export const isDone = ({ doneAt }: Pick<WorkoutSet, 'doneAt'>): boolean => doneAt !== null;
 
+export const doneCount = (sets: readonly Pick<WorkoutSet, 'doneAt'>[]): number =>
+  sets.filter(isDone).length;
+
 /** Whether every set of a card is done; a card without sets is not. */
 export const isCardDone = (sets: readonly Pick<WorkoutSet, 'doneAt'>[]): boolean =>
   sets.length > 0 && sets.every(isDone);

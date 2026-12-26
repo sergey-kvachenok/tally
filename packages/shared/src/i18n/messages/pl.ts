@@ -101,6 +101,11 @@ export const pl: Messages = {
   [MESSAGE_KEY.ExerciseDeleteTitle]: 'Usunąć „{name}”?',
   [MESSAGE_KEY.ExerciseDeleteForever]:
     'Ćwiczenie zostanie usunięte na zawsze, nie trafi do archiwum',
+  [MESSAGE_KEY.ExerciseDeleteWorkout]: 'Zniknie z trwającego treningu',
+  [MESSAGE_KEY.ExerciseDeleteWorkoutDone]: 'Zniknie z trwającego treningu razem z {done} {sets}',
+  [MESSAGE_KEY.WithDoneSetsOne]: 'zrobioną serią',
+  [MESSAGE_KEY.WithDoneSetsFew]: 'zrobionymi seriami',
+  [MESSAGE_KEY.WithDoneSetsMany]: 'zrobionymi seriami',
   [MESSAGE_KEY.ExerciseDeleteHistory]: 'Nie było z nim treningów, więc historia nie zginie',
   [MESSAGE_KEY.ExerciseArchive]: 'Przenieś do archiwum',
   [MESSAGE_KEY.Note]: 'Notatka',

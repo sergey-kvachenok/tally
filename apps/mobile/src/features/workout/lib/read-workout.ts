@@ -1,9 +1,4 @@
-import {
-  isRunning,
-  type Workout,
-  type WorkoutExercise,
-  type WorkoutSet,
-} from '@tally/shared/model';
+import type { WorkoutExercise, WorkoutSet } from '@tally/shared/model';
 import { begunCard, openingCard, openingSet, type TurnCard } from '@tally/shared/workout';
 
 import type { AppState } from '@/lib/store/app-state';
@@ -12,9 +7,6 @@ import type { AppState } from '@/lib/store/app-state';
 // primitive; the lists are for a gesture, or for the hook that compares them.
 
 const NO_IDS: readonly string[] = [];
-
-export const selectRunningWorkout = (state: AppState): Workout | undefined =>
-  Object.values(state.workouts).find(isRunning);
 
 /** The cards of a workout in their order. */
 export const selectCardIds = (state: AppState, workoutId: string): readonly string[] =>
@@ -41,7 +33,7 @@ export const selectOpenCardId = (
   return openingCard(readTurnCards(state, workoutId));
 };
 
-/** The open set of the open card; null: every set of it is done. */
+/** The set the open card is open at; null: every set of it is done. */
 export const selectOpenSetId = (state: AppState, cardId: string | null): string | null =>
   cardId === null ? null : openingSet(readSets(state, cardId));
 

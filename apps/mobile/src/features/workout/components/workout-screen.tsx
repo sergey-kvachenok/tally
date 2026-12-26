@@ -6,10 +6,10 @@ import { useCallback, useState } from 'react';
 import { FormScroll, OneAtATimeContext, Screen, useOneAtATime } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useBackTo } from '@/lib/navigation/use-back-to';
+import { selectRunningWorkout } from '@/lib/store/selectors';
 import { useAppStore } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { selectRunningWorkout } from '../lib/read-workout';
 import { AddExerciseSheet } from './add-exercise-sheet';
 import { WorkoutClock } from './workout-clock';
 import { WorkoutFeed } from './workout-feed';

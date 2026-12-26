@@ -170,6 +170,32 @@ describe('DeleteExercise of an exercise in the running workout', () => {
     expect(after).toEqual(before);
   });
 
+  it('from between two others goes and comes back to the same rows', () => {
+    const middle = createMemoryModel({
+      [EXERCISES]: [PRESS, OTHERS.exercise],
+      [TABLE_NAME.Workouts]: [makeWorkout()],
+      [TABLE_NAME.WorkoutExercises]: [
+        cardAt(0, OTHER),
+        cardAt(1, TEST_ID.Exercise),
+        cardAt(2, OTHER),
+      ],
+      [TABLE_NAME.WorkoutSets]: [
+        ...setsOf(0, null),
+        ...setsOf(1, TEST_NOW, TEST_NOW, null),
+        ...setsOf(2, null),
+      ],
+    });
+    const { before, undoResult, after } = roundTrip(middle, remove);
+    expect(undoResult?.ok).toBe(true);
+    expect(after).toEqual(before);
+    expect(middle.execute(remove).ok).toBe(true);
+    expect(middle.rows(TABLE_NAME.WorkoutExercises)).toEqual([
+      cardAt(0, OTHER),
+      { ...cardAt(2, OTHER), position: 1 },
+    ]);
+    expect(middle.rows(TABLE_NAME.WorkoutSets)).toEqual([...setsOf(0, null), ...setsOf(2, null)]);
+  });
+
   it('is undone among cards that were added meanwhile', () => {
     const model = workout();
     const undo = inverseOf(model.execute(remove));

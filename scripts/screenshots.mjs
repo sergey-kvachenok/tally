@@ -526,6 +526,15 @@ const formStates = [
     hides: [EXERCISE_TEST_ID.Archive, TOAST_TEST_ID],
   },
   {
+    // The exercise is in the running workout, two of its sets done.
+    state: 'form-own-delete-sheet-workout',
+    workout: PREVIEW_WORKOUT.Own,
+    act: inOrder(openOwn, tap(EXERCISE_TEST_ID.Delete)),
+    shows: [EXERCISE_TEST_ID.DeleteSheet],
+    text: /\b2\b/,
+    hides: [EXERCISE_TEST_ID.Archive, TOAST_TEST_ID],
+  },
+  {
     // One empty set, and what the catalog says.
     state: 'form-catalog',
     act: openUntouched,
@@ -665,6 +674,7 @@ const scenesIn = (language) => [
     (library) => ({
       tab: TAB.Library,
       state: library.state,
+      workout: library.workout,
       act: library.act,
       expected: library,
     }),

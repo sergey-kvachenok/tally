@@ -31,8 +31,12 @@ import {
   makeGroupPlace,
   makeOwnGroup,
   makeSettings,
+  makeWorkout,
+  makeWorkoutExercise,
+  makeWorkoutSet,
   SQUAT,
   TEST_ID,
+  TEST_NOW,
   testUuid,
 } from '@tally/shared/testing';
 import { router } from 'expo-router';
@@ -1251,6 +1255,78 @@ describe('an own exercise', () => {
       expect([shown(Name), shown(REPS)]).toEqual(['Не сохранено', '12']);
       expect(stored()).toEqual({ exercises: [ROW], sets: [FIRST, SECOND] });
       expect(h.applied()).toBe(0);
+    });
+
+    describe('from the running workout', () => {
+      const cards = [
+        makeWorkoutExercise({ id: testUuid(810), exerciseSlug: SQUAT.slug, exerciseId: null }),
+        makeWorkoutExercise({ id: testUuid(811), position: 1, exerciseId: ROW.id }),
+        makeWorkoutExercise({
+          id: testUuid(812),
+          position: 2,
+          exerciseSlug: SQUAT.slug,
+          exerciseId: null,
+        }),
+      ];
+      /** Three sets of each card, the first `done` of them done. */
+      const seedWorkout = (done: number) => {
+        seed({
+          [TABLE_NAME.Workouts]: [makeWorkout()],
+          [TABLE_NAME.WorkoutExercises]: cards,
+          [TABLE_NAME.WorkoutSets]: cards.flatMap(({ id: workoutExerciseId }, card) =>
+            [0, 1, 2].map((position) =>
+              makeWorkoutSet({
+                id: testUuid(820 + 10 * card + position),
+                workoutExerciseId,
+                position,
+                weight: 60,
+                reps: 8,
+                doneAt: position < done ? TEST_NOW : null,
+              }),
+            ),
+          ),
+        });
+      };
+      const inWorkout = () => ({
+        cards: h.rows(TABLE_NAME.WorkoutExercises),
+        sets: h.rows(TABLE_NAME.WorkoutSets),
+      });
+
+      it.each([
+        [0, 'Уйдёт из идущей тренировки' + 'Тренировок по нему не было — история не потеряется'],
+        [2, 'Уйдёт из идущей тренировки вместе с 2 сделанными подходами'],
+      ])('says that it goes from there, with %i done sets', (done, lines) => {
+        openOwn(ROW, FIRST);
+        act(() => {
+          seedWorkout(done);
+        });
+        tap(Delete);
+        expect(sheet.byTestId(DeleteSheet).textContent).toBe(
+          `Удалить «Тяга в Смите»?Упражнение удалится навсегда, в архив не попадёт${lines}ОтменаУдалить`,
+        );
+      });
+
+      it('goes from there with its sets, and «Отменить» brings the same rows back', () => {
+        openOwn(ROW, FIRST);
+        act(() => {
+          seedWorkout(2);
+        });
+        const before = inWorkout();
+        tap(Delete);
+        sheet.tap(CONFIRM);
+        const left = inWorkout();
+        expect(left.cards.map(({ id, position }) => [id, position])).toEqual([
+          [testUuid(810), 0],
+          [testUuid(812), 1],
+        ]);
+        expect(left.sets).toHaveLength(6);
+        undo();
+        const byId = <R extends { readonly id: string }>(rows: readonly R[]) =>
+          [...rows].sort((a, b) => (a.id < b.id ? -1 : 1));
+        const after = inWorkout();
+        expect(byId(after.cards)).toEqual(byId(before.cards));
+        expect(byId(after.sets)).toEqual(byId(before.sets));
+      });
     });
 
     it('asks with a wrong number typed too; «Отмена» says why it is not taken, «Удалить» drops it', () => {

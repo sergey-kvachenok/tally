@@ -103,6 +103,12 @@ export const en: Messages = {
   [MESSAGE_KEY.ExerciseDeleteTitle]: 'Delete “{name}”?',
   [MESSAGE_KEY.ExerciseDeleteForever]:
     'The exercise is deleted for good; it does not go to the archive',
+  [MESSAGE_KEY.ExerciseDeleteWorkout]: 'It leaves the workout in progress',
+  [MESSAGE_KEY.ExerciseDeleteWorkoutDone]:
+    'It leaves the workout in progress together with {done} {sets}',
+  [MESSAGE_KEY.WithDoneSetsOne]: 'done set',
+  [MESSAGE_KEY.WithDoneSetsFew]: 'done sets',
+  [MESSAGE_KEY.WithDoneSetsMany]: 'done sets',
   [MESSAGE_KEY.ExerciseDeleteHistory]: 'It was never in a workout, so no history is lost',
   [MESSAGE_KEY.ExerciseArchive]: 'Move to archive',
   [MESSAGE_KEY.Note]: 'Note',
