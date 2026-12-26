@@ -94,7 +94,7 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
    `tally-edge` gets the rule for `$user` with its first function):
 
    ```bash
-   echo '{"relayPiiConfig":"{\"rules\":{\"0\":{\"type\":\"anything\",\"redaction\":{\"method\":\"remove\"}}},\"applications\":{\"$user.**\":[\"0\"],\"$breadcrumb.**\":[\"0\"],\"$error.value\":[\"0\"],\"$logentry.**\":[\"0\"],\"$contexts.device.**\":[\"0\"],\"extra.**\":[\"0\"]}}"}' |
+   echo '{"relayPiiConfig":"{\"rules\":{\"0\":{\"type\":\"anything\",\"redaction\":{\"method\":\"remove\"}}},\"applications\":{\"$user.**\":[\"0\"],\"$breadcrumb.**\":[\"0\"],\"$error.value\":[\"0\"],\"$logentry.**\":[\"0\"],\"contexts.device.**\":[\"0\"],\"extra.**\":[\"0\"]}}"}' |
      sentry api projects/$SENTRY_ORG/tally-mobile/ -X PUT --input -
    ```
 
