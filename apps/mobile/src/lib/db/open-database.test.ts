@@ -1,4 +1,11 @@
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connected } from './connect';
 import { DatabaseRefused } from './database-refused';
 import { countingDb } from './testing/counting-db';
-import { nodeDriver, openNodeFileDb } from './testing/node-local-db';
+import { nodeDriver, nodeFileSource, openNodeFileDb } from './testing/node-local-db';
 
 // The opening of a database that is a file, as the one of the app is: what is refused stays as it is.
 
@@ -101,46 +108,96 @@ describe('a database is opened', () => {
 
   it('a second time without a write', () => {
     makeDatabase();
-    const driver = countingDb(connected(nodeDriver(path)));
-    openNodeFileDb(path, undefined, () => driver).close();
-    expect(Object.keys(driver.byOp())).toEqual(['pragma']);
+    const drivers: ReturnType<typeof countingDb>[] = [];
+    const connect = () => {
+      const driver = countingDb(connected(nodeDriver(path)));
+      drivers.push(driver);
+      return driver;
+    };
+    openNodeFileDb(path, { connect }).close();
+    // One reads whether it may be opened, the other opens it.
+    expect(drivers.map((driver) => Object.keys(driver.byOp()))).toEqual([['pragma'], ['pragma']]);
   });
 });
 
 describe('a database is refused', () => {
-  it('that is newer than the app: every row and the version stay', () => {
-    makeDatabase();
-    const newer = nodeDriver(path);
-    newer.exec('ALTER TABLE own_groups ADD COLUMN colour TEXT');
-    newer.exec('PRAGMA user_version = 99');
-    newer.close();
-    expect(refusalOf(() => openNodeFileDb(path)).reason).toBe('newer');
-    const after = nodeDriver(path);
-    expect(after.all('PRAGMA user_version')).toEqual([{ user_version: 99 }]);
-    expect(after.all('SELECT count(colour IS NULL) AS n FROM own_groups')).toEqual([{ n: GROUPS }]);
-    after.close();
+  /** Every file in the folder of the database. */
+  const files = () =>
+    readdirSync(folder)
+      .sort()
+      .map((name) => [name, readFileSync(join(folder, name)).toString('base64')]);
+
+  /** Writes past the opening; as in an app that was killed, the change may stay in the journal alone. */
+  const write = (statements: readonly string[], isKilled: boolean): void => {
+    const db = nodeDriver(path);
+    for (const statement of statements) db.exec(statement);
+    const [main, journal] = [readFileSync(path), readFileSync(`${path}-wal`)];
+    db.close();
+    if (!isKilled) return;
+    writeFileSync(path, main);
+    writeFileSync(`${path}-wal`, journal);
+  };
+
+  const NEWER = ['ALTER TABLE own_groups ADD COLUMN colour TEXT', 'PRAGMA user_version = 99'];
+  const LAST = [`INSERT INTO own_groups (id, name) VALUES ('${testUuid(GROUPS)}', 'last')`];
+  const unbroken = () => undefined;
+  const makeGarbage = () => {
+    writeFileSync(path, 'not a database '.repeat(1000));
+  };
+  const cutShort = () => {
+    writeFileSync(path, readFileSync(path).subarray(0, 20_000));
+  };
+
+  describe.each([
+    ['alone', false, ['tally.db']],
+    ['with a journal beside it', true, ['tally.db', 'tally.db-wal']],
+  ])('%s', (_where, isKilled, names) => {
+    it.each([
+      ['that is newer than the app', 'newer', NEWER, unbroken],
+      ['with a broken page inside', 'damaged', LAST, breakMiddle],
+      ['that is no database', 'damaged', LAST, makeGarbage],
+      ['that was cut short', 'damaged', LAST, cutShort],
+    ])('%s: not one byte of its files changes', (_name, reason, statements, damage) => {
+      makeDatabase();
+      write(statements, isKilled);
+      damage();
+      const before = files();
+      expect(before.map(([name]) => name)).toEqual(names);
+      expect(refusalOf(() => openNodeFileDb(path)).reason).toBe(reason);
+      expect(files()).toEqual(before);
+    });
+
+    it('opens when it is sound, and no copy of it is left', () => {
+      makeDatabase();
+      write(LAST, isKilled);
+      // What a start that was cut short left.
+      writeFileSync(`${path}-check`, 'half a copy');
+      openNodeFileDb(path).close();
+      expect(files().map(([name]) => name)).toEqual(['tally.db']);
+      expect(rowsIn(path)).toBe(GROUPS + 1);
+    });
   });
 
   it.each([
-    ['with a broken page inside', breakMiddle],
-    [
-      'that is no database',
-      () => {
-        writeFileSync(path, 'not a database '.repeat(1000));
-      },
-    ],
-    [
-      'that was cut short',
-      () => {
-        writeFileSync(path, readFileSync(path).subarray(0, 20_000));
-      },
-    ],
-  ])('%s: not one byte of it changes', (_name, damage) => {
+    ['broken, is refused all the same', breakMiddle, 'damaged'],
+    ['sound, opens', unbroken, null],
+  ])('without the room for a copy one that is %s', (_name, damage, reason) => {
     makeDatabase();
+    write(LAST, true);
     damage();
-    const before = readFileSync(path);
-    expect(refusalOf(() => openNodeFileDb(path)).reason).toBe('damaged');
-    expect(readFileSync(path).equals(before)).toBe(true);
+    const { copy } = nodeFileSource(path);
+    if (copy === null) throw new Error('expected a copy');
+    const make = () => {
+      throw new Error('no space');
+    };
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const open = () => openNodeFileDb(path, { copy: { ...copy, make } });
+    if (reason === null) open().close();
+    else expect(refusalOf(open).reason).toBe(reason);
+    expect(said).toHaveBeenCalledExactlyOnceWith(
+      '[tally] runtime: the database not checked as a copy: no space',
+    );
+    said.mockRestore();
   });
 
   it.each([
@@ -166,7 +223,7 @@ describe('a database is refused', () => {
       lose();
       writeFileSync(`${path}-wal`, journal);
       const connect = vi.fn(() => nodeDriver(path));
-      expect(refusalOf(() => openNodeFileDb(path, undefined, connect)).reason).toBe('damaged');
+      expect(refusalOf(() => openNodeFileDb(path, { connect })).reason).toBe('damaged');
       expect(connect).not.toHaveBeenCalled();
       expect(readFileSync(`${path}-wal`).equals(journal)).toBe(true);
     },
@@ -182,7 +239,7 @@ describe('a database is refused', () => {
       if (sql.includes('quick_check')) throw new Error('the disk is away');
       return driver.all(sql);
     };
-    expect(() => openNodeFileDb(path, undefined, () => ({ ...driver, all, close }))).toThrow(
+    expect(() => openNodeFileDb(path, { connect: () => ({ ...driver, all, close }) })).toThrow(
       'the disk is away',
     );
     expect(close).toHaveBeenCalledOnce();

@@ -1,6 +1,6 @@
 import { DatabaseRefused } from '../db/database-refused';
 import type { LocalDb } from '../db/local-db';
-import { openLocalDb } from '../db/open-local-db';
+import { checkLocalDb, openLocalDb } from '../db/open-local-db';
 import { reportUnlessRefused } from '../db/report-unless-refused';
 import { SHIPPED_CATALOG } from '../db/shipped-catalog';
 import { ERROR_KIND } from '../errors/constants';
@@ -93,8 +93,12 @@ const runOver = (db: LocalDb): Running => {
 };
 
 const start = (): RuntimeResult => {
-  if (running !== null) close(running.db);
-  running = null;
+  if (running !== null) {
+    // SQLite folds its journal into the database when the last connection closes: not into a broken one.
+    checkLocalDb();
+    close(running.db);
+    running = null;
+  }
   const db = openLocalDb(lose);
   try {
     running = runOver(db);

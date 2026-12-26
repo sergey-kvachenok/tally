@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DATABASE_REFUSAL, DatabaseRefused } from '@/lib/db/database-refused';
 import type { LocalDb } from '@/lib/db/local-db';
 import { openDatabase } from '@/lib/db/open-database';
-import { nodeDriver, openMigratedNodeDb } from '@/lib/db/testing/node-local-db';
+import { memorySource, nodeDriver, openMigratedNodeDb } from '@/lib/db/testing/node-local-db';
 import { dispatchCommand, registerDispatcher } from '@/lib/store/dispatcher-registry';
 import { settingsInput } from '@/lib/store/testing/harness';
 import { mount, type Mounted } from '@/testing/render-harness';
@@ -17,9 +17,12 @@ import { RuntimeGate } from './runtime-gate';
 // asks nothing of a network: it starts without one and takes changes.
 
 const MIGRATION_ERROR = 'migration 1 failed: no such table: exercises';
-const db = vi.hoisted(() => ({ open: vi.fn() }));
+const db = vi.hoisted(() => ({ open: vi.fn(), check: vi.fn() }));
 
-vi.mock('@/lib/db/open-local-db', () => ({ openLocalDb: db.open }));
+vi.mock('@/lib/db/open-local-db', () => ({
+  checkLocalDb: db.check,
+  openLocalDb: db.open,
+}));
 // Native modules the bootstrap imports.
 vi.mock('expo-crypto', () => ({ randomUUID: () => globalThis.crypto.randomUUID() }));
 
@@ -130,7 +133,7 @@ describe('RuntimeGate', () => {
         raw.close();
       };
       const connect = () => ({ ...raw, all, close });
-      const next = openDatabase({ sizes: () => ({ main: 0, journal: 0 }), connect }, onDamaged);
+      const next = openDatabase(memorySource(connect), onDamaged);
       opened.push(next);
       return next;
     });
@@ -151,6 +154,14 @@ describe('RuntimeGate', () => {
       // One failure is one report.
       expect(logged).toHaveBeenCalledOnce();
       expect(dispatchCommand(night)).toMatchObject({ reason: 'not_ready' });
+      // While it stays broken its connection is not closed, which would change its files.
+      db.check.mockImplementationOnce(() => {
+        throw new DatabaseRefused(DATABASE_REFUSAL.Damaged, 'why');
+      });
+      tapRetry();
+      await settle();
+      expect(byTestId(RUNTIME_FAILED_TEST_ID)?.textContent).toContain('Данные повреждены');
+      expect([opened.length, closed]).toEqual([1, []]);
       tapRetry();
       await settle();
       expect(byTestId('app')).not.toBeNull();

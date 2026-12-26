@@ -14,7 +14,10 @@ vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: device.
 vi.mock('react-native', () => ({
   AppState: { currentState: 'background', addEventListener: () => ({ remove: () => undefined }) },
 }));
-vi.mock('../db/open-local-db', () => ({ openLocalDb: () => device.db }));
+vi.mock('../db/open-local-db', () => ({
+  checkLocalDb: () => undefined,
+  openLocalDb: () => device.db,
+}));
 vi.mock('../store/new-uuid', () => ({ newUuid: () => crypto.randomUUID() }));
 
 /**

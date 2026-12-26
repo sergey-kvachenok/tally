@@ -1,8 +1,8 @@
-import { existsSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 import { connected } from '../connect';
-import type { DatabaseRefused } from '../database-refused';
+import type { DatabaseSource } from '../check-database';
 import type { LocalDb, LocalDbDriver, SqlRow } from '../local-db';
 import { openDatabase } from '../open-database';
 
@@ -35,20 +35,38 @@ export const nodeDriver = (path: string = IN_MEMORY): LocalDbDriver => {
 
 const sizeOf = (path: string): number => (existsSync(path) ? statSync(path).size : 0);
 
-/** The database at `path`, opened as the app opens its own. */
-export const openNodeFileDb = (
-  path: string,
-  onDamaged?: (refused: DatabaseRefused) => void,
-  connect: () => LocalDbDriver = () => nodeDriver(path),
-): LocalDb =>
-  openDatabase(
-    { sizes: () => ({ main: sizeOf(path), journal: sizeOf(`${path}-wal`) }), connect },
-    onDamaged,
-  );
+/** The database at `path`, as the app has its own. */
+export const nodeFileSource = (path: string): DatabaseSource => {
+  const copy = `${path}-check`;
+  return {
+    sizes: () => ({ main: sizeOf(path), journal: sizeOf(`${path}-wal`) }),
+    connect: () => nodeDriver(path),
+    copy: {
+      make: () => {
+        copyFileSync(path, copy);
+        copyFileSync(`${path}-wal`, `${copy}-wal`);
+      },
+      connect: () => nodeDriver(copy),
+      drop: () => {
+        for (const suffix of ['', '-wal', '-shm']) rmSync(`${copy}${suffix}`, { force: true });
+      },
+    },
+  };
+};
+
+/** The database at `path`, opened as the app opens its own; `other`: what is not as in the app. */
+export const openNodeFileDb = (path: string, other: Partial<DatabaseSource> = {}): LocalDb =>
+  openDatabase({ ...nodeFileSource(path), ...other });
+
+/** A new database in memory, through `connect`. */
+export const memorySource = (connect: () => LocalDbDriver = nodeDriver): DatabaseSource => ({
+  sizes: () => ({ main: 0, journal: 0 }),
+  connect,
+  copy: null,
+});
 
 /** An in-memory connection without a table. */
 export const openNodeLocalDb = (): LocalDb => connected(nodeDriver());
 
 /** A fresh in-memory database with every local migration applied. */
-export const openMigratedNodeDb = (): LocalDb =>
-  openDatabase({ sizes: () => ({ main: 0, journal: 0 }), connect: nodeDriver });
+export const openMigratedNodeDb = (): LocalDb => openDatabase(memorySource());
