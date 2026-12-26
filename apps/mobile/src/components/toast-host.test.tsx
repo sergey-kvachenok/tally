@@ -6,8 +6,14 @@ import { TEST_ID } from '@tally/shared/testing';
 
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
+import { failingDb } from '@/lib/db/testing/failing-db';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
-import { createHarness, type Harness, settingsInput } from '@/lib/store/testing/harness';
+import {
+  createHarness,
+  type Harness,
+  openSettingsDb,
+  settingsInput,
+} from '@/lib/store/testing/harness';
 import { showToast, TOAST_KIND, toastStore } from '@/lib/store/toast-store';
 import { mount, type Mounted } from '@/testing/render-harness';
 
@@ -19,10 +25,12 @@ const TOAST_ACTION = PART_TEST_ID.action(TOAST_TEST_ID);
 
 let m: Mounted;
 let h: Harness;
+let db: ReturnType<typeof failingDb>;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  h = createHarness(undefined, undefined, toastStore);
+  db = failingDb(openSettingsDb());
+  h = createHarness(db, undefined, toastStore);
   registerDispatcher(h.dispatch, h.gesture);
   m = mount(<ToastHost />);
 });
@@ -67,6 +75,28 @@ describe('ToastHost', () => {
     act(() => {
       byTestId(TOAST_ACTION)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
+    expect(settings()).toEqual(before);
+    expect(byTestId(TOAST_TEST_ID)).toBeNull();
+  });
+
+  it('an undo the database could not finish leaves everything as it was, to be tapped again', () => {
+    const undo = () => {
+      act(() => {
+        byTestId(TOAST_ACTION)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+    };
+    const log = vi.spyOn(console, 'error').mockReturnValue();
+    const before = settings();
+    change();
+    const changed = settings();
+    // The transaction of the whole undo: that of its command is inside it.
+    db.failOnce('RELEASE tx_0');
+    undo();
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+    expect(settings()).toEqual(changed);
+    expect(h.store.getState().settings).toMatchObject(changed);
+    undo();
     expect(settings()).toEqual(before);
     expect(byTestId(TOAST_TEST_ID)).toBeNull();
   });

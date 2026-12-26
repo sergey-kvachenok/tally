@@ -139,4 +139,42 @@ describe('dispatch', () => {
     ]);
     expect(h.reported).toEqual(['local_apply']);
   });
+
+  describe('a store that could not follow what was written', () => {
+    const failing = (times: number) => {
+      const h = createHarness();
+      const { setState } = h.store;
+      let left = times;
+      h.store.setState = (next: Parameters<typeof setState>[0]) => {
+        if (left > 0) {
+          left -= 1;
+          throw new Error('not projected');
+        }
+        setState(next);
+      };
+      return h;
+    };
+    const theme = (h: ReturnType<typeof failing>) => h.store.getState().settings?.theme;
+
+    it('is read whole at once', () => {
+      const h = failing(1);
+      expect(h.dispatch(settingsInput({ theme: 'night' })).ok).toBe(true);
+      expect(theme(h)).toBe('night');
+      expect(h.dispatch(restTimerOff).ok).toBe(true);
+    });
+
+    it('takes no command made from its older rows before it shows the newer ones', () => {
+      const h = failing(2);
+      expect(h.dispatch(settingsInput({ theme: 'night' })).ok).toBe(true);
+      expect(theme(h)).toBe('chalk');
+      const before = snapshotLocalDb(h.db);
+      expect(h.dispatch(restTimerOff)).toMatchObject({
+        ok: false,
+        reason: DISPATCH_FAILURE.LocalApplyFailed,
+      });
+      expect(snapshotLocalDb(h.db)).toEqual(before);
+      expect(theme(h)).toBe('night');
+      expect(h.dispatch(restTimerOff).ok).toBe(true);
+    });
+  });
 });

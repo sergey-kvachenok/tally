@@ -1,5 +1,7 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 
+import { ERROR_KIND } from '../errors/constants';
+import { reportError } from '../errors/error-sink';
 import { type Dispatch, DISPATCH_FAILURE } from './dispatch-types';
 import type { GestureRunner } from './gesture';
 import { createDispatchGroup, type DispatchGroup, runInverses } from './dispatch-group';
@@ -26,16 +28,22 @@ export const dispatchCommand: Dispatch = (input, options) =>
     : registered(input, options);
 
 /**
- * The toast's "Undo": each inverse in order, as one gesture; a refusal
- * rolls the whole undo back and says so (nothing is half undone).
+ * The toast's "Undo": each inverse in order, as one gesture; whether it is undone. A refusal rolls the
+ * whole undo back and says so (nothing is half undone). A throw of the transaction is reported and
+ * leaves everything as it was, the toast included.
  */
 export const undoToast = (toast: UndoableToast): boolean => {
-  const done = runInverses(dispatchCommand, toast.inverses, runGesture);
-  if (!done) {
-    const message = { key: MESSAGE_KEY.ToastUndoFailed };
-    showToast(toastStore, { kind: TOAST_KIND.Refusal, message });
+  try {
+    if (runInverses(dispatchCommand, toast.inverses, runGesture)) return true;
+  } catch (error) {
+    reportError(ERROR_KIND.LocalApply, 'an undo not applied', error);
+    return false;
   }
-  return done;
+  showToast(toastStore, {
+    kind: TOAST_KIND.Refusal,
+    message: { key: MESSAGE_KEY.ToastUndoFailed },
+  });
+  return false;
 };
 
 /** Several commands as one gesture with one toast (dispatch-group.ts). */

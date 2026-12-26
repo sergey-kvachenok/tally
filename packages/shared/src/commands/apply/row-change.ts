@@ -20,7 +20,7 @@ type WriteOf<T extends TableName> = { readonly table: T; readonly id: string } &
  */
 export type RowWrite = { [T in TableName]: WriteOf<T> }[TableName];
 
-/** One row write of a command: an operation its table takes (TABLE_OPS). */
+/** One row write of a command: an operation its table takes (TableOp). */
 export type RowChange = {
   [T in TableName]: Extract<WriteOf<T>, { readonly op: TableOp<T> }>;
 }[TableName];

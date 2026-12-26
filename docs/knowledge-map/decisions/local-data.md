@@ -49,7 +49,8 @@ nothing reads; 3b rebuilds it on a clean install.
   edits the row schema and runs the generator (`.claude/rules/state-model.md`, "Local table shapes
   are generated").
 - **Until the first install** (`platform.md`, "First install") migration 1 is rewritten in place. An
-  install that already ran it needs a clean install; no code handles that case.
+  install that already ran it needs a clean install when a table the app uses changed; no code handles
+  that case. One that only lost a table opens as it is.
 - **From the first install on a released migration is frozen** and new ones are only added (step
   17a). A migration of the user's tables reads neither the catalog nor the service tables
   (proposed), so it gives the same result over a database and over a file.
@@ -105,7 +106,10 @@ nothing reads; 3b rebuilds it on a clean install.
   the phone is named field by field (`report-event.ts` beside it). The message of an error does not
   leave it, since it may hold what the user typed: the type, the operation and the stack say what
   broke. What the native SDK adds to a crash by itself is removed by the rules of the Sentry project
-  (`docs/setup.md`, "Sentry").
+  (`docs/setup.md`, "Sentry") before it is stored: the id of the installation, the city, the time zone,
+  the language. The model of the phone and the numbers of its state (memory, battery, screen) stay, since
+  Sentry removes them by no rule; they name nobody. A filter in the native code would keep them on the
+  phone; it is not built for that.
 
 - **A report carries no data of the user:** no row, no name of an exercise, no note, no address. The
   reports and the updates of the app do not go to our server and stay on for Free.

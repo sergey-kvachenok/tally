@@ -15,6 +15,7 @@ describe('a gesture', () => {
     h.dispatch(settingsInput({ theme: 'night' }));
     const before = snapshotLocalDb(h.db);
     const toast = h.toasts.getState().current;
+    const shown = h.store.getState();
     let notified = 0;
     h.store.subscribe(() => {
       notified += 1;
@@ -29,7 +30,7 @@ describe('a gesture', () => {
     expect(h.db.all(`SELECT ${REST_TIMER_COLUMN} FROM ${TABLE_NAME.UserSettings}`)).toEqual([
       { [REST_TIMER_COLUMN]: 1 },
     ]);
-    expect(h.store.getState().settings?.restTimerEnabled).toBe(true);
+    expect(h.store.getState()).toEqual(shown);
     expect(h.toasts.getState().current).toBe(toast);
     expect(notified).toBeLessThanOrEqual(1);
   });

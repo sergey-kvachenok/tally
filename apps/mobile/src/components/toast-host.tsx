@@ -37,8 +37,10 @@ export const ToastHost = () => {
   if (toast === null) return null;
   const onUndo = hasUndo(toast)
     ? () => {
+        // One that failed left what it says in its place, or the toast itself to try again.
+        if (!undoToast(toast)) return;
         dismissToast(toastStore, toast);
-        if (undoToast(toast)) toast.onUndone?.();
+        toast.onUndone?.();
       }
     : undefined;
   return (

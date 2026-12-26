@@ -17,11 +17,15 @@ const appEnvironment = (): string | undefined => {
   return typeof extra.appEnv === 'string' ? extra.appEnv : undefined;
 };
 
+/** The SDK's integration that drops an event like the one before it. */
+const SDK_DEDUPE = 'Dedupe';
+
 /** Whether this failure (kind, operation and cause) is the first of its like since the start. */
 const createFirstTime = () => {
   const seen = new Set<string>();
   return (kind: ErrorKind, operation: string, cause: unknown): boolean => {
-    const failure = JSON.stringify([kind, operation, errorDetail(cause)]);
+    const type = cause instanceof Error ? cause.name : typeof cause;
+    const failure = JSON.stringify([kind, operation, type, errorDetail(cause)]);
     if (seen.has(failure)) return false;
     seen.add(failure);
     return true;
@@ -50,6 +54,8 @@ export const startErrorReporting = (dsn: SentryDsn): boolean => {
     enableAutoPerformanceTracing: false,
     attachScreenshot: false,
     attachViewHierarchy: false,
+    // The SDK's own check for repeats does not see the operation: it would drop another failure.
+    integrations: (all) => all.filter(({ name }) => name !== SDK_DEDUPE),
     beforeSend: (event, { originalException }) => {
       // A failure the app reported is counted below; without its tag Sentry caught it itself.
       const isReported = event.tags?.[REPORT_TAG.Kind] !== undefined;

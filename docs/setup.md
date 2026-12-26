@@ -94,12 +94,13 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
    `tally-edge` gets the rule for `$user` with its first function):
 
    ```bash
-   echo '{"relayPiiConfig":"{\"rules\":{\"0\":{\"type\":\"anything\",\"redaction\":{\"method\":\"remove\"}}},\"applications\":{\"$user.**\":[\"0\"],\"$breadcrumb.**\":[\"0\"],\"$error.value\":[\"0\"],\"$logentry.**\":[\"0\"],\"contexts.device.**\":[\"0\"],\"extra.**\":[\"0\"]}}"}' |
+   echo '{"relayPiiConfig":"{\"rules\":{\"0\":{\"type\":\"anything\",\"redaction\":{\"method\":\"remove\"}}},\"applications\":{\"$user.**\":[\"0\"],\"$breadcrumb.**\":[\"0\"],\"$error.value\":[\"0\"],\"$logentry.**\":[\"0\"],\"extra.**\":[\"0\"],\"contexts.device.id\":[\"0\"],\"contexts.device.name\":[\"0\"],\"contexts.device.boot_time\":[\"0\"],\"contexts.device.timezone\":[\"0\"],\"contexts.device.locale\":[\"0\"],\"contexts.device.connection_type\":[\"0\"],\"contexts.app.app_start_time\":[\"0\"],\"contexts.app.permissions\":[\"0\"],\"contexts.os.kernel_version\":[\"0\"]}}"}' |
      sentry api projects/$SENTRY_ORG/tally-mobile/ -X PUT --input -
    ```
 
    The page then lists `[Remove] [Anything] from […]` for each of them. The command replaces every
-   advanced rule of the project: when others exist, add these to them.
+   advanced rule of the project: when others exist, add these to them. The fields of the phone are named
+   one by one because a rule for all of them (`contexts.device.**`) is accepted and removes nothing.
 
 2. DSNs: `sentry dsn list $SENTRY_ORG/tally-mobile` and
    `sentry dsn list $SENTRY_ORG/tally-edge`. A DSN is public (it ships in the app) but stays out
@@ -172,8 +173,10 @@ Organization `$SENTRY_ORG` (`https://$SENTRY_ORG.sentry.io`, data stored in the 
    went wrong" with "Try again". Then
    `sentry issue list $SENTRY_ORG/tally-mobile --query "kind:render environment:dev" --period 1h`
    lists the issue; `sentry issue view <short id>` shows its kind and operation, the stack and the
-   versions, and no message, user, city, device or breadcrumbs. The same holds for a native crash (in a
-   release build: `adb shell am crash app.tally.dev`, then a start of the app, which sends it).
+   versions, and no message, user, city, device or breadcrumbs. A native crash (in a release build:
+   `adb shell am crash app.tally.dev`, then a start of the app, which sends it; it is listed after some
+   minutes) holds the same and, of the phone, its model and the numbers of its state, but no `id`,
+   `timezone` or `locale`.
 2. Source maps: after the first `deploy-dev` run with the token, an error thrown by the OTA
    update shows `apps/mobile` file names and lines in its stack trace, not
    `index.android.bundle`.
@@ -241,7 +244,7 @@ that build by hand (`eas submit --platform android --profile production --id <bu
 
 Until the first install (`docs/knowledge-map/decisions/platform.md`, "First install") the phone's
 local migration 1 may be rewritten (`.claude/rules/state-model.md`). A phone that ran an earlier
-version of it has `PRAGMA user_version = 1` and skips the new one, so its tables lack the new
-columns: clear the app's data (Android: Settings → Apps → Tally Dev → Storage → Clear storage)
-or reinstall the dev build after such a change. Nothing on such a phone is kept for
-compatibility.
+version of it has `PRAGMA user_version = 1` and skips the new one. A change that only took a table away
+needs nothing: the old table stays and is not read. After a change of a table the app uses, the phone
+lacks the new columns: clear the app's data (Android: Settings → Apps → Tally Dev → Storage → Clear
+storage) or reinstall the dev build. Nothing on such a phone is kept for compatibility.

@@ -8,7 +8,7 @@ import { touchedRowsOf } from './touched-rows';
 
 // The only writers of the app store; called by dispatch and the runtime, never by screens.
 
-/** The full projection: on start and after a rolled-back gesture. Unchanged slices keep identity. */
+/** The full projection: on start and when a point update failed. Unchanged slices keep identity. */
 export const projectInto = (store: AppStore, model: ReadModel): void => {
   setChanged(store, projectModel(model, store.getState()));
 };

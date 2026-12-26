@@ -60,7 +60,7 @@ export const catalogOf = (rows: CatalogViewRows): Catalog => {
     isRetired: exercise.isRetired,
     names: inEveryLocale((locale) => {
       const name = names.get(exercise.slug)?.get(locale)?.[0];
-      // Both writers of the catalog take only whole exercises.
+      // The writer of the catalog takes only whole exercises.
       if (name === undefined)
         throw new Error(`the catalog has no ${locale} name of ${exercise.slug}`);
       return name;

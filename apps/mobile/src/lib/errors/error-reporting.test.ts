@@ -60,12 +60,14 @@ describe('what is sent', () => {
     reportError(LocalApply, 'StartWorkout not applied', new Error('database is locked'));
     reportError(LocalApply, 'StartWorkout not applied', new Error('disk is full'));
     reportError(LocalApply, 'EditWorkoutSet not applied', 'disk is full');
+    reportError(LocalApply, 'StartWorkout not applied', new TypeError('disk is full'));
     expect(sent()).toEqual([
       ['local_apply', 'StartWorkout not applied', 'disk is full'],
       ['local_apply', 'StartWorkout not applied', 'database is locked'],
       ['local_apply', 'EditWorkoutSet not applied', 'disk is full'],
+      ['local_apply', 'StartWorkout not applied', 'disk is full'],
     ]);
-    expect(logged).toHaveBeenCalledTimes(4);
+    expect(logged).toHaveBeenCalledTimes(5);
   });
 
   it('is an uncaught error once per start too', () => {

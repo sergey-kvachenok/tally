@@ -23,4 +23,6 @@ Duplication found and not listed is a defect all the same.
 
 ## Removal
 
-No row is open.
+| Duplicate (sites)                                                                               | Single owner when it closes | Closes with                                                                                         |
+| ----------------------------------------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
+| The update channel: `channel` of the profiles in `apps/mobile/eas.json`, beside their `APP_ENV` | `APP_ENV`                   | The next change of the build profiles (`eas.json` is static: it cannot take one value from another) |

@@ -16,7 +16,7 @@ import { chunked, sqlList } from './sql-list';
 import { primaryKeyOf } from './table-schemas';
 import { readStoredRows } from './write-row-changes';
 
-// The shared ReadModel over the SQLite mirror: what dispatch gives the pure appliers and what
+// The shared ReadModel over the phone's SQLite: what dispatch gives the pure appliers and what
 // the store projects. Synchronous, read-only; rows come back in row-schema (camelCase) shape.
 
 /** The row of `table` whose key is `id`, or null. */

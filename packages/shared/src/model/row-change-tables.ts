@@ -29,10 +29,7 @@ export const TABLE_KEY = perTable((table) => TABLE_FACTS[table].key) as {
   readonly [T in TableName]: Facts[T]['key'];
 };
 
-/** The operations a command may send for a table. */
-export const TABLE_OPS = perTable((table) => TABLE_FACTS[table].ops) as {
-  readonly [T in TableName]: Facts[T]['ops'];
-};
+/** The operations a command may write a table's rows with. */
 export type TableOp<T extends TableName> = Facts[T]['ops'][number];
 
 /** The lists of fields only one row of the table holds together. */

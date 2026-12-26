@@ -1,5 +1,6 @@
 import { COMMAND_KIND, type Command } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
+import { testUuid } from '@tally/shared/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { snapshotLocalDb } from '../db/testing/snapshot';
@@ -20,17 +21,18 @@ describe('undoToast', () => {
     const h = createHarness();
     registerDispatcher(h.dispatch, h.gesture);
     h.dispatch(settingsInput({ theme: 'night' }));
-    const before = snapshotLocalDb(h.db);
+    const [before, shown] = [snapshotLocalDb(h.db), h.store.getState()];
     const back: Command = { kind: COMMAND_KIND.UpdateSettings, payload: { theme: 'chalk' } };
-    // An empty patch is refused by validation: the undo stops there.
-    const broken = { kind: COMMAND_KIND.UpdateSettings, payload: {} } as Command;
+    // Valid, and refused: the phone has no such exercise.
+    const refused: Command = { kind: COMMAND_KIND.DeleteExercise, payload: { id: testUuid(99) } };
     const done = undoToast({
       kind: TOAST_KIND.Undo,
       message: { key: MESSAGE_KEY.ToastUpdateSettings },
-      inverses: [back, broken],
+      inverses: [back, refused],
     });
     expect(done).toBe(false);
     expect(snapshotLocalDb(h.db)).toEqual(before);
+    expect(h.store.getState()).toEqual(shown);
     expect(toastStore.getState().current).toMatchObject({
       kind: TOAST_KIND.Refusal,
       message: { key: MESSAGE_KEY.ToastUndoFailed },

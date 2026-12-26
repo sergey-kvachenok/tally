@@ -6,7 +6,7 @@ import type { DispatchInput } from '@/lib/store/dispatch-types';
 
 /**
  * The groups outside the archive in the order `keys` (requirements «4.1а»). `groups` are all of the
- * account's: any of them may need a row of its place, so there is an id for each.
+ * user's: any of them may need a row of its place, so there is an id for each.
  */
 export const orderGroups = (
   keys: readonly GroupKey[],

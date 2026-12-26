@@ -78,7 +78,6 @@ const EXERCISE_FIELD = {
 export const CATALOG_CHILDREN = (Object.keys(EXERCISE_FIELD) as CatalogChildName[]).map(
   (table) => ({
     table,
-    slugField: EXERCISE_FIELD[table],
     slugColumn: snakeOf(EXERCISE_FIELD[table]),
   }),
 );

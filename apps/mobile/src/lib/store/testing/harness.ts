@@ -4,17 +4,19 @@ import { makeSettings, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing
 
 import type { LocalDb } from '../../db/local-db';
 import { openMigratedNodeDb } from '../../db/testing/node-local-db';
+import { createSqliteReadModel } from '../../db/sqlite-read-model';
 import { seedChanges } from '../../db/testing/seed';
 import { writeRowChanges } from '../../db/write-row-changes';
 import { type AppStore, createAppStore } from '../app-store';
 import { createDispatcher } from '../dispatch';
 import type { Dispatch, DispatchInput } from '../dispatch-types';
 import { createGestureRunner, type GestureRunner } from '../gesture';
+import { projectInto } from '../store-writes';
 import { createToastStore, type ToastStore } from '../toast-store';
 
 // A dispatcher over an in-memory database for tests: sequential ids from 1000, a clock that
 // advances one second per reading, the dispatcher's reports. The default database holds
-// the user's settings row (the command the mechanism is proven on changes it).
+// the user's settings row (the command the mechanism is proven on changes it), and the store shows it.
 
 export type Harness = {
   readonly db: LocalDb;
@@ -62,7 +64,8 @@ export const createHarness = (
     if (result.ok) applied += 1;
     return result;
   };
-  const gesture = createGestureRunner({ db, store, toasts, userId: TEST_ID.User });
+  projectInto(store, createSqliteReadModel(db, TEST_ID.User));
+  const gesture = createGestureRunner({ db, store, toasts });
   return { db, store, toasts, dispatch, gesture, reported, applied: () => applied };
 };
 
