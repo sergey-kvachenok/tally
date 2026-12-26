@@ -1,8 +1,8 @@
 import { reportError } from '../errors/error-sink';
 import { checkDatabase, type DatabaseSource } from './check-database';
-import { closeDriver, connected } from './connect';
+import { closeAfter, connected } from './connect';
 import type { DatabaseRefused } from './database-refused';
-import type { LocalDb, LocalDbDriver } from './local-db';
+import type { LocalDb } from './local-db';
 import { migrateLocalDb } from './migrate';
 
 // The one way a database is opened: that of the app (open-local-db.ts) and those of the tests. Nothing is
@@ -24,14 +24,5 @@ export const openDatabase = (
   } catch (error) {
     closeAfter(driver, error);
     throw error;
-  }
-};
-
-/** Closes what could not be used; the failure that came first is the one that is said. */
-const closeAfter = (driver: LocalDbDriver, first: unknown): void => {
-  try {
-    closeDriver(driver);
-  } catch (error) {
-    if (first instanceof Error) first.cause ??= error;
   }
 };

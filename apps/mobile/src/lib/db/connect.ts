@@ -53,6 +53,15 @@ export const closeDriver = (driver: LocalDbDriver): void => {
   }
 };
 
+/** Closes what could not be used; the failure that came first is the one that is said. */
+export const closeAfter = (driver: LocalDbDriver, first: unknown): void => {
+  try {
+    closeDriver(driver);
+  } catch (error) {
+    if (first instanceof Error) first.cause ??= error;
+  }
+};
+
 /**
  * What every connection needs, the tests' too: transactions, a file found broken said once and used no
  * more, and the references enforced, which SQLite leaves off on each new connection. It ignores that

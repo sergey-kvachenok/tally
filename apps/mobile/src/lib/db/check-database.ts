@@ -1,4 +1,4 @@
-import { closeDriver, connected } from './connect';
+import { closeAfter, closeDriver, connected } from './connect';
 import { DATABASE_REFUSAL, DatabaseRefused } from './database-refused';
 import type { LocalDb, LocalDbDriver } from './local-db';
 import { versionOf } from './migrate';
@@ -45,9 +45,11 @@ const refuseUnlessReadable = (db: LocalDb): void => {
 const readAndClose = (driver: LocalDbDriver): void => {
   try {
     refuseUnlessReadable(connected(driver));
-  } finally {
-    closeDriver(driver);
+  } catch (error) {
+    closeAfter(driver, error);
+    throw error;
   }
+  closeDriver(driver);
 };
 
 /** SQLite would delete a journal without its database, and the last changes are in it. */
@@ -70,8 +72,8 @@ export const checkOpenDatabase = ({ sizes, connect }: DatabaseSource): void => {
 
 /**
  * Throws a DatabaseRefused for a database that may not be opened. SQLite folds a journal into its database
- * when it closes it, a broken one too, so one with a journal is read as a copy. Without the room for a copy
- * the database itself is read: that the app starts matters more than the bytes of one that is refused.
+ * when it closes it, a broken one too, so one with a journal is read as a copy. Without a copy, for
+ * want of room say, the database itself is read: that the app starts matters more than the bytes of one that is refused.
  */
 export const checkDatabase = (
   { sizes, connect, copy }: DatabaseSource,

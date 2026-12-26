@@ -206,6 +206,26 @@ describe('a database is refused', () => {
     open.close();
   });
 
+  it('as a copy that cannot be closed: the refusal stands, and the database is not touched', () => {
+    makeDatabase();
+    write(LAST, true);
+    breakMiddle();
+    const { copy } = nodeFileSource(path);
+    if (copy === null) throw new Error('expected a copy');
+    const connect = () => {
+      const driver = copy.connect();
+      const close = () => {
+        driver.close();
+        throw new Error('not closed');
+      };
+      return { ...driver, close };
+    };
+    const before = files();
+    const open = () => openNodeFileDb(path, { copy: { ...copy, connect } });
+    expect(refusalOf(open).reason).toBe('damaged');
+    expect(files()).toEqual(before);
+  });
+
   it.each([
     ['broken, is refused all the same', breakMiddle, 'damaged'],
     ['sound, opens', unbroken, null],
