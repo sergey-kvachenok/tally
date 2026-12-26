@@ -2,7 +2,7 @@ import { File } from 'expo-file-system';
 import { defaultDatabaseDirectory, openDatabaseSync } from 'expo-sqlite';
 
 import type { DatabaseRefused } from './database-refused';
-import type { LocalDb, LocalDbDriver } from './local-db';
+import type { LocalDb, LocalDbDriver, SqlValue } from './local-db';
 import { openDatabase } from './open-database';
 
 /** File name of the app database, and what SQLite adds to it for the write-ahead journal. */
@@ -22,16 +22,21 @@ const codeOf = (error: unknown): number | null => {
   return code === undefined ? null : Number(code);
 };
 
-/** The app database through expo-sqlite's synchronous API. */
+/**
+ * The app database through expo-sqlite's synchronous API. The connection is a new one: expo-sqlite would
+ * give the one there is again, with what is open in it, when that one did not close.
+ */
 const connect = (): LocalDbDriver => {
-  const native = openDatabaseSync(LOCAL_DB_NAME);
+  const native = openDatabaseSync(LOCAL_DB_NAME, { useNewConnection: true });
+  const run = (sql: string, params: readonly SqlValue[] = []): void => {
+    native.runSync(sql, [...params]);
+  };
   return {
     all: (sql, params = []) => native.getAllSync(sql, [...params]),
-    run: (sql, params = []) => {
-      native.runSync(sql, [...params]);
-    },
+    run,
+    // Never execSync: it says a failure of SQLite without its result code.
     exec: (sql) => {
-      native.execSync(sql);
+      run(sql);
     },
     inTransaction: () => native.isInTransactionSync(),
     codeOf,

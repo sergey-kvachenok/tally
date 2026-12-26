@@ -9,6 +9,7 @@ export type SqlRow = Readonly<Record<string, SqlValue>>;
 export type LocalDbDriver = {
   all(sql: string, params?: readonly SqlValue[]): readonly SqlRow[];
   run(sql: string, params?: readonly SqlValue[]): void;
+  /** One statement without values. */
   exec(sql: string): void;
   /** Whether a transaction is open: SQLite closes it by itself on some failures (a full disk). */
   inTransaction(): boolean;
@@ -24,19 +25,27 @@ export type LocalDb = LocalDbDriver & {
 
 /**
  * Adds nestable transactions (SAVEPOINT per level) to a driver. What failed first is what is thrown. When
- * SQLite itself rolled the whole transaction back, every later statement of it is refused: alone it would
- * be written for good, outside the transaction its caller believes in.
+ * SQLite itself rolled the whole transaction back, or a level could not be taken back, the transaction is
+ * over: every later statement of it is refused, its end too, so nothing of it is written, neither alone,
+ * outside the transaction its caller believes in, nor with the level that was to go.
  */
 export const withTransactions = (driver: LocalDbDriver): LocalDb => {
   let depth = 0;
-  /** The failure that ended the transaction under its caller; while it is set nothing runs. */
-  let ended: unknown = null;
+  /** What ended the transaction under its caller, whatever was thrown; while there is one nothing runs. */
+  let ended: { readonly by: unknown } | null = null;
+  /** Once the caller has left the transaction that is over: takes back what is still open of it. */
+  const leaveEnded = (): void => {
+    if (ended === null || depth > 0) return;
+    if (driver.inTransaction()) driver.exec('ROLLBACK');
+    ended = null;
+  };
   const during = <T>(statement: () => T): T => {
-    if (ended !== null) throw new Error('its transaction was rolled back', { cause: ended });
+    leaveEnded();
+    if (ended !== null) throw new Error('its transaction was rolled back', { cause: ended.by });
     try {
       return statement();
     } catch (error) {
-      if (depth > 0 && !driver.inTransaction()) ended = error;
+      if (depth > 0 && !driver.inTransaction()) ended = { by: error };
       throw error;
     }
   };
@@ -45,14 +54,14 @@ export const withTransactions = (driver: LocalDbDriver): LocalDb => {
       driver.exec(sql);
     });
   };
-  /** Takes the level back. When even that fails, what is open stays uncommitted: nothing runs after it. */
+  /** Takes the level back; when even that fails, the whole transaction is over. */
   const rollBack = (name: string, error: unknown): void => {
     if (!driver.inTransaction()) return;
     try {
       driver.exec(`ROLLBACK TO ${name}`);
       driver.exec(`RELEASE ${name}`);
     } catch {
-      ended = error;
+      ended = { by: error };
     }
   };
   return {
@@ -78,7 +87,6 @@ export const withTransactions = (driver: LocalDbDriver): LocalDb => {
       } finally {
         // Exactly once per level, whatever failed: a failed RELEASE must not unwind it twice.
         depth -= 1;
-        if (depth === 0 && !driver.inTransaction()) ended = null;
       }
     },
   };

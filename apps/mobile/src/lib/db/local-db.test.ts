@@ -66,20 +66,52 @@ describe('withTransactions', () => {
     expect(values()).toEqual([0]);
   });
 
-  it('runs nothing more once a rollback failed too', () => {
-    const raw = openNodeLocalDb();
-    const db = failingDb(raw);
+  /** A database whose ROLLBACK TO fails once, and a way to insert into it. */
+  const unableToRollBack = () => {
+    const db = failingDb(openNodeLocalDb());
     db.exec('CREATE TABLE t (v INTEGER)');
     db.failOnce('ROLLBACK TO');
-    const insert = () => {
-      db.run('INSERT INTO t (v) VALUES (1)');
+    const insert = (v: number) => {
+      db.run('INSERT INTO t (v) VALUES (?)', [v]);
     };
+    return { db, insert, values: () => db.all('SELECT v FROM t').map(({ v }) => v) };
+  };
+
+  // What is thrown may be nothing at all, as a rejected value is.
+  it.each([[new Error('a bug')], [null], [undefined]])(
+    'writes nothing of the whole transaction once a level inside it could not be taken back: %s',
+    (thrown) => {
+      const { db, insert, values } = unableToRollBack();
+      expect(() => {
+        db.transaction(() => {
+          insert(1);
+          try {
+            db.transaction(() => {
+              insert(2);
+              // eslint-disable-next-line @typescript-eslint/only-throw-error -- that is the case
+              throw thrown;
+            });
+          } catch {
+            // Its caller goes on.
+          }
+        });
+      }).toThrow('its transaction was rolled back');
+      expect(values()).toEqual([]);
+      insert(3);
+      expect(values()).toEqual([3]);
+    },
+  );
+
+  it('takes a rollback that failed back before the next statement', () => {
+    const { db, insert, values } = unableToRollBack();
     expect(() => {
       db.transaction(() => {
-        insert();
+        insert(1);
         throw new Error('a bug');
       });
     }).toThrow('a bug');
-    expect(insert).toThrow('its transaction was rolled back');
+    insert(2);
+    expect(values()).toEqual([2]);
+    expect(db.inTransaction()).toBe(false);
   });
 });

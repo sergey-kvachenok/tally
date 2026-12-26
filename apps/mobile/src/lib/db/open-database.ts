@@ -1,4 +1,4 @@
-import { connected } from './connect';
+import { closeDriver, connected } from './connect';
 import { DATABASE_REFUSAL, DatabaseRefused } from './database-refused';
 import type { LocalDb, LocalDbDriver } from './local-db';
 import { migrateLocalDb, versionOf } from './migrate';
@@ -29,7 +29,9 @@ const refuseUnlessReadable = (db: LocalDb): void => {
   // Without it a file with a broken page inside opens as a sound one. It sees neither a reference to
   // nothing nor a wrong value.
   const found = db.all('PRAGMA quick_check(1)')[0]?.quick_check;
-  if (found !== INTACT) throw new DatabaseRefused(DATABASE_REFUSAL.Damaged, String(found));
+  if (found !== INTACT) {
+    throw new DatabaseRefused(DATABASE_REFUSAL.Damaged, 'the check found something', found);
+  }
 };
 
 /** Opens a database and brings it to the version of the app; one it does not open is closed again. */
@@ -58,7 +60,7 @@ export const openDatabase = (
 /** Closes what could not be used; the failure that came first is the one that is said. */
 const closeAfter = (driver: LocalDbDriver, first: unknown): void => {
   try {
-    driver.close();
+    closeDriver(driver);
   } catch (error) {
     if (first instanceof Error) first.cause ??= error;
   }

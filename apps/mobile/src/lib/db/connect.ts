@@ -20,8 +20,10 @@ const watched = (
     try {
       return statement();
     } catch (error) {
-      if (!isDamage(driver.codeOf(error))) throw error;
-      refused = new DatabaseRefused(DATABASE_REFUSAL.Damaged, 'SQLite could not read it', error);
+      const code = driver.codeOf(error);
+      if (!isDamage(code)) throw error;
+      const detail = `SQLite could not read it, code ${String(code)}`;
+      refused = new DatabaseRefused(DATABASE_REFUSAL.Damaged, detail, error);
       onDamaged(refused);
       throw refused;
     }
@@ -42,6 +44,15 @@ const watched = (
   };
 };
 
+/** Closes a connection with nothing left open in it, which would keep the next one from writing. */
+export const closeDriver = (driver: LocalDbDriver): void => {
+  try {
+    if (driver.inTransaction()) driver.exec('ROLLBACK');
+  } finally {
+    driver.close();
+  }
+};
+
 /**
  * What every connection needs, the tests' too: transactions, a file found broken said once and used no
  * more, and the references enforced, which SQLite leaves off on each new connection. It ignores that
@@ -51,7 +62,13 @@ export const connected = (
   driver: LocalDbDriver,
   onDamaged: (refused: DatabaseRefused) => void = () => undefined,
 ): LocalDb => {
-  const db = withTransactions(watched(driver, onDamaged));
+  const db = withTransactions({
+    ...watched(driver, onDamaged),
+    // Past the watch: a file found broken is closed too.
+    close: () => {
+      closeDriver(driver);
+    },
+  });
   db.exec('PRAGMA foreign_keys = ON');
   if (db.all('PRAGMA foreign_keys')[0]?.foreign_keys !== 1) {
     throw new Error('SQLite does not enforce the references');

@@ -2,6 +2,7 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { testUuid } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { connected } from './connect';
@@ -23,14 +24,16 @@ afterEach(() => {
 
 /** So many that the middle of the file is theirs. */
 const GROUPS = 4000;
-const idOf = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 /** A database of the app with some rows, closed. */
 const makeDatabase = (): void => {
   const db = openNodeFileDb(path);
   db.transaction(() => {
     for (let n = 0; n < GROUPS; n += 1) {
-      db.run('INSERT INTO own_groups (id, name) VALUES (?, ?)', [idOf(n), `group ${String(n)}`]);
+      db.run('INSERT INTO own_groups (id, name) VALUES (?, ?)', [
+        testUuid(n),
+        `group ${String(n)}`,
+      ]);
     }
   });
   db.close();
@@ -53,8 +56,12 @@ const refusalOf = (open: () => unknown): DatabaseRefused => {
   }
   throw new Error('it was opened');
 };
-const rowsIn = (file: string): number =>
-  Number(nodeDriver(file).all('SELECT count(*) AS n FROM own_groups')[0]?.n);
+const rowsIn = (file: string): number => {
+  const driver = nodeDriver(file);
+  const rows = Number(driver.all('SELECT count(*) AS n FROM own_groups')[0]?.n);
+  driver.close();
+  return rows;
+};
 
 describe('a database is opened', () => {
   it('new, then as it was left, with the references enforced and a write-ahead journal', () => {
@@ -68,7 +75,7 @@ describe('a database is opened', () => {
 
   it('with the changes that are only in its journal after the app was killed', () => {
     const db = openNodeFileDb(path);
-    db.run('INSERT INTO own_groups (id, name) VALUES (?, ?)', [idOf(1), 'x']);
+    db.run('INSERT INTO own_groups (id, name) VALUES (?, ?)', [testUuid(1), 'x']);
     const killed = join(folder, 'killed.db');
     copyFileSync(path, killed);
     copyFileSync(`${path}-wal`, `${killed}-wal`);
@@ -76,6 +83,20 @@ describe('a database is opened', () => {
     const again = openNodeFileDb(killed);
     expect(again.all('SELECT name FROM own_groups')).toEqual([{ name: 'x' }]);
     again.close();
+  });
+
+  it('and closed with nothing left open in it, whatever a driver does by itself', () => {
+    makeDatabase();
+    const driver = nodeDriver(path);
+    const exec = vi.fn((sql: string) => {
+      driver.exec(sql);
+    });
+    const db = connected({ ...driver, exec });
+    db.exec('BEGIN');
+    db.run('DELETE FROM own_groups');
+    db.close();
+    expect(exec).toHaveBeenLastCalledWith('ROLLBACK');
+    expect(rowsIn(path)).toBe(GROUPS);
   });
 
   it('a second time without a write', () => {
@@ -139,7 +160,7 @@ describe('a database is refused', () => {
     'that is %s beside its journal: SQLite never sees it, and the journal stays',
     (_name, lose) => {
       const db = openNodeFileDb(path);
-      db.run('INSERT INTO own_groups (id, name) VALUES (?, ?)', [idOf(1), 'x']);
+      db.run('INSERT INTO own_groups (id, name) VALUES (?, ?)', [testUuid(1), 'x']);
       const journal = readFileSync(`${path}-wal`);
       db.close();
       lose();
@@ -177,10 +198,12 @@ it('a database that is found broken while it is used says so once and runs nothi
   const read = () => db.all('SELECT name FROM own_groups');
   const write = () => {
     db.transaction(() => {
-      db.run('INSERT INTO own_groups (id, name) VALUES (?, ?)', [idOf(GROUPS), 'x']);
+      db.run('INSERT INTO own_groups (id, name) VALUES (?, ?)', [testUuid(GROUPS), 'x']);
     });
   };
-  expect(refusalOf(read).reason).toBe('damaged');
+  expect(refusalOf(read).message).toBe(
+    'the database is damaged: SQLite could not read it, code 11',
+  );
   expect(refusalOf(write).reason).toBe('damaged');
   expect(told).toEqual(['damaged']);
   db.close();
