@@ -1,47 +1,38 @@
 import { z } from 'zod';
 
-import { catalogSlugSchema } from '../model/catalog';
-import { type CatalogSeed, catalogSeedSchema } from '../model/catalog-seed';
-import { CARDIO_FIELD, EXERCISE_TYPE } from '../model/exercise-constants';
-import { canonicalText, digestOf } from './content-digest';
+import type { CatalogSeed } from '../model/catalog-seed';
 
-// Whether a change of the catalog's source may be released over the catalog as last released
-// (decisions/data-model.md, "A change of the catalog is held to what was released"). The record beside
-// the source, released-catalog.generated.json, says what is released once it is on `develop`:
-// scripts/release-catalog.mjs holds the source to the record there and writes the new one,
-// release.test.ts checks that the committed two agree. The app loads neither.
+// Whether the catalog's source may be released over the source as last released
+// (decisions/data-model.md, "A change of the catalog is held to what was released").
+// scripts/check-catalog.mjs reads the two and asks. The app does not load this file.
 
-/** What a set of the exercise records. */
-const recordedSchema = z.strictObject({
-  type: z.enum(EXERCISE_TYPE),
-  cardioFields: z.array(z.enum(CARDIO_FIELD)).optional(),
-});
+type EntryField = keyof Extract<CatalogSeed['exercises'][number], { cardioFields: unknown }>;
 
-export const releasedCatalogSchema = z.strictObject({
-  catalogVersion: catalogSeedSchema.shape.catalogVersion,
-  contentDigest: z.string(),
-  /** By slug, the retired ones too. */
-  exercises: z.record(catalogSlugSchema, recordedSchema),
-});
-export type ReleasedCatalog = z.infer<typeof releasedCatalogSchema>;
-
-const isSame = (a: unknown, b: unknown): boolean => canonicalText(a) === canonicalText(b);
-
-const recordedOf = (entry: CatalogSeed['exercises'][number]) =>
-  'cardioFields' in entry
-    ? { type: entry.type, cardioFields: [...entry.cardioFields].sort() }
-    : { type: entry.type };
-
-/** The record of `seed` once it is released. */
-export const releasedCatalogOf = ({ catalogVersion, exercises }: CatalogSeed): ReleasedCatalog => ({
-  catalogVersion,
-  contentDigest: digestOf(canonicalText(exercises)),
-  exercises: Object.fromEntries(
-    exercises
-      .map((entry) => [entry.slug, recordedOf(entry)] as const)
-      .sort(([a], [b]) => (a < b ? -1 : 1)),
+/**
+ * A source as far as the comparison reads it, the rest of an entry kept as it is written. It asks for
+ * less than catalogSeedSchema does, so a released source stays readable when that one gets stricter.
+ */
+export const comparedCatalogSchema = z.object({
+  catalogVersion: z.number(),
+  exercises: z.array(
+    z.looseObject({
+      slug: z.string(),
+      type: z.string(),
+      cardioFields: z.array(z.string()).optional(),
+    } satisfies Partial<Record<EntryField, z.ZodType>>),
   ),
-});
+} satisfies Record<keyof CatalogSeed, z.ZodType>);
+type ComparedCatalog = z.infer<typeof comparedCatalogSchema>;
+type ComparedEntry = ComparedCatalog['exercises'][number];
+
+/** One text for equal content: no list of the source has an order that says anything, nor have keys. */
+const canonicalText = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(canonicalText).sort().join()}]`;
+  if (typeof value !== 'object' || value === null) return JSON.stringify(value);
+  const fields = Object.entries(value).map(([key, held]) => `"${key}":${canonicalText(held)}`);
+  return `{${fields.sort().join()}}`;
+};
+const isSame = (a: unknown, b: unknown): boolean => canonicalText(a) === canonicalText(b);
 
 const CATALOG_RELEASE_REFUSAL = {
   Lost: 'lost',
@@ -54,38 +45,42 @@ type RefusalKind = (typeof CATALOG_RELEASE_REFUSAL)[keyof typeof CATALOG_RELEASE
 type VersionRefusalKind =
   typeof CATALOG_RELEASE_REFUSAL.VersionNotRaised | typeof CATALOG_RELEASE_REFUSAL.OlderVersion;
 type EntryRefusalKind = Exclude<RefusalKind, VersionRefusalKind>;
-export type CatalogReleaseRefusal =
+type CatalogReleaseRefusal =
   | { readonly kind: EntryRefusalKind; readonly slug: string }
   | { readonly kind: VersionRefusalKind };
 
-type Recorded = z.infer<typeof recordedSchema>;
-const entryRefusal = (is: Recorded | undefined, was: Recorded): EntryRefusalKind | null => {
+const entryRefusal = (
+  is: ComparedEntry | undefined,
+  was: ComparedEntry,
+): EntryRefusalKind | null => {
   if (is === undefined) return CATALOG_RELEASE_REFUSAL.Lost;
   if (is.type !== was.type) return CATALOG_RELEASE_REFUSAL.OtherType;
-  return isSame(is, was) ? null : CATALOG_RELEASE_REFUSAL.OtherCardioFields;
+  return isSame(is.cardioFields ?? [], was.cardioFields ?? [])
+    ? null
+    : CATALOG_RELEASE_REFUSAL.OtherCardioFields;
 };
 const versionRefusal = (
-  now: ReleasedCatalog,
-  released: ReleasedCatalog,
+  source: ComparedCatalog,
+  released: ComparedCatalog,
 ): VersionRefusalKind | null => {
-  if (now.catalogVersion > released.catalogVersion) return null;
-  if (now.catalogVersion < released.catalogVersion) return CATALOG_RELEASE_REFUSAL.OlderVersion;
-  return now.contentDigest === released.contentDigest
+  if (source.catalogVersion > released.catalogVersion) return null;
+  if (source.catalogVersion < released.catalogVersion) return CATALOG_RELEASE_REFUSAL.OlderVersion;
+  return isSame(source.exercises, released.exercises)
     ? null
     : CATALOG_RELEASE_REFUSAL.VersionNotRaised;
 };
 
-/** Everything that keeps `seed` from being released over `released`; empty: it may be. */
+/** Everything that keeps `source` from being released over `released`; empty: it may be. */
 export const catalogReleaseRefusals = (
-  seed: CatalogSeed,
-  released: ReleasedCatalog,
+  source: ComparedCatalog,
+  released: ComparedCatalog,
 ): readonly CatalogReleaseRefusal[] => {
-  const now = releasedCatalogOf(seed);
-  const ofVersion = versionRefusal(now, released);
+  const entries = new Map(source.exercises.map((entry) => [entry.slug, entry]));
+  const ofVersion = versionRefusal(source, released);
   return [
-    ...Object.entries(released.exercises).flatMap(([slug, was]) => {
-      const kind = entryRefusal(now.exercises[slug], was);
-      return kind === null ? [] : [{ kind, slug }];
+    ...released.exercises.flatMap((was) => {
+      const kind = entryRefusal(entries.get(was.slug), was);
+      return kind === null ? [] : [{ kind, slug: was.slug }];
     }),
     ...(ofVersion === null ? [] : [{ kind: ofVersion }]),
   ];
@@ -93,13 +88,13 @@ export const catalogReleaseRefusals = (
 
 const REFUSAL_TEXT: Readonly<Record<RefusalKind, string>> = {
   [CATALOG_RELEASE_REFUSAL.Lost]:
-    'a released exercise is gone from catalog.json. Put it back; to take it out, mark it "isRetired": true.',
+    'a released exercise is gone. Put it back; to take it out, mark it "isRetired": true.',
   [CATALOG_RELEASE_REFUSAL.OtherType]:
     'a released exercise has another type. Take the change back; retire it and add a new one instead.',
   [CATALOG_RELEASE_REFUSAL.OtherCardioFields]:
     'a released exercise has other cardio fields. Take the change back; retire it and add a new one instead.',
   [CATALOG_RELEASE_REFUSAL.VersionNotRaised]:
-    'the content changed under a released catalogVersion. Raise it.',
+    'the content changed under the released catalogVersion. Raise it.',
   [CATALOG_RELEASE_REFUSAL.OlderVersion]:
     'catalogVersion is older than the released one. Raise it above that one.',
 };

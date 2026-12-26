@@ -1,27 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { type CatalogSeed, catalogSeedSchema } from '../model/catalog-seed';
 import { CYCLING, DEADLIFT, JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '../testing/catalog';
 import source from './catalog.json';
-import { catalogReleaseRefusals, releasedCatalogOf, releasedCatalogSchema } from './release';
-import record from './released-catalog.generated.json';
+import { catalogReleaseRefusals, comparedCatalogSchema } from './release';
 
 const RETIRED_DEADLIFT = { ...DEADLIFT, isRetired: true };
 const RENAMED_SQUAT = { ...SQUAT, names: { ...SQUAT.names, en: 'Back squat' } };
 
 /** What version 3 released: four exercises, one of them already retired. */
-const released = releasedCatalogOf(makeCatalog(3, SQUAT, PLANK, JUMP_ROPE, RETIRED_DEADLIFT));
+const released = makeCatalog(3, SQUAT, PLANK, JUMP_ROPE, RETIRED_DEADLIFT);
 const refusalsOf = (version: number, ...exercises: readonly object[]) =>
   catalogReleaseRefusals(makeCatalog(version, ...exercises), released);
 
 describe('a source over the released catalog', () => {
   it('may be the same, in any order of the exercises, the synonyms and the cardio fields', () => {
     const twoWords = (...ru: readonly string[]) => ({ ...PLANK, synonyms: { ru, en: [], pl: [] } });
-    const before = releasedCatalogOf(makeCatalog(3, SQUAT, twoWords('a', 'b'), JUMP_ROPE));
+    const before = makeCatalog(3, SQUAT, twoWords('a', 'b'), JUMP_ROPE);
     const rope = { ...JUMP_ROPE, cardioFields: ['reps', 'time'] };
     const after = makeCatalog(3, rope, twoWords('b', 'a'), SQUAT);
     expect(catalogReleaseRefusals(after, before)).toEqual([]);
-    expect(releasedCatalogOf(after)).toEqual(before);
   });
 
   it.each([
@@ -70,40 +67,30 @@ describe('a source over the released catalog', () => {
   });
 });
 
-describe('the record of a release', () => {
-  it('holds the version, a digest, and what each exercise records', () => {
-    const { contentDigest, ...rest } = releasedCatalogOf(makeCatalog(3, JUMP_ROPE, DEADLIFT));
-    expect(contentDigest).toMatch(/^[0-9a-f]{16}$/);
-    expect(rest).toEqual({
-      catalogVersion: 3,
-      exercises: {
-        deadlift: { type: 'weight_reps' },
-        'jump-rope': { type: 'cardio', cardioFields: ['reps', 'time'] },
-      },
-    });
+describe('a released source', () => {
+  it('is read with a field, a type and a cardio field the schema of today does not know', () => {
+    const old = [
+      { slug: 'squat', type: 'weight_reps', secondary: ['glutes'] },
+      { slug: 'old-one', type: 'stretching', cardioFields: ['steps'] },
+    ];
+    const read = comparedCatalogSchema.parse({ catalogVersion: 3, exercises: old });
+    expect(read).toEqual({ catalogVersion: 3, exercises: old });
+    expect(catalogReleaseRefusals(makeCatalog(3, SQUAT), read)).toEqual([
+      { kind: 'lost', slug: 'old-one' },
+      { kind: 'version_not_raised' },
+    ]);
   });
 });
 
 describe('catalog.json', () => {
-  const seed = catalogSeedSchema.parse(source);
-  const recorded = releasedCatalogSchema.parse(record);
-
-  // Read-only: only the command writes the record.
-  it('agrees with its record', () => {
-    expect(
-      releasedCatalogOf(seed),
-      'catalog.json and its record differ: run `pnpm catalog:release`, which records the change or says why it is refused, and commit the record with it',
-    ).toEqual(record);
-  });
-
-  it('does not pass with one exercise replaced by another', () => {
-    const replaced: CatalogSeed = {
-      catalogVersion: recorded.catalogVersion + 1,
-      exercises: seed.exercises.map((entry) =>
+  it('is refused with one exercise replaced by another', () => {
+    const replaced = {
+      catalogVersion: source.catalogVersion + 1,
+      exercises: source.exercises.map((entry) =>
         entry.slug === 'back-squat' ? { ...entry, slug: 'another-squat' } : entry,
       ),
     };
-    expect(catalogReleaseRefusals(replaced, recorded)).toEqual([
+    expect(catalogReleaseRefusals(replaced, source)).toEqual([
       { kind: 'lost', slug: 'back-squat' },
     ]);
   });

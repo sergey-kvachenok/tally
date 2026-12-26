@@ -25,7 +25,7 @@ Two environments on one phone: "Tally Dev" (`app.tally.dev`, update channel `dev
 ```bash
 pnpm install
 cp .env.example .env          # the variables the app reads; the file names each
-pnpm check                    # the standard local suite (package.json); CI adds format and dependency checks
+pnpm check                    # the standard local suite (package.json); CI adds the rest (ci.yml)
 pnpm mobile:start             # Metro for the dev build on the phone
 ```
 
