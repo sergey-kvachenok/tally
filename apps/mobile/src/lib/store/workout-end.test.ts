@@ -15,7 +15,9 @@ import { describe, expect, it } from 'vitest';
 
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { countingDb } from '../db/testing/counting-db';
+import { failingDb } from '../db/testing/failing-db';
 import { seedChanges } from '../db/testing/seed';
+import { snapshotLocalDb } from '../db/testing/snapshot';
 import { writeRowChanges } from '../db/write-row-changes';
 import { INITIAL_APP_STATE } from './app-state';
 import { projectModel } from './project-model';
@@ -155,6 +157,62 @@ describe('the end of a workout in the store', () => {
       { id: testUuid(last), position: 0 },
     ]);
     expectProjected(h);
+  });
+
+  it('a failure in the middle of a finish, a cancel or its «Отменить» leaves all as it was', () => {
+    const db = failingDb(openSettingsDb());
+    const h = runningApp(db);
+    const model = createSqliteReadModel(db);
+    /** The gesture is tried with every one of its writes failing; then it works. */
+    const tryAll = (gesture: Parameters<typeof h.dispatch>[0], writes: readonly string[]) => {
+      const [stored, shown] = [snapshotLocalDb(db), h.store.getState()];
+      for (const write of writes) {
+        db.failOnce(write);
+        expect(h.dispatch(gesture, { undoable: false })).toMatchObject({ ok: false });
+        expect(snapshotLocalDb(db)).toEqual(stored);
+        expect(h.store.getState()).toBe(shown);
+      }
+      const result = h.dispatch(gesture, { undoable: false });
+      expect(result.ok).toBe(true);
+      expectProjected(h);
+      return result.ok ? result.inverse : null;
+    };
+    const deletes = [WorkoutSets, WorkoutExercises].map((table) => `DELETE FROM ${table}`);
+    const inserts = [WorkoutSets, WorkoutExercises, Workouts].map((table) => `INTO ${table}`);
+    h.add(FIRST_CARD, SQUAT.slug, 2);
+    h.add(FIRST_CARD + 10, EXERCISES[0], 2);
+    const id = TEST_ID.Workout;
+    const undo = tryAll({ kind: COMMAND_KIND.CancelWorkout, payload: { id } }, [
+      ...deletes,
+      `DELETE FROM ${Workouts}`,
+      'RELEASE',
+    ]);
+    if (undo === null) throw new Error('no «Отменить»');
+    tryAll(undo, [...inserts, 'RELEASE']);
+    h.run(COMMAND_KIND.CompleteWorkoutSet, { id: testUuid(FIRST_CARD + 11), doneAt: TEST_NOW });
+    tryAll({ kind: COMMAND_KIND.FinishWorkout, payload: { id, finishedAt: testIsoAt(9) } }, [
+      ...deletes,
+      ...inserts.slice(1),
+      'RELEASE',
+    ]);
+    expect(model.getWorkoutExercises(id)).toMatchObject([
+      { id: testUuid(FIRST_CARD + 10), position: 0 },
+    ]);
+    expect(model.getWorkout(id)?.state).toBe('finished');
+  });
+
+  it('a clock set back before the start is reported, and the workout is finished without an end', () => {
+    const h = runningApp();
+    h.add(FIRST_CARD, SQUAT.slug, 1);
+    h.run(COMMAND_KIND.CompleteWorkoutSet, { id: testUuid(FIRST_CARD + 1), doneAt: TEST_NOW });
+    expect(h.reported).toEqual([]);
+    h.run(COMMAND_KIND.FinishWorkout, { id: TEST_ID.Workout, finishedAt: testIsoAt(-60) });
+    expect(h.reported).toEqual(['settled']);
+    expect(createSqliteReadModel(h.db).getWorkout(TEST_ID.Workout)).toMatchObject({
+      state: 'finished',
+      finishedAt: null,
+    });
+    expect(h.store.getState().runningWorkout).toBeNull();
   });
 
   it.each([1, 20])('a cancel and its «Отменить» are under a ceiling (%i cards)', (cards) => {
