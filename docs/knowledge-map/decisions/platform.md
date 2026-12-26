@@ -44,11 +44,11 @@ the sync in the preview and the screenshots until step 3a. Nothing of it is exte
   merged pull request (what the protection requires: `docs/setup.md`, "GitHub"); `main` does not
   exist on the remote yet and is protected when it is first pushed. The orchestrator merges a part
   by merging its pull request on GitHub with a merge commit, never a squash, so its commits keep
-  their SHAs, and only after the merge gate (CLAUDE.md, "Definition of done") is met and the owner
-  says so; the local `develop` is then fast-forwarded from the remote. Deployment runs only through
-  the deploy workflows: a merge into `develop` runs `.github/workflows/deploy-dev.yml`; `main`
-  deploys to prod (`deploy-prod.yml`), and anything that reaches it is a release (merging `develop`
-  → `main`) that needs the owner's approval.
+  their SHAs, as soon as the merge gate (CLAUDE.md, "Definition of done") is met, without asking the
+  owner each time (owner, 26 Dec 2026); the local `develop` is then fast-forwarded from the remote.
+  Deployment runs only through the deploy workflows: a merge into `develop` runs
+  `.github/workflows/deploy-dev.yml`; `main` deploys to prod (`deploy-prod.yml`), and anything that
+  reaches it is a release (merging `develop` → `main`) that needs the owner's approval.
 - **First install.** The first build on which the owner logs real workouts, a development build
   included. It ends rewritable migrations (`local-data.md`, "Migrations") and free changes of the
   file's format (`backup-file.md`). The owner records it here with its date and build (step 17v); an

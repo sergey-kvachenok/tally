@@ -1,12 +1,12 @@
+import source from '@tally/shared/catalog.json';
 import { CYCLING, DEADLIFT, JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import source from '../seed/catalog.json';
-import { CATALOG_LOAD_REFUSAL, catalogLoadSql } from '../seed/catalog-load';
-import { type Row, SchemaDb, sqlStateOf } from './harness';
+import { catalogLoadSql } from '../seed/catalog-load';
+import { type Row, SchemaDb } from './harness';
 
-// The loader of the catalog (seed/catalog-load.ts) on the replayed migrations: the content it leaves,
-// the stamps by which phones find a change, and what it refuses. The rows expected are spelled here.
+// The loader of the catalog (seed/catalog-load.ts) on the replayed migrations: the content it leaves
+// and the stamps by which phones find a change. The rows expected are spelled here.
 
 const TABLES = ['catalog_exercises', 'catalog_exercise_names', 'catalog_exercise_synonyms'];
 
@@ -28,12 +28,6 @@ describe('the load of the catalog', () => {
   afterEach(async () => db.close());
 
   const load = async (from: unknown) => (await db.adminScript(catalogLoadSql(from)))[0];
-  /** Loads as the script does, and leaves the session usable after a refusal. */
-  const refusalOf = async (from: unknown) => {
-    const code = await load(from).then(() => 'loaded', sqlStateOf);
-    await db.adminScript('rollback; select 1 as usable');
-    return code;
-  };
   /** Every row with the transaction that last wrote it: a row written again is another one. */
   const everything = async () => {
     const read = [...TABLES, 'catalog_versions'].map((table) =>
@@ -156,57 +150,6 @@ describe('the load of the catalog', () => {
     expect([Number(loaded?.exercises), Number(loaded?.changed)]).toEqual([1, 2]);
     expect(await stamps()).toEqual({ squat: [2, false], plank: [2, true] });
     expect(await plankNames(db)).toEqual(PLANK_NAMES);
-  });
-
-  it('refuses a source without an exercise loaded before, a retired one too', async () => {
-    await load(makeCatalog(1, SQUAT, PLANK));
-    const live = await everything();
-    expect(await refusalOf(makeCatalog(2, SQUAT))).toBe(CATALOG_LOAD_REFUSAL.Missing.sqlState);
-    expect(await refusalOf(makeCatalog(1, SQUAT))).toBe(CATALOG_LOAD_REFUSAL.Missing.sqlState);
-    expect(await everything()).toEqual(live);
-    await load(makeCatalog(2, SQUAT, RETIRED_PLANK));
-    const retired = await everything();
-    expect(await refusalOf(makeCatalog(3, SQUAT))).toBe(CATALOG_LOAD_REFUSAL.Missing.sqlState);
-    expect(await everything()).toEqual(retired);
-    expect(await db.admin('select version from public.catalog_versions order by 1')).toEqual([
-      { version: 1 },
-      { version: 2 },
-    ]);
-  });
-
-  it.each([
-    ['another type', PLANK, { ...PLANK, type: 'bodyweight' }],
-    ['another type, once retired', RETIRED_PLANK, { ...RETIRED_PLANK, type: 'bodyweight' }],
-    ['another type as it is retired', PLANK, { ...RETIRED_PLANK, type: 'bodyweight' }],
-    ['one cardio field fewer', JUMP_ROPE, { ...JUMP_ROPE, cardioFields: ['time'] }],
-    ['a cardio field more', CYCLING, { ...CYCLING, cardioFields: ['distance', 'reps'] }],
-    ['another cardio field', CYCLING, { ...CYCLING, cardioFields: ['time'] }],
-  ])('refuses an exercise loaded before with %s', async (_, loaded, redefined) => {
-    await load(makeCatalog(1, SQUAT, loaded));
-    const before = await everything();
-    expect(await refusalOf(makeCatalog(2, SQUAT, redefined))).toBe(
-      CATALOG_LOAD_REFUSAL.Redefined.sqlState,
-    );
-    expect(await everything()).toEqual(before);
-    expect(await db.admin('select version from public.catalog_versions')).toEqual([{ version: 1 }]);
-  });
-
-  it('refuses a changed content under a loaded version, and an older version', async () => {
-    await load(makeCatalog(1, SQUAT, PLANK));
-    // A version that changed no exercise counts as loaded: a phone may hold it.
-    await load(makeCatalog(3, SQUAT, PLANK));
-    const before = await everything();
-    const renamed = { ...SQUAT, names: { ...SQUAT.names, en: 'Back squat' } };
-    expect(await refusalOf(makeCatalog(3, renamed, PLANK))).toBe(
-      CATALOG_LOAD_REFUSAL.NotRaised.sqlState,
-    );
-    expect(await refusalOf(makeCatalog(3, SQUAT, RETIRED_PLANK))).toBe(
-      CATALOG_LOAD_REFUSAL.NotRaised.sqlState,
-    );
-    expect(await refusalOf(makeCatalog(2, SQUAT, PLANK))).toBe(CATALOG_LOAD_REFUSAL.Older.sqlState);
-    expect(await everything()).toEqual(before);
-    await load(makeCatalog(4, renamed, PLANK));
-    expect(await stamps()).toEqual({ squat: [4, false], plank: [1, false] });
   });
 
   it('makes no script of an invalid source', () => {

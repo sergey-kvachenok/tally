@@ -1,5 +1,4 @@
 import {
-  CARDIO_FLAG,
   CATALOG_CHILDREN,
   CATALOG_TABLE,
   CATALOG_TABLES,
@@ -15,29 +14,13 @@ import { SERVER_SCHEMA } from '../schema/server-schema';
 import { sqlLiteral } from '../schema/sql-text';
 
 // The one writer of the server's catalog tables: a script, one transaction, that makes them hold the
-// content of the catalog's source (supabase/seed/catalog.json). It compares the whole content, set based:
-// an exercise whose own fields, names or synonyms differ is written and stamped with the version of
-// the source, and nothing else is touched. It refuses what a phone would never learn of (a phone asks
-// only for stamps above its own version): a source older than the newest version loaded, and other
-// content under a version already loaded. It refuses too what would harm what the user recorded: a
-// source without an exercise loaded before (a retired one stays in it, marked), and one that records
-// something else than it did (supabase/seed/README.md).
-// scripts/load-catalog.mjs runs it through psql.
-
-/** Why the script refuses, by the SQLSTATE it raises: the log of a deployment shows no more. */
-export const CATALOG_LOAD_REFUSAL = {
-  Older: { sqlState: 'TC001', reason: 'the database holds a newer catalogVersion' },
-  NotRaised: { sqlState: 'TC002', reason: 'the content changed and catalogVersion did not' },
-  Missing: { sqlState: 'TC003', reason: 'an exercise loaded before is not in the source' },
-  Redefined: {
-    sqlState: 'TC004',
-    reason: 'an exercise loaded before has another type or other cardio fields',
-  },
-} as const;
+// content of the catalog's source (packages/shared/src/catalog/catalog.json). It compares the whole
+// content, set based: an exercise whose own fields, names or synonyms differ is written and stamped with
+// the version of the source, and nothing else is touched. It does not ask whether the source may follow
+// what was loaded before: packages/shared/src/catalog/release.ts decides that, before the source
+// reaches `develop`. scripts/load-catalog.mjs runs it through psql.
 
 const EXERCISE = columnNamesOf(CATALOG_TABLES[CATALOG_TABLE.Exercises].schema);
-/** What a set of an exercise records. */
-const RECORDED = [EXERCISE.type, ...Object.values(CARDIO_FLAG).map((flag) => EXERCISE[flag])];
 const VERSIONS = `${SERVER_SCHEMA}.catalog_versions`;
 
 type Table = {
@@ -105,30 +88,6 @@ select ${child.columns.join(', ')} from ${child.next} where ${ofChanged(child.sl
   ].join('\n');
 };
 
-const recordedOf = (row: string): string => RECORDED.map((column) => `${row}.${column}`).join(', ');
-
-/** Raises unless the source may be loaded over what the database holds. */
-const guardSql = (version: string): string => `do $$
-declare
-  loaded integer := (select max(version) from ${VERSIONS});
-begin
-  if ${version} < loaded then
-    raise exception using errcode = ${sqlLiteral(CATALOG_LOAD_REFUSAL.Older.sqlState)};
-  end if;
-  if exists (select ${exercises.slug} from ${exercises.live}
-      except select ${exercises.slug} from ${exercises.next}) then
-    raise exception using errcode = ${sqlLiteral(CATALOG_LOAD_REFUSAL.Missing.sqlState)};
-  end if;
-  if exists (select from ${exercises.live} l join ${exercises.next} n using (${exercises.slug})
-      where (${recordedOf('l')}) is distinct from (${recordedOf('n')})) then
-    raise exception using errcode = ${sqlLiteral(CATALOG_LOAD_REFUSAL.Redefined.sqlState)};
-  end if;
-  if ${version} = loaded and exists (select from ${CHANGED}) then
-    raise exception using errcode = ${sqlLiteral(CATALOG_LOAD_REFUSAL.NotRaised.sqlState)};
-  end if;
-end;
-$$;`;
-
 /** The script of a source, which must be valid; its one answer is the version, the exercises not retired and the ones it wrote. */
 export const catalogLoadSql = (source: unknown): string => {
   const seed = catalogSeedSchema.parse(source);
@@ -141,7 +100,6 @@ export const catalogLoadSql = (source: unknown): string => {
     ...[exercises, ...children].map((table) => nextTableSql(table, rows)),
     `create temp table ${CHANGED} on commit drop as
 ${[exercises, ...children].map(differenceSql).join('\nunion\n')};`,
-    guardSql(version),
     `insert into ${VERSIONS} (version) values (${version}) on conflict do nothing;`,
     writeSql(version),
     `select max(version) as version,

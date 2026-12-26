@@ -7,10 +7,11 @@ and without an account.
 ## Structure
 
 ```
-packages/shared/   contract: model, Zod schemas, command vocabulary and appliers, i18n keys (ru/en/pl)
+packages/shared/   contract: model, Zod schemas, command vocabulary and appliers, the exercise
+                   catalog, i18n keys (ru/en/pl)
 apps/mobile/       Expo app: expo-router (tabs Today · Program · Library · Progress · Settings),
                    themes Chalk / Clay / Steel / Night via tokens, env via Zod
-supabase/          the old server and the catalog source, frozen; step 2 of the plan removes it
+supabase/          the old server, frozen; step 2 of the plan removes it
 docs/              setup.md (the author's manual steps), dependencies.md, acceptance.md, knowledge-map/, ai-native/
 .claude/rules/     invariants by area; CLAUDE.md — code rules
 .github/           CI on PR, deploy workflows for dev (develop) and prod (main), Dependabot
@@ -24,7 +25,7 @@ Two environments on one phone: "Tally Dev" (`app.tally.dev`, update channel `dev
 ```bash
 pnpm install
 cp .env.example .env          # the variables the app reads; the file names each
-pnpm check                    # the standard local suite (package.json); CI adds format and dependency checks
+pnpm check                    # the standard local suite (package.json); CI adds the rest (ci.yml)
 pnpm mobile:start             # Metro for the dev build on the phone
 ```
 

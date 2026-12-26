@@ -62,7 +62,7 @@ screen; 3b rebuilds it on a clean install.
 ## The catalog
 
 - **The catalog ships inside the app** and changes only with it (requirements 2.3), from the shared
-  package (step 2a). The ready programs ship the same way (step 11) and are updated with the app
+  package (`packages/shared/src/catalog/`). The ready programs ship the same way (step 11) and are updated with the app
   (proposed). So the first launch needs no network.
 - **The catalog on the phone.** A start stores the shipped catalog when it is newer than the stored
   one (`storeShippedCatalog`, `apps/mobile/src/lib/db/catalog-store.ts`), retired exercises included
@@ -104,4 +104,4 @@ screen; 3b rebuilds it on a clean install.
   (`apps/mobile/src/lib/errors/constants.ts`), so a new kind has to choose.
 
 - **A report carries no data of the user:** no row, no name of an exercise, no note, no address. The
-  reports and the updates of the app do not go to our server and stay on for Free (proposed).
+  reports and the updates of the app do not go to our server and stay on for Free.

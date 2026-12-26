@@ -1,3 +1,4 @@
+import catalogSource from '@tally/shared/catalog.json';
 import {
   COMMAND_KIND,
   COMMAND_SOURCE,
@@ -15,7 +16,6 @@ import { enqueueCommand } from '../../apps/mobile/src/lib/db/outbox';
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
 import { writeRowChanges } from '../../apps/mobile/src/lib/db/write-row-changes';
-import catalogSource from '../seed/catalog.json';
 import { catalogLoadSql } from '../seed/catalog-load';
 import {
   deletedByStranger,

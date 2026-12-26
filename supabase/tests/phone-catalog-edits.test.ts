@@ -1,3 +1,4 @@
+import catalogSource from '@tally/shared/catalog.json';
 import { COMMAND_KIND, COMMAND_SOURCE, type PayloadOf } from '@tally/shared/commands';
 import { newSet, weightIn } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
@@ -16,7 +17,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readOutboxEntries } from '../../apps/mobile/src/lib/db/outbox';
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
-import catalogSource from '../seed/catalog.json';
 import { catalogLoadSql } from '../seed/catalog-load';
 import {
   refuseCommand,

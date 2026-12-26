@@ -1,7 +1,7 @@
 -- 0006: the exercise catalog (requirements 2), shared by every account. The tables are rendered from
 -- the catalog's row schemas (CATALOG_TABLES in packages/shared), with the reference of a name and a
 -- synonym to its exercise, by which the phone reads the three in one request. Their one writer is the
--- loader of supabase/seed/catalog.json (supabase/seed/README.md), so what an entry may hold is
+-- loader of packages/shared/src/catalog/catalog.json (supabase/seed/README.md), so what an entry may hold is
 -- checked there, on the source, and no client writes.
 
 -- Reference data (decisions/data-model.md, "Client reads are RLS policies"): every signed-in user

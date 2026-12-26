@@ -1,3 +1,4 @@
+import catalogSource from '@tally/shared/catalog.json';
 import { COMMAND_KIND, COMMAND_SOURCE, SERVER_REFUSAL } from '@tally/shared/commands';
 import { newSet, weightIn } from '@tally/shared/exercise';
 import { NO_CATALOG_EDITS, TABLE_NAME } from '@tally/shared/model';
@@ -6,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { queuedCommands } from '../../apps/mobile/src/lib/db/testing/queued-commands';
 import { snapshotLocalDb } from '../../apps/mobile/src/lib/db/testing/snapshot';
-import catalogSource from '../seed/catalog.json';
 import { catalogLoadSql } from '../seed/catalog-load';
 import {
   deletedByStranger,

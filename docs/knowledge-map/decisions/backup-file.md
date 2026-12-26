@@ -8,11 +8,10 @@ Nothing of it is built yet: step 16 builds the file, step 17a what an update of 
 
 - **What is in it.** Every table of the user's rows (requirements 8.1). Left out: the running
   workout and the draft of a past one (requirements 8.1); a session, a key, an id of the account or
-  of the phone; what was set aside for «Вернуть как было»; the catalog (proposed), of which only the
-  version is named. The list of tables is derived from the registry of row schemas, never typed
-  again.
+  of the phone; what was set aside for «Вернуть как было»; the catalog, of which only the version
+  is named. The list of tables is derived from the registry of row schemas, never typed again.
 - **One format for the file and the cloud copy** (requirements 8.3): compressed JSON with the rows,
-  the number of the format, the version of the schema and the version of the catalog (proposed).
+  the number of the format, the version of the schema and the version of the catalog.
 - **The file is not encrypted** (requirements 8.1): a known limitation.
 - **«Сохранить в файл» reads one consistent state** of the database. A closed system window is not a
   saved file: the app says «Файл сохранён» only when it was not cancelled (step 16a).
@@ -65,7 +64,7 @@ is the only home of these conditions.
   for «Добавить мои к файлу», «Вернуть как было» and the erase. Too little space, a refused file and
   a failure change nothing (requirements 8.1).
 - **A file newer than the app is refused** by its format, its schema (requirements 8.1,
-  «Файл из более новой версии») or its catalog (proposed).
+  «Файл из более новой версии») or its catalog.
 - **Restore and «Вернуть как было» come together** (step 16b): there is never a build that replaces
   and cannot go back. What the phone had is set aside whole; how long and what replaces it:
   requirements 8.1.
@@ -74,7 +73,7 @@ is the only home of these conditions.
   replaced silently; the rule for them is decided before step 16v.
 - **A repeated restore of one file doubles nothing.**
 - **«Стереть всё с телефона»** leaves the state of a first start; what was set aside goes too
-  (requirements 8.1), and so do the snapshots made before a migration (proposed).
+  (requirements 8.1), and so do the snapshots made before a migration.
 - **None of them is a command.** They never dispatch, are not undone by «Отменить», and none runs
   while a workout runs or a draft is there; saving to a file works then too, without the two in it
   (requirements 8.1). An open «Отменить» is closed, and the timers and the notifications are reset

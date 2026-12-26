@@ -33,6 +33,9 @@ jobs:
       - run: pnpm ids:check
       - run: pnpm deps:check
       - run: pnpm format:check
+      # Against `develop`, so it says something only before a merge.
+      - if: github.event_name == 'pull_request'
+        run: pnpm catalog:check
 
   races:
     name: races on PostgreSQL

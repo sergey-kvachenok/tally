@@ -52,7 +52,7 @@ import { GroupScreen } from './group-screen';
 import { LibraryScreen } from './library-screen';
 
 // The library's screens over the catalog as SQLite gives it (requirements 4.1–4.4, 8 «Язык»). Counts
-// and names are written by hand from supabase/seed/catalog.json, version 2.
+// and names are written by hand from packages/shared/src/catalog/catalog.json, version 2.
 
 let m: Mounted;
 

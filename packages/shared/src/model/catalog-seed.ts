@@ -10,7 +10,7 @@ import {
   MUSCLE_GROUP,
 } from './exercise-constants';
 
-// Shape of supabase/seed/catalog.json, the human-edited source of the exercise catalog. What an
+// Shape of packages/shared/src/catalog/catalog.json, the human-edited source of the exercise catalog. What an
 // entry of each type may hold (requirements 2.1–2.3) is decided here and nowhere else: the rows of
 // the database and of the phone are made from a parsed source.
 
