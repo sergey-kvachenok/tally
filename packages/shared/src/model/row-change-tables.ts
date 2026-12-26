@@ -1,6 +1,11 @@
 import { pascalOf } from './table-shape/column-case';
 import { ROW_SCHEMAS } from './table-shape/row-schemas';
-import { TABLE_FACTS, type TableName, type OneWhileNull } from './table-shape/table-facts';
+import {
+  type OneWhileNull,
+  type Reference,
+  TABLE_FACTS,
+  type TableName,
+} from './table-shape/table-facts';
 
 // The tables a command's row changes may write and, per table, what is asked about it by its name:
 // all of it derived from the row schemas (ROW_SCHEMAS) and what is declared beside them (TABLE_FACTS).
@@ -42,4 +47,10 @@ export const TABLE_UNIQUE = perTable((table): readonly (readonly string[])[] => 
 export const TABLE_ONE_WHILE_NULL = perTable((table): OneWhileNull | null => {
   const facts = TABLE_FACTS[table];
   return 'oneWhileNull' in facts ? facts.oneWhileNull : null;
+});
+
+/** The rows of other tables that a row of the table names. */
+export const TABLE_REFERENCES = perTable((table): readonly Reference[] => {
+  const facts = TABLE_FACTS[table];
+  return 'references' in facts ? facts.references : [];
 });

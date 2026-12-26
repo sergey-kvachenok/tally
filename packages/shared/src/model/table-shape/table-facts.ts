@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import { GROUP_FIELDS } from '../group';
+import { CATALOG_TABLE, type CatalogTableName } from './catalog-tables';
 import type { ROW_SCHEMAS } from './row-schemas';
 
 // What the row schema of a user's table (ROW_SCHEMAS) does not say, declared once per table. Every
@@ -36,6 +37,16 @@ export type OneWhileNull<N extends string = string> = {
   readonly whileNull: N;
 };
 
+/** What a delete of the row a reference names does: its rows go too, or it is refused. */
+export const ON_DELETE = { Cascade: 'cascade', Refuse: 'refuse' } as const;
+
+/** The field `field`, when it holds something, is the key of a row of the table `to`. */
+export type Reference<F extends string = string> = {
+  readonly field: F;
+  readonly to: TableName | CatalogTableName;
+  readonly onDelete: (typeof ON_DELETE)[keyof typeof ON_DELETE];
+};
+
 type TableFacts<T extends TableName> = {
   readonly key: FieldOf<T>;
   /** The operations a command may write its rows with. */
@@ -43,12 +54,22 @@ type TableFacts<T extends TableName> = {
   /** Each list: the fields only one row holds together, besides the key. */
   readonly unique?: readonly (readonly FieldOf<T>[])[];
   readonly oneWhileNull?: OneWhileNull<NullableFieldOf<T>>;
+  readonly references?: readonly Reference<FieldOf<T>>[];
 };
 
 /** What a table that says something of a group holds once for each group, of either kind. */
 const ONCE_PER_GROUP = GROUP_FIELDS.map((field) => [field] as const);
 
+/** The own group of a row, and the catalog exercise a row is about. Neither is ever deleted. */
+const OWN_GROUP = { field: 'ownGroupId', to: 'own_groups', onDelete: ON_DELETE.Refuse } as const;
+const CATALOG_EXERCISE = {
+  field: 'exerciseSlug',
+  to: CATALOG_TABLE.Exercises,
+  onDelete: ON_DELETE.Refuse,
+} as const;
+
 const { Insert, Upsert, Update, Delete } = ROW_CHANGE_OP;
+const { Cascade, Refuse } = ON_DELETE;
 
 export const TABLE_FACTS = {
   user_settings: { key: 'id', ops: [Update] },
@@ -57,26 +78,54 @@ export const TABLE_FACTS = {
     key: 'id',
     ops: [Insert, Upsert],
     unique: ONCE_PER_GROUP,
+    references: [OWN_GROUP],
   },
   archived_groups: {
     key: 'id',
     ops: [Insert, Delete],
     unique: ONCE_PER_GROUP,
+    references: [OWN_GROUP],
   },
-  exercises: { key: 'id', ops: [Insert, Upsert, Delete] },
-  exercise_sets: { key: 'id', ops: [Insert, Upsert, Delete] },
-  exercise_edits: { key: 'id', ops: [Insert, Upsert, Delete], unique: [['exerciseSlug']] },
-  exercise_edit_sets: { key: 'id', ops: [Insert, Upsert, Delete] },
+  exercises: { key: 'id', ops: [Insert, Upsert, Delete], references: [OWN_GROUP] },
+  exercise_sets: {
+    key: 'id',
+    ops: [Insert, Upsert, Delete],
+    references: [{ field: 'exerciseId', to: 'exercises', onDelete: Cascade }],
+  },
+  exercise_edits: {
+    key: 'id',
+    ops: [Insert, Upsert, Delete],
+    unique: [['exerciseSlug']],
+    references: [CATALOG_EXERCISE, OWN_GROUP],
+  },
+  exercise_edit_sets: {
+    key: 'id',
+    ops: [Insert, Upsert, Delete],
+    references: [{ field: 'editsId', to: 'exercise_edits', onDelete: Cascade }],
+  },
   archived_exercises: {
     key: 'id',
     ops: [Insert, Delete],
     unique: [['exerciseSlug']],
+    references: [CATALOG_EXERCISE],
   },
   workouts: {
     key: 'id',
     ops: [Insert],
     oneWhileNull: { index: 'workouts_active_idx', whileNull: 'finishedAt' },
   },
-  workout_exercises: { key: 'id', ops: [Insert, Upsert, Delete] },
-  workout_sets: { key: 'id', ops: [Insert, Upsert, Delete] },
+  workout_exercises: {
+    key: 'id',
+    ops: [Insert, Upsert, Delete],
+    references: [
+      { field: 'workoutId', to: 'workouts', onDelete: Cascade },
+      CATALOG_EXERCISE,
+      { field: 'exerciseId', to: 'exercises', onDelete: Refuse },
+    ],
+  },
+  workout_sets: {
+    key: 'id',
+    ops: [Insert, Upsert, Delete],
+    references: [{ field: 'workoutExerciseId', to: 'workout_exercises', onDelete: Cascade }],
+  },
 } as const satisfies { readonly [T in TableName]: TableFacts<T> };

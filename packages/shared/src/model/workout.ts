@@ -21,6 +21,11 @@ export const workoutSchema = z.object({
 });
 export type Workout = z.infer<typeof workoutSchema>;
 
+/** An end before the start is a wrong row, whoever wrote it: a clock that was moved back gives none. */
+export const WORKOUT_RULES: readonly RowRule<keyof Workout>[] = [
+  { field: 'finishedAt', notBefore: 'startedAt' },
+];
+
 export const isRunning = ({ finishedAt }: Pick<Workout, 'finishedAt'>): boolean =>
   finishedAt === null;
 

@@ -1,9 +1,10 @@
-import { type ColumnSpec, STORAGE_KIND, type StorageKind } from '@tally/shared/model';
+import { type ColumnSpec, type RowRule, STORAGE_KIND, type StorageKind } from '@tally/shared/model';
+
+import { columnCheckSql, rowRuleSql } from './check-sql';
 
 // SQLite DDL rendered from column and index specs, never written by hand. Types follow SQLite
 // affinity: text, uuid and timestamp (ISO strings) -> TEXT, integer and boolean (0/1) -> INTEGER,
-// decimal -> REAL. The phone declares no checks: its writes are the shared appliers' (CLAUDE.md, "Who
-// owns what").
+// decimal -> REAL. The checks: check-sql.ts.
 
 export const SQLITE_TYPE: Readonly<Record<StorageKind, string>> = {
   [STORAGE_KIND.Text]: 'TEXT',
@@ -14,19 +15,45 @@ export const SQLITE_TYPE: Readonly<Record<StorageKind, string>> = {
   [STORAGE_KIND.Boolean]: 'INTEGER',
 };
 
+/** A column whose value, when there is one, is the key of a row of another table. */
+export type ReferenceSpec = {
+  readonly column: string;
+  readonly toTable: string;
+  readonly toColumn: string;
+  /** Whether the rows that name a row go with it; else it cannot be deleted. */
+  readonly cascades: boolean;
+};
+
+/** A table the phone keeps. */
+export type TableSpec = {
+  readonly name: string;
+  readonly columns: readonly ColumnSpec[];
+  readonly rules: readonly RowRule[];
+  readonly references: readonly ReferenceSpec[];
+};
+
 const columnSql = (column: ColumnSpec, isWholeKey: boolean): string =>
   [
     `  ${column.name} ${SQLITE_TYPE[column.kind]}`,
     column.nullable ? '' : ' NOT NULL',
     isWholeKey ? ' PRIMARY KEY' : '',
+    ` CHECK (${columnCheckSql(column)})`,
   ].join('');
 
+/** Checked when the transaction ends, so the order of its writes does not matter. */
+const referenceSql = ({ column, toTable, toColumn, cascades }: ReferenceSpec): string =>
+  `  FOREIGN KEY (${column}) REFERENCES ${toTable} (${toColumn})${cascades ? ' ON DELETE CASCADE' : ''} DEFERRABLE INITIALLY DEFERRED`;
+
 /** A key of one column is declared on it, a key of several after the columns, in their order. */
-export const createTableSql = (name: string, columns: readonly ColumnSpec[]): string => {
+export const createTableSql = ({ name, columns, rules, references }: TableSpec): string => {
   const key = columns.filter((column) => column.primaryKey);
   const isOneColumn = key.length === 1;
-  const lines = columns.map((column) => columnSql(column, isOneColumn && column.primaryKey));
-  if (key.length > 1) lines.push(`  PRIMARY KEY (${key.map((column) => column.name).join(', ')})`);
+  const lines = [
+    ...columns.map((column) => columnSql(column, isOneColumn && column.primaryKey)),
+    ...(isOneColumn ? [] : [`  PRIMARY KEY (${key.map((column) => column.name).join(', ')})`]),
+    ...rules.map((rule) => `  CHECK (${rowRuleSql(rule, columns)})`),
+    ...references.map(referenceSql),
+  ];
   return `CREATE TABLE IF NOT EXISTS ${name} (\n${lines.join(',\n')}\n);`;
 };
 

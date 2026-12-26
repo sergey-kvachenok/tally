@@ -7,6 +7,7 @@ import { archivedGroupSchema, GROUP_ROW_RULES, groupPlaceSchema, ownGroupSchema 
 import { userSettingsSchema } from '../user';
 import {
   WORKOUT_EXERCISE_RULES,
+  WORKOUT_RULES,
   workoutExerciseSchema,
   workoutSchema,
   workoutSetSchema,
@@ -42,5 +43,6 @@ export const ROW_RULES: Readonly<Partial<Record<TableName, readonly RowRule[]>>>
   exercise_sets: PLANNED_SET_RULES,
   exercise_edits: CATALOG_EDITS_RULES,
   exercise_edit_sets: PLANNED_SET_RULES,
+  workouts: WORKOUT_RULES,
   workout_exercises: WORKOUT_EXERCISE_RULES,
 };

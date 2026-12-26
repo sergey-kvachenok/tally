@@ -1,6 +1,10 @@
 import { ROW_CHANGE_OP, ROW_EXISTS, type RowChange, type RowWrite } from '@tally/shared/commands';
 import { SETTINGS_ROW, TABLE_NAME } from '@tally/shared/model';
 import {
+  DEADLIFT,
+  makeCatalog,
+  makeExercise,
+  SQUAT,
   makeExerciseEdits,
   makeExerciseSet,
   makeSettings,
@@ -9,6 +13,7 @@ import {
 } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
+import { storeShippedCatalog } from './catalog-store';
 import { createSqliteReadModel } from './sqlite-read-model';
 import { openMigratedNodeDb } from './testing/node-local-db';
 import { seedChanges } from './testing/seed';
@@ -21,8 +26,10 @@ const settingsUpdate = (patch: Record<string, unknown>): RowChange => ({
   patch,
 });
 
+/** A phone with a catalog and its settings. */
 const withSettings = () => {
   const db = openMigratedNodeDb();
+  storeShippedCatalog(db, makeCatalog(1, SQUAT, DEADLIFT));
   writeRowChanges(
     db,
     seedChanges({ [TABLE_NAME.UserSettings]: [makeSettings({ defaultRestSec: 90 })] }),
@@ -72,7 +79,10 @@ describe('writeRowChanges (through mergeRowChange)', () => {
   it('refuses a new row whose id is taken, nothing written', () => {
     const { db, model } = withSettings();
     const done = makeExerciseSet({ reps: 8 });
-    writeRowChanges(db, seedChanges({ [TABLE_NAME.ExerciseSets]: [done] }));
+    writeRowChanges(
+      db,
+      seedChanges({ [TABLE_NAME.Exercises]: [makeExercise()], [TABLE_NAME.ExerciseSets]: [done] }),
+    );
     const table = TABLE_NAME.ExerciseSets;
     const changes: readonly RowWrite[] = [
       settingsUpdate({ defaultRestSec: 30 }),

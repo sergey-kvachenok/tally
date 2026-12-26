@@ -4,13 +4,15 @@ import { describe, expect, it } from 'vitest';
 import type { LocalDb } from './local-db';
 import { migrateLocalDb } from './migrate';
 import { LOCAL_MIGRATIONS } from './migrations';
-import { type IndexSpec, SQLITE_TYPE } from './schema/ddl';
-import { LOCAL_INDEXES, LOCAL_TABLE_SHAPES } from './schema/local-tables';
+import { columnCheckSql, rowRuleSql } from './schema/check-sql';
+import { type IndexSpec, type ReferenceSpec, SQLITE_TYPE, type TableSpec } from './schema/ddl';
+import { LOCAL_INDEXES, LOCAL_TABLES } from './schema/local-tables';
 import { countingDb } from './testing/counting-db';
 import { openNodeLocalDb } from './testing/node-local-db';
 
-// The replayed migrations against what the owners declare: every table, column and index. The
-// SQLite types themselves are checked apart, by literal examples (sqlite-read-model.test.ts).
+// The replayed migrations against what the owners declare: every table, column, check, reference and
+// index. The SQLite types themselves are checked apart, by literal examples (sqlite-read-model.test.ts),
+// and what the checks and the references refuse, by wrong writes (refused-writes.test.ts).
 
 type TableInfo = { name: string; type: string; notnull: number; pk: number; dflt_value: unknown };
 type IndexList = { name: string; unique: number; origin: string; partial: number };
@@ -37,11 +39,38 @@ const replayedColumns = (db: LocalDb, table: string) =>
     ({ name, type, notnull, pk, dflt_value }) => ({ name, type, notnull, pk, dflt_value }),
   );
 
+const madeBy = (db: LocalDb, name: string): string =>
+  String(db.all('select sql from sqlite_master where name = ?', [name])[0]?.sql);
+
+/** Every CHECK a table was made with: SQLite has no other list of them. */
+const replayedChecks = (db: LocalDb, table: string): readonly string[] =>
+  madeBy(db, table)
+    .split('\n')
+    .flatMap((line) => /CHECK \((.*)\),?$/.exec(line)?.[1] ?? []);
+
+const declaredChecks = ({ columns, rules }: TableSpec): readonly string[] => [
+  ...columns.map(columnCheckSql),
+  ...rules.map((rule) => rowRuleSql(rule, columns)),
+];
+
+type ForeignKey = { table: string; from: string; to: string; on_delete: string };
+
+const replayedReferences = (db: LocalDb, table: string): readonly ReferenceSpec[] =>
+  (db.all(`PRAGMA foreign_key_list(${table})`) as unknown as ForeignKey[])
+    .map((key) => ({
+      column: key.from,
+      toTable: key.table,
+      toColumn: key.to,
+      cascades: key.on_delete === 'CASCADE',
+    }))
+    .sort((a, b) => a.column.localeCompare(b.column));
+
+const declaredReferences = ({ references }: TableSpec): readonly ReferenceSpec[] =>
+  [...references].sort((a, b) => a.column.localeCompare(b.column));
+
 /** The column whose missing value a partial index is for, from the statement that made it. */
-const nullColumnOf = (db: LocalDb, index: string): string | undefined => {
-  const [made] = db.all("select sql from sqlite_master where type = 'index' and name = ?", [index]);
-  return /WHERE (\w+) IS NULL$/i.exec(String(made?.sql))?.[1];
-};
+const nullColumnOf = (db: LocalDb, index: string): string | undefined =>
+  /WHERE (\w+) IS NULL$/i.exec(madeBy(db, index))?.[1];
 
 const replayedIndexes = (db: LocalDb, table: string) =>
   (db.all(`PRAGMA index_list(${table})`) as unknown as IndexList[])
@@ -72,16 +101,21 @@ describe('local SQLite migrations', () => {
     expect(db.byOp()).toEqual({ pragma: 1 });
   });
 
-  it('replayed, give exactly the declared tables, columns and indexes', () => {
+  it('replayed, give exactly the declared tables, columns, checks, references and indexes', () => {
     const db = openNodeLocalDb();
     migrateLocalDb(db);
     const tables = db
       .all("select name from sqlite_master where type = 'table' order by name")
       .map((row) => row.name);
-    expect(tables).toEqual(LOCAL_TABLE_SHAPES.map((table) => table.name).sort());
-    for (const table of LOCAL_TABLE_SHAPES) {
+    expect(tables).toEqual(LOCAL_TABLES.map((table) => table.name).sort());
+    for (const table of LOCAL_TABLES) {
       expect(replayedColumns(db, table.name), table.name).toEqual(
         table.columns.map(expectedColumn),
+      );
+      expect(replayedChecks(db, table.name), table.name).toEqual(declaredChecks(table));
+      expect(replayedReferences(db, table.name), table.name).toEqual(declaredReferences(table));
+      expect(madeBy(db, table.name).split('DEFERRABLE INITIALLY DEFERRED')).toHaveLength(
+        table.references.length + 1,
       );
       expect(replayedIndexes(db, table.name), table.name).toEqual(declaredIndexes(table.name));
     }

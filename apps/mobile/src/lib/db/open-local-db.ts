@@ -1,6 +1,7 @@
 import { openDatabaseSync } from 'expo-sqlite';
 
-import { type LocalDb, withTransactions } from './local-db';
+import { connected } from './connect';
+import type { LocalDb } from './local-db';
 import { migrateLocalDb } from './migrate';
 
 /** File name of the app database. */
@@ -10,7 +11,7 @@ const LOCAL_DB_NAME = 'tally.db';
 export const openLocalDb = (): LocalDb => {
   const native = openDatabaseSync(LOCAL_DB_NAME);
   native.execSync('PRAGMA journal_mode = WAL;');
-  const db = withTransactions({
+  const db = connected({
     all: (sql, params = []) => native.getAllSync(sql, [...params]),
     run: (sql, params = []) => {
       native.runSync(sql, [...params]);

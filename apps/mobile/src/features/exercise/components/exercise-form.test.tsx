@@ -237,16 +237,6 @@ describe('the choice of the group', () => {
     }
     openNew();
   });
-
-  it('an exercise whose own group is not there opens without one, and a save names none', () => {
-    openOwn(
-      makeExercise({ id: testUuid(820), muscleGroup: null, ownGroupId: testUuid(899) }),
-      makeExerciseSet({ id: testUuid(821), exerciseId: testUuid(820) }),
-    );
-    expect(text(EXERCISE_TEST_ID.Screen)).toContain('без группы');
-    tap(Save);
-    expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: null }]);
-  });
 });
 
 describe('a group that is in the archive', () => {
