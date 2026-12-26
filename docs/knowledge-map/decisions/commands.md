@@ -67,7 +67,18 @@ adds its rules here.
   keeps the offered step under an own one, so an own step that is emptied returns to it.
 - **An exercise with a time enters a workout from step 6b**, with the timer of a set. Until then the
   list does not offer it and the command refuses it, by one predicate (`entersWorkout`,
-  `packages/shared/src/workout/entry.ts`), which goes with that step.
+  `packages/shared/src/workout/entry.ts`), which goes with that step. The form of a new exercise opened
+  from the workout asks the same one (`takes` of its place, below): it has no type and no field with a
+  time, and «Возможно, это» names no such exercise.
+- **An exercise created from a workout is created and added by one group** (`useEnterWorkout`,
+  `apps/mobile/src/features/workout/hooks/use-enter-workout.ts`): `CreateExercise`, then the same
+  `AddWorkoutExercise` as of one that was in the library, made from the sets just written. The requirements
+  give it no «Отменить» (5.5), and when one of the two fails neither is left. The form knows no workout:
+  what differs by where it was opened from is one value (`ExercisePlace`,
+  `apps/mobile/src/features/exercise/lib/exercise-draft.ts`).
+- **A gesture of a workout that ended or went says so** (`failureMessageOf`,
+  `apps/mobile/src/lib/store/toast-message.ts`), and changes nothing: a form opened from it stays with
+  what was typed.
 - **The form of an own exercise is one command.** `CreateExercise` and `SaveExercise` carry the
   whole form with its sets in their order (`exerciseFormPayloadSchema`); a set's place is its place
   in the list, a set the form has no more is deleted. Neither has an inverse: the requirements give
