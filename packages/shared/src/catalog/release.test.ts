@@ -4,7 +4,7 @@ import { type CatalogSeed, catalogSeedSchema } from '../model/catalog-seed';
 import { CYCLING, DEADLIFT, JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '../testing/catalog';
 import source from './catalog.json';
 import {
-  catalogReleaseProblems,
+  catalogRecordProblems,
   catalogReleaseRefusals,
   releasedCatalogOf,
   releasedCatalogSchema,
@@ -25,7 +25,7 @@ describe('a source over the released catalog', () => {
     const before = releasedCatalogOf(makeCatalog(3, SQUAT, twoWords('a', 'b'), JUMP_ROPE));
     const rope = { ...JUMP_ROPE, cardioFields: ['reps', 'time'] };
     const after = makeCatalog(3, rope, twoWords('b', 'a'), SQUAT);
-    expect(catalogReleaseProblems(after, before)).toEqual([]);
+    expect(catalogRecordProblems(after, before)).toEqual([]);
   });
 
   it.each([
@@ -87,12 +87,12 @@ describe('the record of a release', () => {
     });
   });
 
-  it('is behind until the release is recorded', () => {
+  it('differs from the source until the release is recorded', () => {
     const next = makeCatalog(4, SQUAT, PLANK, JUMP_ROPE, RETIRED_DEADLIFT, CYCLING);
-    expect(catalogReleaseProblems(next, released)).toEqual([
+    expect(catalogRecordProblems(next, released)).toEqual([
       expect.stringContaining('Run `pnpm catalog:release`'),
     ]);
-    expect(catalogReleaseProblems(next, releasedCatalogOf(next))).toEqual([]);
+    expect(catalogRecordProblems(next, releasedCatalogOf(next))).toEqual([]);
   });
 });
 
@@ -101,8 +101,8 @@ describe('catalog.json', () => {
   const lastReleased = releasedCatalogSchema.parse(record);
 
   // Read-only: only `pnpm catalog:release` writes the record.
-  it('is the catalog as last released', () => {
-    const problems = catalogReleaseProblems(seed, lastReleased);
+  it('agrees with its record', () => {
+    const problems = catalogRecordProblems(seed, lastReleased);
     expect(problems, problems.join('\n')).toEqual([]);
   });
 

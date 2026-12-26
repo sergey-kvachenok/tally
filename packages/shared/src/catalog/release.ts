@@ -7,8 +7,9 @@ import { canonicalText, digestOf } from './content-digest';
 
 // Whether a change of the catalog's source may be released over the catalog as last released
 // (decisions/data-model.md, "A change of the catalog is held to what was released"). The record beside
-// the source, released-catalog.generated.json, says what was released: scripts/release-catalog.mjs
-// writes it, release.test.ts holds the source to it. The app loads neither.
+// the source, released-catalog.generated.json, says what is released once it is on `develop`:
+// scripts/release-catalog.mjs holds the source to the record there and writes the new one,
+// release.test.ts checks that the committed two agree. The app loads neither.
 
 /** What a set of the exercise records. */
 const recordedSchema = z.strictObject({
@@ -98,22 +99,21 @@ const REFUSAL_TEXT: Readonly<Record<RefusalKind, string>> = {
   [CATALOG_RELEASE_REFUSAL.OtherCardioFields]:
     'a released exercise has other cardio fields. Take the change back; retire it and add a new one instead.',
   [CATALOG_RELEASE_REFUSAL.VersionNotRaised]:
-    'the content changed under a released catalogVersion. Raise it, then run `pnpm catalog:release`.',
+    'the content changed under a released catalogVersion. Raise it.',
   [CATALOG_RELEASE_REFUSAL.OlderVersion]:
     'catalogVersion is older than the released one. Raise it above that one.',
 };
 export const refusalText = (refusal: CatalogReleaseRefusal): string =>
   'slug' in refusal ? `${refusal.slug}: ${REFUSAL_TEXT[refusal.kind]}` : REFUSAL_TEXT[refusal.kind];
 
-const NOT_RECORDED_TEXT =
-  'catalog.json may be released, but the record does not hold it yet. Run `pnpm catalog:release` and commit released-catalog.generated.json with it.';
+const DIFFERS_TEXT =
+  'catalog.json and its record differ. Run `pnpm catalog:release`, which records the change or refuses it by the record of `develop`, and commit the record with it.';
 
 /** What is wrong with the committed pair of source and record, and what to do; empty: nothing. */
-export const catalogReleaseProblems = (
+export const catalogRecordProblems = (
   seed: CatalogSeed,
-  released: ReleasedCatalog,
-): readonly string[] => {
-  const refusals = catalogReleaseRefusals(seed, released);
-  if (refusals.length > 0) return refusals.map(refusalText);
-  return isSame(releasedCatalogOf(seed), released) ? [] : [NOT_RECORDED_TEXT];
-};
+  record: ReleasedCatalog,
+): readonly string[] =>
+  isSame(releasedCatalogOf(seed), record)
+    ? []
+    : [DIFFERS_TEXT, ...catalogReleaseRefusals(seed, record).map(refusalText)];
