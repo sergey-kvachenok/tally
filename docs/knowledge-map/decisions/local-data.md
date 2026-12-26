@@ -51,12 +51,12 @@ knows that the database is whole and not newer than the app it writes nothing to
 - **A database with a journal is checked as a copy** (owner, 26 Dec 2026: the more reliable way).
   SQLite folds the journal into the database when the last connection closes, into a broken one too,
   and deletes it. The app is mostly killed and not closed, so most starts have a journal: the copy
-  costs about 60 ms for 4 MB (measured on an emulator) and is deleted at once. When there is no room
-  for it the check reads the database itself, and that is reported.
+  costs about 60 ms for 4 MB (measured on an emulator) and is deleted at once. Without one, for
+  want of room say, the check reads the database itself, and that is reported.
 - **Connections.** Every opening is a connection of its own, never the one expo-sqlite still holds,
   and one that is not used is closed with nothing left open in it.
 - **A database newer than the app is not opened, and a damaged one is never replaced by an empty
-  one.** Its files stay byte for byte as they are, but for a check without the room for a copy. What
+  one.** Its files stay byte for byte as they are, but for a check without a copy. What
   the user sees: requirements 1 «Данные на телефоне не открываются». Damage is what SQLite itself
   calls so, or a check that finds something; any other failure of a start keeps the general screen
   with its reason.
@@ -85,6 +85,10 @@ knows that the database is whole and not newer than the app it writes nothing to
 - **From the first install on a released migration is frozen** and new ones are only added (step
   17a). A migration of the user's tables reads neither the catalog nor the service tables
   (proposed), so it gives the same result over a database and over a file.
+- **A migration that rebuilds a table runs with the references off,** switched before its transaction,
+  and `foreign_key_check` finds nothing before it is committed (step 17a). With them on, which is how
+  the app opens a database, `DROP TABLE` deletes the rows first, and theirs in the other tables go too:
+  the sets of every workout, without an error.
 - **A complete snapshot is made before a migration,** what is still in the journal included, and the
   way back to it is proven (step 17a). What was set aside for «Вернуть как было» goes through the
   same migrations. Proven for skipped versions, an interruption and too little space.
