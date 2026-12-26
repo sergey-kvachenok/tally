@@ -4,8 +4,8 @@
   native modules), TypeScript, expo-router, SQLite on the phone; Android first, iOS after the public
   release (the plan). The server of step 19: `account.md`, "The server".
 - **The dev project of Supabase** (owner, 26 Dec 2026) is never switched off: the server of step 19
-  is built on it. Nothing deploys to it and the app does not contact it. After step 3a is checked it is emptied, with the
-  owner's word, of the old tables, functions and test users, and kept.
+  is built on it. Nothing deploys to it and the app does not contact it. It is empty: the old tables,
+  functions and test users were removed after step 3a.
 - **Two environments on one phone.** `APP_ENV` (dev / prod) selects `app.tally.dev` / `app.tally`,
   the name "Tally Dev" / "Tally" and the EAS Update channel, which is named as it is. Keys live in GitHub /
   EAS Secrets.
