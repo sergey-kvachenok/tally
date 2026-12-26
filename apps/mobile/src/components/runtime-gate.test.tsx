@@ -9,7 +9,8 @@ import { dispatchCommand, registerDispatcher } from '@/lib/store/dispatcher-regi
 import { settingsInput } from '@/lib/store/testing/harness';
 import { mount, type Mounted } from '@/testing/render-harness';
 
-import { RUNTIME_FAILED_TEST_ID, RuntimeGate } from './runtime-gate';
+import { RUNTIME_FAILED_TEST_ID } from './failure-test-ids';
+import { RuntimeGate } from './runtime-gate';
 
 // A runtime whose local database migration throws never starts: instead of the app the user
 // sees "Could not start" with the reason and "Try again" (locale ru in render tests). The app

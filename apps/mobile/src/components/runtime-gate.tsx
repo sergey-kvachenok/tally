@@ -2,12 +2,11 @@ import { MESSAGE_KEY } from '@tally/shared/i18n';
 import type { ReactNode } from 'react';
 
 import { FailureScreen } from '@/components/failure-screen';
+import { RUNTIME_FAILED_TEST_ID } from '@/components/failure-test-ids';
 import { DATABASE_REFUSAL, type DatabaseRefusal } from '@/lib/db/database-refused';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { RUNTIME_STATUS } from '@/lib/runtime/runtime-state';
 import { useAppRuntime } from '@/lib/runtime/use-app-runtime';
-
-export const RUNTIME_FAILED_TEST_ID = 'runtime-failed';
 
 /** What the user reads when the database is not opened (requirements 1 «Данные на телефоне не открываются»). */
 const REFUSED_TEXT = {

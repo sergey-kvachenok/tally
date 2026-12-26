@@ -14,7 +14,7 @@ import { previewSeed } from './preview-fixture';
 import type { PreviewParams } from './preview-params';
 import { PREVIEW_QUERY, PREVIEW_WORKOUT, previewStateAttribute } from './preview-query';
 
-/** Writes the theme, the mode and the workout the store holds onto the page root (the screenshot check). */
+/** Writes onto the page root what the preview shows: of the store, and whether its database opens (the screenshot check). */
 const showState = (root: HTMLElement, state: AppState, params: PreviewParams): void => {
   const { settings } = state;
   root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Theme), settings?.theme ?? '');
@@ -23,6 +23,7 @@ const showState = (root: HTMLElement, state: AppState, params: PreviewParams): v
     previewStateAttribute(PREVIEW_QUERY.Workout),
     Object.keys(state.workouts).length === 0 ? PREVIEW_WORKOUT.None : params.workout,
   );
+  root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Database), params.database);
 };
 
 /**
