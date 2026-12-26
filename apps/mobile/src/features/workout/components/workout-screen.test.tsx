@@ -344,6 +344,20 @@ it('an exercise that was retired from the catalog keeps its name', () => {
   expect(labelOf(byTestId(card(1)))).toBe('Становая тяга, сделано 0 из 1 подхода');
 });
 
+it('an exercise that went to the archive stays in the workout, with its name', () => {
+  seedCard(0, SQUAT.slug, [[80, 8]]);
+  open();
+  act(() => {
+    app.dispatch({
+      kind: COMMAND_KIND.ArchiveCatalogExercise,
+      payload: { id: testUuid(950), exerciseSlug: SQUAT.slug, editsId: testUuid(951) },
+    });
+  });
+  expect(byTestId(card(0)).textContent).toContain('Присед');
+  complete();
+  expect(doneSets()).toEqual([testUuid(701)]);
+});
+
 describe('several exercises', () => {
   beforeEach(() => {
     seedCard(0, SQUAT.slug, [
