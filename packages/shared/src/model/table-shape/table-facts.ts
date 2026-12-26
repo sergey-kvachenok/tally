@@ -1,6 +1,8 @@
 import type { z } from 'zod';
 
 import { GROUP_FIELDS } from '../group';
+import { RUNNING_WHILE_NULL } from '../workout';
+import { CATALOG_TABLE, type CatalogTableName } from './catalog-tables';
 import type { ROW_SCHEMAS } from './row-schemas';
 
 // What the row schema of a user's table (ROW_SCHEMAS) does not say, declared once per table. Every
@@ -17,15 +19,33 @@ type NullableFieldOf<T extends TableName> = {
   [F in FieldOf<T>]: null extends StoredRowOf<T>[F] ? F : never;
 }[FieldOf<T>];
 
-export const ROW_CHANGE_OP = { Upsert: 'upsert', Update: 'update', Delete: 'delete' } as const;
+/**
+ * How a row is written: a new one, a whole row over the one there is, some of its fields, or away. A new
+ * one never takes the place of another (mergeRowChange).
+ */
+export const ROW_CHANGE_OP = {
+  Insert: 'insert',
+  Upsert: 'upsert',
+  Update: 'update',
+  Delete: 'delete',
+} as const;
 type RowChangeOp = (typeof ROW_CHANGE_OP)[keyof typeof ROW_CHANGE_OP];
 
-/** The fields `fields` only one row holds together while the field `whileNull` is empty. */
-export type UniqueWhileNull<F extends string = string, N extends string = string> = {
+/** Only one row of the table has the field `whileNull` empty. */
+export type OneWhileNull<N extends string = string> = {
   /** The name of its index. */
   readonly index: string;
-  readonly fields: readonly F[];
   readonly whileNull: N;
+};
+
+/** What a delete of the row a reference names does: its rows go too, or it is refused. */
+export const ON_DELETE = { Cascade: 'cascade', Refuse: 'refuse' } as const;
+
+/** The field `field`, when it holds something, is the key of a row of the table `to`. */
+export type Reference<F extends string = string> = {
+  readonly field: F;
+  readonly to: TableName | CatalogTableName;
+  readonly onDelete: (typeof ON_DELETE)[keyof typeof ON_DELETE];
 };
 
 type TableFacts<T extends TableName> = {
@@ -34,49 +54,79 @@ type TableFacts<T extends TableName> = {
   readonly ops: readonly RowChangeOp[];
   /** Each list: the fields only one row holds together, besides the key. */
   readonly unique?: readonly (readonly FieldOf<T>[])[];
-  readonly uniqueWhileNull?: readonly UniqueWhileNull<FieldOf<T>, NullableFieldOf<T>>[];
+  readonly oneWhileNull?: OneWhileNull<NullableFieldOf<T>>;
+  readonly references?: readonly Reference<FieldOf<T>>[];
 };
 
-/** The field that names the owner of a row, the same in every table. */
-export const OWNER_FIELD = 'userId' satisfies FieldOf<TableName>;
-
 /** What a table that says something of a group holds once for each group, of either kind. */
-const ONCE_PER_GROUP = GROUP_FIELDS.map((field) => [OWNER_FIELD, field] as const);
+const ONCE_PER_GROUP = GROUP_FIELDS.map((field) => [field] as const);
 
-const { Upsert, Update, Delete } = ROW_CHANGE_OP;
+/** The own group of a row, and the catalog exercise a row is about. Neither is ever deleted. */
+const OWN_GROUP = { field: 'ownGroupId', to: 'own_groups', onDelete: ON_DELETE.Refuse } as const;
+const CATALOG_EXERCISE = {
+  field: 'exerciseSlug',
+  to: CATALOG_TABLE.Exercises,
+  onDelete: ON_DELETE.Refuse,
+} as const;
+
+const { Insert, Upsert, Update, Delete } = ROW_CHANGE_OP;
+const { Cascade, Refuse } = ON_DELETE;
 
 export const TABLE_FACTS = {
-  user_settings: { key: OWNER_FIELD, ops: [Update] },
-  own_groups: { key: 'id', ops: [Upsert] },
+  user_settings: { key: 'id', ops: [Update] },
+  own_groups: { key: 'id', ops: [Insert, Upsert] },
   group_places: {
     key: 'id',
-    ops: [Upsert],
+    ops: [Insert, Upsert],
     unique: ONCE_PER_GROUP,
+    references: [OWN_GROUP],
   },
   archived_groups: {
     key: 'id',
-    ops: [Upsert, Delete],
+    ops: [Insert, Delete],
     unique: ONCE_PER_GROUP,
+    references: [OWN_GROUP],
   },
-  exercises: { key: 'id', ops: [Upsert, Delete] },
-  exercise_sets: { key: 'id', ops: [Upsert, Delete] },
-  exercise_edits: { key: 'id', ops: [Upsert], unique: [[OWNER_FIELD, 'exerciseSlug']] },
-  exercise_edit_sets: { key: 'id', ops: [Upsert, Delete] },
+  exercises: { key: 'id', ops: [Insert, Upsert, Delete], references: [OWN_GROUP] },
+  exercise_sets: {
+    key: 'id',
+    ops: [Insert, Upsert, Delete],
+    references: [{ field: 'exerciseId', to: 'exercises', onDelete: Cascade }],
+  },
+  exercise_edits: {
+    key: 'id',
+    ops: [Insert, Upsert, Delete],
+    unique: [['exerciseSlug']],
+    references: [CATALOG_EXERCISE, OWN_GROUP],
+  },
+  exercise_edit_sets: {
+    key: 'id',
+    ops: [Insert, Upsert, Delete],
+    references: [{ field: 'editsId', to: 'exercise_edits', onDelete: Cascade }],
+  },
   archived_exercises: {
     key: 'id',
-    ops: [Upsert, Delete],
-    unique: [[OWNER_FIELD, 'exerciseSlug']],
+    ops: [Insert, Delete],
+    unique: [['exerciseSlug']],
+    references: [CATALOG_EXERCISE],
   },
   workouts: {
     key: 'id',
-    ops: [Upsert],
-    uniqueWhileNull: [
-      { index: 'workouts_active_idx', fields: [OWNER_FIELD], whileNull: 'finishedAt' },
+    ops: [Insert],
+    oneWhileNull: { index: 'workouts_active_idx', whileNull: RUNNING_WHILE_NULL },
+  },
+  workout_exercises: {
+    key: 'id',
+    ops: [Insert, Upsert, Delete],
+    references: [
+      { field: 'workoutId', to: 'workouts', onDelete: Cascade },
+      CATALOG_EXERCISE,
+      { field: 'exerciseId', to: 'exercises', onDelete: Refuse },
     ],
   },
-  workout_exercises: { key: 'id', ops: [Upsert, Delete] },
   workout_sets: {
     key: 'id',
-    ops: [Upsert, Delete],
+    ops: [Insert, Upsert, Delete],
+    references: [{ field: 'workoutExerciseId', to: 'workout_exercises', onDelete: Cascade }],
   },
 } as const satisfies { readonly [T in TableName]: TableFacts<T> };

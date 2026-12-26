@@ -6,7 +6,7 @@ import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
 import { cardsRemoved, cardsRestored } from './card-changes';
 import { knownGroups } from './known-groups';
-import { applied, deleteRow, refuse, upsertRow } from './row-change-builders';
+import { applied, deleteRow, insertRow, refuse } from './row-change-builders';
 import { setChanges } from './set-changes';
 
 /**
@@ -22,7 +22,7 @@ export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = 
   if (exercise === null) return refuse(REFUSAL_REASON.ExerciseNotFound);
   if (isGroupArchived(knownGroups(model), exercise)) return refuse(REFUSAL_REASON.GroupArchived);
   const sets = model.getExerciseSets(id);
-  const running = model.getRunningWorkout(model.userId);
+  const running = model.getRunningWorkout();
   const { changes, removed } =
     running === null
       ? { changes: [], removed: [] }
@@ -47,18 +47,13 @@ export const applyRestoreExercise: Applier<typeof COMMAND_KIND.RestoreExercise> 
 ) => {
   const { sets, cards, ...exercise } = command.payload;
   if (model.getExercise(exercise.id) !== null) return refuse(REFUSAL_REASON.ExerciseExists);
-  const { userId } = model;
-  const running = model.getRunningWorkout(userId);
+  const running = model.getRunningWorkout();
   if (cards.some(({ workoutId }) => workoutId !== running?.id)) {
     return refuse(REFUSAL_REASON.WorkoutNotFound);
   }
   return applied([
-    upsertRow(TABLE_NAME.Exercises, { ...exercise, userId }),
-    ...setChanges(
-      TABLE_NAME.ExerciseSets,
-      { userId, exerciseId: exercise.id },
-      { sets, stored: [] },
-    ),
+    insertRow(TABLE_NAME.Exercises, exercise),
+    ...setChanges(TABLE_NAME.ExerciseSets, { exerciseId: exercise.id }, { sets, stored: [] }),
     ...(running === null ? [] : cardsRestored(model, running.id, cards)),
   ]);
 };

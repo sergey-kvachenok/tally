@@ -1,7 +1,7 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 
 import { ERROR_KIND } from '../errors/constants';
-import { reportError } from '../errors/error-sink';
+import { reportUnlessRefused } from '../db/report-unless-refused';
 import { type Dispatch, DISPATCH_FAILURE } from './dispatch-types';
 import type { GestureRunner } from './gesture';
 import { createDispatchGroup, type DispatchGroup, runInverses } from './dispatch-group';
@@ -11,11 +11,16 @@ import { showToast, TOAST_KIND, toastStore, type UndoableToast } from './toast-s
 // Until then dispatch answers not_ready (an error-shaped value, never a throw).
 
 let registered: Dispatch | null = null;
-let gestureRunner: GestureRunner = (fn) => fn();
+/** Without a database a gesture is only its dispatches. */
+const plainGesture: GestureRunner = (fn) => fn();
+let gestureRunner: GestureRunner = plainGesture;
 
-export const registerDispatcher = (dispatch: Dispatch | null, gesture?: GestureRunner): void => {
+export const registerDispatcher = (
+  dispatch: Dispatch | null,
+  gesture: GestureRunner = plainGesture,
+): void => {
   registered = dispatch;
-  if (gesture !== undefined) gestureRunner = gesture;
+  gestureRunner = gesture;
 };
 
 /** One gesture of several dispatches: one transaction, one store notification. */
@@ -38,7 +43,7 @@ export const undoToast = (toast: UndoableToast): boolean => {
     if (failure === null) return true;
     if (failure === DISPATCH_FAILURE.LocalApplyFailed) return false;
   } catch (error) {
-    reportError(ERROR_KIND.LocalApply, 'an undo not applied', error);
+    reportUnlessRefused(ERROR_KIND.LocalApply, 'an undo not applied', error);
     return false;
   }
   showToast(toastStore, {
@@ -49,8 +54,9 @@ export const undoToast = (toast: UndoableToast): boolean => {
 };
 
 /** Several commands as one gesture with one toast (dispatch-group.ts). */
-export const dispatchGroup: DispatchGroup = createDispatchGroup(
-  dispatchCommand,
-  toastStore,
-  runGesture,
-);
+export const dispatchGroup: DispatchGroup = createDispatchGroup({
+  dispatch: dispatchCommand,
+  toasts: toastStore,
+  gesture: runGesture,
+  report: reportUnlessRefused,
+});

@@ -3,7 +3,7 @@ import type { WorkoutExercise, WorkoutSet } from '../../model/workout';
 import { type StoredCard, storedCardOf } from '../payloads/workout';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
-import { deleteRow, upsertRow } from './row-change-builders';
+import { deleteRow, insertRow, upsertRow } from './row-change-builders';
 
 // A card that enters a workout or leaves it, with its sets. The cards stay at the places 0..n-1
 // (decisions/commands.md): the ones after it move by one, so the two are exact inverses.
@@ -19,12 +19,12 @@ const moved = (cards: readonly WorkoutExercise[]): readonly RowChange[] =>
 /** A new card with its sets, each a whole row. */
 export const newCard = (
   card: WorkoutExercise,
-  sets: readonly Omit<WorkoutSet, 'userId' | 'workoutExerciseId'>[],
+  sets: readonly Omit<WorkoutSet, 'workoutExerciseId'>[],
 ): readonly RowChange[] => {
-  const parent = { userId: card.userId, workoutExerciseId: card.id };
+  const parent = { workoutExerciseId: card.id };
   return [
-    upsertRow(TABLE_NAME.WorkoutExercises, card),
-    ...sets.map((set) => upsertRow(TABLE_NAME.WorkoutSets, { ...set, ...parent })),
+    insertRow(TABLE_NAME.WorkoutExercises, card),
+    ...sets.map((set) => insertRow(TABLE_NAME.WorkoutSets, { ...set, ...parent })),
   ];
 };
 
@@ -62,9 +62,8 @@ export const cardsRestored = (
   removed: readonly StoredCard[],
 ): readonly RowChange[] => {
   if (removed.length === 0) return [];
-  const { userId } = model;
   const cards = [...model.getWorkoutExercises(workoutId)];
-  const back = removed.map(({ sets, ...card }) => ({ card: { ...card, userId }, sets }));
+  const back = removed.map(({ sets, ...card }) => ({ card, sets }));
   for (const { card } of [...back].sort((a, b) => a.card.position - b.card.position)) {
     cards.splice(card.position, 0, card);
   }

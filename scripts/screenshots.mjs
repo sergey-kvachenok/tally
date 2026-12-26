@@ -1,5 +1,6 @@
 // pnpm screenshots — web previews of every tab in every theme × mode at 390×844, of the library after
-// the taps and the typing that open its other states, and of the running workout in each of its states.
+// the taps and the typing that open its other states, of the running workout in each of its states and of a
+// database that is refused.
 // Builds the web target (expo export -p web), serves it with a one-page fallback and captures every preview of apps/mobile/src/lib/preview
 // with Playwright (decisions/platform.md). Each capture is checked right before it is written:
 // the screen's own testID is on the page with text in it, and the page root says the store holds
@@ -43,6 +44,8 @@ import {
 } from '../packages/shared/src/model/exercise-constants.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
 import { LOCALE, LOCALES, THEME_MODE, THEME_NAME } from '../packages/shared/src/model/constants.ts';
+import { RUNTIME_FAILED_TEST_ID } from '../apps/mobile/src/components/failure-test-ids.ts';
+import { DATABASE_REFUSAL } from '../apps/mobile/src/lib/db/database-refused.ts';
 import { PART_TEST_ID, TOAST_TEST_ID } from '../apps/mobile/src/components/ui/part-test-ids.ts';
 import {
   PREVIEW_CATALOG,
@@ -672,6 +675,13 @@ const scenesIn = (language) => [
     workout: PREVIEW_WORKOUT.Several,
     expected: { shows: [WORKOUT_TEST_ID.Running], hides: [WORKOUT_TEST_ID.Start] },
   },
+  // The screen that stands in for an app whose database is refused.
+  ...Object.values(DATABASE_REFUSAL).map((database) => ({
+    tab: TAB.Today,
+    state: `database-${database}`,
+    database,
+    expected: { shows: [RUNTIME_FAILED_TEST_ID], hides: [tabScreenTestId(TAB.Today)] },
+  })),
   ...workoutStates(CATALOG_NAME[language]).map((expected) => ({
     tab: TAB.Today,
     path: APP_ROUTES.workout(),
@@ -802,7 +812,7 @@ const expectState = async (
 };
 
 const capture = async (page, base, shot) => {
-  const selection = previewSelection(shot.theme, shot.mode, shot.workout);
+  const selection = previewSelection(shot.theme, shot.mode, shot.workout, shot.database);
   const search = previewSearch(selection);
   await page.goto(`${base}${shot.path ?? APP_ROUTES.tab(shot.tab)}${search}`);
   const what = `${shot.tab} ${shot.state ?? ''} ${search}`;

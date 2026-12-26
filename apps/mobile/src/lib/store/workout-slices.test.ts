@@ -28,7 +28,7 @@ const SLUGS = [SQUAT.slug, DEADLIFT.slug] as const;
 const running = (db = openSettingsDb()) => {
   storeShippedCatalog(db, makeCatalog(1, SQUAT, DEADLIFT));
   const h = createHarness(db);
-  projectInto(h.store, createSqliteReadModel(db, TEST_ID.User));
+  projectInto(h.store, createSqliteReadModel(db));
   const run = <K extends ImplementedKind>(kind: K, payload: DispatchInput<K>['payload']) => {
     const result = h.dispatch({ kind, payload });
     if (!result.ok) throw new Error(`not applied: ${JSON.stringify(result)}`);

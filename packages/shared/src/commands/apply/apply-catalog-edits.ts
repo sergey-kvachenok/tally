@@ -16,7 +16,7 @@ import type { Applier, ApplySuccess } from './apply-result';
 import { openCatalogExerciseOf } from './catalog-exercise-of';
 import { putRefusal } from './known-groups';
 import type { ReadModel } from './read-model';
-import { applied, refuse, upsertRow } from './row-change-builders';
+import { applied, deleteRow, insertRow, refuse, upsertRow } from './row-change-builders';
 import { placed, setChanges } from './set-changes';
 
 // The user's edits of a catalog exercise (requirements 4.7): the row and the sets become what the
@@ -25,17 +25,20 @@ import { placed, setChanges } from './set-changes';
 type Edits = PayloadOf<typeof COMMAND_KIND.SaveCatalogExercise>;
 type StoredEdits = PayloadOf<typeof COMMAND_KIND.RestoreCatalogExercise>;
 
-/** The row there is keeps its id: an account has one of each catalog exercise. */
+/**
+ * The edits of an exercise and their sets, whole. There is a row only while it says something; the one
+ * there is keeps its id.
+ */
 const writeEdits = (model: ReadModel, { sets, ...edits }: StoredEdits): ApplySuccess => {
   const row = model.getExerciseEdits(edits.exerciseSlug);
-  if (row === null && !saysAnything(edits, sets)) return applied([]);
-  const { userId } = model;
   const { id } = row ?? edits;
-  const stored = model.getExerciseEditSets(id);
-  return applied([
-    upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, id, userId }),
-    ...setChanges(TABLE_NAME.ExerciseEditSets, { userId, editsId: id }, { sets, stored }),
-  ]);
+  const stored = row === null ? [] : model.getExerciseEditSets(id);
+  const setRows = setChanges(TABLE_NAME.ExerciseEditSets, { editsId: id }, { sets, stored });
+  if (saysAnything(edits, sets)) {
+    const written = row === null ? insertRow : upsertRow;
+    return applied([written(TABLE_NAME.ExerciseEdits, { ...edits, id }), ...setRows]);
+  }
+  return applied(row === null ? [] : [...setRows, deleteRow(TABLE_NAME.ExerciseEdits, id)]);
 };
 
 /** Whether what the edits make of the exercise could be the form of an own one. */
@@ -86,12 +89,19 @@ export const applyResetCatalogExercise: Applier<typeof COMMAND_KIND.ResetCatalog
 /**
  * The «Отменить» of a reset: the rows as they were, whether a form could save them or not. They are not
  * checked against the catalog, which may have changed since they were saved, nor against the archive,
- * which holds no edits.
+ * which holds no edits. Refused once the exercise is edited anew: what is left of a reset, or of a return
+ * from the archive after it, is at most that it has no group.
  */
 export const applyRestoreCatalogExercise: Applier<typeof COMMAND_KIND.RestoreCatalogExercise> = (
   model,
   command,
-) =>
-  model.getCatalogEntry(command.payload.exerciseSlug) === null
-    ? refuse(REFUSAL_REASON.CatalogExerciseNotFound)
-    : writeEdits(model, command.payload);
+) => {
+  const { exerciseSlug } = command.payload;
+  if (model.getCatalogEntry(exerciseSlug) === null) {
+    return refuse(REFUSAL_REASON.CatalogExerciseNotFound);
+  }
+  const row = model.getExerciseEdits(exerciseSlug);
+  const isEditedAnew =
+    row !== null && hasCatalogEdits(row, model.getExerciseEditSets(row.id), true);
+  return isEditedAnew ? refuse(REFUSAL_REASON.EditsChanged) : writeEdits(model, command.payload);
+};

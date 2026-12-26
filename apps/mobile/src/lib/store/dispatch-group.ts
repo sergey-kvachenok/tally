@@ -1,6 +1,8 @@
 import type { Command } from '@tally/shared/commands';
 import { MESSAGE_KEY, type MessageRef } from '@tally/shared/i18n';
 
+import { ERROR_KIND } from '../errors/constants';
+import type { ReportError } from '../errors/error-sink';
 import {
   type AnyDispatchInput,
   type Dispatch,
@@ -9,7 +11,7 @@ import {
   type DispatchResult,
 } from './dispatch-types';
 import type { GestureRunner } from './gesture';
-import { showToast, TOAST_KIND, type ToastStore } from './toast-store';
+import { showToast, TOAST_KIND, type ToastRequest, type ToastStore } from './toast-store';
 
 // One gesture that is several commands, and the toast's "Undo" of such a gesture. All or
 // nothing on the phone: they run inside one savepoint; a refusal, or a command without an
@@ -69,12 +71,23 @@ export const runInverses = (
   return failure;
 };
 
+type GroupDeps = {
+  readonly dispatch: Dispatch;
+  readonly toasts: ToastStore;
+  readonly gesture: GestureRunner;
+  readonly report: ReportError;
+};
+
+/**
+ * A group never throws: one whose transaction could not begin or end is reported, and rolled back as a
+ * refused one is. It answers for each input, also for one it did not come to.
+ */
 export const createDispatchGroup =
-  (dispatch: Dispatch, toasts: ToastStore, gesture: GestureRunner): DispatchGroup =>
+  ({ dispatch, toasts, gesture, report }: GroupDeps): DispatchGroup =>
   (inputs, message) => {
     const results: DispatchResult[] = [];
     const inverses: Command[] = [];
-    const done = allOrNothing(gesture, (abort) => {
+    const apply = (abort: () => never): void => {
       for (const input of inputs) {
         // The union of inputs joins Dispatch's generic; each input is one kind's own shape.
         const result = dispatch(input as Command, noUndo);
@@ -83,14 +96,29 @@ export const createDispatchGroup =
         if (inverse === null) abort();
         else inverses.unshift(inverse);
       }
-    });
-    if (!done) {
-      showToast(toasts, {
-        kind: TOAST_KIND.Refusal,
-        message: { key: MESSAGE_KEY.ToastGestureFailed },
+    };
+    const isDone = (): boolean => {
+      try {
+        return allOrNothing(gesture, apply);
+      } catch (error) {
+        report(ERROR_KIND.LocalApply, 'a group of commands not applied', error);
+        return false;
+      }
+    };
+    const say = (toast: ToastRequest): void => {
+      try {
+        showToast(toasts, toast);
+      } catch (error) {
+        report(ERROR_KIND.LocalApply, 'the toast of a group not shown', error);
+      }
+    };
+    if (!isDone()) {
+      say({ kind: TOAST_KIND.Refusal, message: { key: MESSAGE_KEY.ToastGestureFailed } });
+      return inputs.map((_, n) => {
+        const result = results[n];
+        return result === undefined || result.ok ? ROLLED_BACK : result;
       });
-      return results.map((r) => (r.ok ? ROLLED_BACK : r));
     }
-    if (inverses.length > 0) showToast(toasts, { kind: TOAST_KIND.Undo, message, inverses });
+    if (inverses.length > 0) say({ kind: TOAST_KIND.Undo, message, inverses });
     return results;
   };

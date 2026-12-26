@@ -18,13 +18,13 @@ export const STORAGE_KIND = {
 } as const;
 export type StorageKind = (typeof STORAGE_KIND)[keyof typeof STORAGE_KIND];
 
-/** The row-local domains a renderer can enforce as a check (deliberate-twins.md, Allowed). */
-const COLUMN_CHECK = {
+/** The row-local domains a renderer enforces as a check (deliberate-twins.md, Allowed). */
+export const COLUMN_CHECK = {
   OneOf: 'one_of',
   StoredInstant: 'stored_instant',
   ...DOMAIN_KIND,
 } as const;
-type ColumnCheck =
+export type ColumnCheck =
   | { readonly kind: typeof COLUMN_CHECK.OneOf; readonly values: readonly string[] }
   | { readonly kind: typeof COLUMN_CHECK.StoredInstant }
   | ScalarDomain;

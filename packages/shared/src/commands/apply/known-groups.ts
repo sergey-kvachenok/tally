@@ -13,14 +13,14 @@ import type { ApplyRefusal } from './apply-result';
 import type { ReadModel } from './read-model';
 import { refuse } from './row-change-builders';
 
-/** The rows about the groups of the account. */
+/** The rows about the groups. */
 export const groupRowsOf = (model: ReadModel): GroupRows => ({
   own: model.rows(TABLE_NAME.OwnGroups),
   places: model.rows(TABLE_NAME.GroupPlaces),
   archived: model.rows(TABLE_NAME.ArchivedGroups),
 });
 
-/** The groups of the account, of both kinds, in their order. */
+/** The groups of both kinds, in their order. */
 export const knownGroups = (model: ReadModel): readonly Group[] =>
   groupsInOrder(groupRowsOf(model));
 

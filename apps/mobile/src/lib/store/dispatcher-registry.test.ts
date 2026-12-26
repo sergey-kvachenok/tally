@@ -13,7 +13,7 @@ import { TOAST_KIND, toastStore } from './toast-store';
 
 describe('undoToast', () => {
   afterEach(() => {
-    registerDispatcher(null, (fn) => fn());
+    registerDispatcher(null);
     toastStore.setState({ current: null });
   });
 

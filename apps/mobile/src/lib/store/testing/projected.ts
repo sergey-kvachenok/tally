@@ -1,4 +1,3 @@
-import { TEST_ID } from '@tally/shared/testing';
 import { expect } from 'vitest';
 
 import { createSqliteReadModel } from '../../db/sqlite-read-model';
@@ -16,7 +15,7 @@ export const projectionOf = (state: AppState): object =>
   );
 
 export const expectProjected = ({ db, store }: Pick<Harness, 'db' | 'store'>): void => {
-  const model = createSqliteReadModel(db, TEST_ID.User);
+  const model = createSqliteReadModel(db);
   expect(projectionOf(store.getState())).toEqual(projectModel(model, INITIAL_APP_STATE));
 };
 

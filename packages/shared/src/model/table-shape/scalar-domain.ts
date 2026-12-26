@@ -7,6 +7,10 @@ import { isBlank, isStorableText, lengthOf } from '../storable-text';
 // mapper reads the descriptor back only for a schema whose one check is that refine
 // (decisions/deliberate-twins.md, Allowed, "Row-local scalar domains").
 
+/** What a 32-bit integer, the only kind a column holds, runs from and to. */
+export const INT32_MIN = -2_147_483_648;
+export const INT32_MAX = 2_147_483_647;
+
 export const DOMAIN_KIND = {
   NoneOrAtLeast: 'none_or_at_least',
   WholeBetween: 'whole_between',

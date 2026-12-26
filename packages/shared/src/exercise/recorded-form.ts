@@ -48,6 +48,10 @@ export const allowedSets = <S extends SetValues>(
   sets: readonly S[],
 ): readonly S[] => setsWithOnly(sets, (set, field) => mayRecord(exercise, set, field));
 
+/** Whether every number of a field the exercise records is within its bounds; other fields do not count. */
+export const isWithinBounds = (exercise: Recording, set: SetValues): boolean =>
+  setFieldsOf(exercise).every((field) => mayRecord(exercise, set, field));
+
 /**
  * The form's sets with only the fields the exercise records. A number of such a field stays whatever it
  * is: one out of its bounds is for the command to refuse, not for a save to lose.

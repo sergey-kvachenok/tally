@@ -3,7 +3,6 @@ import type { Locale } from '@tally/shared/model';
 
 import { readCatalog, type ShippedCatalog, storeShippedCatalog } from '../db/catalog-store';
 import type { LocalDb } from '../db/local-db';
-import { phoneOwnerOf } from '../db/phone-owner';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import type { ReportError } from '../errors/error-sink';
 import type { AppStore } from '../store/app-store';
@@ -39,13 +38,12 @@ type Runtime = { readonly dispatch: Dispatch; readonly gesture: GestureRunner };
 
 export const createRuntime = (deps: RuntimeDeps): Runtime => {
   const { db, store, toasts, clock, newId, report } = deps;
-  const userId = phoneOwnerOf(db, newId);
-  ensureFirstSettings(db, userId, deps.locale, clock);
+  ensureFirstSettings(db, deps.locale);
   storeShippedCatalog(db, deps.shippedCatalog);
   showCatalog(deps.shownCatalog, readCatalog(db));
-  projectInto(store, createSqliteReadModel(db, userId));
+  projectInto(store, createSqliteReadModel(db));
   return {
-    dispatch: createDispatcher({ db, store, toasts, userId, clock, newId, report }),
-    gesture: createGestureRunner({ db, store, toasts }),
+    dispatch: createDispatcher({ db, store, toasts, clock, newId, report }),
+    gesture: createGestureRunner({ db, store, toasts, report }),
   };
 };

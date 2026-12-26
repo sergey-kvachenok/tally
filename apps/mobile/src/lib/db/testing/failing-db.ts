@@ -20,6 +20,7 @@ export const failingDb = (raw: LocalDb): FailingDb => {
     return sql;
   };
   const db = withTransactions({
+    ...raw,
     all: (sql, params) => raw.all(pass(sql), params),
     run: (sql, params) => {
       raw.run(pass(sql), params);

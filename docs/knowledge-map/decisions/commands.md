@@ -70,7 +70,8 @@ adds its rules here.
   then becomes of the row: the same section); its inverse, `RestoreCatalogExercise`, brings all of
   them back as the rows were, the sets in the shape `RestoreExercise` has (`storedSetsSchema`: a set
   too many and two at one place too), and is not checked against the catalog, so that a change of
-  the catalog never keeps an «Отменить» from bringing back what was there.
+  the catalog never keeps an «Отменить» from bringing back what was there. It is refused once the exercise
+  is edited anew, but for a new choice of no group, which a reset may have left by itself.
 - **The archive is no edit.** `ArchiveCatalogExercise` and its inverse `UnarchiveCatalogExercise` write
   and delete one row of their own (`data-model.md`, "The archive is rows of its own"), never the edits,
   and no save, reset or «Отменить» of a reset writes that row. An exercise in the archive is neither
@@ -78,8 +79,9 @@ adds its rules here.
   exercise went there still brings the edits back, and the exercise stays in the archive. One case writes
   an edit: an exercise that comes back while its group is in the archive comes back without a group, in
   the same command, and its inverse, `RearchiveCatalogExercise`, puts back both the row of the archive and
-  the edits as they were, none when there were none. From step 3b that first row of edits gets an id of
-  its own, never the id of the row of the archive: in a restored file that id may be taken by the edits
+  the edits as they were, none when there were none; it is refused once the edits are no longer what the
+  return left, so that nothing edited since is lost. That first row of edits has an id of
+  its own (`editsId`), never the id of the row of the archive: in a restored file that id may be taken by the edits
   of another exercise.
 - **A group is archived without a word to its exercises.** `ArchiveGroup` and its inverse
   `UnarchiveGroup` write and delete one row of the group (`data-model.md`, "An archived group is a row of

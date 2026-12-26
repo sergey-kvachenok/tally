@@ -11,8 +11,7 @@ import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import { type Describer, say } from './description';
 
-const localeOf = (model: ReadModel): Locale =>
-  model.getSettings(model.userId)?.locale ?? FALLBACK_LOCALE;
+const localeOf = (model: ReadModel): Locale => model.getSettings()?.locale ?? FALLBACK_LOCALE;
 
 /** A catalog exercise as the user sees it, under their own name when they gave it one; null: there is none. */
 const shownExercise = (model: ReadModel, exerciseSlug: string): ExerciseFields | null => {

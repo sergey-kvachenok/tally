@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { testIsoAt } from '../../testing';
 import { keepsRowRules, type RowRule } from './row-rules';
 
 const RULES: readonly RowRule[] = [
@@ -15,6 +16,11 @@ const oneOfTwo = z
   .object({ muscle: z.string().nullable(), own: z.string().nullable() })
   .superRefine(keepsRowRules([{ exactlyOne: ['muscle', 'own'] }]));
 
+const AT = testIsoAt(0);
+const span = z
+  .object({ start: z.string().nullable(), end: z.string().nullable() })
+  .superRefine(keepsRowRules([{ field: 'end', notBefore: 'start' }]));
+
 describe('the rules between the fields of a row', () => {
   it.each([
     ['a flag that is off asks nothing', { isOwn: false, name: null, choice: 'a' }, []],
@@ -23,6 +29,18 @@ describe('the rules between the fields of a row', () => {
     ['the other field is set', { isOwn: true, name: 'x', choice: 'a' }, ['choice']],
   ])('%s', (_case, row, broken) => {
     const parsed = schema.safeParse(row);
+    expect(parsed.error?.issues.map((issue) => issue.path.join()) ?? []).toEqual(broken);
+  });
+
+  it.each([
+    ['no end', { start: AT, end: null }, []],
+    ['an end at the start', { start: AT, end: AT }, []],
+    ['an end after it', { start: AT, end: testIsoAt(1) }, []],
+    ['neither', { start: null, end: null }, []],
+    ['an end before the start', { start: testIsoAt(1), end: AT }, ['end']],
+    ['an end without a start', { start: null, end: AT }, ['end']],
+  ])('an end is not before the start: %s', (_case, row, broken) => {
+    const parsed = span.safeParse(row);
     expect(parsed.error?.issues.map((issue) => issue.path.join()) ?? []).toEqual(broken);
   });
 

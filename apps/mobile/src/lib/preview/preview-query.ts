@@ -2,11 +2,12 @@
 // imports: scripts/screenshots.mjs reads this file directly, so it builds its URLs and checks
 // its pages with the same keys the preview parses and writes.
 
-/** Query keys of a preview URL: the theme, the mode and the workout it opens with. */
+/** Query keys of a preview URL: the theme, the mode, the workout it opens with and whether its database opens. */
 export const PREVIEW_QUERY = {
   Theme: 'theme',
   Mode: 'mode',
   Workout: 'workout',
+  Database: 'database',
 } as const;
 type PreviewQueryKey = (typeof PREVIEW_QUERY)[keyof typeof PREVIEW_QUERY];
 
@@ -61,15 +62,20 @@ export const PREVIEW_WORKOUT = {
 } as const;
 export type PreviewWorkout = (typeof PREVIEW_WORKOUT)[keyof typeof PREVIEW_WORKOUT];
 
+/** The database of a preview opens; the other values are the reasons it is refused (DATABASE_REFUSAL). */
+export const PREVIEW_DATABASE_OPENS = 'opens';
+
 /** The selection of a preview: the one place values meet their keys. */
 export const previewSelection = (
   theme: string,
   mode: string,
   workout: PreviewWorkout = PREVIEW_WORKOUT.None,
+  database: string = PREVIEW_DATABASE_OPENS,
 ): PreviewSelection => ({
   [PREVIEW_QUERY.Theme]: theme,
   [PREVIEW_QUERY.Mode]: mode,
   [PREVIEW_QUERY.Workout]: workout,
+  [PREVIEW_QUERY.Database]: database,
 });
 
 /** The query string that opens a preview in `selection`. */

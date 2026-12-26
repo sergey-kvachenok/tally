@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { ERROR_KIND } from '../errors/constants';
+import { DatabaseRefused } from '../db/database-refused';
 import { errorDetail } from '../errors/error-detail';
-import { reportError } from '../errors/error-sink';
 import {
   type AppRuntime,
   RUNTIME_READY,
@@ -10,32 +9,41 @@ import {
   RUNTIME_STATUS,
   type RuntimeState,
 } from './runtime-state';
-import { retryRuntimeStart, type RuntimeResult, startRuntimeOnce } from './start-runtime';
+import {
+  retryRuntimeStart,
+  type RuntimeResult,
+  startRuntimeOnce,
+  watchRuntimeLost,
+} from './start-runtime';
 
-/** A failed start is reported and shown: without a runtime every dispatch answers not_ready. */
-const settle = (result: RuntimeResult): RuntimeState => {
+/** A failure is shown: without a runtime every dispatch answers not_ready. */
+const shownOf = (result: RuntimeResult): RuntimeState => {
   if (result.ok) return RUNTIME_READY;
-  reportError(ERROR_KIND.Runtime, 'did not start', result.error);
-  return { status: RUNTIME_STATUS.Failed, detail: errorDetail(result.error) };
+  const { error } = result;
+  const refusal = error instanceof DatabaseRefused ? error.reason : null;
+  return { status: RUNTIME_STATUS.Failed, refusal, detail: errorDetail(error) };
 };
 
-/** Starts the database and dispatch once from the root layout; retry after a failure. */
+/** Starts the database and dispatch once from the root layout and watches them; retry after a failure. */
 export const useAppRuntime = (): AppRuntime => {
   const [state, setState] = useState<RuntimeState>(RUNTIME_STARTING);
   useEffect(() => {
     let mounted = true;
+    watchRuntimeLost((failure) => {
+      setState(shownOf(failure));
+    });
     void startRuntimeOnce().then((result) => {
-      const next = settle(result);
-      if (mounted) setState(next);
+      if (mounted) setState(shownOf(result));
     });
     return () => {
       mounted = false;
+      watchRuntimeLost(null);
     };
   }, []);
   const retry = useCallback(() => {
     setState(RUNTIME_STARTING);
     void retryRuntimeStart().then((result) => {
-      setState(settle(result));
+      setState(shownOf(result));
     });
   }, []);
   return { state, retry };

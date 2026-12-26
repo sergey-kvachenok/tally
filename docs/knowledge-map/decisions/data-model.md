@@ -5,9 +5,6 @@ what the schema adds. The schema grows step by step from these rules; a table, a
 function named below that the code does not have is the target of the step that builds it. How the
 database is opened, checked and migrated: `local-data.md`.
 
-Still in the code until step 3b: the owner (`user_id`) and the clocks (`client_ts`, `updated_at`) of
-every row, and the row of edits a reset leaves empty. Nothing of it is extended.
-
 ## Shape and integrity
 
 - **Before every change of the schema** (owner, 23 Dec 2026) say, and show the owner before the
@@ -17,17 +14,17 @@ every row, and the row of edits a reset leaves empty. Nothing of it is extended.
   already on a phone (`backup-file.md`, `local-data.md`).
 - **The schema is normalized:** one table per entity with explicit columns, no JSON in place of
   fields.
-- **A row of the user** has an `id` (a client uuid) or the natural key its rule below names. From
-  step 3b it has no owner and no clock: a time that is a fact (the start of a workout, the «Готово»
+- **A row of the user** has an `id` (a client uuid) or the natural key its rule below names. It
+  has no owner and no clock: a time that is a fact (the start of a workout, the «Готово»
   of a set) is a column with a meaning of its own.
 - **Table shapes have one owner**, the Zod row schema of the table (the user's tables:
   `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the
   service tables: `apps/mobile/src/lib/db`). What a schema does not say of a user's table is declared
   beside it, typed by its fields: its key, what is unique, also over the rows where a column is null,
-  which row it goes with, and the operations a command may write (`TABLE_FACTS`). A rule between two
+  what it refers to and what a delete of that does, and the operations a command may write (`TABLE_FACTS`). A rule between two
   columns of a row is in `ROW_RULES` (a weight needs its unit). The phone's tables are generated from
-  these: the column names, storage types, nullability, keys, unique indexes, and from step 3b the
-  checks and the references. Which fields an exercise of each type has and
+  these: the column names, storage types, nullability, keys, unique indexes, checks
+  and references. Which fields an exercise of each type has and
   what the texts of the catalog may hold is checked on the catalog's source, not by the database.
 - **Enum-like columns are text + check** under the `as const` constants of `packages/shared` (the
   owner), generated from them with the table's shape (`deliberate-twins.md`).
@@ -62,7 +59,7 @@ every row, and the row of edits a reset leaves empty. Nothing of it is extended.
   program workout name a catalog exercise by its catalog entry and an own exercise by its own row
   (requirements 3.2); a set names its card only. The user's edits of a catalog exercise are one
   separate user row, keyed by the catalog exercise: one per exercise (requirements 2.3). It holds
-  only the changed fields of requirements 2.3 and, from step 3b, exists only while it holds one
+  only the changed fields of requirements 2.3 and exists only while it holds one
   (`saysAnything`, `packages/shared/src/exercise/catalog-edits.ts`): the first edit writes it, a
   reset and the last edit taken back delete it, and each inverse restores what was there. A reset
   that has to leave the exercise without a group (requirements 4.7) leaves that one edit.
@@ -95,10 +92,26 @@ every row, and the row of edits a reset leaves empty. Nothing of it is extended.
   say what each number and each past workout keep; body weight: requirements 7.1.
 - **A workout is a row**, its cards are rows and their sets are rows (`workouts`, `workout_exercises`,
   `workout_sets`; `packages/shared/src/model/workout.ts`; owner, 24 Dec 2026).
-  - A workout recorded live has its start and its end; without an end it runs. How a workout
-    recorded later and its draft say what they are (requirements 7.1) is decided before the
-    constraints of 3b and before step 5, without an invented time. One workout runs at a time: a
-    partial unique index refuses a second. The time of a running one is not stored, it is read from
+  - A workout recorded live has its start and its end; without an end it runs. The end is never before
+    the start: the database refuses it, since it would hide a bug.
+  - **What a workout is stands apart from its times** (owner, 26 Dec 2026): it runs, is a draft or is
+    finished, and no time is invented to say so. The columns come with step 5, the empty start and the
+    draft with step 12g; until then a workout without an end runs. The owner is asked once more before
+    step 5.
+
+    | State                             | Start | End     |
+    | --------------------------------- | ----- | ------- |
+    | Runs                              | known | none    |
+    | Draft of a past workout           | none  | none    |
+    | Finished live                     | known | known   |
+    | Finished, the clock was set back  | known | unknown |
+    | Recorded later (requirements 7.1) | none  | none    |
+
+    One recorded later has its day and, if the user gave it, its duration. A finish at a time before the
+    start keeps the start, leaves the end and the duration unknown and is reported. One runs and one is a
+    draft at most, and the two may be there together.
+
+  - One workout runs at a time: a partial unique index refuses a second. The time of a running one is not stored, it is read from
     its start. Where the title of a workout comes from (without a program, with one, of a repeated
     one: requirements 3.2, 5.2) and that it outlives the program is part of what the owner approves
     before step 5. What a finished one stores (its day, duration and pauses, the place and the plan
@@ -113,7 +126,7 @@ every row, and the row of edits a reset leaves empty. Nothing of it is extended.
   - A set has its place, its numbers and, in a workout recorded live, the time of its «Готово»,
     which a later edit never moves; without it a set of a running workout is not done. A set added
     to a past workout (requirements 7.1) had no «Готово»: that it is done and when it was done are
-    two facts, decided with the workout recorded later (above). Its numbers are in the units of its
+    two facts, and the second may be unknown (owner, 26 Dec 2026; the column comes with step 5). Its numbers are in the units of its
     card, so the set names none and every value is converted before it enters a card.
   - The places of the cards and of the sets are not unique in the tables: they are the commands' rule
     (`commands.md`, "Cards stay at positions 0..n-1").
@@ -193,7 +206,7 @@ every row, and the row of edits a reset leaves empty. Nothing of it is extended.
 
 - **The delete of an exercise never cascades into programs, workouts or history.** A reference from
   a program or a card of a workout (running, finished or a draft) to `exercises` is NO ACTION, so
-  from step 3b the database refuses a delete that missed one, past the screen too. A row that is a
+  the database refuses a delete that missed one, past the screen too. A row that is a
   part of another one goes with it (a set with its exercise or its card, a card with its workout),
   and the command still names every one of them (`commands.md`, "Apply seam").
 - **Archive, not delete,** for catalog exercises, own exercises with workouts and groups

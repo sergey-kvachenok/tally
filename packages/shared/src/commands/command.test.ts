@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { makeCommand, TEST_ID } from '../testing';
+import { makeCommand } from '../testing';
 import { parseCommand } from './command';
 import { COMMAND_KIND } from './vocabulary';
 
@@ -22,7 +22,7 @@ describe('parseCommand', () => {
   });
 
   it('refuses an unknown key beside the payload, and an unknown kind', () => {
-    expect(parseCommand({ ...update, userId: TEST_ID.User }).ok).toBe(false);
+    expect(parseCommand({ ...update, id: 1 }).ok).toBe(false);
     expect(parseCommand({ ...update, kind: 'Teleport' }).ok).toBe(false);
   });
 

@@ -6,6 +6,8 @@ export const REFUSAL_REASON = {
   ExerciseExists: 'exercise_exists',
   CatalogExerciseNotFound: 'catalog_exercise_not_found',
   NothingEdited: 'nothing_edited',
+  /** The edits are no longer what the command to undo left. */
+  EditsChanged: 'edits_changed',
   ExerciseArchived: 'exercise_archived',
   ExerciseNotArchived: 'exercise_not_archived',
   GroupNotFound: 'group_not_found',

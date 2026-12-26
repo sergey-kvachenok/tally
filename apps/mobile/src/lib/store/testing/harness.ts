@@ -1,12 +1,13 @@
 import { COMMAND_KIND, type PayloadOf } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
-import { makeSettings, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
+import { makeSettings, TEST_NOW, testUuid } from '@tally/shared/testing';
 
 import type { LocalDb } from '../../db/local-db';
 import { openMigratedNodeDb } from '../../db/testing/node-local-db';
 import { createSqliteReadModel } from '../../db/sqlite-read-model';
 import { seedChanges } from '../../db/testing/seed';
 import { writeRowChanges } from '../../db/write-row-changes';
+import type { ReportError } from '../../errors/error-sink';
 import { type AppStore, createAppStore } from '../app-store';
 import { createDispatcher } from '../dispatch';
 import type { Dispatch, DispatchInput } from '../dispatch-types';
@@ -25,7 +26,7 @@ export type Harness = {
   readonly dispatch: Dispatch;
   /** One gesture: one transaction, one store notification. */
   readonly gesture: GestureRunner;
-  /** Every report of the dispatcher's error sink. */
+  /** Every report of the dispatcher and the gestures. */
   readonly reported: string[];
   /** How many commands were applied. */
   readonly applied: () => number;
@@ -37,7 +38,7 @@ const MS_PER_TICK = 1000;
 /** A migrated in-memory database with the default settings row. */
 export const openSettingsDb = (): LocalDb => {
   const db = openMigratedNodeDb();
-  writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [makeSettings()] }), TEST_NOW);
+  writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [makeSettings()] }));
   return db;
 };
 
@@ -49,23 +50,23 @@ export const createHarness = (
   let ids = FIRST_ID;
   let ticks = 0;
   const reported: string[] = [];
+  const report: ReportError = (kind) => reported.push(kind);
   let applied = 0;
   const plain = createDispatcher({
     db,
     store,
     toasts,
-    userId: TEST_ID.User,
     clock: () => new Date(Date.parse(TEST_NOW) + (ticks += 1) * MS_PER_TICK),
     newId: () => testUuid((ids += 1)),
-    report: (kind) => reported.push(kind),
+    report,
   });
   const dispatch: Dispatch = (input, options) => {
     const result = plain(input, options);
     if (result.ok) applied += 1;
     return result;
   };
-  projectInto(store, createSqliteReadModel(db, TEST_ID.User));
-  const gesture = createGestureRunner({ db, store, toasts });
+  projectInto(store, createSqliteReadModel(db));
+  const gesture = createGestureRunner({ db, store, toasts, report });
   return { db, store, toasts, dispatch, gesture, reported, applied: () => applied };
 };
 

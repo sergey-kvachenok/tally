@@ -10,8 +10,6 @@ export const testUuid = (n: number): string =>
 
 /** Named ids the factories use by default; tests pick other numbers from 100 up. */
 export const TEST_ID = {
-  User: testUuid(1),
-  OtherUser: testUuid(2),
   OwnGroup: testUuid(40),
   GroupPlace: testUuid(41),
   ArchivedGroup: testUuid(42),

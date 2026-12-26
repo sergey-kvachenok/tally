@@ -11,7 +11,6 @@ import { selectSettings } from './selectors';
 import { projectInto } from './store-writes';
 import { createHarness, type Harness, openSettingsDb, settingsInput } from './testing/harness';
 import { useAppStore } from './use-app-store';
-import { TEST_ID } from '@tally/shared/testing';
 
 // Subscriptions by slice (state-model.md), driven through the real dispatch: an UpdateSettings
 // re-renders the components that read the settings once (one store notification), and none
@@ -34,7 +33,7 @@ let m: Mounted;
 beforeEach(() => {
   appStore.setState(INITIAL_APP_STATE, true);
   h = createHarness(openSettingsDb(), appStore);
-  projectInto(appStore, createSqliteReadModel(h.db, TEST_ID.User));
+  projectInto(appStore, createSqliteReadModel(h.db));
   m = mount(
     <>
       <SettingsReader />

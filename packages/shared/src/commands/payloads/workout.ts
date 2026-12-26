@@ -53,25 +53,24 @@ export const completeWorkoutSetPayloadSchema = z.strictObject({
   doneAt: workoutSetSchema.shape.doneAt.unwrap(),
 });
 
-const storedCardSetSchema = workoutSetSchema.omit({ userId: true, workoutExerciseId: true });
+const storedCardSetSchema = workoutSetSchema.omit({ workoutExerciseId: true });
 
-/** A card as it is stored with its sets; whose it is, the command says. */
-const storedCardSchema = workoutExerciseSchema.omit({ userId: true });
+/** A card as it is stored with its sets. */
 export const storedCardsSchema = z.array(
   z
     .strictObject({
-      ...storedCardSchema.shape,
+      ...workoutExerciseSchema.shape,
       sets: z.array(z.strictObject(storedCardSetSchema.shape)),
     })
     .superRefine(keepsRowRules(WORKOUT_EXERCISE_RULES)),
 );
 export type StoredCard = z.infer<typeof storedCardsSchema>[number];
 
-/** A stored card without its owner and its clocks. */
+/** A stored card with its sets. */
 export const storedCardOf = (
-  card: z.input<typeof storedCardSchema>,
+  card: z.input<typeof workoutExerciseSchema>,
   sets: readonly z.input<typeof storedCardSetSchema>[],
 ): StoredCard => ({
-  ...storedCardSchema.parse(card),
+  ...workoutExerciseSchema.parse(card),
   sets: sets.map((set) => storedCardSetSchema.parse(set)),
 });

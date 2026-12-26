@@ -18,7 +18,7 @@ export const applyTouched = (
 ): AppState => {
   const tables = new Set(rows.map((row) => row.table));
   const settings = tables.has(TABLE_NAME.UserSettings)
-    ? reuseRow(state.settings, model.getSettings(model.userId))
+    ? reuseRow(state.settings, model.getSettings())
     : state.settings;
   return {
     settings,

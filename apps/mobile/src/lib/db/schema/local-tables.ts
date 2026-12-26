@@ -1,36 +1,77 @@
 import {
+  CATALOG_CHILDREN,
+  CATALOG_TABLE,
   CATALOG_TABLES,
-  type ColumnSpec,
+  type CatalogTableName,
   columnSpecsOf,
+  ON_DELETE,
+  type Reference,
+  ROW_RULES,
   ROW_SCHEMAS,
   snakeOf,
   TABLE_KEY,
   TABLE_NAMES,
+  TABLE_ONE_WHILE_NULL,
+  TABLE_REFERENCES,
   TABLE_UNIQUE,
-  TABLE_UNIQUE_WHILE_NULL,
   type TableName,
 } from '@tally/shared/model';
 import type { z } from 'zod';
 
-import { PHONE_META_TABLE, phoneMetaRowSchema } from '../phone-owner';
-import { createIndexSql, createTableSql, type IndexSpec } from './ddl';
+import {
+  createIndexSql,
+  createTableSql,
+  type IndexSpec,
+  type ReferenceSpec,
+  type TableSpec,
+} from './ddl';
 
-// Every table the phone keeps, with the columns its row schema gives it: whose its rows are, the
-// user's tables (ROW_SCHEMAS) and the exercise catalog (CATALOG_TABLES).
+// Every table the phone keeps, with the columns, the checks and the references its row schema gives it:
+// the user's tables (ROW_SCHEMAS) and the exercise catalog (CATALOG_TABLES).
 
-export type LocalTableShape = { readonly name: string; readonly columns: readonly ColumnSpec[] };
+const CATALOG_KEY = snakeOf(CATALOG_TABLES[CATALOG_TABLE.Exercises].key[0]);
 
-export const LOCAL_TABLE_SHAPES: readonly LocalTableShape[] = [
-  { name: PHONE_META_TABLE, columns: columnSpecsOf(phoneMetaRowSchema, 'key') },
-  ...TABLE_NAMES.map((table) => ({
-    name: table,
-    columns: columnSpecsOf<z.ZodRawShape>(ROW_SCHEMAS[table], TABLE_KEY[table]),
-  })),
+const keyColumnOf = (table: TableName | CatalogTableName): string =>
+  table in TABLE_KEY ? snakeOf(TABLE_KEY[table as TableName]) : CATALOG_KEY;
+
+const referenceSpecOf = ({ field, to, onDelete }: Reference): ReferenceSpec => ({
+  column: snakeOf(field),
+  toTable: to,
+  toColumn: keyColumnOf(to),
+  cascades: onDelete === ON_DELETE.Cascade,
+});
+
+/** A name or a synonym belongs to its exercise. */
+const catalogReferencesOf = (name: string): readonly ReferenceSpec[] =>
+  CATALOG_CHILDREN.filter(({ table }) => table === name).map(({ slugColumn }) => ({
+    column: slugColumn,
+    toTable: CATALOG_TABLE.Exercises,
+    toColumn: CATALOG_KEY,
+    cascades: true,
+  }));
+
+export const LOCAL_TABLES: readonly TableSpec[] = [
   ...Object.entries(CATALOG_TABLES).map(([name, { schema, key }]) => ({
     name,
     columns: columnSpecsOf<z.ZodRawShape>(schema, ...key),
+    rules: [],
+    references: catalogReferencesOf(name),
+  })),
+  ...TABLE_NAMES.map((table) => ({
+    name: table,
+    columns: columnSpecsOf<z.ZodRawShape>(ROW_SCHEMAS[table], TABLE_KEY[table]),
+    rules: ROW_RULES[table] ?? [],
+    references: TABLE_REFERENCES[table].map(referenceSpecOf),
   })),
 ];
+
+/** The index that lets one row of the table have a column empty, when there is such a rule. */
+const oneRowIndexOf = (table: TableName): readonly IndexSpec[] => {
+  const rule = TABLE_ONE_WHILE_NULL[table];
+  return rule === null
+    ? []
+    : [{ name: rule.index, table, columns: [], unique: true, whileNull: snakeOf(rule.whileNull) }];
+};
 
 /** What only one row of the table holds: always, or while a column is null. */
 const uniqueIndexesOf = (table: TableName): readonly IndexSpec[] => [
@@ -38,13 +79,7 @@ const uniqueIndexesOf = (table: TableName): readonly IndexSpec[] => [
     const columns = fields.map(snakeOf);
     return { name: [table, ...columns, 'key'].join('_'), table, columns, unique: true };
   }),
-  ...TABLE_UNIQUE_WHILE_NULL[table].map(({ index: name, fields, whileNull }) => ({
-    name,
-    table,
-    columns: fields.map(snakeOf),
-    unique: true,
-    whileNull: snakeOf(whileNull),
-  })),
+  ...oneRowIndexOf(table),
 ];
 
 /** The phone's indexes: the unique ones of the user's tables. */
@@ -55,6 +90,6 @@ export const LOCAL_INDEXES: readonly IndexSpec[] = TABLE_NAMES.flatMap(uniqueInd
  * the generator writes into the committed migration (local-schema-module.ts).
  */
 export const localSchemaStatements = (): readonly string[] => [
-  ...LOCAL_TABLE_SHAPES.map((table) => createTableSql(table.name, table.columns)),
+  ...LOCAL_TABLES.map(createTableSql),
   ...LOCAL_INDEXES.map(createIndexSql),
 ];

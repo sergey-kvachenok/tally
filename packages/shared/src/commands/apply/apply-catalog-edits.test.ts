@@ -43,7 +43,7 @@ const edits = (values: Partial<Edits>): Edits => ({
 const save = (values: Partial<Edits>) =>
   makeCommand(COMMAND_KIND.SaveCatalogExercise, edits(values));
 const reset = makeCommand(COMMAND_KIND.ResetCatalogExercise, { exerciseSlug: 'squat' });
-const modelOf = (seed: MemorySeed = {}) => createMemoryModel(seed, TEST_ID.User, CATALOG);
+const modelOf = (seed: MemorySeed = {}) => createMemoryModel(seed, CATALOG);
 
 describe('SaveCatalogExercise', () => {
   it('makes the row and its sets, with no workouts and nothing to undo', () => {
@@ -72,10 +72,13 @@ describe('SaveCatalogExercise', () => {
     expect(model.rows(SETS)).toMatchObject([{ id: SECOND, editsId: row.id, position: 0, reps: 3 }]);
   });
 
-  it('without an edit makes no row', () => {
+  it('without an edit makes no row, and takes away the one there is with its sets', () => {
     const model = modelOf();
     expect(model.execute(save({}))).toEqual({ ok: true, changes: [] });
     expect(model.rows(EDITS)).toEqual([]);
+    model.execute(save({ note: 'Пояс', sets: [{ ...newSet(FIRST), reps: 3 }] }));
+    expect(model.execute(save({})).ok).toBe(true);
+    expect([model.rows(EDITS), model.rows(SETS)]).toEqual([[], []]);
   });
 
   it('refuses an exercise the catalog has not', () => {
@@ -158,10 +161,10 @@ describe('ResetCatalogExercise', () => {
     ],
   };
 
-  it('clears every edit and the sets, and leaves the other exercises', () => {
+  it('leaves no row of the edits nor of the sets, and the other exercises as they are', () => {
     const model = modelOf(seed);
     model.execute(reset);
-    expect(model.rows(EDITS)).toMatchObject([makeExerciseEdits(), other]);
+    expect(model.rows(EDITS)).toEqual([other]);
     expect(model.rows(SETS)).toEqual([]);
   });
 
@@ -188,11 +191,7 @@ describe('ResetCatalogExercise', () => {
   it('is undone whatever the catalog says: no form is checked, only that the exercise is there', () => {
     // Not a change a catalog makes: a published entry keeps its type (decisions/data-model.md). It is
     // the one under which a save of the same edits is refused.
-    const model = createMemoryModel(
-      seed,
-      TEST_ID.User,
-      makeCatalog(2, { ...JUMP_ROPE, slug: 'squat' }),
-    );
+    const model = createMemoryModel(seed, makeCatalog(2, { ...JUMP_ROPE, slug: 'squat' }));
     const saved = save({
       name: 'Приседания',
       sets: [{ ...newSet(SECOND), weight: 101, weightUnit: 'lb' }],

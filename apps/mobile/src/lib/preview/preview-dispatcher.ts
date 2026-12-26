@@ -17,7 +17,7 @@ export const createPreviewDispatcher =
     if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
     const { command } = parsed;
     const message = toastMessageOf(command, model, options);
-    const result = model.execute(command, systemClock().toISOString());
+    const result = model.execute(command);
     if (!result.ok) {
       return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
     }

@@ -5,12 +5,13 @@ import type { DispatchInput } from '@/lib/store/dispatch-types';
 
 // What brings something back from the archive (requirements 4.9), from its list, its own screen or form.
 
-/** An exercise that is there by itself. */
+/** An exercise that is there by itself; `editsId` is a new id (UnarchiveCatalogExercise). */
 export const returnExercise = (
   id: string,
+  editsId: string,
 ): DispatchInput<typeof COMMAND_KIND.UnarchiveCatalogExercise> => ({
   kind: COMMAND_KIND.UnarchiveCatalogExercise,
-  payload: { exerciseSlug: id },
+  payload: { exerciseSlug: id, editsId },
 });
 
 /** A group, with its exercises. */

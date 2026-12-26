@@ -2,10 +2,11 @@ import { COMMAND_KIND } from '../vocabulary';
 import {
   archiveCatalogExercisePayloadSchema,
   rearchiveCatalogExercisePayloadSchema,
+  unarchiveCatalogExercisePayloadSchema,
 } from './archive-catalog-exercise';
 import {
   catalogEditsPayloadSchema,
-  namedCatalogExercisePayloadSchema,
+  resetCatalogExercisePayloadSchema,
   restoreCatalogExercisePayloadSchema,
 } from './catalog-edits';
 import { deleteExercisePayloadSchema, restoreExercisePayloadSchema } from './delete-exercise';
@@ -36,10 +37,10 @@ export const COMMAND_PAYLOADS = {
   [COMMAND_KIND.DeleteExercise]: deleteExercisePayloadSchema,
   [COMMAND_KIND.RestoreExercise]: restoreExercisePayloadSchema,
   [COMMAND_KIND.SaveCatalogExercise]: catalogEditsPayloadSchema,
-  [COMMAND_KIND.ResetCatalogExercise]: namedCatalogExercisePayloadSchema,
+  [COMMAND_KIND.ResetCatalogExercise]: resetCatalogExercisePayloadSchema,
   [COMMAND_KIND.RestoreCatalogExercise]: restoreCatalogExercisePayloadSchema,
   [COMMAND_KIND.ArchiveCatalogExercise]: archiveCatalogExercisePayloadSchema,
-  [COMMAND_KIND.UnarchiveCatalogExercise]: namedCatalogExercisePayloadSchema,
+  [COMMAND_KIND.UnarchiveCatalogExercise]: unarchiveCatalogExercisePayloadSchema,
   [COMMAND_KIND.RearchiveCatalogExercise]: rearchiveCatalogExercisePayloadSchema,
   [COMMAND_KIND.CreateGroup]: createGroupPayloadSchema,
   [COMMAND_KIND.RenameGroup]: renameGroupPayloadSchema,

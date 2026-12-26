@@ -2,6 +2,7 @@ import { exerciseAsEdited } from '../../exercise/catalog-edits';
 import { setsAsRecorded } from '../../exercise/exercise-form';
 import type { SettingDefaults } from '../../exercise/exercise-settings';
 import { isGroupArchived } from '../../exercise/groups';
+import { isWithinBounds } from '../../exercise/recorded-form';
 import type { ExerciseFields, SetValues } from '../../model/exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
@@ -20,18 +21,17 @@ import { newCard } from './card-changes';
 import { openCatalogExerciseOf } from './catalog-exercise-of';
 import { knownGroups } from './known-groups';
 import type { ReadModel } from './read-model';
-import { applied, refuse, upsertRow } from './row-change-builders';
+import { applied, insertRow, refuse, upsertRow } from './row-change-builders';
 
 // The running workout (requirements 5.1, 5.2). None of these gestures has an «Отменить», so none has an
 // inverse (decisions/commands.md, "A workout is written by its gestures").
 
 /** «Пустая тренировка». One workout runs at a time; the table's unique index says the same. */
 export const applyStartWorkout: Applier<typeof COMMAND_KIND.StartWorkout> = (model, command) => {
-  const { userId } = model;
   if (model.getWorkout(command.payload.id) !== null) return refuse(REFUSAL_REASON.WorkoutExists);
-  if (model.getRunningWorkout(userId) !== null) return refuse(REFUSAL_REASON.ActiveWorkoutExists);
-  const workout = { ...command.payload, userId, finishedAt: null };
-  return applied([upsertRow(TABLE_NAME.Workouts, workout)]);
+  if (model.getRunningWorkout() !== null) return refuse(REFUSAL_REASON.ActiveWorkoutExists);
+  const workout = { ...command.payload, finishedAt: null };
+  return applied([insertRow(TABLE_NAME.Workouts, workout)]);
 };
 
 type Found<T> = ({ readonly ok: true } & T) | ApplyRefusal;
@@ -65,7 +65,7 @@ const cardSetsOf = (
   exercise: ExerciseFields,
   sets: readonly (SetValues & { readonly id: string })[],
   defaults: SettingDefaults,
-): readonly Omit<WorkoutSet, 'userId' | 'workoutExerciseId'>[] =>
+): readonly Omit<WorkoutSet, 'workoutExerciseId'>[] =>
   setsAsRecorded(exercise, sets, defaults).map((set, position) => ({
     id: set.id,
     position,
@@ -79,21 +79,23 @@ export const applyAddWorkoutExercise: Applier<typeof COMMAND_KIND.AddWorkoutExer
   command,
 ) => {
   const { sets, ...card } = command.payload;
-  const { userId } = model;
   const running = runningWorkoutOf(model, card.workoutId);
   if (!running.ok) return running;
   const cards = model.getWorkoutExercises(card.workoutId);
   if (cards.some(({ id }) => id === card.id)) return refuse(REFUSAL_REASON.WorkoutCardExists);
-  const defaults = model.getSettings(userId);
+  const defaults = model.getSettings();
   if (defaults === null) return refuse(REFUSAL_REASON.SettingsNotFound);
   const found = libraryExerciseOf(model, card);
   if (!found.ok) return found;
   const { exercise } = found;
   if (!entersWorkout(exercise)) return refuse(REFUSAL_REASON.ExerciseTimed);
+  // A number of a field the exercise does not record is left out; one out of its bounds is never lost.
+  if (!sets.every((set) => isWithinBounds(exercise, set))) {
+    return refuse(REFUSAL_REASON.ValueNotRecorded);
+  }
   const row = {
     ...card,
     ...cardSettingsOf(exercise, defaults),
-    userId,
     position: (cards.at(-1)?.position ?? -1) + 1,
   };
   return applied(newCard(row, cardSetsOf(exercise, sets, defaults)));

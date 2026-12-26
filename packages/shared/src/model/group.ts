@@ -54,12 +54,11 @@ export const groupFieldsOf = (key: GroupKey): GroupFields =>
 /** An own group. It is never deleted: it only goes to the archive. */
 export const ownGroupSchema = z.object({
   id: uuidSchema,
-  userId: uuidSchema,
   name: filledTextSchema({ maxLength: GROUP_NAME_MAX_LENGTH }, WRONG_GROUP_MESSAGE.Name),
 });
 export type OwnGroup = z.infer<typeof ownGroupSchema>;
 
-const groupRowShape = { id: uuidSchema, userId: uuidSchema, ...groupShape };
+const groupRowShape = { id: uuidSchema, ...groupShape };
 
 /**
  * The place of a group among all of them, of either kind, those in the archive too. A muscle group

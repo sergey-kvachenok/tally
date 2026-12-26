@@ -2,6 +2,7 @@ import { COMMAND_KIND } from '@tally/shared/commands';
 import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { describe, expect, it } from 'vitest';
 
+import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { mergeToasts } from './gesture';
 import { createHarness, settingsInput } from './testing/harness';
@@ -33,6 +34,50 @@ describe('a gesture', () => {
     expect(h.store.getState()).toEqual(shown);
     expect(h.toasts.getState().current).toBe(toast);
     expect(notified).toBeLessThanOrEqual(1);
+  });
+
+  it('takes back what a gesture inside it did, when that one throws and it goes on', () => {
+    const h = createHarness();
+    h.gesture(() => {
+      h.dispatch(settingsInput({ theme: 'night' }));
+      expect(() =>
+        h.gesture(() => {
+          h.dispatch(settingsInput({ restTimerEnabled: false }));
+          throw new Error('bug inside');
+        }),
+      ).toThrow('bug inside');
+      expect(h.store.getState().settings).toMatchObject({ theme: 'night', restTimerEnabled: true });
+    });
+    const settings = createSqliteReadModel(h.db).getSettings();
+    expect(settings).toMatchObject({ theme: 'night', restTimerEnabled: true });
+    expect(h.store.getState().settings).toEqual(settings);
+    const toast = h.toasts.getState().current;
+    expect(toast?.kind === TOAST_KIND.Undo && toast.inverses).toMatchObject([
+      { payload: { theme: 'chalk' } },
+    ]);
+  });
+
+  it('that was written is answered as done, with the whole «Отменить», whatever a screen throws', () => {
+    const h = createHarness();
+    const fail = () => {
+      throw new Error('a screen');
+    };
+    h.store.subscribe(fail);
+    h.toasts.subscribe(({ current }) => {
+      if (current?.kind === TOAST_KIND.Undo && current.inverses.length > 1) fail();
+    });
+    const result = h.gesture(() => [
+      h.dispatch(settingsInput({ theme: 'night' })),
+      h.dispatch(settingsInput({ restTimerEnabled: false })),
+    ]);
+    expect(result.map(({ ok }) => ok)).toEqual([true, true]);
+    expect(h.reported).toEqual(['local_apply', 'local_apply']);
+    const written = { theme: 'night', restTimerEnabled: false };
+    expect(h.store.getState().settings).toMatchObject(written);
+    expect(createSqliteReadModel(h.db).getSettings()).toMatchObject(written);
+    expect(h.toasts.getState().current).toMatchObject({
+      inverses: [{ payload: { restTimerEnabled: true } }, { payload: { theme: 'chalk' } }],
+    });
   });
 
   it("shows one toast whose Undo runs every command's inverse, newest first", () => {

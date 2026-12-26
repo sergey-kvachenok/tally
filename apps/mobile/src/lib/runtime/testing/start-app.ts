@@ -55,9 +55,9 @@ const launch = (phone: Phone, shippedCatalog: ShippedCatalog) => {
       if (!result.ok) throw new Error(`not applied: ${JSON.stringify(result)}`);
       return result;
     },
-    /** Every row of the user, as they know it: an «Отменить» writes it with a later clock. */
+    /** Every row of the user. */
     rows: () => {
-      const model = createSqliteReadModel(db, String(store.getState().settings?.userId));
+      const model = createSqliteReadModel(db);
       return projectDomainState(
         Object.fromEntries(TABLE_NAMES.map((table) => [table, model.rows(table)])),
       );

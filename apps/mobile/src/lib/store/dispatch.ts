@@ -60,12 +60,12 @@ type Run = {
 };
 
 const run = (deps: DispatchDeps, { command, options, onBehind }: Run): DispatchResult => {
-  const model = createSqliteReadModel(deps.db, deps.userId);
+  const model = createSqliteReadModel(deps.db);
   // Describe and apply read each row once; the store then reads what was written afresh.
   const reads = readThrough(model);
   // Before apply: the toast names what is about to change.
   const message = toastMessageOf(command, reads, options);
-  const result = applyLocally(deps.db, reads, command, deps.clock);
+  const result = applyLocally(deps.db, reads, command);
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
   const { changes, inverse } = result;
   // It changed nothing: there is nothing to show or to undo.
@@ -84,7 +84,7 @@ const run = (deps: DispatchDeps, { command, options, onBehind }: Run): DispatchR
 };
 
 /**
- * The app's dispatch over one database, store and owner. Never throws. Once the store is behind SQLite
+ * The app's dispatch over one database and store. Never throws. Once the store is behind SQLite
  * it takes no command: the next start of the app reads every row again.
  */
 export const createDispatcher = (deps: DispatchDeps): Dispatch => {

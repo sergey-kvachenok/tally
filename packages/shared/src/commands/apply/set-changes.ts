@@ -3,7 +3,7 @@ import type { TABLE_NAME } from '../../model/row-change-tables';
 import type { StoredSet } from '../payloads/stored-sets';
 import type { TableRow } from './read-model';
 import type { RowChange } from './row-change';
-import { deleteRow, upsertRow } from './row-change-builders';
+import { deleteRow, insertRow, upsertRow } from './row-change-builders';
 
 type SetTable = typeof TABLE_NAME.ExerciseSets | typeof TABLE_NAME.ExerciseEditSets;
 
@@ -21,11 +21,13 @@ export const setChanges = <T extends SetTable>(
   { sets, stored }: { readonly sets: readonly StoredSet[]; readonly stored: readonly PlannedSet[] },
 ): readonly RowChange[] => {
   const kept = new Set(sets.map(({ id }) => id));
+  const known = new Set(stored.map(({ id }) => id));
   return [
     ...stored.filter(({ id }) => !kept.has(id)).map(({ id }) => deleteRow(table, id)),
-    ...sets.map((set) =>
+    ...sets.map((set) => {
       // The fields of the parent, of a planned set and the place are the whole row of either table.
-      upsertRow(table, { ...set, ...parent } as unknown as TableRow[T]),
-    ),
+      const row = { ...set, ...parent } as unknown as TableRow[T];
+      return known.has(set.id) ? upsertRow(table, row) : insertRow(table, row);
+    }),
   ];
 };

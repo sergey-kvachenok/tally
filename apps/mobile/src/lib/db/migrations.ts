@@ -13,3 +13,6 @@ type LocalMigration = {
 export const LOCAL_MIGRATIONS: readonly LocalMigration[] = [
   { version: 1, statements: LOCAL_SCHEMA_V1 },
 ];
+
+/** The newest version this app knows. */
+export const LATEST_VERSION = Math.max(...LOCAL_MIGRATIONS.map(({ version }) => version));

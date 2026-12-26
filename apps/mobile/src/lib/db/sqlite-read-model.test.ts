@@ -1,5 +1,5 @@
 import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
-import { makeSettings, TEST_ID, TEST_NOW } from '@tally/shared/testing';
+import { makeSettings } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { createSqliteReadModel } from './sqlite-read-model';
@@ -8,19 +8,19 @@ import { seedChanges } from './testing/seed';
 import { writeRowChanges } from './write-row-changes';
 
 describe('the SQLite read model', () => {
-  it('reads the settings row with its booleans and answers null for another user', () => {
+  it('reads the settings row with its booleans and answers null without one', () => {
     const db = openMigratedNodeDb();
     const settings = makeSettings({ restTimerEnabled: false });
-    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }), TEST_NOW);
-    const model = createSqliteReadModel(db, TEST_ID.User);
-    expect(model.getSettings(TEST_ID.User)).toMatchObject(settings);
-    expect(model.getSettings(TEST_ID.OtherUser)).toBeNull();
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }));
+    const model = createSqliteReadModel(db);
+    expect(model.getSettings()).toMatchObject(settings);
+    expect(createSqliteReadModel(openMigratedNodeDb()).getSettings()).toBeNull();
   });
 
   it('stores each storage kind with its SQLite type and reads the values back', () => {
     const db = openMigratedNodeDb();
     const settings = makeSettings({ theme: 'night', restTimerEnabled: true, defaultRestSec: 95 });
-    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }), TEST_NOW);
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }));
     const C = columnNamesOf(userSettingsSchema);
     const [types] = db.all(
       `SELECT typeof(${C.theme}) AS text, typeof(${C.defaultRestSec}) AS integer,
@@ -35,7 +35,7 @@ describe('the SQLite read model', () => {
       'INTEGER',
       'INTEGER',
     ]);
-    expect(createSqliteReadModel(db, TEST_ID.User).getSettings(TEST_ID.User)).toMatchObject({
+    expect(createSqliteReadModel(db).getSettings()).toMatchObject({
       theme: 'night',
       restTimerEnabled: true,
       defaultRestSec: 95,

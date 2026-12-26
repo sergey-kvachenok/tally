@@ -12,14 +12,16 @@ import {
   TIMER_SIGNAL,
   WEIGHT_UNIT,
 } from './constants';
-import { restSecondsSchema, uuidSchema } from './row-fields';
+import { restSecondsSchema } from './row-fields';
 
 // Boundary shape of the user's settings row (requirements 8); the type is inferred, never
-// hand-written twice. These fields are what UpdateSettings may patch; the store fills the
-// row's clocks.
+// hand-written twice. Every field but the key is what UpdateSettings may patch.
+
+/** The one row there is: its key has one value, so the table takes no second row. */
+export const SETTINGS_ROW = { Phone: 'phone' } as const;
 
 export const userSettingsSchema = z.object({
-  userId: uuidSchema,
+  id: z.enum(SETTINGS_ROW),
   /** The interface language, never null (requirements 8 «Язык»). */
   locale: z.enum(LOCALES),
   theme: z.enum(THEME_NAME),
@@ -37,7 +39,7 @@ export type UserSettings = z.infer<typeof userSettingsSchema>;
  * among them: the phone resolves it from its own (FALLBACK_LOCALE when unsupported). The units are
  * the prototype's initial state; the requirements name no default for them.
  */
-export const DEFAULT_SETTINGS: Readonly<Omit<UserSettings, 'userId' | 'locale'>> = {
+export const DEFAULT_SETTINGS: Readonly<Omit<UserSettings, 'id' | 'locale'>> = {
   theme: DEFAULT_THEME,
   themeMode: DEFAULT_THEME_MODE,
   timerSignal: TIMER_SIGNAL.Vibration,
@@ -47,9 +49,9 @@ export const DEFAULT_SETTINGS: Readonly<Omit<UserSettings, 'userId' | 'locale'>>
   defaultRestSec: DEFAULT_REST_SEC,
 };
 
-/** A new settings row of `userId`: the defaults and the language the phone resolved. */
-export const initialSettings = (userId: string, locale: Locale): UserSettings => ({
-  userId,
+/** A new settings row: the defaults and the language the phone resolved. */
+export const initialSettings = (locale: Locale): UserSettings => ({
+  id: SETTINGS_ROW.Phone,
   locale,
   ...DEFAULT_SETTINGS,
 });

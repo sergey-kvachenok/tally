@@ -4,7 +4,7 @@ import { mayRecord, SET_FIELDS, setFieldsOf } from '../../exercise/exercise-type
 import { foreignFields } from '../../exercise/recorded-form';
 import { WEIGHT_STEPS } from '../../exercise/weight-step';
 import {
-  editedExerciseSchema,
+  exerciseSchema,
   EXERCISE_RULES,
   type ExerciseSettings,
   PLANNED_SET_RULES,
@@ -44,7 +44,7 @@ export const formSetsSchema = z
   .superRefine(hasNoRepeatedSet);
 
 const formSchema = z.strictObject({
-  ...editedExerciseSchema.shape,
+  ...exerciseSchema.shape,
   sets: formSetsSchema.min(1),
 });
 type ExerciseForm = z.infer<typeof formSchema>;

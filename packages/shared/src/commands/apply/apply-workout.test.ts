@@ -31,13 +31,12 @@ import type { PayloadOf } from '../command';
 import { parseCommand } from '../command';
 import { COMMAND_KIND } from '../vocabulary';
 
-const USER = TEST_ID.User;
 const { Workouts, WorkoutExercises, WorkoutSets, Exercises, UserSettings } = TABLE_NAME;
 const CATALOG = makeCatalog(1, SQUAT, DEADLIFT, PLANK, JUMP_ROPE, CYCLING);
 const refused = (refusal: string) => ({ ok: false, refusal });
 
 const modelOf = (seed: Parameters<typeof createMemoryModel>[0] = {}) =>
-  createMemoryModel({ [UserSettings]: [makeSettings()], ...seed }, USER, CATALOG);
+  createMemoryModel({ [UserSettings]: [makeSettings()], ...seed }, CATALOG);
 
 const start = (id: string = TEST_ID.Workout) =>
   makeCommand(COMMAND_KIND.StartWorkout, { id, startedAt: testIsoAt(-1) });
@@ -65,7 +64,6 @@ describe('StartWorkout', () => {
     expect(model.rows(Workouts)).toMatchObject([
       {
         id: TEST_ID.Workout,
-        userId: USER,
         startedAt: '2026-01-05T09:59:59.000Z',
         finishedAt: null,
       },
@@ -100,7 +98,6 @@ describe('AddWorkoutExercise', () => {
     expect(model.rows(WorkoutExercises)).toEqual([
       {
         id: TEST_ID.WorkoutExercise,
-        userId: USER,
         workoutId: TEST_ID.Workout,
         position: 0,
         exerciseSlug: null,
@@ -115,11 +112,9 @@ describe('AddWorkoutExercise', () => {
         weightStep: 2.5,
         ownWeightStep: 7.5,
         usesOwnWeightStep: true,
-        clientTs: TEST_NOW,
-        updatedAt: TEST_NOW,
       },
     ]);
-    const common = { userId: USER, workoutExerciseId: TEST_ID.WorkoutExercise, doneAt: null };
+    const common = { workoutExerciseId: TEST_ID.WorkoutExercise, doneAt: null };
     expect(model.rows(WorkoutSets)).toMatchObject([
       { ...common, id: testUuid(300), position: 0, weight: 60, distance: null, reps: 8 },
       { ...common, id: testUuid(301), position: 1, weight: null, distance: null, reps: null },
@@ -169,6 +164,19 @@ describe('AddWorkoutExercise', () => {
       { type: 'cardio', recordsDistance: true, recordsTime: false, distanceUnit: 'mi' },
     ]);
     expect(model.rows(WorkoutSets)).toMatchObject([{ distance: 3.1, weight: null }]);
+  });
+
+  it('refuses a start number out of its bounds, and leaves out one the exercise does not record', () => {
+    const own = makeExercise();
+    const addSet = (values: Parameters<typeof startSet>[1]) =>
+      added(add(testUuid(200), { exerciseId: TEST_ID.Exercise, sets: [startSet(300, values)] }), {
+        [Exercises]: [own],
+      });
+    const heavy = addSet({ weight: 1500, weightUnit: 'kg', reps: 5 });
+    expect(heavy.result).toEqual(refused('value_not_recorded'));
+    expect(heavy.model.rows(WorkoutExercises)).toEqual([]);
+    const { model } = addSet({ distance: 5, distanceUnit: 'km', reps: 5 });
+    expect(model.rows(WorkoutSets)).toMatchObject([{ distance: null, reps: 5 }]);
   });
 
   it('adds after the last card, the same exercise again too', () => {

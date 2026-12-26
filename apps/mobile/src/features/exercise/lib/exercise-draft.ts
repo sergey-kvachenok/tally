@@ -15,7 +15,7 @@ import {
 } from '@tally/shared/exercise';
 import {
   type CatalogEdits,
-  editedExerciseSchema,
+  exerciseSchema,
   EMPTY_EXERCISE_SETTINGS,
   type Exercise,
   type ExerciseEdits,
@@ -96,7 +96,7 @@ export const openStored = (
   setRows: readonly ExerciseSet[],
   defaults: SettingDefaults,
 ): OpenedForm => {
-  const exercise = editedExerciseSchema.parse(row);
+  const exercise = exerciseSchema.parse(row);
   const stored = setRows.map(plannedSetOf);
   return {
     origin: { kind: 'own' },

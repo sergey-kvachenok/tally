@@ -13,17 +13,24 @@ import type { RowRule } from './table-shape/row-rules';
 
 const WRONG_CARD_PLACE_MESSAGE = 'wrong_card_place';
 
-/** A workout. It runs until it has an end; an account has at most one that runs. */
+/** A workout. It runs until it has an end; at most one does. */
 export const workoutSchema = z.object({
   id: uuidSchema,
-  userId: uuidSchema,
   startedAt: timestampSchema,
   finishedAt: timestampSchema.nullable(),
 });
 export type Workout = z.infer<typeof workoutSchema>;
 
-export const isRunning = ({ finishedAt }: Pick<Workout, 'finishedAt'>): boolean =>
-  finishedAt === null;
+/** An end before the start is a wrong row, whoever wrote it: a clock that was moved back gives none. */
+export const WORKOUT_RULES: readonly RowRule<keyof Workout>[] = [
+  { field: 'finishedAt', notBefore: 'startedAt' },
+];
+
+/** A workout runs while this field of it is empty: the one rule of the code, the index and the queries. */
+export const RUNNING_WHILE_NULL = 'finishedAt' satisfies keyof Workout;
+
+export const isRunning = (workout: Pick<Workout, typeof RUNNING_WHILE_NULL>): boolean =>
+  workout[RUNNING_WHILE_NULL] === null;
 
 /** The exercise a card is about: one of the catalog, or one of the user's own. */
 export const cardExerciseShape = {
@@ -55,7 +62,6 @@ export type CardSettings = z.infer<z.ZodObject<typeof cardSettingsShape>>;
 
 export const workoutExerciseSchema = z.object({
   id: uuidSchema,
-  userId: uuidSchema,
   workoutId: uuidSchema,
   position: placeSchemaOf(WRONG_CARD_PLACE_MESSAGE),
   ...cardExerciseShape,
@@ -71,7 +77,6 @@ export const WORKOUT_EXERCISE_RULES: readonly RowRule<keyof WorkoutExercise>[] =
 /** A set of a card: its numbers, in the units of the card, and when it was done. */
 export const workoutSetSchema = z.object({
   id: uuidSchema,
-  userId: uuidSchema,
   workoutExerciseId: uuidSchema,
   position: setPlaceSchema,
   ...setNumbersShape,

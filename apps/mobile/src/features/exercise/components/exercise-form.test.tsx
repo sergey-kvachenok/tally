@@ -143,7 +143,7 @@ const openOwn = (exercise: Exercise, ...sets: readonly ExerciseSet[]) => {
   m = mount(<StoredExercise id={exercise.id} />);
 };
 const stored = () => {
-  const model = createSqliteReadModel(h.db, TEST_ID.User);
+  const model = createSqliteReadModel(h.db);
   return {
     // The rows' own fields, without their clocks.
     exercises: model.rows(TABLE_NAME.Exercises).map((row) => exerciseSchema.parse(row)),
@@ -237,16 +237,6 @@ describe('the choice of the group', () => {
     }
     openNew();
   });
-
-  it('an exercise whose own group is not there opens without one, and a save names none', () => {
-    openOwn(
-      makeExercise({ id: testUuid(820), muscleGroup: null, ownGroupId: testUuid(899) }),
-      makeExerciseSet({ id: testUuid(821), exerciseId: testUuid(820) }),
-    );
-    expect(text(EXERCISE_TEST_ID.Screen)).toContain('без группы');
-    tap(Save);
-    expect(stored().exercises).toMatchObject([{ muscleGroup: null, ownGroupId: null }]);
-  });
 });
 
 describe('a group that is in the archive', () => {
@@ -254,7 +244,7 @@ describe('a group that is in the archive', () => {
   const { Reset, group } = EXERCISE_TEST_ID;
   const GROUP_FIELDS = ['muscleGroup', 'ownGroupId', 'changesGroup', 'type'] as const;
   const editsOfGroup = () =>
-    createSqliteReadModel(h.db, TEST_ID.User)
+    createSqliteReadModel(h.db)
       .rows(TABLE_NAME.ExerciseEdits)
       .map((row) => GROUP_FIELDS.map((field) => row[field]));
   const openSquat = (edits: Partial<ExerciseEdits>) => {
@@ -347,7 +337,6 @@ describe('a new exercise', () => {
     expect(exercises).toEqual([
       {
         id: testUuid(601),
-        userId: TEST_ID.User,
         name: 'Жим в Смите',
         type: 'weight_reps',
         muscleGroup: 'triceps',
@@ -369,7 +358,7 @@ describe('a new exercise', () => {
         note: 'Скамья на 3',
       },
     ]);
-    const set = { ...NO_VALUES, userId: TEST_ID.User, exerciseId: testUuid(601) };
+    const set = { ...NO_VALUES, exerciseId: testUuid(601) };
     const weight = { weight: 102.5, weightUnit: 'kg' };
     expect(sets).toEqual([
       { ...set, ...weight, id: testUuid(602), position: 0, reps: 8, isCustomized: false },
@@ -1367,7 +1356,7 @@ describe('an exercise of the catalog', () => {
     m = mount(<StoredExercise id={slug} />);
   };
   const edits = () => {
-    const model = createSqliteReadModel(h.db, TEST_ID.User);
+    const model = createSqliteReadModel(h.db);
     return {
       rows: model.rows(TABLE_NAME.ExerciseEdits).map((row) => exerciseEditsSchema.parse(row)),
       sets: model
@@ -1457,10 +1446,7 @@ describe('an exercise of the catalog', () => {
     tap(PART_TEST_ID.row(Sets, 1));
     tap(PART_TEST_ID.delete(OPEN));
     tap(Save);
-    expect(edits()).toEqual({
-      rows: [makeExerciseEdits({ id: testUuid(602), exerciseSlug: 'deadlift' })],
-      sets: [],
-    });
+    expect(edits()).toEqual({ rows: [], sets: [] });
     m.unmount();
     openCatalog('deadlift');
     expect(find(Reset)).toBeNull();
@@ -1528,10 +1514,7 @@ describe('an exercise of the catalog', () => {
     act(() => {
       byTestId(REST).blur();
     });
-    expect(edits()).toEqual({
-      rows: [makeExerciseEdits()],
-      sets: [],
-    });
+    expect(edits()).toEqual({ rows: [], sets: [] });
     expect(h.applied()).toBe(1);
     expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/quads');
     expect(toast()).toBe('toast.asInCatalog Присед');
@@ -1566,7 +1549,7 @@ describe('an exercise of the catalog', () => {
   describe('put in the archive', () => {
     const { Archive, Delete } = EXERCISE_TEST_ID;
     const archived = () =>
-      createSqliteReadModel(h.db, TEST_ID.User)
+      createSqliteReadModel(h.db)
         .rows(TABLE_NAME.ArchivedExercises)
         .map(({ exerciseSlug }) => exerciseSlug);
 

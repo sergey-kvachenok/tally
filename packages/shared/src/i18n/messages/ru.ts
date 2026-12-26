@@ -199,6 +199,12 @@ export const ru: Messages = {
   [MESSAGE_KEY.Retry]: 'Повторить',
   [MESSAGE_KEY.ErrorSomethingWrong]: 'Что-то пошло не так',
   [MESSAGE_KEY.ErrorStartFailed]: 'Не удалось запустить',
+  [MESSAGE_KEY.ErrorNewerDatabase]: 'Нужна новая версия Tally',
+  [MESSAGE_KEY.ErrorNewerDatabaseDetail]:
+    'Данные на телефоне записаны более новой версией. Обновите приложение, данные на месте.',
+  [MESSAGE_KEY.ErrorDamagedDatabase]: 'Данные повреждены',
+  [MESSAGE_KEY.ErrorDamagedDatabaseDetail]:
+    'Tally не может их прочитать. Ничего не удалено и не изменено.',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Настройки сохранены',
   [MESSAGE_KEY.ToastGestureFailed]: 'Не получилось, ничего не изменено',
   [MESSAGE_KEY.ToastUndoFailed]: 'Отменить не получилось',
