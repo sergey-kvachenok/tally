@@ -24,6 +24,7 @@ jobs:
     name: eas update (channel prod) · build · submit
     runs-on: ubuntu-latest
     env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -35,17 +36,23 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      # Without the action's `token`: given one, it prints `eas whoami` to the public log.
       - uses: expo/expo-github-action@v9
         with:
           eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Hide the Expo accounts in the public log
+        run: bash scripts/mask-expo-accounts.sh
       - run: pnpm install --frozen-lockfile
       # A build that exists is not submitted again: docs/setup.md, "Every day".
       - name: Does EAS have a native build for this runtime version?
         id: native-build
         run: pnpm native:check
+      # The app refuses to start without EXPO_PUBLIC_ENV; eas.json gives it to builds, not to updates.
+      # The other EXPO_PUBLIC_* come from the EAS environment.
       - name: Publish JS update
         working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_ENV: ${{ env.APP_ENV }}
         run: eas update --channel "$EAS_UPDATE_CHANNEL" --environment "$EAS_ENVIRONMENT" --auto --non-interactive
       - name: Upload the update's source maps to Sentry (skipped without SENTRY_AUTH_TOKEN)
         if: env.SENTRY_AUTH_TOKEN != ''

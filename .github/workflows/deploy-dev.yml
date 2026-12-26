@@ -54,11 +54,10 @@ jobs:
       - uses: expo/expo-github-action@v9
         with:
           eas-version: latest
-      # The links EAS prints name the account. Before any other EAS command, every account name the
-      # token can reach (a robot's too) and every e-mail is masked, and nothing of the answer shown. So
-      # is the Supabase project ref, which the address in the EAS environment holds.
-      - name: Hide the Expo accounts and the Supabase project in the public log
-        shell: bash
+      - name: Hide the Expo accounts in the public log
+        run: bash scripts/mask-expo-accounts.sh
+      # The address in the EAS environment holds it.
+      - name: Hide the Supabase project ref in the public log
         env:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_DEV }}
         run: |
@@ -66,17 +65,7 @@ jobs:
             echo "::error::Repository secret SUPABASE_PROJECT_REF_DEV is not set, so it cannot be masked (docs/setup.md, GitHub). Nothing was published."
             exit 1
           fi
-          account="$(eas whoami --json --non-interactive 2> /dev/null)" || account='{}'
-          jq --exit-status '.accounts | length > 0' <<< "$account" > /dev/null 2>&1 || {
-            echo "::error::eas whoami named no account to mask (EXPO_TOKEN). Nothing was published."
-            exit 1
-          }
-          text="$(eas whoami --non-interactive 2> /dev/null)"
-          {
-            echo "$SUPABASE_PROJECT_REF"
-            jq --raw-output '.accounts[].name, (.actor.displayName | sub(" \\(robot\\)$"; "") | select(. != "robot"))' <<< "$account"
-            grep --only-matching --extended-regexp '[^[:space:]]+@[^[:space:]]+' <<< "$text" || true
-          } | sed -e 's/%/%25/g' -e '/^$/d' -e 's/^/::add-mask::/'
+          echo "::add-mask::$SUPABASE_PROJECT_REF"
       - run: pnpm install --frozen-lockfile
       - name: Does EAS have a native build for this runtime version?
         id: native-build
