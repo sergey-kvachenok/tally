@@ -1,13 +1,13 @@
 import {
-  resolveSettings,
-  type SettingDefaults,
+  chosenOwnStep,
+  chosenStep,
+  NO_OWN_STEP,
+  type StepChange,
+  stepInUse,
+  type StepsInUnit,
   WEIGHT_STEPS,
-  withoutOwnWeightStep,
-  withOwnWeightStep,
-  withWeightStep,
 } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import type { ExerciseSettings } from '@tally/shared/model';
 
 import { ChoiceChips, FoldRow, OwnChip, takeFocusedField } from '@/components/ui';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
@@ -19,37 +19,36 @@ import { showRefused } from '@/lib/store/show-message';
 import { ownStepRules } from '../lib/set-fields';
 
 type Props = {
-  readonly settings: ExerciseSettings;
-  readonly defaults: SettingDefaults;
+  readonly steps: StepsInUnit;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
-  /** The change to make, on the latest settings; `isChosen`: a step was, and the row folds. */
-  readonly onChange: (
-    change: <S extends ExerciseSettings>(settings: S) => S,
-    isChosen: boolean,
-  ) => void;
+  /** `isChosen`: a step was, and the row folds. */
+  readonly onChange: (change: StepChange, isChosen: boolean) => void;
+  /** The last row of its group has no line under it. */
+  readonly isLast?: boolean;
   readonly testID: string;
 };
 
-/** «Шаг веса» (requirements 4.6): the offered steps and an own one, folded into the current one. */
+/** «Шаг веса» (requirements 4.6, 5.2): the offered steps and an own one, folded into the current one. */
 export const WeightStepRow = ({
-  settings,
-  defaults,
+  steps,
   isOpen,
   onToggle,
   onChange,
+  isLast = false,
   testID,
 }: Props) => {
   const t = useMessages();
   const format = useFormatMessage();
   const locale = useLocale();
-  const { weightUnit, weightStep, ownWeightStep } = resolveSettings(settings, defaults);
+  const { weightUnit, ownWeightStep } = steps;
+  const weightStep = stepInUse(steps);
   const unit = t(WEIGHT_UNIT_LABEL[weightUnit]);
   const rules = ownStepRules(weightUnit);
   const write = (step: number) => rules.kind.format(locale, step);
-  const usesOwn = settings.usesOwnWeightStep && ownWeightStep !== null;
+  const usesOwn = steps.usesOwnWeightStep && ownWeightStep !== null;
   const chooseOwn = (step: number) => {
-    onChange((now) => withOwnWeightStep(now, step, weightUnit), true);
+    onChange(chosenOwnStep(step), true);
   };
   return (
     <FoldRow
@@ -62,7 +61,7 @@ export const WeightStepRow = ({
       })}
       isOpen={isOpen}
       onToggle={onToggle}
-      isLast
+      isLast={isLast}
     >
       <ChoiceChips
         testID={testID}
@@ -73,7 +72,7 @@ export const WeightStepRow = ({
         selected={usesOwn ? null : String(weightStep)}
         onChoose={(step) => {
           if (!takeFocusedField()) return;
-          onChange((now) => withWeightStep(now, Number(step), weightUnit), true);
+          onChange(chosenStep(Number(step)), true);
         }}
       >
         <OwnChip
@@ -95,7 +94,7 @@ export const WeightStepRow = ({
               return false;
             }
             if (typed.value !== null) chooseOwn(typed.value);
-            else if (ownWeightStep !== null) onChange(withoutOwnWeightStep, false);
+            else if (ownWeightStep !== null) onChange(NO_OWN_STEP, false);
             return true;
           }}
         />

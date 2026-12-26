@@ -8,7 +8,7 @@ import type { CardExercise, CardSettings } from '../model/workout';
 
 /**
  * Whether an exercise can be put into a workout: one with a time comes with the timer of a set (step
- * 10b), and until then the list does not offer it and the command refuses it.
+ * 6b), and until then the list does not offer it and the command refuses it.
  */
 export const entersWorkout = (exercise: Recording): boolean => !hasTime(exercise);
 

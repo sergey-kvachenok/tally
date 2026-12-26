@@ -1,5 +1,11 @@
 import { COMMAND_KIND, type ImplementedKind } from '@tally/shared/commands';
-import { EMPTY_SET_VALUES, newSet, weightIn } from '@tally/shared/exercise';
+import {
+  chosenOwnStep,
+  chosenStep,
+  EMPTY_SET_VALUES,
+  newSet,
+  weightIn,
+} from '@tally/shared/exercise';
 import { TABLE_NAME } from '@tally/shared/model';
 import { cardExerciseOf, isDone } from '@tally/shared/workout';
 import {
@@ -61,14 +67,25 @@ describe('the workout in the store', () => {
   it.each([1, 2, 3])('point updates give what the full projection does (seed %i)', (seed) => {
     const h = running();
     const pick = seededPick(seed);
-    const undone = () => Object.values(h.store.getState().workoutSets).filter((s) => !isDone(s));
+    const any = <T>(of: readonly T[]): T | undefined => of[pick(Math.max(of.length, 1))];
+    const stored = () => Object.values(h.store.getState().workoutSets);
+    /** The sets of each card stand at 0..n-1, as the database has them. */
+    const places = () =>
+      Object.values(h.store.getState().workoutSetIds).map((ids) =>
+        ids.map((id) => h.store.getState().workoutSets[id]?.position),
+      );
     let undo: ReturnType<typeof h.run>['inverse'] = null;
-    for (let step = 0; step < 40; step += 1) {
+    for (let step = 0; step < 80; step += 1) {
       const n = 10_000 + step * 10;
-      const sets = undone();
-      const set = sets[pick(Math.max(sets.length, 1))];
+      const set = any(stored());
+      const toDo = any(stored().filter((one) => !isDone(one)));
+      const beside = any(
+        stored().filter(
+          ({ workoutExerciseId: card }) => h.store.getState().workoutSetIds[card]?.length !== 1,
+        ),
+      );
       const exercises = Object.keys(h.store.getState().exercises);
-      const gesture = pick(6);
+      const gesture = pick(12);
       if (undo !== null && gesture < 3) {
         expect(h.dispatch(undo, { undoable: false }).ok).toBe(true);
         undo = null;
@@ -77,12 +94,21 @@ describe('the workout in the store', () => {
       } else if (gesture < 3 || set === undefined) {
         const offered = [...exercises, ...SLUGS];
         h.add(n, offered[pick(offered.length)] ?? '', 1 + pick(3));
-      } else if (gesture === 3) {
-        h.run(COMMAND_KIND.CompleteWorkoutSet, { id: set.id, doneAt: TEST_NOW });
+      } else if (gesture < 5 && toDo !== undefined) {
+        h.run(COMMAND_KIND.CompleteWorkoutSet, { id: toDo.id, doneAt: TEST_NOW });
+      } else if (gesture < 7) {
+        const card = set.workoutExerciseId;
+        h.run(COMMAND_KIND.AddWorkoutSet, { id: testUuid(n), workoutExerciseId: card });
+      } else if (gesture < 9 && beside !== undefined) {
+        undo = h.run(COMMAND_KIND.DeleteWorkoutSet, { id: beside.id }).inverse;
+      } else if (gesture === 9) {
+        const change = pick(2) === 0 ? chosenStep(1) : chosenOwnStep(1 + pick(9));
+        h.run(COMMAND_KIND.ChangeWorkoutWeightStep, { id: set.workoutExerciseId, change });
       } else {
         h.run(COMMAND_KIND.EditWorkoutSet, { id: set.id, weight: 5 * pick(20) });
       }
       expectProjected(h);
+      for (const card of places()) expect(card).toEqual([...card.keys()]);
     }
   });
 
@@ -123,6 +149,19 @@ describe('the workout in the store', () => {
         }),
         edit: counted(() => h.run(COMMAND_KIND.EditWorkoutSet, { id, weight: 70 })),
         complete: counted(() => h.run(COMMAND_KIND.CompleteWorkoutSet, { id, doneAt: TEST_NOW })),
+        correct: counted(() => h.run(COMMAND_KIND.EditWorkoutSet, { id, reps: 4 })),
+        addSet: counted(() =>
+          h.run(COMMAND_KIND.AddWorkoutSet, {
+            id: testUuid(6_000),
+            workoutExerciseId: testUuid(1_000),
+          }),
+        ),
+        step: counted(() =>
+          h.run(COMMAND_KIND.ChangeWorkoutWeightStep, {
+            id: testUuid(1_000),
+            change: chosenStep(1),
+          }),
+        ),
       };
     };
     const few = statementsWith(1);
@@ -132,7 +171,11 @@ describe('the workout in the store', () => {
       add: { [`insert ${WorkoutExercises}`]: 1, [`insert ${WorkoutSets}`]: 1 },
       edit: { [`insert ${WorkoutSets}`]: 1 },
       complete: { [`insert ${WorkoutSets}`]: 1 },
+      correct: { [`insert ${WorkoutSets}`]: 1 },
+      addSet: { [`insert ${WorkoutSets}`]: 1 },
+      step: { [`insert ${WorkoutExercises}`]: 1 },
     });
+    expect(few.addSet).not.toHaveProperty(`insert ${WorkoutExercises}`);
     expect(few.edit).not.toHaveProperty(`insert ${WorkoutExercises}`);
   });
 
@@ -170,6 +213,32 @@ describe('the workout in the store', () => {
       expect(h.dispatch(inverse, { undoable: false }).ok).toBe(true);
       expect(db.statements()).toBeLessThanOrEqual(23);
       expect(cardsShown()).toBe(cards + 1);
+    },
+  );
+
+  it.each([
+    [1, 2],
+    [20, 50],
+  ])(
+    'a set deleted from the front and its «Отменить» are under a ceiling (%i cards, %i sets)',
+    (cards, sets) => {
+      const db = countingDb(openSettingsDb());
+      const h = running(db);
+      for (let card = 0; card < cards; card += 1) h.add(1_000 + card * 10, DEADLIFT.slug, 3);
+      h.add(5_000, SQUAT.slug, sets);
+      const before = h.store.getState().workoutSetIds[testUuid(5_000)];
+
+      db.reset();
+      const { inverse } = h.run(COMMAND_KIND.DeleteWorkoutSet, { id: testUuid(5_001) });
+      expect(db.statements()).toBeLessThanOrEqual(10);
+      expectProjected(h);
+
+      if (inverse === null) throw new Error('the delete has no «Отменить»');
+      db.reset();
+      expect(h.dispatch(inverse, { undoable: false }).ok).toBe(true);
+      expect(db.statements()).toBeLessThanOrEqual(9);
+      expectProjected(h);
+      expect(h.store.getState().workoutSetIds[testUuid(5_000)]).toEqual(before);
     },
   );
 

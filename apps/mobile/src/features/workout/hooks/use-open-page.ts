@@ -4,7 +4,7 @@ import { selectOpenSetId } from '../lib/read-workout';
 import { useIsSpread, useOpenedSetId } from './workout-ui-store';
 
 type OpenPage = {
-  /** The set on top; null: every set of the card is done. */
+  /** The set on top; null: every set of the card is done, and none of them was opened. */
   readonly setId: string | null;
   /** Its sets are shown one under another; without a set on top there is nothing to stack them under. */
   readonly isSpread: boolean;

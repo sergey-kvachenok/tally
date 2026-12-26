@@ -1,6 +1,6 @@
 import catalogSource from '@tally/shared/catalog.json';
 import { COMMAND_KIND } from '@tally/shared/commands';
-import { newSet, weightIn } from '@tally/shared/exercise';
+import { chosenOwnStep, newSet, weightIn } from '@tally/shared/exercise';
 import { cardExerciseOf, startSets } from '@tally/shared/workout';
 import { DEADLIFT, makeExerciseForm, TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
@@ -77,6 +77,44 @@ describe('a running workout', () => {
         [PULL_SET]: { doneAt: testIsoAt(200) },
       },
     });
+  });
+
+  it('keeps a corrected set done since the same time, a set more, one less, and its weight step', () => {
+    const app = beginWorkout();
+    const [second, third] = [testUuid(222), testUuid(223)];
+    for (const id of [second, third]) {
+      app.run({ kind: COMMAND_KIND.AddWorkoutSet, payload: { id, workoutExerciseId: PRESS } });
+    }
+    app.run({ kind: COMMAND_KIND.EditWorkoutSet, payload: { id: PRESS_SET, reps: 7 } });
+    app.run({ kind: COMMAND_KIND.DeleteWorkoutSet, payload: { id: second } });
+    app.run({
+      kind: COMMAND_KIND.ChangeWorkoutWeightStep,
+      payload: { id: PRESS, change: chosenOwnStep(7.5) },
+    });
+    const again = expectKept(app, {
+      workoutSetIds: { [PRESS]: [PRESS_SET, third] },
+      workoutSets: {
+        [PRESS_SET]: { reps: 7, doneAt: testIsoAt(90), position: 0 },
+        // The numbers of the last set when it was added.
+        [third]: { weight: 60, reps: 8, doneAt: null, position: 1 },
+      },
+      workoutExercises: {
+        [PRESS]: { ownWeightStep: 7.5, usesOwnWeightStep: true },
+        [PULL]: { ownWeightStep: null, usesOwnWeightStep: false },
+      },
+    });
+    expect(again.state().exercises[OWN]?.ownWeightStep).toBeNull();
+  });
+
+  it('has a deleted set back by «Отменить», done as it was', () => {
+    const app = beginWorkout();
+    app.run({
+      kind: COMMAND_KIND.AddWorkoutSet,
+      payload: { id: testUuid(222), workoutExerciseId: PRESS },
+    });
+    expectUndone(app, () =>
+      app.run({ kind: COMMAND_KIND.DeleteWorkoutSet, payload: { id: PRESS_SET } }),
+    );
   });
 
   it('has an exercise deleted with it back by «Отменить»', () => {

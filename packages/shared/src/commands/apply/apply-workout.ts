@@ -1,30 +1,28 @@
 import { exerciseAsEdited } from '../../exercise/catalog-edits';
 import { setsAsRecorded } from '../../exercise/exercise-form';
 import type { SettingDefaults } from '../../exercise/exercise-settings';
+import { hasWeight } from '../../exercise/exercise-type';
 import { isGroupArchived } from '../../exercise/groups';
 import { isWithinBounds } from '../../exercise/recorded-form';
+import { mayStepBy } from '../../exercise/step-change';
 import type { ExerciseFields, SetValues } from '../../model/exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
-import {
-  type CardExercise,
-  isRunning,
-  type Workout,
-  type WorkoutExercise,
-  type WorkoutSet,
-} from '../../model/workout';
-import { canBeDone, isDone, mayHold, setNumbersOf, setsOnDone } from '../../workout/card-sets';
+import { type CardExercise, type WorkoutSet } from '../../model/workout';
+import { setNumbersOf } from '../../workout/card-sets';
 import { cardSettingsOf, entersWorkout } from '../../workout/entry';
 import { REFUSAL_REASON } from '../refusal';
 import type { COMMAND_KIND } from '../vocabulary';
-import type { ApplyRefusal, Applier } from './apply-result';
+import type { Applier } from './apply-result';
 import { newCard } from './card-changes';
 import { openCatalogExerciseOf } from './catalog-exercise-of';
 import { knownGroups } from './known-groups';
+import { placeAtEnd } from './place-changes';
 import type { ReadModel } from './read-model';
 import { applied, insertRow, refuse, upsertRow } from './row-change-builders';
+import { type Found, runningWorkoutOf } from './running-workout-of';
 
-// The running workout (requirements 5.1, 5.2). None of these gestures has an «Отменить», so none has an
-// inverse (decisions/commands.md, "A workout is written by its gestures").
+// The running workout and its cards (requirements 5.1, 5.5); its sets: apply-workout-sets.ts. Which of the
+// gestures have an inverse: decisions/commands.md, "A workout is written by its gestures".
 
 /** «Пустая тренировка». One workout runs at a time; the table's unique index says the same. */
 export const applyStartWorkout: Applier<typeof COMMAND_KIND.StartWorkout> = (model, command) => {
@@ -32,14 +30,6 @@ export const applyStartWorkout: Applier<typeof COMMAND_KIND.StartWorkout> = (mod
   if (model.getRunningWorkout() !== null) return refuse(REFUSAL_REASON.ActiveWorkoutExists);
   const workout = { ...command.payload, finishedAt: null };
   return applied([insertRow(TABLE_NAME.Workouts, workout)]);
-};
-
-type Found<T> = ({ readonly ok: true } & T) | ApplyRefusal;
-
-const runningWorkoutOf = (model: ReadModel, id: string): Found<{ readonly workout: Workout }> => {
-  const workout = model.getWorkout(id);
-  if (workout === null) return refuse(REFUSAL_REASON.WorkoutNotFound);
-  return isRunning(workout) ? { ok: true, workout } : refuse(REFUSAL_REASON.WorkoutFinished);
 };
 
 /** The exercise as the library has it now; refused when it is not there or is in the archive. */
@@ -96,49 +86,23 @@ export const applyAddWorkoutExercise: Applier<typeof COMMAND_KIND.AddWorkoutExer
   const row = {
     ...card,
     ...cardSettingsOf(exercise, defaults),
-    position: (cards.at(-1)?.position ?? -1) + 1,
+    position: placeAtEnd(cards),
   };
   return applied(newCard(row, cardSetsOf(exercise, sets, defaults)));
 };
 
-type OpenSet = { readonly set: WorkoutSet; readonly card: WorkoutExercise };
-
-/** A set of the running workout that is still to be done. */
-const openSetOf = (model: ReadModel, id: string): Found<OpenSet> => {
-  const set = model.getWorkoutSet(id);
-  const card = set === null ? null : model.getWorkoutExercise(set.workoutExerciseId);
-  if (set === null || card === null) return refuse(REFUSAL_REASON.WorkoutSetNotFound);
+/** «Шаг веса» in a workout (requirements 5.2): of this card only, never of the library. */
+export const applyChangeWorkoutWeightStep: Applier<typeof COMMAND_KIND.ChangeWorkoutWeightStep> = (
+  model,
+  command,
+) => {
+  const { id, change } = command.payload;
+  const card = model.getWorkoutExercise(id);
+  if (card === null) return refuse(REFUSAL_REASON.WorkoutCardNotFound);
   const running = runningWorkoutOf(model, card.workoutId);
   if (!running.ok) return running;
-  return isDone(set) ? refuse(REFUSAL_REASON.WorkoutSetDone) : { ok: true, set, card };
-};
-
-/** The numbers of one set, and of no other. */
-export const applyEditWorkoutSet: Applier<typeof COMMAND_KIND.EditWorkoutSet> = (
-  model,
-  command,
-) => {
-  const { id, ...numbers } = command.payload;
-  const found = openSetOf(model, id);
-  if (!found.ok) return found;
-  const { card, set } = found;
-  if (!mayHold(card, { ...set, ...numbers })) return refuse(REFUSAL_REASON.ValueNotRecorded);
-  return applied([upsertRow(TABLE_NAME.WorkoutSets, { ...set, ...numbers })]);
-};
-
-/** «Готово»: the set is done with the numbers it has; the later ones get those they have none of (setsOnDone). */
-export const applyCompleteWorkoutSet: Applier<typeof COMMAND_KIND.CompleteWorkoutSet> = (
-  model,
-  command,
-) => {
-  const { id, doneAt } = command.payload;
-  const found = openSetOf(model, id);
-  if (!found.ok) return found;
-  const { card, set } = found;
-  if (!canBeDone(card, set)) return refuse(REFUSAL_REASON.WorkoutSetIncomplete);
-  return applied(
-    setsOnDone(card, model.getWorkoutSets([card.id]), set, doneAt).map((row) =>
-      upsertRow(TABLE_NAME.WorkoutSets, row),
-    ),
-  );
+  if (!hasWeight(card) || !mayStepBy(change, card.weightUnit)) {
+    return refuse(REFUSAL_REASON.ValueNotRecorded);
+  }
+  return applied([upsertRow(TABLE_NAME.WorkoutExercises, { ...card, ...change })]);
 };

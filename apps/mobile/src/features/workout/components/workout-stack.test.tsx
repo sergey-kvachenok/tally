@@ -98,13 +98,13 @@ it.each([
   expect(openSet()).toBe('3');
 });
 
-it('a tap on a set that is not done makes it the top page; a done one is no button', () => {
+it('a tap on a set makes it the top page, a done one too', () => {
   seedCard(app, 0, SQUAT.slug, EIGHTS, [0]);
   open();
   tapSlowly(LINE);
-  expect(byTestId(row(0)).getAttribute('role')).not.toBe('button');
   tapSlowly(row(0));
-  expect([isSpread(), openSet()]).toEqual([true, '2']);
+  expect([isSpread(), openSet()]).toEqual([false, '1']);
+  tapSlowly(LINE);
   tapSlowly(row(3));
   expect([isSpread(), openSet()]).toEqual([false, '4']);
 });

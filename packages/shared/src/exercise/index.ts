@@ -3,6 +3,7 @@
 
 export * from './convert-measure';
 export * from './weight-step';
+export * from './step-change';
 export * from './exercise-settings';
 export * from './exercise-type';
 export * from './set-editor';

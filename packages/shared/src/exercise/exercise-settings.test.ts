@@ -6,11 +6,10 @@ import {
   withEquipment,
   withOwnEquipment,
   withoutOwnEquipment,
-  withoutOwnWeightStep,
   withTimerMode,
-  withOwnWeightStep,
-  withWeightStep,
+  withStepChange,
 } from './exercise-settings';
+import { chosenOwnStep, chosenStep, NO_OWN_STEP } from './step-change';
 
 const KG = { weightUnit: 'kg', distanceUnit: 'km', defaultRestSec: 90 } as const;
 const LB = { weightUnit: 'lb', distanceUnit: 'mi', defaultRestSec: 120 } as const;
@@ -58,25 +57,29 @@ describe('the settings of an exercise', () => {
   });
 
   it('a step of kilograms says nothing in pounds, though the exercise follows the app’s unit', () => {
-    const chosen = withWeightStep(EMPTY, 0.5, 'kg');
-    const own = withOwnWeightStep(EMPTY, 7.5, 'kg');
+    const chosen = withStepChange(EMPTY, chosenStep(0.5), 'kg');
+    const own = withStepChange(EMPTY, chosenOwnStep(7.5), 'kg');
     expect([stepOf(chosen, KG), stepOf(chosen, LB)]).toEqual([0.5, 5]);
     expect([stepOf(own, KG), stepOf(own, LB)]).toEqual([7.5, 5]);
     expect(resolveSettings(own, LB).ownWeightStep).toBeNull();
     // Nor is it kept beside a step chosen in pounds.
-    expect(withWeightStep(own, 10, 'lb').ownWeightStep).toBeNull();
+    expect(withStepChange(own, chosenStep(10), 'lb').ownWeightStep).toBeNull();
   });
 
   it('another step does not wipe the own one', () => {
-    const settings = withWeightStep(withOwnWeightStep(EMPTY, 7.5, 'kg'), 1, 'kg');
+    const settings = withStepChange(
+      withStepChange(EMPTY, chosenOwnStep(7.5), 'kg'),
+      chosenStep(1),
+      'kg',
+    );
     expect(resolveSettings(settings, KG)).toMatchObject({ weightStep: 1, ownWeightStep: 7.5 });
   });
 
   it('a change of the equipment returns the step to the equipment’s and keeps the own values', () => {
-    const smith = withOwnEquipment(withOwnWeightStep(EMPTY, 7.5, 'kg'), 'Смит');
+    const smith = withOwnEquipment(withStepChange(EMPTY, chosenOwnStep(7.5), 'kg'), 'Смит');
     expect(smith).toMatchObject({ equipment: null, ownEquipment: 'Смит', usesOwnEquipment: true });
     expect(resolveSettings(smith, KG)).toMatchObject({ weightStep: 2.5, ownWeightStep: 7.5 });
-    const machine = withEquipment(withWeightStep(smith, 1, 'kg'), 'machine');
+    const machine = withEquipment(withStepChange(smith, chosenStep(1), 'kg'), 'machine');
     expect(machine).toMatchObject({ ownEquipment: 'Смит', usesOwnEquipment: false });
     expect(stepOf(machine, KG)).toBe(5);
     expect(withEquipment(machine, null).equipment).toBeNull();
@@ -84,15 +87,17 @@ describe('the settings of an exercise', () => {
 
   // Requirements 4.6 «Ввод с клавиатуры»: an emptied field is an empty value.
   it('an emptied own step or equipment is no more; another one that is chosen stays', () => {
-    const own = withOwnWeightStep(EMPTY, 7.5, 'kg');
-    expect(resolveSettings(withoutOwnWeightStep(own), KG)).toMatchObject({
+    const own = withStepChange(EMPTY, chosenOwnStep(7.5), 'kg');
+    expect(resolveSettings(withStepChange(own, NO_OWN_STEP, 'kg'), KG)).toMatchObject({
       weightStep: 2.5,
       ownWeightStep: null,
     });
-    expect(stepOf(withoutOwnWeightStep(withWeightStep(own, 1, 'kg')), KG)).toBe(1);
+    expect(
+      stepOf(withStepChange(withStepChange(own, chosenStep(1), 'kg'), NO_OWN_STEP, 'kg'), KG),
+    ).toBe(1);
     const smith = withOwnEquipment(EMPTY, 'Смит');
     expect(withoutOwnEquipment(smith)).toMatchObject(EMPTY);
-    const machine = withWeightStep(withEquipment(smith, 'machine'), 1, 'kg');
+    const machine = withStepChange(withEquipment(smith, 'machine'), chosenStep(1), 'kg');
     expect(withoutOwnEquipment(machine)).toMatchObject({
       equipment: 'machine',
       ownEquipment: null,

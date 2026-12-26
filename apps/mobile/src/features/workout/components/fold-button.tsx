@@ -26,7 +26,6 @@ export const FoldButton = ({ onPress }: Props) => {
         flexDirection: 'row',
         alignItems: 'center',
         gap: fold.gap,
-        marginTop: fold.top,
         marginBottom: fold.bottom,
         paddingLeft: fold.left,
         paddingRight: fold.right,

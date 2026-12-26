@@ -44,6 +44,20 @@ export const canBeDone = (card: Recording, numbers: SetNumbers): boolean => {
   return setFieldsOf(card).every((field) => done[field] !== null);
 };
 
+/**
+ * The numbers of a set after some of them changed. A done set never gets an empty one: null when it would,
+ * and an added weight that is emptied is recorded as at «Готово».
+ */
+export const editedNumbers = (
+  card: Recording,
+  set: SetNumbers & Pick<WorkoutSet, 'doneAt'>,
+  changed: Partial<SetNumbers>,
+): SetNumbers | null => {
+  const numbers = { ...setNumbersOf(set), ...changed };
+  if (!isDone(set)) return numbers;
+  return canBeDone(card, numbers) ? numbersDone(card, numbers) : null;
+};
+
 export const isDone = ({ doneAt }: Pick<WorkoutSet, 'doneAt'>): boolean => doneAt !== null;
 
 export const doneCount = (sets: readonly Pick<WorkoutSet, 'doneAt'>[]): number =>

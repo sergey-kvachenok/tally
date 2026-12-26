@@ -346,7 +346,7 @@ export const LAYOUT = {
     /** The round arrow at the end of that line and of «Свернуть». */
     arrow: 24,
     /** «Свернуть» under the spread sets. */
-    fold: { top: 10, bottom: 8, height: 32, left: 12, right: 6, gap: 4 },
+    fold: { bottom: 8, height: 32, left: 12, right: 6, gap: 4 },
     complete: { top: 8, bottom: 10, height: 56, radius: 14, gap: 8 },
     /** `labelLeast`: with less room for its icon and text the button goes under them. */
     begun: { top: 8, bottom: 2, vertical: 10, side: 12, radius: 12, gap: 8, labelLeast: 164 },

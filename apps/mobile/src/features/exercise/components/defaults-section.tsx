@@ -1,4 +1,11 @@
-import { hasDistance, hasWeight, isWeightAdded, resolveSettings } from '@tally/shared/exercise';
+import {
+  hasDistance,
+  hasWeight,
+  isWeightAdded,
+  resolveSettings,
+  resolveSteps,
+  withStepChange,
+} from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { EXERCISE_TEST_ID } from '@tally/shared/model';
 import { View } from 'react-native';
@@ -89,16 +96,16 @@ export const DefaultsSection = ({ form, fold, onToggle }: Props) => {
           {isWeighted ? (
             <WeightStepRow
               testID={EXERCISE_TEST_ID.WeightStep}
-              settings={draft}
-              defaults={form.defaults}
+              steps={resolveSteps(draft, form.defaults)}
               isOpen={fold.open === 'weightStep'}
               onToggle={() => {
                 onToggle('weightStep');
               }}
               onChange={(change, isChosen) => {
-                form.edit(change);
+                form.edit((now) => withStepChange(now, change, weightUnit));
                 if (isChosen) fold.fold();
               }}
+              isLast
             />
           ) : null}
         </Card>

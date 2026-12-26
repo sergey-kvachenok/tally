@@ -1,5 +1,6 @@
 import type { DistanceUnit, WeightUnit } from '../model/constants';
 import type { PlannedSet, SetValues } from '../model/exercise';
+import { EXERCISE_SETS_MAX } from '../model/exercise-constants';
 import { convertDistance, convertWeight, type Reading } from './convert-measure';
 
 // The set editor's rules (requirements 4.6 «По умолчанию»): what a gesture makes of the list of
@@ -55,15 +56,28 @@ export const editSet = <S extends PlannedSet>(
     return at > index && !set.isCustomized ? { ...set, ...values } : set;
   });
 
-/** One more set with the numbers of the last. */
-export const addSet = <S extends PlannedSet>(sets: SetList<S>, id: string): SetList<S> =>
-  sets.flatMap((set, at) =>
-    at === sets.length - 1 ? [set, { ...set, id, isCustomized: false }] : [set],
-  );
+/** Whether one more set may join these. */
+export const hasRoomForSet = (sets: readonly unknown[]): boolean => sets.length < EXERCISE_SETS_MAX;
 
-/** The list without the set at `index`; the only set stays. */
+/** The set whose numbers one more gets: the last. */
+export const setToRepeat = <S>(sets: readonly S[]): S | undefined => sets.at(-1);
+
+/** The only set stays: it cannot be deleted. */
+export const isOnlySet = (sets: readonly unknown[]): boolean => sets.length === 1;
+
+/** One more set with the numbers of the last. */
+export const addSet = <S extends PlannedSet>(sets: SetList<S>, id: string): SetList<S> => {
+  const last = setToRepeat(sets);
+  return last === undefined ? sets : [...sets, { ...last, id, isCustomized: false }];
+};
+
+/** The list without the set at `index`. */
 export const removeSet = <S extends PlannedSet>(sets: SetList<S>, index: number): SetList<S> =>
-  sets.length === 1 ? sets : sets.filter((_set, at) => at !== index);
+  isOnlySet(sets) ? sets : sets.filter((_set, at) => at !== index);
+
+/** Where the set to open is among those `left` once the open one at `index` is gone: the next, or the last. */
+export const placeAfterRemoved = (index: number, left: readonly unknown[]): number =>
+  Math.min(index, left.length - 1);
 
 /** The first `count` sets with nothing entered. */
 export const emptiedSets = <S extends PlannedSet>(sets: SetList<S>, count: number): SetList<S> =>

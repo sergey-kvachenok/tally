@@ -2,6 +2,7 @@ import {
   addSet,
   editSet,
   type Group,
+  placeAfterRemoved,
   removeSet,
   switchDistanceUnit,
   switchType,
@@ -113,11 +114,10 @@ export const useExerciseForm = (given: OpenedForm, inArchive: InArchive | null) 
     (index: number) => {
       change(({ draft, ...now }) => {
         const sets = [...removeSet(draft.sets, index)];
-        const last = sets.length - 1;
         return {
           ...now,
           keepsSetCount: true,
-          openSet: Math.min(now.openSet, last),
+          openSet: placeAfterRemoved(index, sets),
           draft: { ...draft, sets },
         };
       });

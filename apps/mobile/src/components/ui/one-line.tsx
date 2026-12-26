@@ -4,13 +4,16 @@ import { StyleSheet, View } from 'react-native';
 type Props = {
   /** The view as wide as the text in it. */
   readonly ref: Ref<ComponentRef<typeof View>>;
+  readonly onLayout?: () => void;
   readonly children: ReactNode;
 };
 
 /** Gives a text all the width it asks for, however narrow the place it is centred in. */
-export const OneLine = ({ ref, children }: Props) => (
+export const OneLine = ({ ref, onLayout, children }: Props) => (
   <View style={styles.room}>
-    <View ref={ref}>{children}</View>
+    <View ref={ref} onLayout={onLayout}>
+      {children}
+    </View>
   </View>
 );
 

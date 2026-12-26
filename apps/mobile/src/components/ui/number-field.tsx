@@ -13,6 +13,7 @@ import { useFocusedField } from './focused-field';
 import { OneLine } from './one-line';
 import { useIsReadOnly } from './read-only';
 import { useFittedSize } from './use-fitted-size';
+import { useIndent } from './use-indent';
 
 type Props = {
   readonly value: string;
@@ -45,7 +46,12 @@ export const NumberField = ({
   const { input, isFocused, onFocus, onBlur } = useFocusedField(onLeave);
   const scale = Math.max(fontScale, 1);
   const { size: full } = theme.type.number;
-  const { size, place, line, onLayout } = useFittedSize(value, full);
+  const shown = value === '' ? placeholder : value;
+  const { size, place, line, onLayout, onLineLayout, of } = useFittedSize(shown, full);
+  // On Android a centred field of one line can scroll sideways, whatever it holds, and so it keeps every
+  // swipe that begins on it from the screen (ReactEditText, `onTouchEvent`). So the number is centred by the
+  // room before it, and by `textAlign` only while it is typed: each digit would move a frame late otherwise.
+  const { indent, onIndentLayout } = useIndent(of, line, place);
   // The input is taller than its number, for the finger; the margins give that height back, so
   // the number, its underline and the row stay where they are.
   const extra = Math.max(0, (theme.touch.minDp - full * scale) / 2);
@@ -81,17 +87,24 @@ export const NumberField = ({
         style={{
           ...font,
           ...padding,
+          paddingLeft: isFocused ? 0 : indent,
           width: '100%',
           color: theme.colors.text,
           fontSize: size,
-          textAlign: 'center',
+          textAlign: isFocused ? 'center' : 'left',
           textAlignVertical: 'center',
         }}
       />
       {/* A field cannot tell how wide its text is: the same text beside it, not seen, does. */}
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.unseen}>
-        <OneLine ref={line}>
-          <Text style={{ ...font, fontSize: size }}>{value}</Text>
+        <OneLine
+          ref={line}
+          onLayout={() => {
+            onLineLayout();
+            onIndentLayout();
+          }}
+        >
+          <Text style={{ ...font, fontSize: size }}>{shown}</Text>
         </OneLine>
       </View>
       {size === full ? null : (

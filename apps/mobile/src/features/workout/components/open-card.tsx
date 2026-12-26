@@ -1,11 +1,11 @@
-import { stepInUse } from '@tally/shared/exercise';
+import { isOnlySet, stepInUse } from '@tally/shared/exercise';
 import { WORKOUT_TEST_ID, type WorkoutExercise, type WorkoutSet } from '@tally/shared/model';
 import { isDone } from '@tally/shared/workout';
 import type { ComponentRef, RefObject } from 'react';
 import { View } from 'react-native';
 
 import { UiText } from '@/components/ui';
-import { SetList, useSetLooks } from '@/features/exercise';
+import { AddSetButton, SetList, useSetLooks } from '@/features/exercise';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { useOpenPage } from '../hooks/use-open-page';
@@ -26,14 +26,15 @@ type Props = {
 
 /**
  * The open exercise (requirements 5.2): its open set as the top page of a stack, or spread out, a row per
- * set in the list the form of an exercise has. Once every set is done it is spread and stays so.
+ * set in the list the form of an exercise has. Once every set is done it is spread, until one of them is
+ * opened.
  */
 export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
   const { title, top, side, bottom } = useTheme().theme.layout.workout.open;
   const { weightUnit, distanceUnit } = card;
   const looks = useSetLooks(card, { weightUnit, weightStep: stepInUse(card), distanceUnit });
   const { setId, isSpread } = useOpenPage(card.workoutId, card.id);
-  const { spread, fold, openAt } = useStackGestures(card.id);
+  const { spread, fold, openAt, add } = useStackGestures(card);
   const at = sets.findIndex(({ id }) => id === setId);
   const set = sets[at];
   const page =
@@ -45,6 +46,7 @@ export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
         set={set}
         index={at}
         looks={looks}
+        isOnly={isOnlySet(sets)}
         onOpenCard={onOpenCard}
         frame={frame}
       />
@@ -89,6 +91,7 @@ export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
           >
             {page}
           </SetList>
+          <AddSetButton testID={WORKOUT_TEST_ID.Rows} sets={sets} open={at} onPress={add} />
           {page === null ? null : <FoldButton onPress={fold} />}
         </>
       ) : (

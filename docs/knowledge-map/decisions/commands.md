@@ -28,12 +28,14 @@ adds its rules here.
 - **Voice flag:** `voice.md`.
 - **Cards stay at positions 0..n-1.** A card entering at p moves the cards at or after p down
   by one, a card leaving p moves the cards after it up by one; a reorder names every
-  card once. So adding and removing a card are exact inverses.
+  card once. So adding and removing a card are exact inverses. The sets of a card keep their places
+  the same way (`packages/shared/src/commands/apply/place-changes.ts`).
 - **Restore = the same create command.** A create carries the whole entity (a card with its
   sets as rows), so the inverse of its delete restores it exactly, with its own ids and place.
   A create that is not destructive (a new own exercise) has no inverse. The delete of an own
   exercise has an inverse of its own kind, `RestoreExercise` (below): its create is a form, which checks
-  more than the tables do.
+  more than the tables do. So has the delete of a set of a workout, `RestoreWorkoutSet`: the create of
+  one takes its numbers from the last set.
 - **An own exercise is deleted with its sets by one command.** `DeleteExercise` names every set the
   phone has of it (above, "Apply seam"), and every card it has in the running workout with its sets,
   done ones too (requirements 4.7); the other cards close up. Which cards those are the sheet and the
@@ -51,9 +53,18 @@ adds its rules here.
   its numbers fill in one command (`setsOnDone`, `packages/shared/src/workout/card-sets.ts`): what
   passes on is the plan the set holds, never what a timer measured (step 6b). Whether a set can be
   done the screen and the applier ask one predicate (`canBeDone`, the same file). A set that is done
-  is neither done again nor changed by these commands (changing it: step 5a). Which set is next is
-  said by `nextTurn` (`packages/shared/src/workout/turns.ts`), and no command stores it. None of these
-  four has an inverse: the requirements give them no «Отменить».
+  is not done again; `EditWorkoutSet` corrects its numbers, and it stays done since the same time. None
+  of them is ever left empty (`editedNumbers`, the same file). Which set is next is said by `nextTurn`
+  (`packages/shared/src/workout/turns.ts`), and no command stores it. `AddWorkoutSet` names the card and
+  the id of the set, and the applier takes the numbers from the last set of the card (`setToRepeat`,
+  `packages/shared/src/exercise/set-editor.ts`, as the form does). `DeleteWorkoutSet` takes a set out, done
+  or not, but never the only one; its inverse carries the whole row, and is refused once the card is gone,
+  is full or its workout runs no more. No other of these gestures has an inverse: the requirements give
+  them no «Отменить».
+- **The weight step of a workout is of its card.** `ChangeWorkoutWeightStep` carries one choice of the row
+  «Шаг веса» (`StepChange`, `packages/shared/src/exercise/step-change.ts`), which the form of an exercise
+  applies to its settings (`withStepChange`) and a workout to the card; the library never follows. A card
+  keeps the offered step under an own one, so an own step that is emptied returns to it.
 - **An exercise with a time enters a workout from step 6b**, with the timer of a set. Until then the
   list does not offer it and the command refuses it, by one predicate (`entersWorkout`,
   `packages/shared/src/workout/entry.ts`), which goes with that step.
@@ -107,9 +118,10 @@ adds its rules here.
   are pure functions of `packages/shared/src/exercise`, over the shape every planned set shares
   (`plannedSetShape`). The list itself is `SetEditor` (`apps/mobile/src/features/exercise`): it takes
   the sets and says what the user did, and knows neither a command nor whose sets they are. The form
-  of an exercise uses both. A workout takes from there the open set with its numbers and buttons and,
-  when its sets are spread out, the list of rows (`SetList`); what a gesture does to the sets of a card is
-  the workout's (above), since there an edit changes its own set only.
+  of an exercise uses both. A workout takes from there the open set with its numbers and buttons, the row
+  «Шаг веса» and, when its sets are spread out, the list of rows (`SetList`) and «+ Подход»
+  (`AddSetButton`); what a gesture does to the sets of a card is the workout's (above), since there an
+  edit changes its own set only.
 - **A form keeps its changes to itself until it is saved.** Nothing of it is a command before
   «Создать» or «Сохранить», so leaving it needs no undo, and it is not among the actions that ask
   first (requirements 1 «Общее»). A save takes the field that is still being typed in first, and a
