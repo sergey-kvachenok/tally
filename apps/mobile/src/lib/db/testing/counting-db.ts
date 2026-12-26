@@ -40,6 +40,7 @@ export const countingDb = (raw: LocalDb): CountingDb => {
       count(sql);
       raw.exec(sql);
     },
+    inTransaction: () => raw.inTransaction(),
   });
   return {
     ...counted,

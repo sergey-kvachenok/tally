@@ -18,6 +18,7 @@ export const openNodeLocalDb = (): LocalDb => {
     exec: (sql) => {
       db.exec(sql);
     },
+    inTransaction: () => db.isTransaction,
   });
 };
 

@@ -19,6 +19,7 @@ export const openLocalDb = (): LocalDb => {
     exec: (sql) => {
       native.execSync(sql);
     },
+    inTransaction: () => native.isInTransactionSync(),
   });
   migrateLocalDb(db);
   return db;

@@ -1,6 +1,8 @@
 import type { Command } from '@tally/shared/commands';
 import { MESSAGE_KEY, type MessageRef } from '@tally/shared/i18n';
 
+import { ERROR_KIND } from '../errors/constants';
+import type { ReportError } from '../errors/error-sink';
 import {
   type AnyDispatchInput,
   type Dispatch,
@@ -69,12 +71,20 @@ export const runInverses = (
   return failure;
 };
 
+type GroupDeps = {
+  readonly dispatch: Dispatch;
+  readonly toasts: ToastStore;
+  readonly gesture: GestureRunner;
+  readonly report: ReportError;
+};
+
+/** A group never throws: one whose transaction could not end is reported, and rolled back as a refused one is. */
 export const createDispatchGroup =
-  (dispatch: Dispatch, toasts: ToastStore, gesture: GestureRunner): DispatchGroup =>
+  ({ dispatch, toasts, gesture, report }: GroupDeps): DispatchGroup =>
   (inputs, message) => {
     const results: DispatchResult[] = [];
     const inverses: Command[] = [];
-    const done = allOrNothing(gesture, (abort) => {
+    const apply = (abort: () => never): void => {
       for (const input of inputs) {
         // The union of inputs joins Dispatch's generic; each input is one kind's own shape.
         const result = dispatch(input as Command, noUndo);
@@ -83,8 +93,16 @@ export const createDispatchGroup =
         if (inverse === null) abort();
         else inverses.unshift(inverse);
       }
-    });
-    if (!done) {
+    };
+    const isDone = (): boolean => {
+      try {
+        return allOrNothing(gesture, apply);
+      } catch (error) {
+        report(ERROR_KIND.LocalApply, 'a group of commands not applied', error);
+        return false;
+      }
+    };
+    if (!isDone()) {
       showToast(toasts, {
         kind: TOAST_KIND.Refusal,
         message: { key: MESSAGE_KEY.ToastGestureFailed },

@@ -3,10 +3,11 @@ import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
+import { failingDb } from '../db/testing/failing-db';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createDispatchGroup, runInverses } from './dispatch-group';
 import { DISPATCH_FAILURE } from './dispatch-types';
-import { createHarness, settingsInput } from './testing/harness';
+import { createHarness, openSettingsDb, settingsInput } from './testing/harness';
 
 const message = { key: MESSAGE_KEY.ToastUpdateSettings };
 
@@ -14,8 +15,11 @@ const message = { key: MESSAGE_KEY.ToastUpdateSettings };
 const REFUSED = { kind: COMMAND_KIND.DeleteExercise, payload: { id: testUuid(99) } } as const;
 
 const setup = () => {
-  const h = createHarness();
-  return { h, group: createDispatchGroup(h.dispatch, h.toasts, h.gesture) };
+  const db = failingDb(openSettingsDb());
+  const h = createHarness(db);
+  const reported: string[] = [];
+  const report = (kind: string, operation: string) => reported.push(`${kind}: ${operation}`);
+  return { h, db, reported, group: createDispatchGroup({ ...h, report }) };
 };
 
 const settingsOf = (h: ReturnType<typeof setup>['h']) => {
@@ -50,6 +54,21 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
       { ok: false },
       { ok: false, refusal: REFUSAL_REASON.ExerciseNotFound },
     ]);
+    expect(h.store.getState()).toEqual(shown);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
+    expect(h.toasts.getState().current).toMatchObject({
+      kind: 'refusal',
+      message: { key: MESSAGE_KEY.ToastGestureFailed },
+    });
+  });
+
+  it('whose transaction cannot end is answered as failed, reported and leaves nothing', () => {
+    const { h, db, group, reported } = setup();
+    const [before, shown] = [snapshotLocalDb(h.db), h.store.getState()];
+    db.failOnce('RELEASE tx_0');
+    const results = group([settingsInput({ theme: 'night' })], message);
+    expect(results).toMatchObject([{ ok: false, reason: DISPATCH_FAILURE.LocalApplyFailed }]);
+    expect(reported).toEqual(['local_apply: a group of commands not applied']);
     expect(h.store.getState()).toEqual(shown);
     expect(snapshotLocalDb(h.db)).toEqual(before);
     expect(h.toasts.getState().current).toMatchObject({

@@ -49,8 +49,9 @@ export const undoToast = (toast: UndoableToast): boolean => {
 };
 
 /** Several commands as one gesture with one toast (dispatch-group.ts). */
-export const dispatchGroup: DispatchGroup = createDispatchGroup(
-  dispatchCommand,
-  toastStore,
-  runGesture,
-);
+export const dispatchGroup: DispatchGroup = createDispatchGroup({
+  dispatch: dispatchCommand,
+  toasts: toastStore,
+  gesture: runGesture,
+  report: reportError,
+});
