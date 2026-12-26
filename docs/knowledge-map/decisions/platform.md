@@ -1,12 +1,15 @@
 # Decisions — platform
 
-Still in the code: the Supabase project behind `deploy-dev` and `deploy-prod` until step 2b (the dev
-project itself is switched off, with the owner's word, after step 3a is checked) and the states of
-the sync in the preview and the screenshots until step 3a. Nothing of it is extended.
+Still in the code until step 3a: the address and the key of the dev project of Supabase, which reach
+the app from the EAS environment (`docs/setup.md`, "Expo / EAS"), and the states of the sync in the
+preview and the screenshots. Nothing of it is extended.
 
 - **Stack.** React Native + Expo (development build via EAS; Expo Go is not supported because of
   native modules), TypeScript, expo-router, SQLite on the phone; Android first, iOS after the public
-  release (the plan). The server of step 19 is not chosen (`account.md`).
+  release (the plan). The server of step 19: `account.md`, "The server".
+- **The dev project of Supabase** (owner, 26 Dec 2026) is never switched off: the server of step 19
+  is built on it. Nothing deploys to it any more. After step 3a is checked it is emptied, with the
+  owner's word, of the old tables, functions and test users, and kept.
 - **Two environments on one phone.** `APP_ENV` (dev / prod) selects `app.tally.dev` / `app.tally`,
   the name "Tally Dev" / "Tally" and the EAS Update channel `dev` / `prod`. Keys live in GitHub /
   EAS Secrets.

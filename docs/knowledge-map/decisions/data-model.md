@@ -5,9 +5,8 @@ what the schema adds. The schema grows step by step from these rules; a table, a
 function named below that the code does not have is the target of the step that builds it. How the
 database is opened, checked and migrated: `local-data.md`.
 
-Still in the code: the server's schema (`supabase/`) and the keys generated from it until step 2b;
-the owner (`user_id`) and the clocks (`client_ts`, `updated_at`) of every row, and the row of edits a
-reset leaves empty, until step 3b. Nothing of it is extended.
+Still in the code until step 3b: the owner (`user_id`) and the clocks (`client_ts`, `updated_at`) of
+every row, and the row of edits a reset leaves empty. Nothing of it is extended.
 
 ## Shape and integrity
 
@@ -23,10 +22,12 @@ reset leaves empty, until step 3b. Nothing of it is extended.
   of a set) is a column with a meaning of its own.
 - **Table shapes have one owner**, the Zod row schema of the table (the user's tables:
   `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the
-  service tables: `apps/mobile/src/lib/db`). The phone's tables are generated from it: the column
-  names, storage types, nullability, keys, unique indexes, among them the ones over the rows where a
-  column is null, and from step 3b the checks and the references. A rule between two columns of a
-  row is in `ROW_RULES` (a weight needs its unit). Which fields an exercise of each type has and
+  service tables: `apps/mobile/src/lib/db`). What a schema does not say of a user's table is declared
+  beside it, typed by its fields: its key, what is unique, also over the rows where a column is null,
+  which row it goes with, and the operations a command may write (`TABLE_FACTS`). A rule between two
+  columns of a row is in `ROW_RULES` (a weight needs its unit). The phone's tables are generated from
+  these: the column names, storage types, nullability, keys, unique indexes, and from step 3b the
+  checks and the references. Which fields an exercise of each type has and
   what the texts of the catalog may hold is checked on the catalog's source, not by the database.
 - **Enum-like columns are text + check** under the `as const` constants of `packages/shared` (the
   owner), generated from them with the table's shape (`deliberate-twins.md`).
