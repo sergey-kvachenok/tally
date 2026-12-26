@@ -15,9 +15,9 @@ import {
 import { hasNoRepeatedSet } from './exercise-form';
 import { patchPayload } from './fields';
 
-/** StartWorkout: the id of the new workout and when it began. */
+/** StartWorkout: the id of the new workout, when it began and the day it was there (localDayOf). */
 export const startWorkoutPayloadSchema = z.strictObject(
-  workoutSchema.pick({ id: true, startedAt: true }).shape,
+  workoutSchema.pick({ id: true, startedAt: true, localDay: true }).shape,
 );
 
 /** The sets a card starts with, in their order and in the units they were entered in. */

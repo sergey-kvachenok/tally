@@ -14,16 +14,17 @@ import {
   uuidSchema,
 } from '@tally/shared/model';
 
+import { sqlText } from '../sql-text';
+
 // The checks of a table, rendered from what its row schema says: of each column alone (storageOf) and of
 // the columns of a row together (ROW_RULES). A check is a sentence SQLite answers true or false, never
 // null, which would pass: a column that may be null is asked about first.
 
-const text = (value: string): string => `'${value.replaceAll("'", "''")}'`;
 const charactersSql = (characters: string): string =>
   `char(${Array.from(characters, (character) => String(character.codePointAt(0))).join(', ')})`;
 const allOf = (...parts: readonly string[]): string => parts.join(' AND ');
 const isOfType = (column: string, type: 'text' | 'integer' | 'real'): string =>
-  `typeof(${column}) = ${text(type)}`;
+  `typeof(${column}) = ${sqlText(type)}`;
 
 /** What GLOB reads as the expression does: classes of characters, and the characters of a uuid. */
 const GLOB_PATTERN = /^(?:\[[0-9a-zA-Z-]+\]|[0-9a-f-])+$/;
@@ -57,7 +58,7 @@ const KIND_CHECK: Readonly<Record<StorageKind, (column: string) => string>> = {
     allOf(
       isOfType(column, 'text'),
       `length(CAST(${column} AS BLOB)) = length(${column})`,
-      `(${UUID_GLOBS.map((glob) => `${column} GLOB ${text(glob)}`).join(' OR ')})`,
+      `(${UUID_GLOBS.map((glob) => `${column} GLOB ${sqlText(glob)}`).join(' OR ')})`,
     ),
   [STORAGE_KIND.Timestamp]: (column) => isOfType(column, 'text'),
   [STORAGE_KIND.Integer]: (column) =>
@@ -72,12 +73,12 @@ const KIND_CHECK: Readonly<Record<StorageKind, (column: string) => string>> = {
 const domainSql = (column: string, check: ColumnCheck): string => {
   switch (check.kind) {
     case COLUMN_CHECK.OneOf:
-      return `${column} IN (${check.values.map(text).join(', ')})`;
+      return `${column} IN (${check.values.map(sqlText).join(', ')})`;
     case COLUMN_CHECK.StoredInstant:
       // The text SQLite itself writes for the instant it reads: IS is false where it reads none.
       return allOf(
         `${column} GLOB '[0-9][0-9][0-9][0-9]-*'`,
-        `${column} >= ${text(TIMESTAMP_MIN)}`,
+        `${column} >= ${sqlText(TIMESTAMP_MIN)}`,
         `${column} IS strftime('%Y-%m-%dT%H:%M:%fZ', ${column}, '+0 seconds')`,
       );
     case COLUMN_CHECK.NoneOrAtLeast:
@@ -94,6 +95,13 @@ const domainSql = (column: string, check: ColumnCheck): string => {
         `instr(${column}, char(0)) = 0`,
         `trim(${column}, ${charactersSql(BLANK_CHARACTERS)}) <> ''`,
         `length(${column}) <= ${String(check.maxLength)}`,
+      );
+    case COLUMN_CHECK.CalendarDay:
+      // As for an instant: the text SQLite writes for the day it reads.
+      return allOf(
+        `${column} GLOB '[0-9][0-9][0-9][0-9]-*'`,
+        `${column} >= ${sqlText(check.min)}`,
+        `${column} IS strftime('%Y-%m-%d', ${column}, '+0 days')`,
       );
   }
 };
@@ -121,5 +129,7 @@ export const rowRuleSql = (rule: RowRule, columns: readonly ColumnSpec[]): strin
     return `NOT (${isSet(rule.field)}) OR (${isSet(rule.notBefore)} AND ${later} >= ${earlier})`;
   }
   const field = `(${isSet(rule.field)})`;
-  return `NOT (${isSet(rule.when)}) OR ${rule.must === FIELD_STATE.Set ? field : `NOT ${field}`}`;
+  const applies =
+    rule.is === undefined ? isSet(rule.when) : `${snakeOf(rule.when)} IS ${sqlText(rule.is)}`;
+  return `NOT (${applies}) OR ${rule.must === FIELD_STATE.Set ? field : `NOT ${field}`}`;
 };

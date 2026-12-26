@@ -15,12 +15,12 @@ import {
   makeCatalog,
   makeExercise,
   makeExerciseSet,
+  makeFinishedWorkout,
   makeSettings,
   makeWorkout,
   PLANK,
   SQUAT,
   TEST_ID,
-  TEST_NOW,
   testUuid,
 } from '@tally/shared/testing';
 import { router } from 'expo-router';
@@ -186,7 +186,7 @@ describe('a workout that is over', () => {
     [
       'ended',
       () => {
-        app.seed({ [TABLE_NAME.Workouts]: [makeWorkout({ finishedAt: TEST_NOW })] });
+        app.seed({ [TABLE_NAME.Workouts]: [makeFinishedWorkout()] });
       },
       LOCALE.Ru,
       'Тренировка уже не идёт, ничего не изменено',
@@ -217,7 +217,7 @@ describe('a workout that is over', () => {
 
   it('says it of «Возможно, это» too', () => {
     openForm('Приседы');
-    app.seed({ [TABLE_NAME.Workouts]: [makeWorkout({ finishedAt: TEST_NOW })] });
+    app.seed({ [TABLE_NAME.Workouts]: [makeFinishedWorkout()] });
     tap(Lookalike);
     expect(message()).toBe('Тренировка уже не идёт, ничего не изменено');
     expect(added()).toEqual([]);

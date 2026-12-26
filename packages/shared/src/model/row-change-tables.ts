@@ -1,7 +1,7 @@
 import { pascalOf } from './table-shape/column-case';
 import { ROW_SCHEMAS } from './table-shape/row-schemas';
 import {
-  type OneWhileNull,
+  type OneWhile,
   type Reference,
   TABLE_FACTS,
   type TableName,
@@ -43,10 +43,10 @@ export const TABLE_UNIQUE = perTable((table): readonly (readonly string[])[] => 
   return 'unique' in facts ? facts.unique : [];
 });
 
-/** The field only one row of the table has empty; null: no such rule. */
-export const TABLE_ONE_WHILE_NULL = perTable((table): OneWhileNull | null => {
+/** What only one row of the table holds; null: no such rule. */
+export const TABLE_ONE_WHILE = perTable((table): OneWhile | null => {
   const facts = TABLE_FACTS[table];
-  return 'oneWhileNull' in facts ? facts.oneWhileNull : null;
+  return 'oneWhile' in facts ? facts.oneWhile : null;
 });
 
 /** The rows of other tables that a row of the table names. */

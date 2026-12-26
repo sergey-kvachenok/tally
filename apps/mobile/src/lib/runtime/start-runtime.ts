@@ -12,7 +12,7 @@ import { newUuid } from '../store/new-uuid';
 import { shownCatalogStore } from '../store/shown-catalog-store';
 import { toastStore } from '../store/toast-store';
 import { createRuntime } from './create-runtime';
-import { systemClock } from './system-clock';
+import { systemClock, systemZone } from './system-clock';
 import { watchActivity } from './watch-activity';
 
 // App bootstrap: the runtime (create-runtime.ts) over the device's own database, clock and ids. Runs
@@ -71,6 +71,7 @@ const runOver = (db: LocalDb): Running => {
     locale: detectLocale(),
     shippedCatalog: SHIPPED_CATALOG,
     clock: systemClock,
+    zone: systemZone,
     newId: newUuid,
     report: reportUnlessRefused,
   });

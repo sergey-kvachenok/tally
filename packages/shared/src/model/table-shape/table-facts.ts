@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
 import { GROUP_FIELDS } from '../group';
-import { RUNNING_WHILE_NULL } from '../workout';
+import { RUNNING } from '../workout';
 import { CATALOG_TABLE, type CatalogTableName } from './catalog-tables';
 import type { ROW_SCHEMAS } from './row-schemas';
 
@@ -15,9 +15,6 @@ export type TableName = keyof RowSchemas;
 
 type StoredRowOf<T extends TableName> = z.infer<RowSchemas[T]>;
 type FieldOf<T extends TableName> = keyof StoredRowOf<T> & string;
-type NullableFieldOf<T extends TableName> = {
-  [F in FieldOf<T>]: null extends StoredRowOf<T>[F] ? F : never;
-}[FieldOf<T>];
 
 /**
  * How a row is written: a new one, a whole row over the one there is, some of its fields, or away. A new
@@ -31,11 +28,12 @@ export const ROW_CHANGE_OP = {
 } as const;
 type RowChangeOp = (typeof ROW_CHANGE_OP)[keyof typeof ROW_CHANGE_OP];
 
-/** Only one row of the table has the field `whileNull` empty. */
-export type OneWhileNull<N extends string = string> = {
+/** Only one row of the table holds the text `is` in `field`. */
+export type OneWhile<F extends string = string, V = string> = {
   /** The name of its index. */
   readonly index: string;
-  readonly whileNull: N;
+  readonly field: F;
+  readonly is: V;
 };
 
 /** What a delete of the row a reference names does: its rows go too, or it is refused. */
@@ -54,7 +52,7 @@ type TableFacts<T extends TableName> = {
   readonly ops: readonly RowChangeOp[];
   /** Each list: the fields only one row holds together, besides the key. */
   readonly unique?: readonly (readonly FieldOf<T>[])[];
-  readonly oneWhileNull?: OneWhileNull<NullableFieldOf<T>>;
+  readonly oneWhile?: { [F in FieldOf<T>]: OneWhile<F, StoredRowOf<T>[F]> }[FieldOf<T>];
   readonly references?: readonly Reference<FieldOf<T>>[];
 };
 
@@ -113,7 +111,7 @@ export const TABLE_FACTS = {
   workouts: {
     key: 'id',
     ops: [Insert],
-    oneWhileNull: { index: 'workouts_active_idx', whileNull: RUNNING_WHILE_NULL },
+    oneWhile: { index: 'workouts_active_idx', ...RUNNING },
   },
   workout_exercises: {
     key: 'id',

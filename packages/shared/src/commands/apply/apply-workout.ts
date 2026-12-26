@@ -7,7 +7,7 @@ import { isWithinBounds } from '../../exercise/recorded-form';
 import { mayStepBy } from '../../exercise/step-change';
 import type { ExerciseFields, SetValues } from '../../model/exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
-import { type CardExercise, type WorkoutSet } from '../../model/workout';
+import { type CardExercise, WORKOUT_STATE, type WorkoutSet } from '../../model/workout';
 import { setNumbersOf } from '../../workout/card-sets';
 import { cardSettingsOf, entersWorkout } from '../../workout/entry';
 import { REFUSAL_REASON } from '../refusal';
@@ -28,7 +28,7 @@ import { type Found, runningWorkoutOf } from './running-workout-of';
 export const applyStartWorkout: Applier<typeof COMMAND_KIND.StartWorkout> = (model, command) => {
   if (model.getWorkout(command.payload.id) !== null) return refuse(REFUSAL_REASON.WorkoutExists);
   if (model.getRunningWorkout() !== null) return refuse(REFUSAL_REASON.ActiveWorkoutExists);
-  const workout = { ...command.payload, finishedAt: null };
+  const workout = { ...command.payload, state: WORKOUT_STATE.Running, finishedAt: null };
   return applied([insertRow(TABLE_NAME.Workouts, workout)]);
 };
 

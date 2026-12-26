@@ -1,5 +1,12 @@
 import { DEFAULT_SETTINGS, LOCALE, TABLE_NAME, TABLE_NAMES } from '@tally/shared/model';
-import { fixedClock, makeCatalog, SQUAT, TEST_ID, testUuid } from '@tally/shared/testing';
+import {
+  fixedClock,
+  makeCatalog,
+  SQUAT,
+  TEST_ID,
+  TEST_ZONE,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { storeShippedCatalog } from '../db/catalog-store';
@@ -29,6 +36,7 @@ const start = (db: LocalDb) => {
     locale: LOCALE.Pl,
     shippedCatalog: makeCatalog(1, SQUAT),
     clock: fixedClock(),
+    zone: TEST_ZONE,
     newId: () => testUuid((ids += 1)),
     report: (kind) => {
       throw new Error(`reported: ${kind}`);

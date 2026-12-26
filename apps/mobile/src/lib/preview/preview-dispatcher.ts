@@ -1,6 +1,6 @@
 import type { MemoryModel } from '@tally/shared/testing';
 
-import { systemClock } from '../runtime/system-clock';
+import { systemClock, systemZone } from '../runtime/system-clock';
 import type { AppStore } from '../store/app-store';
 import { buildCommand } from '../store/build-command';
 import { type Dispatch, DISPATCH_FAILURE } from '../store/dispatch-types';
@@ -13,7 +13,7 @@ import { showUndo, type ToastStore } from '../store/toast-store';
 export const createPreviewDispatcher =
   (model: MemoryModel, store: AppStore, toasts: ToastStore): Dispatch =>
   (input, options = {}) => {
-    const parsed = buildCommand({ clock: systemClock, newId: newUuid }, input);
+    const parsed = buildCommand({ clock: systemClock, zone: systemZone, newId: newUuid }, input);
     if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
     const { command } = parsed;
     const message = toastMessageOf(command, model, options);

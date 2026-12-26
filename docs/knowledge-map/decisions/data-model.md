@@ -20,7 +20,7 @@ database is opened, checked and migrated: `local-data.md`.
 - **Table shapes have one owner**, the Zod row schema of the table (the user's tables:
   `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the
   service tables: `apps/mobile/src/lib/db`). What a schema does not say of a user's table is declared
-  beside it, typed by its fields: its key, what is unique, also over the rows where a column is null,
+  beside it, typed by its fields: its key, what is unique, also over the rows where a column holds a value,
   what it refers to and what a delete of that does, and the operations a command may write (`TABLE_FACTS`). A rule between two
   columns of a row is in `ROW_RULES` (a weight needs its unit). The phone's tables are generated from
   these: the column names, storage types, nullability, keys, unique indexes, checks
@@ -92,11 +92,10 @@ database is opened, checked and migrated: `local-data.md`.
   say what each number and each past workout keep; body weight: requirements 7.1.
 - **A workout is a row**, its cards are rows and their sets are rows (`workouts`, `workout_exercises`,
   `workout_sets`; `packages/shared/src/model/workout.ts`; owner, 24 Dec 2026).
-  - A workout recorded live has its start and its end; without an end it runs. The end is never before
-    the start: the database refuses it, since it would hide a bug.
   - **What a workout is stands apart from its times** (owner, 26 Dec 2026): it runs, is a draft or is
-    finished, and no time is invented to say so. The state comes with step 5b, the empty start and the
-    draft with step 12g; until then a workout without an end runs.
+    finished, and no time is invented to say so. The state alone says that it runs (`RUNNING`,
+    `packages/shared/src/model/workout.ts`): the index, the queries and the commands take it from there, and
+    an empty end says nothing. The empty start and the draft come with step 12g.
 
     | State                             | Start | End     |
     | --------------------------------- | ----- | ------- |
@@ -106,11 +105,13 @@ database is opened, checked and migrated: `local-data.md`.
     | Finished, the clock was set back  | known | unknown |
     | Recorded later (requirements 7.1) | none  | none    |
 
+    The database refuses an end of a running workout, and one before the start, since it would hide a bug.
     A finish at a time before the start keeps the start, leaves the end and the duration unknown and is
     reported. One runs and one is a draft at most, and the two may be there together.
 
-  - **A workout keeps its local day** (owner, 26 Dec 2026; step 5b), set when it starts: a start in UTC
-    does not give the day once the phone is in another time zone. One that starts before midnight and
+  - **A workout keeps its local day** (owner, 26 Dec 2026), set when it starts (`localDayOf`,
+    `packages/shared/src/workout/local-day.ts`) from the clock and the time zone the app injects: a start in
+    UTC does not give the day once the phone is in another time zone. One that starts before midnight and
     ends after it is of the day it started. One recorded later has the day the user chose.
   - **The duration of a workout recorded live is counted** from its start, its end and its pause and
     never stored (owner, 26 Dec 2026). Only one recorded later stores a duration, the minutes the user

@@ -1,5 +1,5 @@
 import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
-import { makeSettings } from '@tally/shared/testing';
+import { makeFinishedWorkout, makeSettings, makeWorkout, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { createSqliteReadModel } from './sqlite-read-model';
@@ -15,6 +15,24 @@ describe('the SQLite read model', () => {
     const model = createSqliteReadModel(db);
     expect(model.getSettings()).toMatchObject(settings);
     expect(createSqliteReadModel(openMigratedNodeDb()).getSettings()).toBeNull();
+  });
+
+  it('finds the workout that runs through its index, whatever the history holds', () => {
+    const db = openMigratedNodeDb();
+    const history = [901, 902].map((n) => makeFinishedWorkout({ id: testUuid(n) }));
+    // The clock was set back before one of them ended.
+    history.push(makeFinishedWorkout({ id: testUuid(903), finishedAt: null }));
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.Workouts]: history }));
+    expect(createSqliteReadModel(db).getRunningWorkout()).toBeNull();
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.Workouts]: [makeWorkout()] }));
+    let asked = '';
+    const all: typeof db.all = (sql, values) => {
+      asked = sql;
+      return db.all(sql, values);
+    };
+    expect(createSqliteReadModel({ ...db, all }).getRunningWorkout()).toEqual(makeWorkout());
+    const plan = db.all(`EXPLAIN QUERY PLAN ${asked}`).map(({ detail }) => detail);
+    expect(plan).toEqual(['SCAN workouts USING INDEX workouts_active_idx']);
   });
 
   it('stores each storage kind with its SQLite type and reads the values back', () => {

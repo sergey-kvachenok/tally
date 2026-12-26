@@ -1,5 +1,6 @@
 import type { Clock } from '@tally/shared/commands';
 import type { Locale } from '@tally/shared/model';
+import type { ZoneOffset } from '@tally/shared/workout';
 
 import { readCatalog, type ShippedCatalog, storeShippedCatalog } from '../db/catalog-store';
 import type { LocalDb } from '../db/local-db';
@@ -30,6 +31,7 @@ export type RuntimeDeps = {
   /** The exercise catalog the app ships with. */
   readonly shippedCatalog: ShippedCatalog;
   readonly clock: Clock;
+  readonly zone: ZoneOffset;
   readonly newId: () => string;
   readonly report: ReportError;
 };
@@ -37,13 +39,13 @@ export type RuntimeDeps = {
 type Runtime = { readonly dispatch: Dispatch; readonly gesture: GestureRunner };
 
 export const createRuntime = (deps: RuntimeDeps): Runtime => {
-  const { db, store, toasts, clock, newId, report } = deps;
+  const { db, store, toasts, clock, zone, newId, report } = deps;
   ensureFirstSettings(db, deps.locale);
   storeShippedCatalog(db, deps.shippedCatalog);
   showCatalog(deps.shownCatalog, readCatalog(db));
   projectInto(store, createSqliteReadModel(db));
   return {
-    dispatch: createDispatcher({ db, store, toasts, clock, newId, report }),
+    dispatch: createDispatcher({ db, store, toasts, clock, zone, newId, report }),
     gesture: createGestureRunner({ db, store, toasts, report }),
   };
 };

@@ -6,6 +6,7 @@ import {
   createMemoryModel,
   inverseOf,
   makeCommand,
+  makeFinishedWorkout,
   makeWorkout,
   makeWorkoutExercise,
   makeWorkoutSet,
@@ -34,7 +35,7 @@ const withSets = (...overrides: Parameters<typeof makeWorkoutSet>[0][]): MemoryM
     ),
   });
 const finish = (model: MemoryModel) => {
-  const row = makeWorkout({ finishedAt: TEST_NOW });
+  const row = makeFinishedWorkout();
   model.commit([{ table: Workouts, op: 'upsert', id: row.id, row }]);
 };
 const numbersOf = (model: MemoryModel) =>

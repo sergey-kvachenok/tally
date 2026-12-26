@@ -7,14 +7,20 @@ import type {
   RefusalReason,
 } from '@tally/shared/commands';
 import type { MessageRef } from '@tally/shared/i18n';
+import type { ZoneOffset } from '@tally/shared/workout';
 
 import type { LocalDb } from '../db/local-db';
 import type { ReportError } from '../errors/error-sink';
 import type { AppStore } from './app-store';
 import type { ToastStore } from './toast-store';
 
-/** What a payload builder gets: the dispatch id source and the time, for a time that is a fact. */
-type PayloadContext = { readonly newId: () => string; readonly now: string };
+/** What a payload builder gets: the dispatch id source, and the time and the day, for one that is a fact. */
+type PayloadContext = {
+  readonly newId: () => string;
+  readonly now: string;
+  /** The day where the phone is (localDayOf). */
+  readonly today: string;
+};
 
 /** A payload, or a builder for payloads that need new entity ids or the current time. */
 type PayloadInput<K extends ImplementedKind> =
@@ -85,6 +91,7 @@ export type DispatchDeps = {
   readonly store: AppStore;
   readonly toasts: ToastStore;
   readonly clock: Clock;
+  readonly zone: ZoneOffset;
   readonly newId: () => string;
   readonly report: ReportError;
 };

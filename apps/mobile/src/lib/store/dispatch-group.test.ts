@@ -1,7 +1,7 @@
 import { COMMAND_KIND, REFUSAL_REASON } from '@tally/shared/commands';
 import { EMPTY_SET_VALUES } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { makeExerciseForm, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
+import { makeExerciseForm, TEST_DAY, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { failingDb } from '../db/testing/failing-db';
@@ -136,7 +136,7 @@ describe('a group whose gesture has no "Undo"', () => {
 
   const start = (id: string) => ({
     kind: COMMAND_KIND.StartWorkout,
-    payload: { id, startedAt: TEST_NOW },
+    payload: { id, startedAt: TEST_NOW, localDay: TEST_DAY },
   });
   type Setup = ReturnType<typeof setup>;
   it.each([

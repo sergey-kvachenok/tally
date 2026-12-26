@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { timestampSchema } from '../row-fields';
 import {
+  calendarDaySchema,
   decimalBetweenSchema,
   filledTextSchema,
   type NoneOrAtLeast,
@@ -14,6 +15,7 @@ import { storageOf } from './storage-of';
 const text = filledTextSchema({ maxLength: 3 }, 'wrong_text');
 const decimal = decimalBetweenSchema({ min: -9.99, max: 9.99, scale: 2 }, 'wrong_number');
 const whole = wholeBetweenSchema({ min: 1, max: 9 }, 'wrong_number');
+const day = calendarDaySchema({ min: '2000-01-01' }, 'not_a_day');
 const domain = noneOrAtLeastSchema({ none: 0, min: 3 }, 'too_short');
 
 describe('the storage of a row field', () => {
@@ -66,6 +68,11 @@ describe('the storage of a row field', () => {
       whole,
       { kind: 'integer', nullable: false, check: { kind: 'whole_between', min: 1, max: 9 } },
     ],
+    [
+      'a day of the calendar',
+      day,
+      { kind: 'text', nullable: false, check: { kind: 'calendar_day', min: '2000-01-01' } },
+    ],
     ['a nullable string', z.string().nullable(), { kind: 'text', nullable: true, check: null }],
     ['a nullable integer', z.int32().nullable(), { kind: 'integer', nullable: true, check: null }],
   ])('supports %s', (_form, field, expected) => {
@@ -109,6 +116,7 @@ describe('the storage of a row field', () => {
     ['a domain with a check added', domain.max(10)],
     ['a domain with a refine added', domain.refine((n) => n !== 4)],
     ['a bounded text with a check added', text.max(2)],
+    ['a day of the calendar built by hand', z.iso.date()],
     ['a decimal number with a check added', decimal.min(0)],
     ['a hand-built look-alike of a domain', z.int32().refine((n) => n === 0 || n >= 3)],
     [
@@ -141,6 +149,11 @@ describe('the values of a registered domain', () => {
   it.each([
     [decimal, [0, 9.99, -9.99, 1.1, 0.01], [9.999, 10, -10, 0.005, Number.NaN, '1']],
     [whole, [1, 9], [0, 10, 1.5]],
+    [
+      day,
+      ['2000-01-01', '2028-02-29'],
+      ['1999-12-31', '2026-02-29', '2026-1-5', '2026-01-05T10:00:00.000Z', ''],
+    ],
     [text, ['abc', ' a ', '💪💪💪'], ['', '  ', '\u00a0', 'abcd', 'a\u0000']],
   ] as const)('%#: takes the ones inside and refuses the others', (schema, inside, outside) => {
     for (const value of inside) expect(schema.safeParse(value).success, String(value)).toBe(true);

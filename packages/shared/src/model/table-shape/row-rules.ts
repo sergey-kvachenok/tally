@@ -9,9 +9,10 @@ const isSet = (value: unknown): boolean => value !== null && value !== undefined
 
 export const FIELD_STATE = { Set: 'set', Empty: 'empty' } as const;
 
-/** While the field `when` is set, `field` must be set, or must be empty. */
+/** While the field `when` is set, or holds the text `is`, `field` must be set, or must be empty. */
 export type PairRule<F extends string = string> = {
   readonly when: F;
+  readonly is?: string;
   readonly field: F;
   readonly must: (typeof FIELD_STATE)[keyof typeof FIELD_STATE];
 };
@@ -36,7 +37,8 @@ const isKept = (row: Readonly<Record<string, unknown>>, rule: RowRule): boolean 
   if ('notBefore' in rule) {
     return !isSet(row[rule.field]) || isNotBefore(row[rule.field], row[rule.notBefore]);
   }
-  return !isSet(row[rule.when]) || isSet(row[rule.field]) === (rule.must === FIELD_STATE.Set);
+  const applies = rule.is === undefined ? isSet(row[rule.when]) : row[rule.when] === rule.is;
+  return !applies || isSet(row[rule.field]) === (rule.must === FIELD_STATE.Set);
 };
 
 /** The fields a broken rule is reported at. */

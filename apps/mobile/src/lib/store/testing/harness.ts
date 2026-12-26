@@ -1,6 +1,6 @@
 import { COMMAND_KIND, type PayloadOf } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
-import { makeSettings, TEST_NOW, testUuid } from '@tally/shared/testing';
+import { makeSettings, TEST_NOW, TEST_ZONE, testUuid } from '@tally/shared/testing';
 
 import type { LocalDb } from '../../db/local-db';
 import { openMigratedNodeDb } from '../../db/testing/node-local-db';
@@ -57,6 +57,7 @@ export const createHarness = (
     store,
     toasts,
     clock: () => new Date(Date.parse(TEST_NOW) + (ticks += 1) * MS_PER_TICK),
+    zone: TEST_ZONE,
     newId: () => testUuid((ids += 1)),
     report,
   });

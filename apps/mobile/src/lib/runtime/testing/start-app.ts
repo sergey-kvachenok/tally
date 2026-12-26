@@ -6,6 +6,7 @@ import {
   PLANK,
   projectDomainState,
   SQUAT,
+  TEST_ZONE,
   testIsoAt,
   testUuid,
 } from '@tally/shared/testing';
@@ -33,6 +34,7 @@ const launch = (phone: Phone, shippedCatalog: ShippedCatalog) => {
   const toasts = createToastStore();
   const shownCatalog = createShownCatalogStore();
   const runtime = createRuntime({
+    zone: TEST_ZONE,
     ...phone,
     store,
     toasts,

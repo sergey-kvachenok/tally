@@ -68,9 +68,11 @@ const replayedReferences = (db: LocalDb, table: string): readonly ReferenceSpec[
 const declaredReferences = ({ references }: TableSpec): readonly ReferenceSpec[] =>
   [...references].sort((a, b) => a.column.localeCompare(b.column));
 
-/** The column whose missing value a partial index is for, from the statement that made it. */
-const nullColumnOf = (db: LocalDb, index: string): string | undefined =>
-  /WHERE (\w+) IS NULL$/i.exec(madeBy(db, index))?.[1];
+/** The value of a column a partial index is for, from the statement that made it. */
+const whereOf = (db: LocalDb, index: string): IndexSpec['where'] => {
+  const [, column = '', is = ''] = /WHERE (\w+) = '(\w+)'$/.exec(madeBy(db, index)) ?? [];
+  return { column, is };
+};
 
 const replayedIndexes = (db: LocalDb, table: string) =>
   (db.all(`PRAGMA index_list(${table})`) as unknown as IndexList[])
@@ -82,7 +84,7 @@ const replayedIndexes = (db: LocalDb, table: string) =>
         .sort((a, b) => a.seqno - b.seqno)
         .flatMap(({ name }) => name ?? []),
       unique: index.unique === 1,
-      ...(index.partial === 1 ? { whileNull: nullColumnOf(db, index.name) } : {}),
+      ...(index.partial === 1 ? { where: whereOf(db, index.name) } : {}),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -92,11 +94,11 @@ const declaredIndexes = (table: string): IndexSpec[] =>
     .sort((a, b) => a.name.localeCompare(b.name));
 
 describe('local SQLite migrations', () => {
-  it('let one workout run: its index holds the same value in every row without an end', () => {
+  it('let one workout run: its index holds the same value in every row that runs, and in no other', () => {
     const db = openNodeLocalDb();
     migrateLocalDb(db);
     expect(madeBy(db, 'workouts_active_idx')).toMatch(
-      / ON workouts \(\(1\)\) WHERE finished_at IS NULL$/,
+      / ON workouts \(\(1\)\) WHERE state = 'running'$/,
     );
   });
 

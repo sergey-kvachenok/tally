@@ -4,7 +4,7 @@ import {
   catalogExerciseRowShape,
   columnNamesOf,
   ROW_SCHEMAS,
-  RUNNING_WHILE_NULL,
+  RUNNING,
   SETTINGS_ROW,
   TABLE_NAME,
   type TableName,
@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { readCatalogEntry } from './catalog-store';
 import type { LocalDb, SqlValue } from './local-db';
 import { fromSqlRow } from './row-mapper';
+import { whereSql } from './schema/ddl';
 import { chunked, sqlList } from './sql-list';
 import { primaryKeyOf } from './table-schemas';
 import { readStoredRows } from './write-row-changes';
@@ -51,7 +52,8 @@ const { exerciseId: EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.exercise_sets);
 const { editsId: EDITS_ID } = columnNamesOf(ROW_SCHEMAS.exercise_edit_sets);
 const { workoutId: WORKOUT_ID } = columnNamesOf(ROW_SCHEMAS.workout_exercises);
 const { workoutExerciseId: WORKOUT_EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.workout_sets);
-const { [RUNNING_WHILE_NULL]: RUNNING_COLUMN } = columnNamesOf(ROW_SCHEMAS.workouts);
+const { [RUNNING.field]: STATE } = columnNamesOf(ROW_SCHEMAS.workouts);
+const WHERE_RUNNING = whereSql({ column: STATE, is: RUNNING.is });
 const { exerciseSlug: EXERCISE_SLUG } = columnNamesOf(z.object(catalogExerciseRowShape));
 
 type CatalogExerciseTable = typeof TABLE_NAME.ExerciseEdits | typeof TABLE_NAME.ArchivedExercises;
@@ -68,7 +70,7 @@ const ofCatalogExercise = <T extends CatalogExerciseTable>(
 
 /** The running workout: the table's partial unique index refuses another. */
 const runningWorkout = (db: LocalDb): TableRow[typeof TABLE_NAME.Workouts] | null => {
-  const [row] = db.all(`SELECT * FROM ${TABLE_NAME.Workouts} WHERE ${RUNNING_COLUMN} IS NULL`);
+  const [row] = db.all(`SELECT * FROM ${TABLE_NAME.Workouts} ${WHERE_RUNNING}`);
   return row === undefined
     ? null
     : (fromSqlRow(TABLE_NAME.Workouts, row) as unknown as TableRow[typeof TABLE_NAME.Workouts]);

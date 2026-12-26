@@ -1,5 +1,5 @@
 import { TABLE_NAME, WORKOUT_TEST_ID } from '@tally/shared/model';
-import { makeSettings, makeWorkout, testUuid } from '@tally/shared/testing';
+import { makeFinishedWorkout, makeSettings, makeWorkout, testUuid } from '@tally/shared/testing';
 import { router } from 'expo-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -34,7 +34,7 @@ it('«Пустая тренировка» tapped twice begins one workout and op
   m = mountWithToasts(<TodayScreen />);
   expect(find(WORKOUT_TEST_ID.Running)).toBeNull();
   tapTwice(WORKOUT_TEST_ID.Start);
-  expect(app.rows(TABLE_NAME.Workouts)).toMatchObject([{ finishedAt: null }]);
+  expect(app.rows(TABLE_NAME.Workouts)).toMatchObject([{ state: 'running' }]);
   expect(vi.mocked(router.push).mock.calls).toEqual([['/workout']]);
   expect(find(WORKOUT_TEST_ID.Start)).toBeNull();
   expect(byTestId(WORKOUT_TEST_ID.Running).textContent).toContain('Идёт тренировка');
@@ -51,9 +51,7 @@ it('a workout that runs has its card, which leads back to it', () => {
 
 it('a finished workout is not on it', () => {
   app.seed({
-    [TABLE_NAME.Workouts]: [
-      makeWorkout({ id: testUuid(9), finishedAt: '2026-12-24T10:00:00.000Z' }),
-    ],
+    [TABLE_NAME.Workouts]: [makeFinishedWorkout({ id: testUuid(9) })],
   });
   m = mountWithToasts(<TodayScreen />);
   expect(find(WORKOUT_TEST_ID.Running)).toBeNull();

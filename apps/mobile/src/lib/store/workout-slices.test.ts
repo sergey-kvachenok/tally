@@ -13,6 +13,7 @@ import {
   makeCatalog,
   makeExerciseForm,
   SQUAT,
+  TEST_DAY,
   TEST_ID,
   TEST_NOW,
   testUuid,
@@ -45,7 +46,7 @@ const running = (db = openSettingsDb()) => {
     const sets = [newSet(testUuid(170 + n))];
     run(COMMAND_KIND.CreateExercise, makeExerciseForm({ id, name: `Жим ${String(n)}`, sets }));
   }
-  run(COMMAND_KIND.StartWorkout, { id: TEST_ID.Workout, startedAt: TEST_NOW });
+  run(COMMAND_KIND.StartWorkout, { id: TEST_ID.Workout, startedAt: TEST_NOW, localDay: TEST_DAY });
   const filled = (n: number, sets: number) =>
     Array.from({ length: sets }, (_, at) => ({
       id: testUuid(n + 1 + at),
@@ -294,7 +295,7 @@ describe('the workout in the store', () => {
 
   it('refuses a second running workout, and keeps the first', () => {
     const h: Harness = running();
-    const payload = { id: testUuid(299), startedAt: TEST_NOW };
+    const payload = { id: testUuid(299), startedAt: TEST_NOW, localDay: TEST_DAY };
     expect(h.dispatch({ kind: COMMAND_KIND.StartWorkout, payload })).toMatchObject({
       ok: false,
       refusal: 'active_workout_exists',
