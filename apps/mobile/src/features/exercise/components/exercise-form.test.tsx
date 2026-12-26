@@ -1731,7 +1731,7 @@ describe('an exercise of the catalog', () => {
 
       it('offers the archive, and reports it, when the history could not be read', () => {
         registerHistory({
-          hasFinishedWorkout: () => {
+          countFinishedWorkouts: () => {
             throw new Error('disk');
           },
         });

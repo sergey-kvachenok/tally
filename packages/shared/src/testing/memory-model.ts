@@ -8,8 +8,7 @@ import type { CatalogSeed } from '../model/catalog-seed';
 import { exerciseKeyOf } from '../model/named-exercise';
 import { TABLE_NAME } from '../model/row-change-tables';
 import { CATALOG_TABLE } from '../model/table-shape/catalog-tables';
-import { isRunning, WORKOUT_STATE } from '../model/workout';
-import { isCardOfOwn } from '../workout/entry';
+import { isFinished, isRunning } from '../model/workout';
 import { createMemoryStore, type MemorySeed, type MemoryStore } from './memory-store';
 
 // An in-memory ReadModel that commits RowWrite[] with the production rule. Tests chain
@@ -52,14 +51,14 @@ export const createMemoryModel = (
       store.rows(TABLE_NAME.ArchivedExercises).find((row) => exerciseKeyOf(row) === key) ?? null,
     getWorkout: (id) => store.one(TABLE_NAME.Workouts, id),
     getRunningWorkout: () => store.rows(TABLE_NAME.Workouts).find(isRunning) ?? null,
-    hasFinishedWorkout: (exerciseId) =>
-      store
-        .rows(TABLE_NAME.WorkoutExercises)
-        .filter(isCardOfOwn(exerciseId))
-        .some(({ workoutId }) => {
-          const workout = store.one(TABLE_NAME.Workouts, workoutId);
-          return workout?.state === WORKOUT_STATE.Finished;
-        }),
+    countFinishedWorkouts: (key) => {
+      const cards = store.rows(TABLE_NAME.WorkoutExercises);
+      const has = new Set(
+        cards.filter((card) => exerciseKeyOf(card) === key).map(({ workoutId }) => workoutId),
+      );
+      return store.rows(TABLE_NAME.Workouts).filter((one) => isFinished(one) && has.has(one.id))
+        .length;
+    },
     getWorkoutExercise: (id) => store.one(TABLE_NAME.WorkoutExercises, id),
     getWorkoutExercises: (workoutId) =>
       store

@@ -54,3 +54,9 @@ export const TABLE_REFERENCES = perTable((table): readonly Reference[] => {
   const facts = TABLE_FACTS[table];
   return 'references' in facts ? facts.references : [];
 });
+
+/** The fields the table has an index of, each its own, for the queries that find its rows by one. */
+export const TABLE_FOUND_BY = perTable((table): readonly string[] => {
+  const facts = TABLE_FACTS[table];
+  return 'foundBy' in facts ? facts.foundBy : [];
+});

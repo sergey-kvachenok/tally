@@ -15,7 +15,7 @@ const CACHED = [
   'getArchivedExercise',
   'getWorkout',
   'getRunningWorkout',
-  'hasFinishedWorkout',
+  'countFinishedWorkouts',
   'getWorkoutExercise',
   'getWorkoutExercises',
   'getWorkoutSet',

@@ -3,6 +3,7 @@ import { inPlaceOrder } from '@tally/shared/exercise';
 import {
   catalogExerciseRowShape,
   columnNamesOf,
+  FINISHED,
   NAMED_EXERCISE_FIELDS,
   ROW_SCHEMAS,
   RUNNING,
@@ -10,7 +11,6 @@ import {
   snakeOf,
   TABLE_NAME,
   type TableName,
-  WORKOUT_STATE,
 } from '@tally/shared/model';
 import { z } from 'zod';
 
@@ -53,15 +53,19 @@ const placedOf = <T extends PlacedTable>(
 
 const { exerciseId: EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.exercise_sets);
 const { editsId: EDITS_ID } = columnNamesOf(ROW_SCHEMAS.exercise_edit_sets);
-const { workoutId: WORKOUT_ID, exerciseId: CARD_EXERCISE_ID } = columnNamesOf(
-  ROW_SCHEMAS.workout_exercises,
-);
+const { workoutId: WORKOUT_ID } = columnNamesOf(ROW_SCHEMAS.workout_exercises);
 const { workoutExerciseId: WORKOUT_EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.workout_sets);
 const { [RUNNING.field]: STATE } = columnNamesOf(ROW_SCHEMAS.workouts);
 const WHERE_RUNNING = whereSql({ column: STATE, is: RUNNING.is });
 const { exerciseSlug: EXERCISE_SLUG } = columnNamesOf(z.object(catalogExerciseRowShape));
 
 const NAMED_EXERCISE_COLUMNS = NAMED_EXERCISE_FIELDS.map(snakeOf);
+
+/** Of a row that names an exercise in one of `columns`: that it is the one of `key`. */
+const whereOneHolds = (columns: readonly string[], key: string) => ({
+  where: columns.map((column) => `${column} = ?`).join(' OR '),
+  values: columns.map(() => key),
+});
 
 type ExerciseTable = typeof TABLE_NAME.ExerciseEdits | typeof TABLE_NAME.ArchivedExercises;
 
@@ -72,8 +76,7 @@ const aboutExercise = <T extends ExerciseTable>(
   key: string,
   ...columns: readonly string[]
 ): TableRow[T] | null => {
-  const where = columns.map((column) => `${column} = ?`).join(' OR ');
-  const values = columns.map(() => key);
+  const { where, values } = whereOneHolds(columns, key);
   const [row] = db.all(`SELECT * FROM ${table} WHERE ${where}`, values);
   return row === undefined ? null : (fromSqlRow(table, row) as unknown as TableRow[T]);
 };
@@ -87,11 +90,15 @@ const runningWorkout = (db: LocalDb): TableRow[typeof TABLE_NAME.Workouts] | nul
 };
 
 /** Asks of the exercise's own cards, each by the key of its workout; no row of the history is read out. */
-const hasFinishedWorkout = (db: LocalDb, exerciseId: string): boolean => {
+const countFinishedWorkouts = (db: LocalDb, key: string): number => {
   const { Workouts, WorkoutExercises } = TABLE_NAME;
-  const finished = `SELECT 1 FROM ${Workouts} WHERE ${primaryKeyOf(Workouts)} = ${WORKOUT_ID} AND ${STATE} = ?`;
-  const sql = `SELECT 1 FROM ${WorkoutExercises} WHERE ${CARD_EXERCISE_ID} = ? AND EXISTS (${finished}) LIMIT 1`;
-  return db.all(sql, [exerciseId, WORKOUT_STATE.Finished]).length > 0;
+  const { where, values } = whereOneHolds(NAMED_EXERCISE_COLUMNS, key);
+  const [row] = db.all(
+    `SELECT COUNT(DISTINCT ${WORKOUT_ID}) AS count FROM ${WorkoutExercises} WHERE (${where})
+      AND EXISTS (SELECT 1 FROM ${Workouts} WHERE ${primaryKeyOf(Workouts)} = ${WORKOUT_ID} AND ${STATE} = ?)`,
+    [...values, FINISHED.is],
+  );
+  return Number(row?.count ?? 0);
 };
 
 export const createSqliteReadModel = (db: LocalDb): ReadModel => ({
@@ -106,7 +113,7 @@ export const createSqliteReadModel = (db: LocalDb): ReadModel => ({
     aboutExercise(db, TABLE_NAME.ArchivedExercises, key, ...NAMED_EXERCISE_COLUMNS),
   getWorkout: (id) => oneOf(db, TABLE_NAME.Workouts, id),
   getRunningWorkout: () => runningWorkout(db),
-  hasFinishedWorkout: (exerciseId) => hasFinishedWorkout(db, exerciseId),
+  countFinishedWorkouts: (key) => countFinishedWorkouts(db, key),
   getWorkoutExercise: (id) => oneOf(db, TABLE_NAME.WorkoutExercises, id),
   getWorkoutExercises: (workoutId) =>
     placedOf(db, TABLE_NAME.WorkoutExercises, WORKOUT_ID, workoutId),

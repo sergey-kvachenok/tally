@@ -149,7 +149,7 @@ database is opened, checked and migrated: `local-data.md`.
   per workout card in the first version (requirements 9).
 - **The number of workouts of an exercise is a statistic** (owner, 23 Dec 2026; requirements 3.2):
   it is counted from the history and stored in no row. Whether an own exercise may be deleted
-  (requirements 4.7) follows from the history too: `hasFinishedWorkout` of the read model asks it,
+  (requirements 4.7) is the same question, so `countFinishedWorkouts` of the read model answers both,
   for the command and once for the form when it opens (`apps/mobile/src/lib/store/history-reader.ts`).
 - **A user merge** (requirements 4.10): every card and program workout that named the duplicate then
   names the chosen exercise, by its catalog entry or its own row (above); a past, running or program

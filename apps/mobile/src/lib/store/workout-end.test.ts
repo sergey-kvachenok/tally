@@ -1,9 +1,7 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
-import { namedExerciseOf, TABLE_NAME } from '@tally/shared/model';
+import { TABLE_NAME } from '@tally/shared/model';
 import {
-  makeFinishedWorkout,
-  makeWorkoutExercise,
-  makeWorkoutSet,
+  makeHistory,
   SQUAT,
   TEST_DAY,
   TEST_ID,
@@ -30,30 +28,15 @@ const FIRST_CARD = 1_000;
 
 const start = (id: string) => ({ id, startedAt: TEST_NOW, localDay: TEST_DAY });
 
-/** Finished workouts, each with an exercise of its own three sets. */
-const historyOf = (workouts: number) => {
-  const all = Array.from({ length: workouts }, (_, n) => ({
-    workoutId: testUuid(800_000 + n),
-    id: testUuid(900_000 + n * 10),
-    n,
-  }));
-  return seedChanges({
-    [Workouts]: all.map(({ workoutId }) => makeFinishedWorkout({ id: workoutId })),
-    [WorkoutExercises]: all.map(({ id, workoutId }) =>
-      makeWorkoutExercise({ id, workoutId, ...namedExerciseOf(SQUAT.slug, false) }),
+/** Finished workouts, each with an exercise of three sets. */
+const historyOf = (workouts: number) =>
+  seedChanges(
+    makeHistory(
+      Array.from({ length: workouts }, () => ({
+        cards: [{ key: SQUAT.slug, sets: [{}, {}, {}] }],
+      })),
     ),
-    [WorkoutSets]: all.flatMap(({ id, n }) =>
-      [0, 1, 2].map((position) =>
-        makeWorkoutSet({
-          id: testUuid(900_001 + n * 10 + position),
-          workoutExerciseId: id,
-          position,
-          doneAt: TEST_NOW,
-        }),
-      ),
-    ),
-  });
-};
+  );
 
 describe('the end of a workout in the store', () => {
   it.each([1, 2, 3])(

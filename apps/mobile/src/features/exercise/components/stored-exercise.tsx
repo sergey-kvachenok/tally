@@ -9,7 +9,7 @@ import { archiveOf, type InArchive, useInArchive } from '@/features/library';
 import type { Catalog } from '@/lib/db/catalog-view';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 import type { AppState } from '@/lib/store/app-state';
-import { readHasFinishedWorkout } from '@/lib/store/history-reader';
+import { readWorkoutCount } from '@/lib/store/history-reader';
 import { newUuid } from '@/lib/store/new-uuid';
 import {
   readCatalogEditSets,
@@ -38,7 +38,7 @@ const openOwn = (state: AppState, id: string): Opening => {
   const stored = readOwnSets(state, id);
   // Every stored exercise has a set. A form without them would save a list of its own over them.
   if (stored.length === 0) return { form: null, isBroken: true };
-  const form = openStored(exercise, stored, settings, readHasFinishedWorkout(id));
+  const form = openStored(exercise, stored, settings, readWorkoutCount(id) !== 0);
   return { form, isBroken: false };
 };
 

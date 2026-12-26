@@ -55,6 +55,8 @@ type TableFacts<T extends TableName> = {
   readonly unique?: readonly (readonly FieldOf<T>[])[];
   readonly oneWhile?: { [F in FieldOf<T>]: OneWhile<F, StoredRowOf<T>[F]> }[FieldOf<T>];
   readonly references?: readonly Reference<FieldOf<T>>[];
+  /** Each field a query finds the rows by that no key and no rule above finds them by. */
+  readonly foundBy?: readonly FieldOf<T>[];
 };
 
 /** What a table that says something of a group holds once for each group, of either kind. */
@@ -132,10 +134,12 @@ export const TABLE_FACTS = {
       CATALOG_EXERCISE,
       OWN_EXERCISE,
     ],
+    foundBy: ['workoutId', ...NAMED_EXERCISE_FIELDS],
   },
   workout_sets: {
     key: 'id',
     ops: [Insert, Upsert, Delete],
     references: [{ field: 'workoutExerciseId', to: 'workout_exercises', onDelete: Cascade }],
+    foundBy: ['workoutExerciseId'],
   },
 } as const satisfies { readonly [T in TableName]: TableFacts<T> };

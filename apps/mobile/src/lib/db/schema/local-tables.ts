@@ -9,6 +9,7 @@ import {
   ROW_RULES,
   ROW_SCHEMAS,
   snakeOf,
+  TABLE_FOUND_BY,
   TABLE_KEY,
   TABLE_NAMES,
   TABLE_ONE_WHILE,
@@ -82,8 +83,20 @@ const uniqueIndexesOf = (table: TableName): readonly IndexSpec[] => [
   ...oneRowIndexOf(table),
 ];
 
-/** The phone's indexes: the unique ones of the user's tables. */
-export const LOCAL_INDEXES: readonly IndexSpec[] = TABLE_NAMES.flatMap(uniqueIndexesOf);
+/** What the rows of the table are found by. */
+const searchIndexesOf = (table: TableName): readonly IndexSpec[] =>
+  TABLE_FOUND_BY[table].map(snakeOf).map((column) => ({
+    name: `${table}_${column}_idx`,
+    table,
+    columns: [column],
+    unique: false,
+  }));
+
+/** The phone's indexes: those of the user's tables. */
+export const LOCAL_INDEXES: readonly IndexSpec[] = TABLE_NAMES.flatMap((table) => [
+  ...uniqueIndexesOf(table),
+  ...searchIndexesOf(table),
+]);
 
 /**
  * The statements that create the phone's tables and indexes from their row schemas: what

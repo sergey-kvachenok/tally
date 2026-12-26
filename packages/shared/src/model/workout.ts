@@ -43,6 +43,15 @@ export const WORKOUT_RULES: readonly RowRule<keyof Workout>[] = [
 export const isRunning = (workout: Pick<Workout, typeof RUNNING.field>): boolean =>
   workout[RUNNING.field] === RUNNING.is;
 
+/** What says that a workout is of the history. */
+export const FINISHED = {
+  field: RUNNING.field,
+  is: WORKOUT_STATE.Finished,
+} as const satisfies { readonly field: keyof Workout; readonly is: Workout['state'] };
+
+export const isFinished = (workout: Pick<Workout, typeof FINISHED.field>): boolean =>
+  workout[FINISHED.field] === FINISHED.is;
+
 /**
  * How the sets of a card are read and stepped. It is what the library said when the exercise entered the
  * workout, and does not follow it afterwards; nothing is left to resolve.

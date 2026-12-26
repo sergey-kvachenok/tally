@@ -41,7 +41,7 @@ adds its rules here.
   done ones too (requirements 4.7); the other cards close up. Which cards those are the sheet and the
   applier ask one predicate (`isCardOfOwn`, `packages/shared/src/workout/entry.ts`), so the sheet names
   what goes. One that stands in a finished workout is not deleted (requirements 4.7): the applier asks
-  `hasFinishedWorkout` of the read model, and past it the database refuses. `RestoreExercise` puts each
+  `countFinishedWorkouts` of the read model, and past it the database refuses. `RestoreExercise` puts each
   card back at its place; it is refused once that workout runs no more. It says the rows as they were,
   each set at its place, and is held to the tables' rules only, so an «Отменить» brings back what was
   there whatever a form would say of it. When programs (step 9) and the draft of a past workout (step

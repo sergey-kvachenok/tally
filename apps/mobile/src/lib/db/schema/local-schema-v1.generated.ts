@@ -219,4 +219,8 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   `CREATE UNIQUE INDEX IF NOT EXISTS archived_exercises_exercise_slug_key ON archived_exercises (exercise_slug);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS archived_exercises_exercise_id_key ON archived_exercises (exercise_id);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS workouts_active_idx ON workouts ((1)) WHERE state = 'running';`,
+  `CREATE INDEX IF NOT EXISTS workout_exercises_workout_id_idx ON workout_exercises (workout_id);`,
+  `CREATE INDEX IF NOT EXISTS workout_exercises_exercise_slug_idx ON workout_exercises (exercise_slug);`,
+  `CREATE INDEX IF NOT EXISTS workout_exercises_exercise_id_idx ON workout_exercises (exercise_id);`,
+  `CREATE INDEX IF NOT EXISTS workout_sets_workout_exercise_id_idx ON workout_sets (workout_exercise_id);`,
 ];
