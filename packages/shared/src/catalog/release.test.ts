@@ -3,12 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type CatalogSeed, catalogSeedSchema } from '../model/catalog-seed';
 import { CYCLING, DEADLIFT, JUMP_ROPE, makeCatalog, PLANK, SQUAT } from '../testing/catalog';
 import source from './catalog.json';
-import {
-  catalogRecordProblems,
-  catalogReleaseRefusals,
-  releasedCatalogOf,
-  releasedCatalogSchema,
-} from './release';
+import { catalogReleaseRefusals, releasedCatalogOf, releasedCatalogSchema } from './release';
 import record from './released-catalog.generated.json';
 
 const RETIRED_DEADLIFT = { ...DEADLIFT, isRetired: true };
@@ -25,7 +20,8 @@ describe('a source over the released catalog', () => {
     const before = releasedCatalogOf(makeCatalog(3, SQUAT, twoWords('a', 'b'), JUMP_ROPE));
     const rope = { ...JUMP_ROPE, cardioFields: ['reps', 'time'] };
     const after = makeCatalog(3, rope, twoWords('b', 'a'), SQUAT);
-    expect(catalogRecordProblems(after, before)).toEqual([]);
+    expect(catalogReleaseRefusals(after, before)).toEqual([]);
+    expect(releasedCatalogOf(after)).toEqual(before);
   });
 
   it.each([
@@ -86,34 +82,28 @@ describe('the record of a release', () => {
       },
     });
   });
-
-  it('differs from the source until the release is recorded', () => {
-    const next = makeCatalog(4, SQUAT, PLANK, JUMP_ROPE, RETIRED_DEADLIFT, CYCLING);
-    expect(catalogRecordProblems(next, released)).toEqual([
-      expect.stringContaining('Run `pnpm catalog:release`'),
-    ]);
-    expect(catalogRecordProblems(next, releasedCatalogOf(next))).toEqual([]);
-  });
 });
 
 describe('catalog.json', () => {
   const seed = catalogSeedSchema.parse(source);
-  const lastReleased = releasedCatalogSchema.parse(record);
+  const recorded = releasedCatalogSchema.parse(record);
 
-  // Read-only: only `pnpm catalog:release` writes the record.
+  // Read-only: only the command writes the record.
   it('agrees with its record', () => {
-    const problems = catalogRecordProblems(seed, lastReleased);
-    expect(problems, problems.join('\n')).toEqual([]);
+    expect(
+      releasedCatalogOf(seed),
+      'catalog.json and its record differ: run `pnpm catalog:release`, which records the change or says why it is refused, and commit the record with it',
+    ).toEqual(record);
   });
 
   it('does not pass with one exercise replaced by another', () => {
     const replaced: CatalogSeed = {
-      catalogVersion: lastReleased.catalogVersion + 1,
+      catalogVersion: recorded.catalogVersion + 1,
       exercises: seed.exercises.map((entry) =>
         entry.slug === 'back-squat' ? { ...entry, slug: 'another-squat' } : entry,
       ),
     };
-    expect(catalogReleaseRefusals(replaced, lastReleased)).toEqual([
+    expect(catalogReleaseRefusals(replaced, recorded)).toEqual([
       { kind: 'lost', slug: 'back-squat' },
     ]);
   });

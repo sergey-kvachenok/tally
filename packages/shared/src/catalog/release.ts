@@ -105,15 +105,3 @@ const REFUSAL_TEXT: Readonly<Record<RefusalKind, string>> = {
 };
 export const refusalText = (refusal: CatalogReleaseRefusal): string =>
   'slug' in refusal ? `${refusal.slug}: ${REFUSAL_TEXT[refusal.kind]}` : REFUSAL_TEXT[refusal.kind];
-
-const DIFFERS_TEXT =
-  'catalog.json and its record differ. Run `pnpm catalog:release`, which records the change or refuses it by the record of `develop`, and commit the record with it.';
-
-/** What is wrong with the committed pair of source and record, and what to do; empty: nothing. */
-export const catalogRecordProblems = (
-  seed: CatalogSeed,
-  record: ReleasedCatalog,
-): readonly string[] =>
-  isSame(releasedCatalogOf(seed), record)
-    ? []
-    : [DIFFERS_TEXT, ...catalogReleaseRefusals(seed, record).map(refusalText)];
