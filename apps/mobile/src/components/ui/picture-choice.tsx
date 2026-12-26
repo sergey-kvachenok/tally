@@ -17,9 +17,9 @@ type Props = {
 /** One choice as a small picture; the chosen one has a stronger border and a ground. */
 export const PictureChoice = ({ label, selected, onPress, testID, children }: Props) => {
   const { theme } = useTheme();
-  const { pictures, border } = theme.layout;
+  const { pictures, border, strongBorder } = theme.layout;
   const opacityOf = useChoiceOpacity();
-  const width = selected ? pictures.chosenBorder : border;
+  const width = selected ? strongBorder : border;
   return (
     <TapArea
       testID={testID}

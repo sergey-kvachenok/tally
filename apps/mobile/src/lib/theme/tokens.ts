@@ -136,8 +136,10 @@ export const TYPE_SCALE = {
 /** Fixed sizes of layout pieces (dp), measured on the prototype. */
 export const LAYOUT = {
   hairline: 1,
-  /** The visible border of cards, chips and controls (requirements 10). */
-  border: 1.5,
+  /** The visible border of cards, chips and controls, one everywhere (requirements 10). */
+  border: 1,
+  /** Of a title that is typed and of a chosen picture; what is over `border` grows inwards. */
+  strongBorder: 2,
   header: { top: 22, right: 16, bottom: 10, left: 20, backLeft: 8, gap: 6 },
   /** What scrolls under the header; `gap` separates its sections. */
   content: { top: 6, side: 32, bottom: 44, gap: 22 },
@@ -219,15 +221,14 @@ export const LAYOUT = {
   /** A card of a choice of two in a line: an icon, a name and an example. */
   choiceCards: { gap: 8, inLine: 2, least: 130 },
   choiceCard: { minHeight: 96, padding: 12, gap: 6 },
-  /** A choice of small pictures; a chosen one has a border of `chosenBorder`. */
-  pictures: { gap: 6, inLine: 6, least: 44, padding: 8, radius: 14, chosenBorder: 2.5 },
+  /** A choice of small pictures; a chosen one has `strongBorder`. */
+  pictures: { gap: 6, inLine: 6, least: 44, padding: 8, radius: 14 },
   /** A field of several lines: a name that is the title of the form, and a note. */
   textField: {
     side: 16,
     padding: 14,
     title: { minHeight: 56 },
     note: { minHeight: 97 },
-    focusBorder: 2.5,
   },
   /** The row under a name that looks like another one; `top` is between the two. */
   lookalike: { top: 8, height: 42, side: 12, padding: 10, radius: 12, gap: 10 },
@@ -262,10 +263,10 @@ export const LAYOUT = {
   },
   /** Letters in the place of a figure; `around` makes them as high as the figure where it stands alone. */
   letters: {
-    row: { side: 28, radius: 9, around: 0, border: 1 },
-    choice: { side: 30, radius: 10, around: 4, border: 1.5 },
-    tile: { side: 44, radius: 14, around: 9, border: 1.5 },
-    head: { side: 52, radius: 14, around: 0, border: 1.5 },
+    row: { side: 28, radius: 9, around: 0 },
+    choice: { side: 30, radius: 10, around: 4 },
+    tile: { side: 44, radius: 14, around: 9 },
+    head: { side: 52, radius: 14, around: 0 },
   },
   /** The figure's box at the head of a list, and the number of its rows beside it. */
   listHead: { side: 20, bottom: 12, gap: 14, box: { width: 72, height: 80 } },

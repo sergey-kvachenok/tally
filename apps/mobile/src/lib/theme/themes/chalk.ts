@@ -60,8 +60,8 @@ export const chalk: ThemeTokens = {
     medium: 'Onest_500Medium',
     semiBold: 'Onest_600SemiBold',
     bold: 'Onest_700Bold',
-    heading: 'Unbounded_700Bold',
-    numbers: 'Unbounded_700Bold',
+    heading: 'Unbounded_500Medium',
+    numbers: 'Unbounded_500Medium',
   },
   radii: { card: 16, tile: 22, button: 16, control: 12, chip: 999 },
 };

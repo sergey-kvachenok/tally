@@ -39,7 +39,7 @@ export const StepperButton = ({ icon, accessibilityLabel, testID, onStep, onRele
         width: button,
         alignItems: 'center',
         borderWidth: theme.layout.border,
-        borderColor: theme.colors.text,
+        borderColor: theme.colors.line,
         borderRadius: theme.radii.control,
       }}
     >

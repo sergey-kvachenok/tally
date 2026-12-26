@@ -42,11 +42,11 @@ export const TextField = ({
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [isFocused, setFocused] = useState(false);
   const startsFocused = useFocusWhen(input, autoFocus);
-  const { textField, border } = theme.layout;
+  const { textField, border, strongBorder } = theme.layout;
   const c = theme.colors;
   const isTitle = look === 'title';
   const type = isTitle ? theme.type.fieldTitle : theme.type.fieldNote;
-  const width = isTitle && isFocused ? textField.focusBorder : border;
+  const width = isTitle && isFocused ? strongBorder : border;
   // The stronger border grows inwards.
   const inwards = width - border;
   const isEmpty = value === '';
