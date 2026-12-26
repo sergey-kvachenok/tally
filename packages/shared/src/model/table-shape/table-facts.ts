@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 
+import { GROUP_FIELDS } from '../group';
 import type { ROW_SCHEMAS } from './row-schemas';
 
 // What the row schema of a user's table (ROW_SCHEMAS) does not say, declared once per table. Every
@@ -41,6 +42,9 @@ type TableFacts<T extends TableName> = {
 /** The field that names the owner of a row, the same in every table. */
 export const OWNER_FIELD = 'userId' satisfies FieldOf<TableName>;
 
+/** What a table that says something of a group holds once for each group, of either kind. */
+const ONCE_PER_GROUP = GROUP_FIELDS.map((field) => [OWNER_FIELD, field] as const);
+
 const { Upsert, Update, Delete } = ROW_CHANGE_OP;
 
 export const TABLE_FACTS = {
@@ -49,18 +53,12 @@ export const TABLE_FACTS = {
   group_places: {
     key: 'id',
     ops: [Upsert],
-    unique: [
-      [OWNER_FIELD, 'muscleGroup'],
-      [OWNER_FIELD, 'ownGroupId'],
-    ],
+    unique: ONCE_PER_GROUP,
   },
   archived_groups: {
     key: 'id',
     ops: [Upsert, Delete],
-    unique: [
-      [OWNER_FIELD, 'muscleGroup'],
-      [OWNER_FIELD, 'ownGroupId'],
-    ],
+    unique: ONCE_PER_GROUP,
   },
   exercises: { key: 'id', ops: [Upsert, Delete] },
   exercise_sets: { key: 'id', ops: [Upsert, Delete], cascade: { exerciseId: 'exercises' } },

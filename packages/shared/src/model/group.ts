@@ -16,6 +16,8 @@ export const groupShape = {
   ownGroupId: uuidSchema.nullable(),
 };
 export type GroupFields = z.infer<z.ZodObject<typeof groupShape>>;
+/** The fields that name a group, one for each kind. */
+export const GROUP_FIELDS = Object.keys(groupShape) as readonly (keyof GroupFields)[];
 
 /** «Без группы». */
 export const NO_GROUP: GroupFields = { muscleGroup: null, ownGroupId: null };
@@ -32,7 +34,7 @@ export const GROUP_RULES: readonly RowRule<keyof GroupFields>[] = [
 ];
 /** What is about a group is about exactly one. */
 export const GROUP_ROW_RULES: readonly RowRule<keyof GroupFields>[] = [
-  { exactlyOne: ['muscleGroup', 'ownGroupId'] },
+  { exactlyOne: GROUP_FIELDS },
 ];
 
 /** One text for a group of either kind: a muscle group, or the id of an own group. */
