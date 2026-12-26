@@ -107,9 +107,9 @@ adds its rules here.
   are pure functions of `packages/shared/src/exercise`, over the shape every planned set shares
   (`plannedSetShape`). The list itself is `SetEditor` (`apps/mobile/src/features/exercise`): it takes
   the sets and says what the user did, and knows neither a command nor whose sets they are. The form
-  of an exercise uses both. The open set of a workout takes its numbers and their buttons from there; what
-  a gesture does to the sets of a card is the workout's (above), since there an edit changes its own set
-  only.
+  of an exercise uses both. A workout takes from there the open set with its numbers and buttons and,
+  when its sets are spread out, the list of rows (`SetList`); what a gesture does to the sets of a card is
+  the workout's (above), since there an edit changes its own set only.
 - **A form keeps its changes to itself until it is saved.** Nothing of it is a command before
   «Создать» or «Сохранить», so leaving it needs no undo, and it is not among the actions that ask
   first (requirements 1 «Общее»). A save takes the field that is still being typed in first, and a
