@@ -48,7 +48,8 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   is not for the next set, which comes under the same finger; nor is one on a weight step for «Готово»,
   which comes there as the choices fold; nor one on «Создать» of the form over the workout for «Готово»
   or an exercise that is there once the form is gone (`useGuardOnReturn`,
-  `apps/mobile/src/features/workout/hooks/use-guard-on-return.ts`).
+  `apps/mobile/src/features/workout/hooks/use-guard-on-return.ts`); nor one on «Завершить тренировку» for
+  the «Завершить» of its sheet, which would end the workout unread.
 - **The screen scrolls only when the open set changes, or moves as the sets are spread out or stacked,
   and is not wholly visible then**, and at once when the phone asks for less motion; a changed number, or
   the screen being opened, moves nothing.

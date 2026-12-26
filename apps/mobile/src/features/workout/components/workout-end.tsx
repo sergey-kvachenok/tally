@@ -53,14 +53,19 @@ export const WorkoutEnd = ({ workoutId }: Props) => {
         />
       )}
       {asked === null ? null : (
+        // Its «Завершить» comes under the finger that opened it: a second fast tap answers nothing.
         <FinishSheet
           progress={asked}
           onCancel={() => {
-            setAsked(null);
+            oneAtATime(() => {
+              setAsked(null);
+            });
           }}
           onFinish={() => {
-            setAsked(null);
-            finish();
+            oneAtATime(() => {
+              setAsked(null);
+              finish();
+            });
           }}
         />
       )}

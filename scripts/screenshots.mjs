@@ -580,6 +580,7 @@ const idleToday = { shows: [WORKOUT_TEST_ID.Start], hides: [WORKOUT_TEST_ID.Runn
 
 const finishWorkout = inOrder(
   tap(WORKOUT_TEST_ID.Finish),
+  apart,
   tap(PART_TEST_ID.action(WORKOUT_TEST_ID.FinishSheet)),
 );
 /** The form of the own exercise of the workout that was just finished, which began with it. */

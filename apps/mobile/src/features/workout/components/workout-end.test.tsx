@@ -112,6 +112,7 @@ describe('«Завершить тренировку»', () => {
       tap(Finish);
       for (const line of lines) expect(byTestId(FinishSheet).textContent).toContain(line);
       expect(app.rows(Workouts)).toMatchObject([{ state: 'running' }]);
+      later();
       tapTwice(YES);
       expect(app.applied()).toBe(1);
       expect(app.rows(Workouts)).toMatchObject([{ state: 'finished', localDay: TEST_DAY }]);
@@ -127,6 +128,19 @@ describe('«Завершить тренировку»', () => {
     },
   );
 
+  it('is not answered by a second fast tap: «Завершить» comes under the finger', () => {
+    seedCard(app, 0, SQUAT.slug, [EIGHT, EIGHT], [0]);
+    open();
+    tap(Finish);
+    tap(YES);
+    expect(find(FinishSheet)).not.toBeNull();
+    expect(app.rows(Workouts)).toMatchObject([{ state: 'running' }]);
+    later();
+    tap(YES);
+    expect(find(FinishSheet)).toBeNull();
+    expect(app.rows(Workouts)).toMatchObject([{ state: 'finished' }]);
+  });
+
   it('has no line of what is not done when all is', () => {
     seedCard(app, 0, SQUAT.slug, [EIGHT], [0]);
     open();
@@ -139,6 +153,7 @@ describe('«Завершить тренировку»', () => {
     seedCard(app, 0, SQUAT.slug, [EIGHT, EIGHT], [0]);
     open();
     tap(Finish);
+    later();
     tap(PART_TEST_ID.cancel(FinishSheet));
     expect(find(FinishSheet)).toBeNull();
     expect(app.applied()).toBe(0);
@@ -160,6 +175,7 @@ describe('«Завершить тренировку»', () => {
     later();
     typeIn(field, '82,5');
     tap(Finish);
+    later();
     tap(YES);
     expect(app.rows(WorkoutSets).map(({ weight }) => weight)).toEqual([80, 82.5]);
   });
@@ -171,12 +187,14 @@ describe('«Завершить тренировку»', () => {
     const before = stored();
     db.failOnce(`INTO ${Workouts}`);
     tap(Finish);
+    later();
     tap(YES);
     expect(stored()).toEqual(before);
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(said()).toBe('Не получилось, ничего не изменено');
     later();
     tap(Finish);
+    later();
     tap(YES);
     expect(app.rows(Workouts)).toMatchObject([{ state: 'finished' }]);
   });
