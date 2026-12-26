@@ -10,7 +10,7 @@ const roomBefore = (line: Element, place: Element): number =>
 /**
  * The room before a text that puts it in the middle of its place. `lineRef` is as wide as the text; `of` says
  * what is measured and changes with it. It is measured before anything is drawn, and once more by
- * `onLineLayout` when the text comes out of another width (its font was not there yet).
+ * `onIndentLayout` when the text comes out of another width (its font was not there yet).
  */
 export const useIndent = (of: string, lineRef: Measured, placeRef: Measured) => {
   const [indent, setIndent] = useState(0);
@@ -19,9 +19,9 @@ export const useIndent = (of: string, lineRef: Measured, placeRef: Measured) => 
     const next = roomBefore(lineRef.current, placeRef.current);
     if (next !== indent) setIndent(next);
   }, [of, indent, lineRef, placeRef]);
-  const onLineLayout = useCallback(() => {
+  const onIndentLayout = useCallback(() => {
     if (lineRef.current === null || placeRef.current === null) return;
     setIndent(roomBefore(lineRef.current, placeRef.current));
   }, [lineRef, placeRef]);
-  return { indent, onLineLayout };
+  return { indent, onIndentLayout };
 };

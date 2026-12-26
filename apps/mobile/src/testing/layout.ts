@@ -5,12 +5,22 @@ import { act } from 'react';
 
 type Size = { readonly width: number; readonly height: number };
 
-/** Gives every element with an `onLayout` the size `sizeOf` says, once it is on the page. */
-export const layOut = (sizeOf: (element: HTMLElement) => Size): void => {
+/** Of all calls of `layOut`: react-native-web keeps the first observer it makes. */
+const observed: (() => void)[] = [];
+
+/**
+ * Gives every element with an `onLayout` the size `sizeOf` says, once it is on the page, and again at each
+ * call of what it returns.
+ */
+export const layOut = (sizeOf: (element: HTMLElement) => Size): (() => void) => {
   class Observer {
     constructor(private readonly tell: (entries: readonly { target: Element }[]) => void) {}
     observe(target: Element): void {
-      this.tell([{ target }]);
+      const tell = () => {
+        this.tell([{ target }]);
+      };
+      observed.push(tell);
+      tell();
     }
     unobserve = (): void => undefined;
     disconnect = (): void => undefined;
@@ -26,6 +36,11 @@ export const layOut = (sizeOf: (element: HTMLElement) => Size): void => {
   };
   give('offsetWidth', 'width');
   give('offsetHeight', 'height');
+  return () => {
+    observed.forEach((tell) => {
+      tell();
+    });
+  };
 };
 
 /** The measuring is answered in a later task. */

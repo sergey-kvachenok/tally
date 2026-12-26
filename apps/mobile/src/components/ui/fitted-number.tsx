@@ -14,10 +14,13 @@ type Props = {
 /** A number in a column: one wider than the column is drawn smaller, so that it is seen whole. */
 export const FittedNumber = ({ text, tone }: Props) => {
   const { theme } = useTheme();
-  const { size, place, line, onLayout } = useFittedSize(text, theme.type.setNumber.size);
+  const { size, place, line, onLayout, onLineLayout } = useFittedSize(
+    text,
+    theme.type.setNumber.size,
+  );
   return (
     <View ref={place} onLayout={onLayout} style={styles.place}>
-      <OneLine ref={line}>
+      <OneLine ref={line} onLayout={onLineLayout}>
         <UiText size="setNumber" weight="heading" tone={tone} style={{ fontSize: size }}>
           {text}
         </UiText>

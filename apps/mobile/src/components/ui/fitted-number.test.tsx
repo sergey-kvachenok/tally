@@ -99,12 +99,29 @@ it('a field centres its number without `textAlign` until it is typed in, so that
 });
 
 it('a number whose font comes later is in the middle all the same', async () => {
-  layOut(() => ({ width: PLACE, height: 20 }));
+  const layOutAgain = layOut(() => ({ width: PLACE, height: 20 }));
   sign = 0.4;
   m = mount(<Field />);
   const room = () => Number.parseFloat(getComputedStyle(byTestId('field')).paddingLeft);
+  await measured();
   expect(room()).toBeCloseTo(21.2);
   sign = 0.6;
+  layOutAgain();
   await measured();
   expect(room()).toBeCloseTo(16.8);
+});
+
+it('a number whose font comes later is seen whole all the same', async () => {
+  const layOutAgain = layOut(() => ({ width: PLACE, height: 20 }));
+  sign = 0.4;
+  // 7 signs x 19 x 0.4 = 53.2
+  expect(drawn('9999,99')).toBe(19);
+  await measured();
+  sign = 0.6;
+  layOutAgain();
+  await measured();
+  const number = [...m.container.querySelectorAll('*')].find(
+    (each) => each.childElementCount === 0 && each.textContent === '9999,99',
+  );
+  expect(number === undefined ? null : sizeOf(number)).toBe(14.2);
 });
