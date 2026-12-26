@@ -377,7 +377,7 @@ describe('a new exercise', () => {
     openNew({ name: 'Подтягивания' });
     chooseType('bodyweight');
     expect(find(EQUIPMENT_FOLD)).toBeNull();
-    expect(text(EXERCISE_TEST_ID.Screen)).toContain('Довесок, кг');
+    expect(text(EXERCISE_TEST_ID.Screen)).toContain('Довесок,\u00A0кг');
     expect(text(EXERCISE_TEST_ID.Screen)).toContain('Довесок: + пояс с блином');
     enter(WEIGHT, '+10');
     expect(shown(WEIGHT)).toBe('+10');
@@ -800,7 +800,7 @@ describe('a new cardio exercise', () => {
     openCardio();
     expect(columns()).toEqual([DISTANCE, TIME]);
     const screen = text(EXERCISE_TEST_ID.Screen);
-    for (const said of ['Что записывать', '#кммин:сек', 'Дистанция, км', 'Таймер подхода']) {
+    for (const said of ['Что записывать', '#кммин:сек', 'Дистанция,\u00A0км', 'Таймер подхода']) {
       expect(screen).toContain(said);
     }
     expect(screen).not.toContain('Группа');

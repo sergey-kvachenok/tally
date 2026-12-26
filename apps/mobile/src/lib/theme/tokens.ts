@@ -148,11 +148,10 @@ export const LAYOUT = {
   /** Between two cards of a section, and what a hint under them keeps free below it. */
   card: { gap: 10, hintBottom: 13 },
   /**
-   * `labelInGap`: how much of the gap and of the control's edge a label of several words may take; the
-   * least width of a label of one word is less by it. 2 more than the gap: «Дистанция,» needs it on a
-   * phone 390 wide.
+   * `labelOver`: how far the first word of a label may run over the label's edge, into the gap before the
+   * control, with the space after it. «Дистанция,» needs it on a phone 390 wide.
    */
-  row: { minHeight: 64, gap: 8, labelInGap: 10, openPadding: 12 },
+  row: { minHeight: 64, gap: 8, labelOver: 14, openPadding: 12 },
   /** A chip in a row of a card, and one that stands in a section by itself. */
   chip: {
     iconGap: 4,
@@ -165,8 +164,8 @@ export const LAYOUT = {
   switch: { padding: 2, radius: 12, option: { height: 36, minWidth: 42, side: 8, radius: 9 } },
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
-  /** `labelLeast`: about the longest word of a label of several, «Дистанция,»: such a label is broken only between words (LabelRow). */
-  stepper: { button: 46, field: 86, gap: 8, labelLeast: 85 },
+  /** `labelLeast`: the least width a label has beside the buttons. */
+  stepper: { button: 46, field: 86, gap: 8, labelLeast: 75 },
   /**
    * An icon that acts alone, one in a box, one that ends a row, one beside a value, one that begins a line of small text, one in a chip, one in small text; `mark`:
    * the sign of a thing done, on its button. `strokes`: a stroke of its own.
