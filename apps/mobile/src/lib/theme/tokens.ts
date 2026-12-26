@@ -147,7 +147,8 @@ export const LAYOUT = {
   group: { side: 12, labelGap: 8 },
   /** Between two cards of a section, and what a hint under them keeps free below it. */
   card: { gap: 10, hintBottom: 13 },
-  row: { minHeight: 64, gap: 8, openPadding: 12 },
+  /** `labelInGap`: how far a word a little longer than its place may go into the gap to the control. */
+  row: { minHeight: 64, gap: 8, labelInGap: 5, openPadding: 12 },
   /** A chip in a row of a card, and one that stands in a section by itself. */
   chip: {
     iconGap: 4,
@@ -160,8 +161,8 @@ export const LAYOUT = {
   switch: { padding: 2, radius: 12, option: { height: 36, minWidth: 42, side: 8, radius: 9 } },
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
-  /** `labelLeast`: a longer label is broken into lines beside the buttons, down to this width. */
-  stepper: { button: 46, field: 86, gap: 8, labelLeast: 88 },
+  /** `labelLeast`: a longer label is broken into lines beside the buttons, down to this width (LabelRow). */
+  stepper: { button: 46, field: 86, gap: 8, labelLeast: 80 },
   /**
    * An icon that acts alone, one in a box, one that ends a row, one beside a value, one that begins a line of small text, one in a chip, one in small text; `mark`:
    * the sign of a thing done, on its button. `strokes`: a stroke of its own.
@@ -240,7 +241,7 @@ export const LAYOUT = {
     end: 28,
     headMinHeight: 34,
     rowMinHeight: 52,
-    open: { vertical: 4, outside: 7, side: 10, radius: 14, headMinHeight: 42 },
+    open: { vertical: 6, outside: 4, top: 2, side: 12, bottom: 4, radius: 14, headMinHeight: 42 },
     remove: { gap: 4, padding: 6, side: 8, radius: 10 },
     add: { top: 10, bottom: 12, hintBottom: 13 },
   },
@@ -313,7 +314,7 @@ export const LAYOUT = {
     line: { top: 6, right: 7, left: 9, minHeight: 30, chip: { side: 5, radius: 6, gap: 2 } },
     complete: { top: 8, bottom: 10, height: 56, radius: 14, gap: 8 },
     /** `textLeast`: with less room for the text its button goes under it. */
-    begun: { top: 8, bottom: 2, vertical: 10, side: 12, radius: 12, gap: 8, textLeast: 150 },
+    begun: { top: 8, bottom: 2, vertical: 10, side: 12, radius: 12, gap: 8, textLeast: 140 },
   },
   /** What a screen's «⋯» opens, under the header's buttons. */
   menu: { right: 14, minWidth: 210, padding: 6, item: { gap: 10, side: 12, radius: 12 } },

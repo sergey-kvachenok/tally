@@ -53,11 +53,13 @@ export const OpenSet = ({
       style={{
         marginVertical: open.vertical,
         marginHorizontal: -open.outside,
+        paddingTop: open.top,
         paddingHorizontal: open.side,
+        paddingBottom: open.bottom,
         borderWidth: border,
         borderColor: c.text,
         borderRadius: open.radius,
-        backgroundColor: c.surface,
+        backgroundColor: c.background,
       }}
     >
       <View
