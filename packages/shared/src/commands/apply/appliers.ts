@@ -26,6 +26,7 @@ import {
   applyChangeWorkoutWeightStep,
   applyStartWorkout,
 } from './apply-workout';
+import { applyCancelWorkout, applyFinishWorkout, applyRestoreWorkout } from './apply-workout-end';
 import {
   applyAddWorkoutSet,
   applyCompleteWorkoutSet,
@@ -53,6 +54,9 @@ export const APPLIERS: { readonly [K in ImplementedKind]: Applier<K> } = {
   [COMMAND_KIND.UnarchiveGroup]: applyUnarchiveGroup,
   [COMMAND_KIND.OrderGroups]: applyOrderGroups,
   [COMMAND_KIND.StartWorkout]: applyStartWorkout,
+  [COMMAND_KIND.FinishWorkout]: applyFinishWorkout,
+  [COMMAND_KIND.CancelWorkout]: applyCancelWorkout,
+  [COMMAND_KIND.RestoreWorkout]: applyRestoreWorkout,
   [COMMAND_KIND.AddWorkoutExercise]: applyAddWorkoutExercise,
   [COMMAND_KIND.ChangeWorkoutWeightStep]: applyChangeWorkoutWeightStep,
   [COMMAND_KIND.AddWorkoutSet]: applyAddWorkoutSet,

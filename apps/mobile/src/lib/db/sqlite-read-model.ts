@@ -6,6 +6,7 @@ import {
   NAMED_EXERCISE_FIELDS,
   ROW_SCHEMAS,
   RUNNING,
+  WORKOUT_STATE,
   SETTINGS_ROW,
   snakeOf,
   TABLE_NAME,
@@ -52,7 +53,9 @@ const placedOf = <T extends PlacedTable>(
 
 const { exerciseId: EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.exercise_sets);
 const { editsId: EDITS_ID } = columnNamesOf(ROW_SCHEMAS.exercise_edit_sets);
-const { workoutId: WORKOUT_ID } = columnNamesOf(ROW_SCHEMAS.workout_exercises);
+const { workoutId: WORKOUT_ID, exerciseId: CARD_EXERCISE_ID } = columnNamesOf(
+  ROW_SCHEMAS.workout_exercises,
+);
 const { workoutExerciseId: WORKOUT_EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.workout_sets);
 const { [RUNNING.field]: STATE } = columnNamesOf(ROW_SCHEMAS.workouts);
 const WHERE_RUNNING = whereSql({ column: STATE, is: RUNNING.is });
@@ -83,6 +86,14 @@ const runningWorkout = (db: LocalDb): TableRow[typeof TABLE_NAME.Workouts] | nul
     : (fromSqlRow(TABLE_NAME.Workouts, row) as unknown as TableRow[typeof TABLE_NAME.Workouts]);
 };
 
+/** Asks of the exercise's own cards, each by the key of its workout; no row of the history is read out. */
+const hasFinishedWorkout = (db: LocalDb, exerciseId: string): boolean => {
+  const { Workouts, WorkoutExercises } = TABLE_NAME;
+  const finished = `SELECT 1 FROM ${Workouts} WHERE ${primaryKeyOf(Workouts)} = ${WORKOUT_ID} AND ${STATE} = ?`;
+  const sql = `SELECT 1 FROM ${WorkoutExercises} WHERE ${CARD_EXERCISE_ID} = ? AND EXISTS (${finished}) LIMIT 1`;
+  return db.all(sql, [exerciseId, WORKOUT_STATE.Finished]).length > 0;
+};
+
 export const createSqliteReadModel = (db: LocalDb): ReadModel => ({
   getSettings: () => oneOf(db, TABLE_NAME.UserSettings, SETTINGS_ROW.Phone),
   getExercise: (id) => oneOf(db, TABLE_NAME.Exercises, id),
@@ -95,6 +106,7 @@ export const createSqliteReadModel = (db: LocalDb): ReadModel => ({
     aboutExercise(db, TABLE_NAME.ArchivedExercises, key, ...NAMED_EXERCISE_COLUMNS),
   getWorkout: (id) => oneOf(db, TABLE_NAME.Workouts, id),
   getRunningWorkout: () => runningWorkout(db),
+  hasFinishedWorkout: (exerciseId) => hasFinishedWorkout(db, exerciseId),
   getWorkoutExercise: (id) => oneOf(db, TABLE_NAME.WorkoutExercises, id),
   getWorkoutExercises: (workoutId) =>
     placedOf(db, TABLE_NAME.WorkoutExercises, WORKOUT_ID, workoutId),

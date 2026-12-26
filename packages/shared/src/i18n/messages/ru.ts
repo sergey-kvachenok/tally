@@ -239,4 +239,6 @@ export const ru: Messages = {
   [MESSAGE_KEY.ToastWorkoutCreated]: 'Создано и добавлено: {name}',
   [MESSAGE_KEY.ToastSetSaved]: 'Подход {number} сохранён',
   [MESSAGE_KEY.ToastSetDeleted]: 'Подход удалён',
+  [MESSAGE_KEY.ToastWorkoutSaved]: 'Тренировка сохранена',
+  [MESSAGE_KEY.ToastWorkoutCancelled]: 'Тренировка отменена',
 };

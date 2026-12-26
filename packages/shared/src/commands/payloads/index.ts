@@ -22,10 +22,13 @@ import { updateSettingsPayloadSchema } from './update-settings';
 import {
   addWorkoutExercisePayloadSchema,
   addWorkoutSetPayloadSchema,
+  cancelWorkoutPayloadSchema,
   changeWorkoutWeightStepPayloadSchema,
   completeWorkoutSetPayloadSchema,
   deleteWorkoutSetPayloadSchema,
   editWorkoutSetPayloadSchema,
+  finishWorkoutPayloadSchema,
+  restoreWorkoutPayloadSchema,
   restoreWorkoutSetPayloadSchema,
   startWorkoutPayloadSchema,
 } from './workout';
@@ -52,6 +55,9 @@ export const COMMAND_PAYLOADS = {
   [COMMAND_KIND.UnarchiveGroup]: unarchiveGroupPayloadSchema,
   [COMMAND_KIND.OrderGroups]: orderGroupsPayloadSchema,
   [COMMAND_KIND.StartWorkout]: startWorkoutPayloadSchema,
+  [COMMAND_KIND.FinishWorkout]: finishWorkoutPayloadSchema,
+  [COMMAND_KIND.CancelWorkout]: cancelWorkoutPayloadSchema,
+  [COMMAND_KIND.RestoreWorkout]: restoreWorkoutPayloadSchema,
   [COMMAND_KIND.AddWorkoutExercise]: addWorkoutExercisePayloadSchema,
   [COMMAND_KIND.ChangeWorkoutWeightStep]: changeWorkoutWeightStepPayloadSchema,
   [COMMAND_KIND.AddWorkoutSet]: addWorkoutSetPayloadSchema,

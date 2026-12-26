@@ -242,4 +242,6 @@ export const pl: Messages = {
   [MESSAGE_KEY.ToastWorkoutCreated]: 'Utworzono i dodano: {name}',
   [MESSAGE_KEY.ToastSetSaved]: 'Zapisano serię {number}',
   [MESSAGE_KEY.ToastSetDeleted]: 'Usunięto serię',
+  [MESSAGE_KEY.ToastWorkoutSaved]: 'Trening zapisany',
+  [MESSAGE_KEY.ToastWorkoutCancelled]: 'Trening anulowany',
 };

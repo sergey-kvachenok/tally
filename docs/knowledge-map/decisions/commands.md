@@ -40,7 +40,8 @@ adds its rules here.
   phone has of it (above, "Apply seam"), and every card it has in the running workout with its sets,
   done ones too (requirements 4.7); the other cards close up. Which cards those are the sheet and the
   applier ask one predicate (`isCardOfOwn`, `packages/shared/src/workout/entry.ts`), so the sheet
-  names what goes. `RestoreExercise` puts each card back at its place; it is refused once that
+  names what goes. One that stands in a finished workout is not deleted (requirements 4.7): the applier
+  asks `hasFinishedWorkout` of the read model, and past it the database refuses. `RestoreExercise` puts each card back at its place; it is refused once that
   workout runs no more. It says the rows as they were, each set at its place, and is held to the
   tables' rules only, so an «Отменить» brings back what was there whatever a form would say of it. When programs (step 9) and the draft of a past workout
   (step 12g) name exercises, the delete and its restore carry those places too (requirements 4.7).
@@ -61,6 +62,15 @@ adds its rules here.
   or not, but never the only one; its inverse carries the whole row, and is refused once the card is gone,
   is full or its workout runs no more. No other of these gestures has an inverse: the requirements give
   them no «Отменить».
+- **A workout ends in one of two ways,** and one predicate says which (`hasDoneSet`,
+  `packages/shared/src/workout/card-sets.ts`), for the button and for the appliers. With a done set it is
+  finished: `FinishWorkout` carries the time of the tap, takes the exercises without a done set away with
+  their sets and leaves the undone sets of the others (requirements 5.5). It has no inverse. Without one it
+  is cancelled: `CancelWorkout` deletes it with its cards and their sets, and its inverse, `RestoreWorkout`,
+  brings the rows back as they were. That one is refused while another workout runs, and once an own
+  exercise of its cards was deleted. An end before the start is not written (`data-model.md`, "What a workout
+  is stands apart from its times"): the applier says so with its changes (`APPLY_PROBLEM`), and the dispatch
+  reports it.
 - **The weight step of a workout is of its card.** `ChangeWorkoutWeightStep` carries one choice of the row
   «Шаг веса» (`StepChange`, `packages/shared/src/exercise/step-change.ts`), which the form of an exercise
   applies to its settings (`withStepChange`) and a workout to the card; the library never follows. A card

@@ -30,6 +30,8 @@ export type ReadModel = {
   getWorkout(id: string): Workout | null;
   /** The workout that runs: at most one. */
   getRunningWorkout(): Workout | null;
+  /** Whether an own exercise stands in a workout of the history. */
+  hasFinishedWorkout(exerciseId: string): boolean;
   /** The card of an exercise in a workout. */
   getWorkoutExercise(id: string): WorkoutExercise | null;
   /** The cards of a workout, in their order (inPlaceOrder). */

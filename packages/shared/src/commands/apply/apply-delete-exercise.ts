@@ -11,7 +11,7 @@ import { setChanges } from './set-changes';
 
 /**
  * «Удалить упражнение» (requirements 4.7): the user's own exercise with every set of it, and with its
- * cards in the running workout.
+ * cards in the running workout. One that has a finished workout is archived instead.
  */
 export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = (
   model,
@@ -20,6 +20,7 @@ export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = 
   const { id } = command.payload;
   const found = openOwnExerciseOf(model, id);
   if (!found.ok) return found;
+  if (model.hasFinishedWorkout(id)) return refuse(REFUSAL_REASON.ExerciseHasHistory);
   const sets = model.getExerciseSets(id);
   const running = model.getRunningWorkout();
   const { changes, removed } =

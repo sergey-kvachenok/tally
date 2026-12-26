@@ -8,6 +8,7 @@ import { keepsRowRules } from '../../model/table-shape/row-rules';
 import {
   WORKOUT_EXERCISE_RULES,
   workoutExerciseSchema,
+  WORKOUT_RULES,
   workoutSchema,
   workoutSetSchema,
 } from '../../model/workout';
@@ -18,6 +19,17 @@ import { patchPayload } from './fields';
 export const startWorkoutPayloadSchema = z.strictObject(
   workoutSchema.pick({ id: true, startedAt: true, localDay: true }).shape,
 );
+
+const whichWorkout = workoutSchema.pick({ id: true }).shape;
+
+/** FinishWorkout: which one, and the time of the tap. */
+export const finishWorkoutPayloadSchema = z.strictObject({
+  ...whichWorkout,
+  finishedAt: workoutSchema.shape.finishedAt.unwrap(),
+});
+
+/** CancelWorkout: which one. */
+export const cancelWorkoutPayloadSchema = z.strictObject(whichWorkout);
 
 /** The sets a card starts with, in their order and in the units they were entered in. */
 const startSetsSchema = z
@@ -91,3 +103,13 @@ export const storedCardOf = (
   ...workoutExerciseSchema.parse(card),
   sets: sets.map((set) => storedCardSetSchema.parse(set)),
 });
+
+const WRONG_CARD_WORKOUT_MESSAGE = 'wrong_card_workout';
+
+/** RestoreWorkout: a workout with its cards and their sets as they were stored. */
+export const restoreWorkoutPayloadSchema = z
+  .strictObject({ ...workoutSchema.shape, cards: storedCardsSchema })
+  .superRefine(keepsRowRules(WORKOUT_RULES))
+  .refine(({ id, cards }) => cards.every(({ workoutId }) => workoutId === id), {
+    error: WRONG_CARD_WORKOUT_MESSAGE,
+  });

@@ -63,6 +63,10 @@ export const isDone = ({ doneAt }: Pick<WorkoutSet, 'doneAt'>): boolean => doneA
 export const doneCount = (sets: readonly Pick<WorkoutSet, 'doneAt'>[]): number =>
   sets.filter(isDone).length;
 
+/** Whether a workout with the sets of all its cards can be finished; until then it can be cancelled. */
+export const hasDoneSet = (sets: readonly Pick<WorkoutSet, 'doneAt'>[]): boolean =>
+  sets.some(isDone);
+
 /** Whether every set of a card is done; a card without sets is not. */
 export const isCardDone = (sets: readonly Pick<WorkoutSet, 'doneAt'>[]): boolean =>
   sets.length > 0 && sets.every(isDone);

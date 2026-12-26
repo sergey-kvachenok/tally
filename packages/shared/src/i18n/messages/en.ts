@@ -244,4 +244,6 @@ export const en: Messages = {
   [MESSAGE_KEY.ToastWorkoutCreated]: 'Created and added: {name}',
   [MESSAGE_KEY.ToastSetSaved]: 'Set {number} saved',
   [MESSAGE_KEY.ToastSetDeleted]: 'Set deleted',
+  [MESSAGE_KEY.ToastWorkoutSaved]: 'Workout saved',
+  [MESSAGE_KEY.ToastWorkoutCancelled]: 'Workout cancelled',
 };

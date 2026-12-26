@@ -61,6 +61,7 @@ export const DESCRIBERS: { readonly [Kind in ImplementedKind]?: Describer<Kind> 
     const group = list === WITHOUT_GROUP_LIST ? { key: M.GroupNotChosen } : groupName(list);
     return say(M.ToastExerciseReturned, { name: exercise.name, group });
   },
+  [K.CancelWorkout]: () => say(M.ToastWorkoutCancelled),
   [K.DeleteWorkoutSet]: () => say(M.ToastSetDeleted),
   [K.UnarchiveGroup]: ({ payload }, model) => {
     const group = groupOf(knownGroups(model), payload);

@@ -7,11 +7,19 @@ import type { RowChange } from './row-change';
 /** The injected clock; domain code never reads the system time itself. */
 export type Clock = () => Date;
 
+/** What went wrong before a command and it could settle by itself: applied, and reported by who applied it. */
+export const APPLY_PROBLEM = {
+  /** The clock was set back: the workout ends before it began. */
+  EndBeforeStart: 'end_before_start',
+} as const;
+export type ApplyProblem = (typeof APPLY_PROBLEM)[keyof typeof APPLY_PROBLEM];
+
 export type ApplySuccess = {
   readonly ok: true;
   readonly changes: readonly RowChange[];
   /** What undoes it. */
   readonly inverse?: Command;
+  readonly problem?: ApplyProblem;
 };
 export type ApplyRefusal = { readonly ok: false; readonly refusal: RefusalReason };
 export type ApplyResult = ApplySuccess | ApplyRefusal;

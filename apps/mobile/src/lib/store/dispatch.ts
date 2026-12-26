@@ -67,7 +67,8 @@ const run = (deps: DispatchDeps, { command, options, onBehind }: Run): DispatchR
   const message = toastMessageOf(command, reads, options);
   const result = applyLocally(deps.db, reads, command);
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
-  const { changes, inverse } = result;
+  const { changes, inverse, problem } = result;
+  if (problem !== undefined) deps.report(ERROR_KIND.Settled, command.kind, problem);
   // It changed nothing: there is nothing to show or to undo.
   if (changes.length === 0) return { ok: true, inverse: null };
   // Applied from here on: a failure to show it is reported and does not change the answer.

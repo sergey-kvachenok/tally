@@ -241,6 +241,8 @@ export const MESSAGE_KEY = {
   ToastWorkoutCreated: 'toast.workoutCreated',
   ToastSetSaved: 'toast.setSaved',
   ToastSetDeleted: 'toast.setDeleted',
+  ToastWorkoutSaved: 'toast.workoutSaved',
+  ToastWorkoutCancelled: 'toast.workoutCancelled',
 } as const;
 export type MessageKey = (typeof MESSAGE_KEY)[keyof typeof MESSAGE_KEY];
 
