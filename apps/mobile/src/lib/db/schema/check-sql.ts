@@ -11,6 +11,7 @@ import {
   STORAGE_KIND,
   type StorageKind,
   TIMESTAMP_MIN,
+  uuidSchema,
 } from '@tally/shared/model';
 
 // The checks of a table, rendered from what its row schema says: of each column alone (storageOf) and of
@@ -24,32 +25,39 @@ const allOf = (...parts: readonly string[]): string => parts.join(' AND ');
 const isOfType = (column: string, type: 'text' | 'integer' | 'real'): string =>
   `typeof(${column}) = ${text(type)}`;
 
-/** The hexadecimal digits of each group of a uuid. */
-const UUID_GROUPS = [8, 4, 4, 4, 12] as const;
-const UUID_LENGTH = UUID_GROUPS.reduce((sum, digits) => sum + digits, UUID_GROUPS.length - 1);
+/** What GLOB reads as the expression does: classes of characters, and the characters of a uuid. */
+const GLOB_PATTERN = /^(?:\[[0-9a-zA-Z-]+\]|[0-9a-f-])+$/;
+
 /**
- * What the first digit of a group may be, where it is not any: the version, then the variant (RFC 9562, as
- * the uuid of Zod reads it).
+ * The patterns of a uuid for GLOB, from the regular expression uuidSchema matches: its alternatives, with
+ * each repeated class written out.
  */
-const UUID_FIRST_DIGIT: Readonly<Record<number, string>> = { 2: '[1-8]', 3: '[89abAB]' };
-const HEX_DIGIT = '[0-9a-fA-F]';
-const UUID_PATTERN = UUID_GROUPS.map(
-  (digits, n) => `${UUID_FIRST_DIGIT[n] ?? HEX_DIGIT}${HEX_DIGIT.repeat(digits - 1)}`,
-).join('-');
-/** The two uuids without a version: every digit the first one, or the last. */
-const UUIDS_WITHOUT_VERSION = ['0', 'f'].map((digit) =>
-  UUID_GROUPS.map((digits) => digit.repeat(digits)).join('-'),
-);
+const uuidGlobs = (): readonly string[] => {
+  const alternatives = (uuidSchema._zod.def.pattern?.source ?? '')
+    .replace(/^\^\(/, '')
+    .replace(/\)\$$/, '')
+    .split('|')
+    .map((one) =>
+      one.replace(/(\[[^\]]+\])\{(\d+)\}/g, (_, characters: string, times: string) =>
+        characters.repeat(Number(times)),
+      ),
+    );
+  if (!alternatives.every((one) => GLOB_PATTERN.test(one))) {
+    throw new TypeError(`GLOB cannot say what a uuid is: ${alternatives.join(' | ')}`);
+  }
+  return alternatives;
+};
+const UUID_GLOBS = uuidGlobs();
 
 /** What a value is stored as. SQLite turns a value into the type of its column only when it can. */
 const KIND_CHECK: Readonly<Record<StorageKind, (column: string) => string>> = {
   [STORAGE_KIND.Text]: (column) => isOfType(column, 'text'),
-  // The bytes are counted: what follows a NUL character is neither matched nor in length().
+  // As many bytes as characters: what follows a NUL character is neither matched nor in length().
   [STORAGE_KIND.Uuid]: (column) =>
     allOf(
       isOfType(column, 'text'),
-      `length(CAST(${column} AS BLOB)) = ${String(UUID_LENGTH)}`,
-      `(${column} GLOB ${text(UUID_PATTERN)} OR ${column} IN (${UUIDS_WITHOUT_VERSION.map(text).join(', ')}))`,
+      `length(CAST(${column} AS BLOB)) = length(${column})`,
+      `(${UUID_GLOBS.map((glob) => `${column} GLOB ${text(glob)}`).join(' OR ')})`,
     ),
   [STORAGE_KIND.Timestamp]: (column) => isOfType(column, 'text'),
   [STORAGE_KIND.Integer]: (column) =>
