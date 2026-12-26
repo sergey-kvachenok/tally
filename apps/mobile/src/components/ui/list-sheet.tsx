@@ -15,6 +15,8 @@ type Props<Item, Section> = Omit<ComponentProps<typeof Overlay>, 'scrim' | 'chil
     readonly header: ReactElement;
     /** In the place of a list that has nothing. */
     readonly empty: ReactElement;
+    /** Under the last row, or under what stands in the place of the list. */
+    readonly footer?: ReactElement | undefined;
   };
 
 /** A long list asked over the bottom of the screen; only the rows near what is seen are mounted. */
@@ -22,6 +24,7 @@ export const ListSheet = <Item, Section>({
   testID,
   header,
   empty,
+  footer,
   sections,
   keyExtractor,
   renderItem,
@@ -48,6 +51,7 @@ export const ListSheet = <Item, Section>({
             </>
           }
           ListEmptyComponent={empty}
+          ListFooterComponent={footer}
           style={styles.list}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={room}

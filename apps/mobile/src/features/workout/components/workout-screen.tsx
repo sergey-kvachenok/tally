@@ -10,6 +10,7 @@ import { selectRunningWorkout } from '@/lib/store/selectors';
 import { useAppStore } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { useGuardOnReturn } from '../hooks/use-guard-on-return';
 import { AddExerciseSheet } from './add-exercise-sheet';
 import { WorkoutClock } from './workout-clock';
 import { WorkoutFeed } from './workout-feed';
@@ -23,6 +24,7 @@ export const WorkoutScreen = () => {
   const goBack = useBackTo(TODAY);
   const workout = useAppStore(selectRunningWorkout);
   const oneAtATime = useOneAtATime();
+  useGuardOnReturn(oneAtATime);
   const [isAdding, setAdding] = useState(false);
   const add = useCallback(() => {
     setAdding(true);

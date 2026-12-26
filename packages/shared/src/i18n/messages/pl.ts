@@ -239,6 +239,7 @@ export const pl: Messages = {
   [MESSAGE_KEY.ToastExerciseReturned]: 'Przywrócono: {name} → {group}',
   [MESSAGE_KEY.ToastGroupsOrdered]: 'Kolejność zapisana',
   [MESSAGE_KEY.ToastWorkoutAdded]: 'Dodano: {name}',
+  [MESSAGE_KEY.ToastWorkoutCreated]: 'Utworzono i dodano: {name}',
   [MESSAGE_KEY.ToastSetSaved]: 'Zapisano serię {number}',
   [MESSAGE_KEY.ToastSetDeleted]: 'Usunięto serię',
 };

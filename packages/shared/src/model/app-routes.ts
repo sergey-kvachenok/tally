@@ -33,8 +33,9 @@ export const WITHOUT_GROUP = 'none';
  */
 export type LibraryGroup = MuscleGroup | typeof EXERCISE_TYPE.Cardio | typeof WITHOUT_GROUP;
 
-/** What the form of a new exercise opens with. */
+/** What the form of a new exercise opens with, and with what when it is for the running workout. */
 type NewExerciseParams = { readonly name?: string; readonly group?: GroupKey };
+type NewWorkoutExerciseParams = { readonly workoutId: string; readonly name: string };
 
 const queryOf = (params: Readonly<Record<string, string | undefined>>): string => {
   const given = Object.entries(params).flatMap(([key, value]) =>
@@ -58,6 +59,8 @@ export const APP_ROUTES = {
   exercise: (id: string): string => `/exercise/${id}`,
   /** The running workout, over the tabs. */
   workout: (): string => '/workout',
+  newWorkoutExercise: (params: NewWorkoutExerciseParams): string =>
+    `/workout/new-exercise${queryOf(params)}`,
 } as const;
 
 /** The testID of a tab's screen root (the screenshot script waits for it). */
@@ -148,6 +151,8 @@ export const WORKOUT_TEST_ID = {
   AddSheet: 'workout-add-sheet',
   AddSearch: 'workout-add-search',
   NothingFound: 'workout-add-nothing-found',
+  /** «Создать «…»» under what the search found. */
+  Create: 'workout-add-create',
   FoldAll: 'workout-add-fold-all',
   /** The open set of the open exercise, its «Готово» or «Сохранить», its
    * weight step, and the reminder of a begun one with its button. */

@@ -238,6 +238,7 @@ export const MESSAGE_KEY = {
   ToastExerciseReturned: 'toast.exerciseReturned',
   ToastGroupsOrdered: 'toast.groupsOrdered',
   ToastWorkoutAdded: 'toast.workoutAdded',
+  ToastWorkoutCreated: 'toast.workoutCreated',
   ToastSetSaved: 'toast.setSaved',
   ToastSetDeleted: 'toast.setDeleted',
 } as const;

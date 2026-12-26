@@ -1,4 +1,5 @@
 export { ArchiveScreen } from './components/archive-screen';
+export { CreateNamed } from './components/create-named';
 export { EmptyList } from './components/empty-list';
 export { GroupPicture } from './components/group-picture';
 export { GroupScreen } from './components/group-screen';

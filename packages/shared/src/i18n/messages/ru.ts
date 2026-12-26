@@ -236,6 +236,7 @@ export const ru: Messages = {
   [MESSAGE_KEY.ToastExerciseReturned]: 'Вернули: {name} → {group}',
   [MESSAGE_KEY.ToastGroupsOrdered]: 'Порядок сохранён',
   [MESSAGE_KEY.ToastWorkoutAdded]: 'Добавлено: {name}',
+  [MESSAGE_KEY.ToastWorkoutCreated]: 'Создано и добавлено: {name}',
   [MESSAGE_KEY.ToastSetSaved]: 'Подход {number} сохранён',
   [MESSAGE_KEY.ToastSetDeleted]: 'Подход удалён',
 };
