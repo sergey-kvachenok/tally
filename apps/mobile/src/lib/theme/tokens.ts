@@ -331,8 +331,8 @@ export const LAYOUT = {
       chip: { side: 5, radius: 6, gap: 2 },
     },
     complete: { top: 8, bottom: 10, height: 56, radius: 14, gap: 8 },
-    /** `textLeast`: with less room for the text its button goes under it. */
-    begun: { top: 8, bottom: 2, vertical: 10, side: 12, radius: 12, gap: 8, textLeast: 140 },
+    /** `labelLeast`: with less room for its icon and text the button goes under them. */
+    begun: { top: 8, bottom: 2, vertical: 10, side: 12, radius: 12, gap: 8, labelLeast: 164 },
   },
   /** What a screen's «⋯» opens, under the header's buttons. */
   menu: { right: 14, minWidth: 210, padding: 6, item: { gap: 10, side: 12, radius: 12 } },

@@ -12,6 +12,7 @@ import {
   testUuid,
 } from '@tally/shared/testing';
 import { act } from 'react';
+import { Dimensions } from 'react-native';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
@@ -26,7 +27,7 @@ import { WorkoutFeed } from './workout-feed';
 
 vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
-const { card, PagesBefore, PagesAfter } = WORKOUT_TEST_ID;
+const { card, Begun, PagesBefore, PagesAfter } = WORKOUT_TEST_ID;
 const WORKOUT = makeWorkout();
 
 let app: AppHarness;
@@ -67,6 +68,7 @@ afterEach(() => {
   m.unmount();
   app.stop();
   openCard('');
+  vi.restoreAllMocks();
 });
 
 it('the dots count the done sets from the left; the sheets show which sets are done', () => {
@@ -101,4 +103,17 @@ it('a line stands between two closed exercises that are neighbours, and none bes
   expect(lines()).toEqual([false, false]);
   open(third ?? '');
   expect(lines()).toEqual([true, false]);
+});
+
+it.each([
+  ['beside its text', 1, /^[1-9]\d*px$/],
+  ['under the whole of it with a font of 200%', 2, /^$/],
+])('the button of the reminder stands %s', (_, fontScale, least) => {
+  vi.spyOn(Dimensions, 'get').mockReturnValue({ width: 411, height: 800, scale: 2, fontScale });
+  seedCard(0, SQUAT.slug, [0]);
+  openCard(seedCard(1, DEADLIFT.slug, []));
+  m = mount(<WorkoutFeed workoutId={WORKOUT.id} onAdd={() => undefined} />);
+  const [text] = byTestId(Begun).children;
+  expect(text?.textContent).toContain('сделан 1 из 5 подходов');
+  expect((text as HTMLElement).style.flexBasis).toMatch(least);
 });

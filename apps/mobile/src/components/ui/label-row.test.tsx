@@ -30,8 +30,10 @@ describe('a label with no room for one line beside its control', () => {
     ['of one word stays whole over it', 'Powtórzenia', 1, { flexBasis: '', minWidth: '75px' }],
     ['stays whole over it with a font of 200%', LABEL, 2, { flexBasis: '', minWidth: '' }],
   ])('%s', (_, text, fontScale, expected) => {
-    const { flexBasis, minWidth } = show(text, fontScale).style;
+    const { flexBasis, minWidth, flexShrink } = show(text, fontScale).style;
     expect({ flexBasis, minWidth }).toEqual(expected);
+    // A phone would forget the least width of a label that shrinks, and never put the control under it.
+    expect(flexShrink).toBe('');
   });
 
   it('is broken between words only, and only its first word may run over its edge', () => {
