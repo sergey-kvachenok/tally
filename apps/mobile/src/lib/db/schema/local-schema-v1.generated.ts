@@ -164,13 +164,19 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
 );`,
   `CREATE TABLE IF NOT EXISTS archived_exercises (
   id TEXT NOT NULL PRIMARY KEY CHECK (typeof(id) = 'text' AND length(CAST(id AS BLOB)) = length(id) AND (id GLOB '[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[1-8][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[89abAB][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]' OR id GLOB '00000000-0000-0000-0000-000000000000' OR id GLOB 'ffffffff-ffff-ffff-ffff-ffffffffffff')),
-  exercise_slug TEXT NOT NULL CHECK (typeof(exercise_slug) = 'text'),
-  FOREIGN KEY (exercise_slug) REFERENCES catalog_exercises (slug) DEFERRABLE INITIALLY DEFERRED
+  exercise_slug TEXT CHECK (exercise_slug IS NULL OR (typeof(exercise_slug) = 'text')),
+  exercise_id TEXT CHECK (exercise_id IS NULL OR (typeof(exercise_id) = 'text' AND length(CAST(exercise_id AS BLOB)) = length(exercise_id) AND (exercise_id GLOB '[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[1-8][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[89abAB][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]' OR exercise_id GLOB '00000000-0000-0000-0000-000000000000' OR exercise_id GLOB 'ffffffff-ffff-ffff-ffff-ffffffffffff'))),
+  CHECK ((exercise_slug IS NOT NULL) + (exercise_id IS NOT NULL) = 1),
+  FOREIGN KEY (exercise_slug) REFERENCES catalog_exercises (slug) DEFERRABLE INITIALLY DEFERRED,
+  FOREIGN KEY (exercise_id) REFERENCES exercises (id) DEFERRABLE INITIALLY DEFERRED
 );`,
   `CREATE TABLE IF NOT EXISTS workouts (
   id TEXT NOT NULL PRIMARY KEY CHECK (typeof(id) = 'text' AND length(CAST(id AS BLOB)) = length(id) AND (id GLOB '[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[1-8][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[89abAB][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]' OR id GLOB '00000000-0000-0000-0000-000000000000' OR id GLOB 'ffffffff-ffff-ffff-ffff-ffffffffffff')),
+  state TEXT NOT NULL CHECK (typeof(state) = 'text' AND state IN ('running', 'finished')),
   started_at TEXT NOT NULL CHECK (typeof(started_at) = 'text' AND started_at GLOB '[0-9][0-9][0-9][0-9]-*' AND started_at >= '0001-01-01T00:00:00.000Z' AND started_at IS strftime('%Y-%m-%dT%H:%M:%fZ', started_at, '+0 seconds')),
   finished_at TEXT CHECK (finished_at IS NULL OR (typeof(finished_at) = 'text' AND finished_at GLOB '[0-9][0-9][0-9][0-9]-*' AND finished_at >= '0001-01-01T00:00:00.000Z' AND finished_at IS strftime('%Y-%m-%dT%H:%M:%fZ', finished_at, '+0 seconds'))),
+  local_day TEXT NOT NULL CHECK (typeof(local_day) = 'text' AND local_day GLOB '[0-9][0-9][0-9][0-9]-*' AND local_day >= '0001-01-01' AND local_day IS strftime('%Y-%m-%d', local_day, '+0 days')),
+  CHECK (NOT (state IS 'running') OR NOT (finished_at IS NOT NULL)),
   CHECK (NOT (finished_at IS NOT NULL) OR (started_at IS NOT NULL AND finished_at >= started_at))
 );`,
   `CREATE TABLE IF NOT EXISTS workout_exercises (
@@ -211,5 +217,6 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   `CREATE UNIQUE INDEX IF NOT EXISTS archived_groups_own_group_id_key ON archived_groups (own_group_id);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS exercise_edits_exercise_slug_key ON exercise_edits (exercise_slug);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS archived_exercises_exercise_slug_key ON archived_exercises (exercise_slug);`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS workouts_active_idx ON workouts ((1)) WHERE finished_at IS NULL;`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS archived_exercises_exercise_id_key ON archived_exercises (exercise_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS workouts_active_idx ON workouts ((1)) WHERE state = 'running';`,
 ];

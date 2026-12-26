@@ -10,6 +10,8 @@ export const REFUSAL_REASON = {
   EditsChanged: 'edits_changed',
   ExerciseArchived: 'exercise_archived',
   ExerciseNotArchived: 'exercise_not_archived',
+  /** An own exercise of a finished workout is archived, never deleted. */
+  ExerciseHasHistory: 'exercise_has_history',
   GroupNotFound: 'group_not_found',
   GroupExists: 'group_exists',
   GroupArchived: 'group_archived',
@@ -20,10 +22,13 @@ export const REFUSAL_REASON = {
   WorkoutNotFound: 'workout_not_found',
   WorkoutFinished: 'workout_finished',
   WorkoutExists: 'workout_exists',
+  /** Without a done set a workout does not go to the history. */
+  WorkoutNothingDone: 'workout_nothing_done',
   WorkoutCardExists: 'workout_card_exists',
   WorkoutCardNotFound: 'workout_card_not_found',
   WorkoutSetNotFound: 'workout_set_not_found',
   WorkoutSetExists: 'workout_set_exists',
+  /** The set is done; or, of a workout to cancel, one of its sets. */
   WorkoutSetDone: 'workout_set_done',
   /** A number of the set the exercise records is empty. */
   WorkoutSetIncomplete: 'workout_set_incomplete',

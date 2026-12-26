@@ -11,11 +11,16 @@ import {
 import { EXERCISE_TYPE } from '../model/exercise-constants';
 import { type ArchivedGroup, type GroupPlace, NO_GROUP, type OwnGroup } from '../model/group';
 import { initialSettings, type UserSettings } from '../model/user';
-import type { Workout, WorkoutExercise, WorkoutSet } from '../model/workout';
+import {
+  type Workout,
+  WORKOUT_STATE,
+  type WorkoutExercise,
+  type WorkoutSet,
+} from '../model/workout';
 import { setNumbersOf } from '../workout/card-sets';
 import { cardSettingsOf } from '../workout/entry';
 import { SQUAT } from './catalog';
-import { TEST_NOW } from './clock';
+import { TEST_DAY, TEST_NOW, testIsoAt } from './clock';
 import { TEST_ID } from './ids';
 
 // Row factories: a valid row of each table with deterministic ids; a test overrides only
@@ -66,6 +71,7 @@ export const makeArchivedExercise = (
 ): ArchivedExercise => ({
   id: TEST_ID.ArchivedExercise,
   exerciseSlug: SQUAT.slug,
+  exerciseId: null,
   ...overrides,
 });
 
@@ -96,10 +102,16 @@ export const makeArchivedGroup = (overrides: Partial<ArchivedGroup> = {}): Archi
 /** The running workout. */
 export const makeWorkout = (overrides: Partial<Workout> = {}): Workout => ({
   id: TEST_ID.Workout,
+  state: WORKOUT_STATE.Running,
   startedAt: TEST_NOW,
   finishedAt: null,
+  localDay: TEST_DAY,
   ...overrides,
 });
+
+/** A workout of the history: it took a minute. */
+export const makeFinishedWorkout = (overrides: Partial<Workout> = {}): Workout =>
+  makeWorkout({ state: WORKOUT_STATE.Finished, finishedAt: testIsoAt(60), ...overrides });
 
 /** The own exercise nobody set (makeExercise) as the first card of that workout. */
 export const makeWorkoutExercise = (overrides: Partial<WorkoutExercise> = {}): WorkoutExercise => ({

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { EMPTY_SET_VALUES } from '../../exercise/set-editor';
 import { formatMessage } from '../../i18n/format';
 import { LOCALE, type Locale } from '../../model/constants';
 import { type CatalogEdits, NO_CATALOG_EDITS } from '../../model/exercise-edits';
+import { type NamedExercise, namedExerciseOf } from '../../model/named-exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
   createMemoryModel,
@@ -11,8 +13,11 @@ import {
   makeArchivedGroup,
   makeCatalog,
   makeCommand,
+  makeExercise,
   makeExerciseEdits,
   makeExerciseEditSet,
+  makeExerciseForm,
+  makeExerciseSet,
   makeOwnGroup,
   makeSettings,
   makeWorkout,
@@ -26,6 +31,7 @@ import {
   testIsoAt,
   testUuid,
 } from '../../testing';
+import { parseCommand } from '../command';
 import { describeCommand } from '../describe/describe-command';
 import { COMMAND_KIND } from '../vocabulary';
 import { ROW_CHANGE_OP, type RowWrite } from './row-change';
@@ -39,21 +45,23 @@ const CATALOG = makeCatalog(1, SQUAT, DEADLIFT);
 
 /** The id the first row of edits gets on the way out of the archive. */
 const EDITS_ID = testUuid(85);
-const archive = (exerciseSlug = 'squat') =>
-  makeCommand(COMMAND_KIND.ArchiveCatalogExercise, {
+const archiveOf = (exercise: NamedExercise) =>
+  makeCommand(COMMAND_KIND.ArchiveExercise, {
     id: TEST_ID.ArchivedExercise,
-    exerciseSlug,
+    ...exercise,
     editsId: EDITS_ID,
   });
-const unarchive = (exerciseSlug = 'squat') =>
-  makeCommand(COMMAND_KIND.UnarchiveCatalogExercise, { exerciseSlug, editsId: EDITS_ID });
+const unarchiveOf = (exercise: NamedExercise) =>
+  makeCommand(COMMAND_KIND.UnarchiveExercise, { ...exercise, editsId: EDITS_ID });
+const archive = (slug = 'squat') => archiveOf(namedExerciseOf(slug, false));
+const unarchive = (slug = 'squat') => unarchiveOf(namedExerciseOf(slug, false));
 const modelOf = (seed: MemorySeed = {}) => createMemoryModel(seed, CATALOG);
 const EDITED = {
   [EDITS]: [makeExerciseEdits({ name: 'Приседания' })],
   [SETS]: [makeExerciseEditSet({ reps: 5 })],
 };
 
-describe('ArchiveCatalogExercise', () => {
+describe('ArchiveExercise', () => {
   it('writes the row that says so and none of the edits', () => {
     const model = modelOf();
     model.execute(archive());
@@ -123,7 +131,7 @@ describe('ArchiveCatalogExercise', () => {
   });
 });
 
-describe('UnarchiveCatalogExercise', () => {
+describe('UnarchiveExercise', () => {
   it('takes the row of that exercise away and no other', () => {
     const other = makeArchivedExercise({ id: testUuid(96), exerciseSlug: 'deadlift' });
     const model = modelOf({ [ARCHIVED]: [makeArchivedExercise(), other] });
@@ -339,3 +347,126 @@ describe('an exercise that comes back while its group is in the archive', () => 
     expect(model.rows(EDITS)).toEqual([]);
   });
 });
+
+// Requirements 4.7, 4.9: an own exercise goes there and comes back as one of the catalog does.
+describe('an own exercise', () => {
+  const OWN = namedExerciseOf(TEST_ID.Exercise, true);
+  const CHEST = makeArchivedGroup({ muscleGroup: 'chest', ownGroupId: null });
+  const PRESS = makeExercise({ muscleGroup: 'chest', note: 'Лавка на 3' });
+  const NOWHERE = { muscleGroup: null, ownGroupId: null };
+  const IN_ARCHIVE = makeArchivedExercise({ ...OWN });
+  const own = (seed: MemorySeed = {}) =>
+    modelOf({
+      [TABLE_NAME.Exercises]: [PRESS],
+      [TABLE_NAME.ExerciseSets]: [makeExerciseSet({ reps: 8 })],
+      ...seed,
+    });
+  const refused = (refusal: string) => ({ ok: false, refusal });
+
+  it.each([
+    ['goes to the archive', archiveOf(OWN), {}, 1],
+    ['comes back to its group', unarchiveOf(OWN), { [ARCHIVED]: [IN_ARCHIVE] }, 1],
+    [
+      'comes back without a group while that one is in the archive',
+      unarchiveOf(OWN),
+      { [ARCHIVED]: [IN_ARCHIVE], [GROUPS]: [CHEST] },
+      2,
+    ],
+  ])('%s, and «Отменить» gives the rows as they were', (_name, command, seed, changes) => {
+    const model = own(seed);
+    const { before, result, undoResult, after } = roundTrip(model, command);
+    expect(result.ok && result.changes).toHaveLength(changes);
+    expect(undoResult?.ok).toBe(true);
+    expect(after).toEqual(before);
+  });
+
+  it('is named by its row, and nothing is written to the edits of the catalog', () => {
+    const model = own({ [GROUPS]: [CHEST] });
+    expect(model.execute(archiveOf(OWN))).toEqual(refused('group_archived'));
+    model.commit([{ table: GROUPS, op: ROW_CHANGE_OP.Delete, id: CHEST.id }]);
+    expect(model.execute(archiveOf(OWN)).ok).toBe(true);
+    expect(model.rows(ARCHIVED)).toEqual([IN_ARCHIVE]);
+    expect(model.execute(archiveOf(OWN))).toEqual(refused('exercise_archived'));
+    // The catalog's squat is another exercise.
+    expect(model.getArchivedExercise('squat')).toBeNull();
+    model.commit([{ table: GROUPS, op: ROW_CHANGE_OP.Insert, id: CHEST.id, row: CHEST }]);
+    expect(model.execute(unarchiveOf(OWN)).ok).toBe(true);
+    expect(model.rows(TABLE_NAME.Exercises)).toEqual([{ ...PRESS, ...NOWHERE }]);
+    expect([model.rows(EDITS), model.rows(ARCHIVED)]).toEqual([[], []]);
+  });
+
+  it('is said under its name, with the list it comes back to', () => {
+    const said = (command: ReturnType<typeof archiveOf> | ReturnType<typeof unarchiveOf>) =>
+      [{}, { [GROUPS]: [CHEST] }].map((seed) => {
+        const message = describeCommand(command, own(seed));
+        return message?.ok === true && formatMessage('ru', message.message);
+      });
+    expect(said(archiveOf(OWN))[0]).toBe('В архиве: Жим в Смите');
+    expect(said(unarchiveOf(OWN))).toEqual([
+      'Вернули: Жим в Смите → Грудь',
+      'Вернули: Жим в Смите → без группы',
+    ]);
+  });
+
+  it('is neither saved, deleted nor put into a workout while it is there', () => {
+    const model = own({
+      [ARCHIVED]: [IN_ARCHIVE],
+      [TABLE_NAME.Workouts]: [makeWorkout()],
+      [TABLE_NAME.UserSettings]: [makeSettings()],
+    });
+    const { sets } = makeExerciseForm();
+    const commands = [
+      makeCommand(COMMAND_KIND.SaveExercise, { ...PRESS, sets }),
+      makeCommand(COMMAND_KIND.DeleteExercise, { id: PRESS.id }),
+      makeCommand(COMMAND_KIND.AddWorkoutExercise, {
+        id: TEST_ID.WorkoutExercise,
+        workoutId: TEST_ID.Workout,
+        ...OWN,
+        sets: [{ id: testUuid(300), ...EMPTY_SET_VALUES }],
+      }),
+    ];
+    for (const command of commands) {
+      expect(model.execute(command)).toEqual(refused('exercise_archived'));
+    }
+  });
+
+  it('stays out of the archive on an «Отменить» made before it was edited or deleted', () => {
+    const seed = { [ARCHIVED]: [IN_ARCHIVE], [GROUPS]: [CHEST] };
+    const changes: readonly (readonly [string, RowWrite])[] = [
+      ['edits_changed', upsertRow(TABLE_NAME.Exercises, { ...PRESS, ...NOWHERE, note: 'x' })],
+      ['edits_changed', upsertRow(TABLE_NAME.Exercises, { ...PRESS, muscleGroup: 'core' })],
+      ['exercise_not_found', { table: 'exercises', op: ROW_CHANGE_OP.Delete, id: PRESS.id }],
+    ];
+    for (const [refusal, change] of changes) {
+      const model = own(seed);
+      const back = model.execute(unarchiveOf(OWN));
+      if (!back.ok || back.inverse === undefined) throw new Error('expected an inverse');
+      model.commit([change]);
+      const before = model.domainState();
+      expect(model.execute(back.inverse)).toEqual(refused(refusal));
+      expect(model.domainState()).toEqual(before);
+    }
+  });
+
+  it('a command names exactly one exercise', () => {
+    const both = { ...OWN, exerciseSlug: 'squat' };
+    const none = { exerciseSlug: null, exerciseId: null };
+    for (const exercise of [both, none]) {
+      expect(parseCommand(archiveOf(exercise)).ok).toBe(false);
+      expect(parseCommand(unarchiveOf(exercise)).ok).toBe(false);
+    }
+  });
+});
+
+it.each([
+  ['a catalog exercise', namedExerciseOf('squatt', false), 'catalog_exercise_not_found'],
+  ['an own exercise', namedExerciseOf(testUuid(404), true), 'exercise_not_found'],
+])(
+  '%s that is not there: the toast is refused for the reason of the command',
+  (_name, exercise, refusal) => {
+    for (const command of [archiveOf(exercise), unarchiveOf(exercise)]) {
+      expect(modelOf().execute(command)).toEqual({ ok: false, refusal });
+      expect(describeCommand(command, modelOf())).toEqual({ ok: false, refusal });
+    }
+  },
+);

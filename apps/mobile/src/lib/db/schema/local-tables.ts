@@ -11,7 +11,7 @@ import {
   snakeOf,
   TABLE_KEY,
   TABLE_NAMES,
-  TABLE_ONE_WHILE_NULL,
+  TABLE_ONE_WHILE,
   TABLE_REFERENCES,
   TABLE_UNIQUE,
   type TableName,
@@ -65,15 +65,15 @@ export const LOCAL_TABLES: readonly TableSpec[] = [
   })),
 ];
 
-/** The index that lets one row of the table have a column empty, when there is such a rule. */
+/** The index that lets one row of the table hold a value, when there is such a rule. */
 const oneRowIndexOf = (table: TableName): readonly IndexSpec[] => {
-  const rule = TABLE_ONE_WHILE_NULL[table];
-  return rule === null
-    ? []
-    : [{ name: rule.index, table, columns: [], unique: true, whileNull: snakeOf(rule.whileNull) }];
+  const rule = TABLE_ONE_WHILE[table];
+  if (rule === null) return [];
+  const where = { column: snakeOf(rule.field), is: rule.is };
+  return [{ name: rule.index, table, columns: [], unique: true, where }];
 };
 
-/** What only one row of the table holds: always, or while a column is null. */
+/** What only one row of the table holds: always, or while a column holds a value. */
 const uniqueIndexesOf = (table: TableName): readonly IndexSpec[] => [
   ...TABLE_UNIQUE[table].map((fields) => {
     const columns = fields.map(snakeOf);

@@ -8,8 +8,8 @@ import { useMessages } from '@/lib/i18n/use-messages';
 import { useAppRows } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { progressOf, useCardName } from '../hooks/use-card';
-import { readSets } from '../lib/read-workout';
+import { useCardName } from '../hooks/use-card';
+import { progressOf, readSets } from '../lib/read-workout';
 
 type Props = { readonly id: string; readonly onOpen: (id: string) => void };
 

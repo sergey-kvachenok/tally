@@ -20,7 +20,7 @@ database is opened, checked and migrated: `local-data.md`.
 - **Table shapes have one owner**, the Zod row schema of the table (the user's tables:
   `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the
   service tables: `apps/mobile/src/lib/db`). What a schema does not say of a user's table is declared
-  beside it, typed by its fields: its key, what is unique, also over the rows where a column is null,
+  beside it, typed by its fields: its key, what is unique, also over the rows where a column holds a value,
   what it refers to and what a delete of that does, and the operations a command may write (`TABLE_FACTS`). A rule between two
   columns of a row is in `ROW_RULES` (a weight needs its unit). The phone's tables are generated from
   these: the column names, storage types, nullability, keys, unique indexes, checks
@@ -92,11 +92,10 @@ database is opened, checked and migrated: `local-data.md`.
   say what each number and each past workout keep; body weight: requirements 7.1.
 - **A workout is a row**, its cards are rows and their sets are rows (`workouts`, `workout_exercises`,
   `workout_sets`; `packages/shared/src/model/workout.ts`; owner, 24 Dec 2026).
-  - A workout recorded live has its start and its end; without an end it runs. The end is never before
-    the start: the database refuses it, since it would hide a bug.
   - **What a workout is stands apart from its times** (owner, 26 Dec 2026): it runs, is a draft or is
-    finished, and no time is invented to say so. The state comes with step 5b, the empty start and the
-    draft with step 12g; until then a workout without an end runs.
+    finished, and no time is invented to say so. The state alone says that it runs (`RUNNING`,
+    `packages/shared/src/model/workout.ts`): the index, the queries and the commands take it from there, and
+    an empty end says nothing. The empty start and the draft come with step 12g.
 
     | State                             | Start | End     |
     | --------------------------------- | ----- | ------- |
@@ -106,11 +105,13 @@ database is opened, checked and migrated: `local-data.md`.
     | Finished, the clock was set back  | known | unknown |
     | Recorded later (requirements 7.1) | none  | none    |
 
+    The database refuses an end of a running workout, and one before the start, since it would hide a bug.
     A finish at a time before the start keeps the start, leaves the end and the duration unknown and is
     reported. One runs and one is a draft at most, and the two may be there together.
 
-  - **A workout keeps its local day** (owner, 26 Dec 2026; step 5b), set when it starts: a start in UTC
-    does not give the day once the phone is in another time zone. One that starts before midnight and
+  - **A workout keeps its local day** (owner, 26 Dec 2026), set when it starts (`localDayOf`,
+    `packages/shared/src/workout/local-day.ts`) from the clock and the time zone the app injects: a start in
+    UTC does not give the day once the phone is in another time zone. One that starts before midnight and
     ends after it is of the day it started. One recorded later has the day the user chose.
   - **The duration of a workout recorded live is counted** from its start, its end and its pause and
     never stored (owner, 26 Dec 2026). Only one recorded later stores a duration, the minutes the user
@@ -148,7 +149,8 @@ database is opened, checked and migrated: `local-data.md`.
   per workout card in the first version (requirements 9).
 - **The number of workouts of an exercise is a statistic** (owner, 23 Dec 2026; requirements 3.2):
   it is counted from the history and stored in no row. Whether an own exercise may be deleted
-  (requirements 4.7) follows from the history too.
+  (requirements 4.7) follows from the history too: `hasFinishedWorkout` of the read model asks it,
+  for the command and once for the form when it opens (`apps/mobile/src/lib/store/history-reader.ts`).
 - **A user merge** (requirements 4.10): every card and program workout that named the duplicate then
   names the chosen exercise, by its catalog entry or its own row (above); a past, running or program
   workout that had both keeps both cards, both naming the chosen exercise. «Отменить» gives back
@@ -174,12 +176,13 @@ database is opened, checked and migrated: `local-data.md`.
   language; one they did not is the catalog's in the language of the app. So a change of the catalog
   reaches everything the user did not edit.
 - **The archive is rows of its own** (owner, 23 Dec 2026; requirements 4.9): `archived_exercises`
-  (`packages/shared/src/model/archived-exercise.ts`) has a row for each catalog exercise that is in
-  the archive, and to bring one back deletes its row. It is not a column of `exercise_edits`: their
+  (`packages/shared/src/model/archived-exercise.ts`) has a row for each exercise that is in the archive,
+  of the catalog or an own one, and to bring one back deletes its row. The row names the exercise as a
+  card does (`packages/shared/src/model/named-exercise.ts`). It is not a column of `exercise_edits`: their
   row is written whole by every save, and an archived exercise need not be edited. The row stores no
-  time of its own, since no requirement shows one. Own exercises with workouts join it with the
-  finished workouts (owner, 26 Dec 2026; step 5b): a row then names an exercise of the catalog or an
-  own one. The library leaves the archive out in one place, `libraryIn`
+  time of its own, since no requirement shows one. An own
+  exercise goes there instead of being deleted once it has a finished workout (owner, 26 Dec 2026), and
+  is not deleted while it is there: the reference to it is NO ACTION. The library leaves the archive out in one place, `libraryIn`
   (`apps/mobile/src/features/library/lib/library.ts`), of an exercise by itself and of a whole group:
   the tiles, the counts, the types, the groups, the search and «Возможно, это» read it. Why an exercise
   is in the archive is said by `archiveOf` beside it, and the form that is only looked at asks it.

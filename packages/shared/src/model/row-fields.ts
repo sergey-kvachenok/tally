@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
 import { REST_MIN_SEC, REST_NONE_SEC } from './constants';
-import { INT32_MAX, noneOrAtLeastSchema, wholeBetweenSchema } from './table-shape/scalar-domain';
+import {
+  calendarDaySchema,
+  INT32_MAX,
+  noneOrAtLeastSchema,
+  wholeBetweenSchema,
+} from './table-shape/scalar-domain';
 
 // Field schemas shared by every row schema.
 
@@ -37,3 +42,14 @@ const UNSUPPORTED_INSTANT_MESSAGE = 'unsupported_instant';
 export const timestampSchema = z.iso
   .datetime({ precision: TIMESTAMP_FRACTION_DIGITS })
   .refine((value) => value >= TIMESTAMP_MIN, { error: UNSUPPORTED_INSTANT_MESSAGE });
+
+/** The day of a text Date.toISOString() gives, which is that of UTC: YYYY-MM-DD. */
+export const isoDayOf = (timestamp: string): string => timestamp.slice(0, 'YYYY-MM-DD'.length);
+
+const NOT_A_DAY_MESSAGE = 'not_a_day';
+
+/** A day of the calendar in the place where the user was, without a time or a zone. */
+export const localDaySchema = calendarDaySchema(
+  { min: isoDayOf(TIMESTAMP_MIN) },
+  NOT_A_DAY_MESSAGE,
+);

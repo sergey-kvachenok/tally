@@ -1,7 +1,6 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { APP_ROUTES, TAB, tabScreenTestId, WORKOUT_TEST_ID } from '@tally/shared/model';
-import { router } from 'expo-router';
+import { TAB, tabScreenTestId, WORKOUT_TEST_ID } from '@tally/shared/model';
 import { ScrollView, View } from 'react-native';
 
 import { ICON, OutlinedButton, Screen, useOneAtATime } from '@/components/ui';
@@ -12,11 +11,8 @@ import { useAppStore } from '@/lib/store/use-app-store';
 import { useGesture } from '@/lib/store/use-gesture';
 import { useTheme } from '@/lib/theme/use-theme';
 
+import { goToWorkout } from '../hooks/go-to-workout';
 import { RunningCard } from './running-card';
-
-const goToWorkout = (): void => {
-  router.push(APP_ROUTES.workout());
-};
 
 /** «Сегодня» without a program (requirements 5.1): the running workout, or a way to begin an empty one. */
 export const TodayScreen = () => {
@@ -29,7 +25,7 @@ export const TodayScreen = () => {
   const start = () => {
     const isStarted = gesture({
       kind: COMMAND_KIND.StartWorkout,
-      payload: ({ newId, now }) => ({ id: newId(), startedAt: now }),
+      payload: ({ newId, now, today: localDay }) => ({ id: newId(), startedAt: now, localDay }),
     });
     if (isStarted) goToWorkout();
   };
@@ -37,7 +33,7 @@ export const TodayScreen = () => {
     <Screen testID={tabScreenTestId(TAB.Today)} title={t(TAB_TITLE[TAB.Today])}>
       <ScrollView contentContainerStyle={{ paddingBottom: content.bottom }}>
         <View style={{ gap: today.gap, paddingTop: content.top, paddingHorizontal: content.side }}>
-          {workout === undefined ? (
+          {workout === null ? (
             <OutlinedButton
               testID={WORKOUT_TEST_ID.Start}
               icon={ICON.Plus}

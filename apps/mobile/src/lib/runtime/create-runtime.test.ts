@@ -1,5 +1,12 @@
 import { DEFAULT_SETTINGS, LOCALE, TABLE_NAME, TABLE_NAMES } from '@tally/shared/model';
-import { fixedClock, makeCatalog, SQUAT, TEST_ID, testUuid } from '@tally/shared/testing';
+import {
+  fixedClock,
+  makeCatalog,
+  SQUAT,
+  TEST_ID,
+  TEST_ZONE,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { storeShippedCatalog } from '../db/catalog-store';
@@ -29,6 +36,7 @@ const start = (db: LocalDb) => {
     locale: LOCALE.Pl,
     shippedCatalog: makeCatalog(1, SQUAT),
     clock: fixedClock(),
+    zone: TEST_ZONE,
     newId: () => testUuid((ids += 1)),
     report: (kind) => {
       throw new Error(`reported: ${kind}`);
@@ -84,7 +92,7 @@ describe('the start over a phone in use', () => {
       archivedExercises: {
         [TEST_ID.ArchivedExercise]: EVERY_TABLE[TABLE_NAME.ArchivedExercises][0],
       },
-      workouts: { [TEST_ID.Workout]: EVERY_TABLE[TABLE_NAME.Workouts][0] },
+      runningWorkout: EVERY_TABLE[TABLE_NAME.Workouts][0],
       workoutExercises: { [TEST_ID.WorkoutExercise]: EVERY_TABLE[TABLE_NAME.WorkoutExercises][0] },
       workoutExerciseIds: { [TEST_ID.Workout]: [TEST_ID.WorkoutExercise] },
       workoutSets: { [TEST_ID.WorkoutSet]: EVERY_TABLE[TABLE_NAME.WorkoutSets][0] },

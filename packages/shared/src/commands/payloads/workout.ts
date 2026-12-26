@@ -3,22 +3,34 @@ import { z } from 'zod';
 import { stepChangeSchema } from '../../exercise/step-change';
 import { PLANNED_SET_RULES, setNumbersShape, setValuesShape } from '../../model/exercise';
 import { EXERCISE_SETS_MAX } from '../../model/exercise-constants';
+import { NAMED_EXERCISE_RULES, namedExerciseShape } from '../../model/named-exercise';
 import { keepsRowRules } from '../../model/table-shape/row-rules';
 import {
-  CARD_EXERCISE_RULES,
-  cardExerciseShape,
   WORKOUT_EXERCISE_RULES,
   workoutExerciseSchema,
+  WORKOUT_RULES,
+  WORKOUT_STATE,
   workoutSchema,
   workoutSetSchema,
 } from '../../model/workout';
 import { hasNoRepeatedSet } from './exercise-form';
 import { patchPayload } from './fields';
 
-/** StartWorkout: the id of the new workout and when it began. */
+/** StartWorkout: the id of the new workout, when it began and the day it was there (localDayOf). */
 export const startWorkoutPayloadSchema = z.strictObject(
-  workoutSchema.pick({ id: true, startedAt: true }).shape,
+  workoutSchema.pick({ id: true, startedAt: true, localDay: true }).shape,
 );
+
+const whichWorkout = workoutSchema.pick({ id: true }).shape;
+
+/** FinishWorkout: which one, and the time of the tap. */
+export const finishWorkoutPayloadSchema = z.strictObject({
+  ...whichWorkout,
+  finishedAt: workoutSchema.shape.finishedAt.unwrap(),
+});
+
+/** CancelWorkout: which one. */
+export const cancelWorkoutPayloadSchema = z.strictObject(whichWorkout);
 
 /** The sets a card starts with, in their order and in the units they were entered in. */
 const startSetsSchema = z
@@ -38,10 +50,10 @@ const startSetsSchema = z
 export const addWorkoutExercisePayloadSchema = z
   .strictObject({
     ...workoutExerciseSchema.pick({ id: true, workoutId: true }).shape,
-    ...cardExerciseShape,
+    ...namedExerciseShape,
     sets: startSetsSchema,
   })
-  .superRefine(keepsRowRules(CARD_EXERCISE_RULES));
+  .superRefine(keepsRowRules(NAMED_EXERCISE_RULES));
 
 /** ChangeWorkoutWeightStep: which card, and the choice in its unit. */
 export const changeWorkoutWeightStepPayloadSchema = z.strictObject({
@@ -92,3 +104,17 @@ export const storedCardOf = (
   ...workoutExerciseSchema.parse(card),
   sets: sets.map((set) => storedCardSetSchema.parse(set)),
 });
+
+const WRONG_CARD_WORKOUT_MESSAGE = 'wrong_card_workout';
+
+/** RestoreWorkout: a running workout with its cards and their sets as they were stored. */
+export const restoreWorkoutPayloadSchema = z
+  .strictObject({
+    ...workoutSchema.shape,
+    state: z.literal(WORKOUT_STATE.Running),
+    cards: storedCardsSchema,
+  })
+  .superRefine(keepsRowRules(WORKOUT_RULES))
+  .refine(({ id, cards }) => cards.every(({ workoutId }) => workoutId === id), {
+    error: WRONG_CARD_WORKOUT_MESSAGE,
+  });

@@ -1,4 +1,3 @@
-import { isGroupArchived } from '../../exercise/groups';
 import type { ExerciseSet } from '../../model/exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import type { CommandOf } from '../command';
@@ -6,6 +5,7 @@ import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
 import { knownGroups, putRefusal } from './known-groups';
+import { openOwnExerciseOf } from './library-exercise-of';
 import type { RowChange } from './row-change';
 import { applied, insertRow, refuse, upsertRow } from './row-change-builders';
 import { placed, setChanges } from './set-changes';
@@ -40,12 +40,11 @@ export const applyCreateExercise: Applier<typeof COMMAND_KIND.CreateExercise> = 
  * The requirements give it no «Отменить», so it has no inverse.
  */
 export const applySaveExercise: Applier<typeof COMMAND_KIND.SaveExercise> = (model, command) => {
-  const exercise = model.getExercise(command.payload.id);
-  if (exercise === null) return refuse(REFUSAL_REASON.ExerciseNotFound);
-  const groups = knownGroups(model);
-  if (isGroupArchived(groups, exercise)) return refuse(REFUSAL_REASON.GroupArchived);
+  const { id } = command.payload;
+  const found = openOwnExerciseOf(model, id);
+  if (!found.ok) return found;
   return (
-    putRefusal(groups, command.payload) ??
-    applied(formChanges(command, model.getExerciseSets(exercise.id)))
+    putRefusal(found.groups, command.payload) ??
+    applied(formChanges(command, model.getExerciseSets(id)))
   );
 };

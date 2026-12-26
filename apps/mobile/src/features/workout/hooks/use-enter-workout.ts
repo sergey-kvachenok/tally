@@ -1,11 +1,11 @@
 import { COMMAND_KIND, type PayloadOf } from '@tally/shared/commands';
 import { MESSAGE_KEY, type MessageRef } from '@tally/shared/i18n';
-import { cardExerciseOf, startSets } from '@tally/shared/workout';
+import { startSets } from '@tally/shared/workout';
 import { useMemo } from 'react';
 
 import type { DispatchInput } from '@/lib/store/dispatch-types';
 import { dispatchGroup } from '@/lib/store/dispatcher-registry';
-import { readCatalogEditSets, readOwnSets, selectOwnExercises } from '@/lib/store/selectors';
+import { readCatalogEditSets, readNamedExercise, readOwnSets } from '@/lib/store/selectors';
 import { showDone } from '@/lib/store/show-message';
 import { readAppState } from '@/lib/store/use-app-store';
 import { useGesture } from '@/lib/store/use-gesture';
@@ -19,12 +19,15 @@ type Entry = DispatchInput<typeof COMMAND_KIND.AddWorkoutExercise>;
 /** The card of an exercise as the library has it at this moment. */
 const cardOf = (workoutId: string, exerciseId: string, newId: () => string): Card => {
   const state = readAppState((now) => now);
-  const isOwn = exerciseId in selectOwnExercises(state);
-  const library = isOwn ? readOwnSets(state, exerciseId) : readCatalogEditSets(state, exerciseId);
+  const named = readNamedExercise(state, exerciseId);
+  const library =
+    named.exerciseId === null
+      ? readCatalogEditSets(state, exerciseId)
+      : readOwnSets(state, exerciseId);
   return {
     id: newId(),
     workoutId,
-    ...cardExerciseOf(exerciseId, isOwn),
+    ...named,
     sets: [...startSets({ library }, newId)],
   };
 };

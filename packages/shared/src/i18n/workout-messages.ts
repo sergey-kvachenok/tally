@@ -1,6 +1,6 @@
 import type { MessageRef } from './format';
 import { MESSAGE_KEY } from './keys';
-import { DID, OF_SETS, WITH_DONE_SETS } from './plural';
+import { DID, NOT_DONE, OF_SETS, WITH_DONE_SETS } from './plural';
 
 /** How many of its sets an exercise of a workout has done. */
 export type SetsProgress = { readonly done: number; readonly count: number };
@@ -10,6 +10,22 @@ export const setsDoneMessage = ({ done, count }: SetsProgress): MessageRef => ({
   key: MESSAGE_KEY.SetsDone,
   params: { did: { count: done, word: DID }, done, count, sets: { count, word: OF_SETS } },
 });
+
+/** Of a workout that is finished: «Сделано 4 из 17 подходов». */
+export const finishDoneMessage = ({ done, count }: SetsProgress): MessageRef => ({
+  key: MESSAGE_KEY.WorkoutFinishDone,
+  params: { done, count, sets: { count, word: OF_SETS } },
+});
+
+/** «13 не сделаны»; null: every set is done. */
+export const finishLeftMessage = ({ done, count }: SetsProgress): MessageRef | null => {
+  const left = count - done;
+  if (left === 0) return null;
+  return {
+    key: MESSAGE_KEY.WorkoutFinishLeft,
+    params: { count: left, notDone: { count: left, word: NOT_DONE } },
+  };
+};
 
 /** A line of the sheet: «Уйдёт из идущей тренировки вместе с 2 сделанными подходами»; without any, no word of them. */
 export const leavesWorkoutMessage = (done: number): MessageRef =>

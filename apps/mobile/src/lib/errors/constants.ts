@@ -9,6 +9,10 @@ export const ERROR_KIND = {
   Runtime: 'runtime',
   /** A command threw while it was written, or was written and could not be shown. */
   LocalApply: 'local_apply',
+  /** A command met what should not be and settled it by itself (APPLY_PROBLEM): the clock was set back. */
+  Settled: 'settled',
+  /** What a screen asks of the history could not be read. */
+  HistoryRead: 'history_read',
   /** A signal of the timer could not be played. */
   Signal: 'signal',
   /** Rows of the phone that belong together are not all there. */
@@ -26,6 +30,9 @@ export const IS_SENT: Readonly<Record<ErrorKind, boolean>> = {
   [ERROR_KIND.Render]: true,
   [ERROR_KIND.Runtime]: true,
   [ERROR_KIND.LocalApply]: true,
+  // It is the phone's, not the app's: nothing to fix.
+  [ERROR_KIND.Settled]: false,
+  [ERROR_KIND.HistoryRead]: true,
   [ERROR_KIND.Signal]: true,
   [ERROR_KIND.IncompleteRows]: true,
   [ERROR_KIND.WebFonts]: false,

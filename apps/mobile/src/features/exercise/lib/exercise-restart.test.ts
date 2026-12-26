@@ -1,6 +1,6 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
 import { catalogFields, distanceIn, newSet, switchType, weightIn } from '@tally/shared/exercise';
-import { NO_GROUP } from '@tally/shared/model';
+import { NO_GROUP, namedExerciseOf } from '@tally/shared/model';
 import { DEADLIFT, makeCatalog, PLANK, SQUAT, TEST_ID, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -63,7 +63,7 @@ const makeExercises = (): StartedApp => {
 const editOwn = (app: StartedApp, id: string, changed: Partial<ExerciseDraft>) => {
   const row = app.state().exercises[id];
   if (row === undefined) throw new Error(`no exercise: ${id}`);
-  return save(app, openStored(row, readOwnSets(app.state(), id), defaultsOf(app)), changed);
+  return save(app, openStored(row, readOwnSets(app.state(), id), defaultsOf(app), false), changed);
 };
 
 const editCatalog = (app: StartedApp, slug: string, changed: Partial<ExerciseDraft>) => {
@@ -90,10 +90,10 @@ const editDeadlift = (): StartedApp => {
 
 const archive = ({ run }: StartedApp) =>
   run({
-    kind: COMMAND_KIND.ArchiveCatalogExercise,
+    kind: COMMAND_KIND.ArchiveExercise,
     payload: {
       id: TEST_ID.ArchivedExercise,
-      exerciseSlug: DEADLIFT.slug,
+      ...namedExerciseOf(DEADLIFT.slug, false),
       editsId: testUuid(85),
     },
   });

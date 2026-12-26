@@ -1,5 +1,6 @@
 import { type ColumnSpec, type RowRule, STORAGE_KIND, type StorageKind } from '@tally/shared/model';
 
+import { sqlText } from '../sql-text';
 import { columnCheckSql, rowRuleSql } from './check-sql';
 
 // SQLite DDL rendered from column and index specs, never written by hand. Types follow SQLite
@@ -58,8 +59,8 @@ export const createTableSql = ({ name, columns, rules, references }: TableSpec):
 };
 
 /**
- * An index the phone declares: its name, its table, its columns in order, whether unique, and the column
- * that is null in the only rows it has. One without columns holds a constant, so a unique one takes one
+ * An index the phone declares: its name, its table, its columns in order, whether unique, and what
+ * a column holds in the only rows it has. One without columns holds a constant, so a unique one takes one
  * such row.
  */
 export type IndexSpec = {
@@ -67,11 +68,15 @@ export type IndexSpec = {
   readonly table: string;
   readonly columns: readonly string[];
   readonly unique: boolean;
-  readonly whileNull?: string;
+  readonly where?: { readonly column: string; readonly is: string };
 };
 
 /** What an index without columns holds in every row. */
 const CONSTANT = '(1)';
 
+/** The rows a partial index has. A query finds them through it only when it says the same words. */
+export const whereSql = ({ column, is }: NonNullable<IndexSpec['where']>): string =>
+  `WHERE ${column} = ${sqlText(is)}`;
+
 export const createIndexSql = (index: IndexSpec): string =>
-  `CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${index.name} ON ${index.table} (${index.columns.length === 0 ? CONSTANT : index.columns.join(', ')})${index.whileNull === undefined ? '' : ` WHERE ${index.whileNull} IS NULL`};`;
+  `CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${index.name} ON ${index.table} (${index.columns.length === 0 ? CONSTANT : index.columns.join(', ')})${index.where === undefined ? '' : ` ${whereSql(index.where)}`};`;

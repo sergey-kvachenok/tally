@@ -3,17 +3,21 @@ import { inPlaceOrder } from '@tally/shared/exercise';
 import {
   catalogExerciseRowShape,
   columnNamesOf,
+  NAMED_EXERCISE_FIELDS,
   ROW_SCHEMAS,
-  RUNNING_WHILE_NULL,
+  RUNNING,
   SETTINGS_ROW,
+  snakeOf,
   TABLE_NAME,
   type TableName,
+  WORKOUT_STATE,
 } from '@tally/shared/model';
 import { z } from 'zod';
 
 import { readCatalogEntry } from './catalog-store';
 import type { LocalDb, SqlValue } from './local-db';
 import { fromSqlRow } from './row-mapper';
+import { whereSql } from './schema/ddl';
 import { chunked, sqlList } from './sql-list';
 import { primaryKeyOf } from './table-schemas';
 import { readStoredRows } from './write-row-changes';
@@ -49,29 +53,45 @@ const placedOf = <T extends PlacedTable>(
 
 const { exerciseId: EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.exercise_sets);
 const { editsId: EDITS_ID } = columnNamesOf(ROW_SCHEMAS.exercise_edit_sets);
-const { workoutId: WORKOUT_ID } = columnNamesOf(ROW_SCHEMAS.workout_exercises);
+const { workoutId: WORKOUT_ID, exerciseId: CARD_EXERCISE_ID } = columnNamesOf(
+  ROW_SCHEMAS.workout_exercises,
+);
 const { workoutExerciseId: WORKOUT_EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.workout_sets);
-const { [RUNNING_WHILE_NULL]: RUNNING_COLUMN } = columnNamesOf(ROW_SCHEMAS.workouts);
+const { [RUNNING.field]: STATE } = columnNamesOf(ROW_SCHEMAS.workouts);
+const WHERE_RUNNING = whereSql({ column: STATE, is: RUNNING.is });
 const { exerciseSlug: EXERCISE_SLUG } = columnNamesOf(z.object(catalogExerciseRowShape));
 
-type CatalogExerciseTable = typeof TABLE_NAME.ExerciseEdits | typeof TABLE_NAME.ArchivedExercises;
+const NAMED_EXERCISE_COLUMNS = NAMED_EXERCISE_FIELDS.map(snakeOf);
 
-/** The user's row of a catalog exercise: the table's unique index (LOCAL_INDEXES) refuses another. */
-const ofCatalogExercise = <T extends CatalogExerciseTable>(
+type ExerciseTable = typeof TABLE_NAME.ExerciseEdits | typeof TABLE_NAME.ArchivedExercises;
+
+/** The user's row about an exercise, found by one of `columns`: their unique indexes refuse another. */
+const aboutExercise = <T extends ExerciseTable>(
   db: LocalDb,
   table: T,
-  exerciseSlug: string,
+  key: string,
+  ...columns: readonly string[]
 ): TableRow[T] | null => {
-  const [row] = db.all(`SELECT * FROM ${table} WHERE ${EXERCISE_SLUG} = ?`, [exerciseSlug]);
+  const where = columns.map((column) => `${column} = ?`).join(' OR ');
+  const values = columns.map(() => key);
+  const [row] = db.all(`SELECT * FROM ${table} WHERE ${where}`, values);
   return row === undefined ? null : (fromSqlRow(table, row) as unknown as TableRow[T]);
 };
 
 /** The running workout: the table's partial unique index refuses another. */
 const runningWorkout = (db: LocalDb): TableRow[typeof TABLE_NAME.Workouts] | null => {
-  const [row] = db.all(`SELECT * FROM ${TABLE_NAME.Workouts} WHERE ${RUNNING_COLUMN} IS NULL`);
+  const [row] = db.all(`SELECT * FROM ${TABLE_NAME.Workouts} ${WHERE_RUNNING}`);
   return row === undefined
     ? null
     : (fromSqlRow(TABLE_NAME.Workouts, row) as unknown as TableRow[typeof TABLE_NAME.Workouts]);
+};
+
+/** Asks of the exercise's own cards, each by the key of its workout; no row of the history is read out. */
+const hasFinishedWorkout = (db: LocalDb, exerciseId: string): boolean => {
+  const { Workouts, WorkoutExercises } = TABLE_NAME;
+  const finished = `SELECT 1 FROM ${Workouts} WHERE ${primaryKeyOf(Workouts)} = ${WORKOUT_ID} AND ${STATE} = ?`;
+  const sql = `SELECT 1 FROM ${WorkoutExercises} WHERE ${CARD_EXERCISE_ID} = ? AND EXISTS (${finished}) LIMIT 1`;
+  return db.all(sql, [exerciseId, WORKOUT_STATE.Finished]).length > 0;
 };
 
 export const createSqliteReadModel = (db: LocalDb): ReadModel => ({
@@ -79,12 +99,14 @@ export const createSqliteReadModel = (db: LocalDb): ReadModel => ({
   getExercise: (id) => oneOf(db, TABLE_NAME.Exercises, id),
   getExerciseSets: (exerciseId) => placedOf(db, TABLE_NAME.ExerciseSets, EXERCISE_ID, exerciseId),
   getCatalogEntry: (slug) => readCatalogEntry(db, slug),
-  getExerciseEdits: (exerciseSlug) => ofCatalogExercise(db, TABLE_NAME.ExerciseEdits, exerciseSlug),
+  getExerciseEdits: (exerciseSlug) =>
+    aboutExercise(db, TABLE_NAME.ExerciseEdits, exerciseSlug, EXERCISE_SLUG),
   getExerciseEditSets: (editsId) => placedOf(db, TABLE_NAME.ExerciseEditSets, EDITS_ID, editsId),
-  getArchivedExercise: (exerciseSlug) =>
-    ofCatalogExercise(db, TABLE_NAME.ArchivedExercises, exerciseSlug),
+  getArchivedExercise: (key) =>
+    aboutExercise(db, TABLE_NAME.ArchivedExercises, key, ...NAMED_EXERCISE_COLUMNS),
   getWorkout: (id) => oneOf(db, TABLE_NAME.Workouts, id),
   getRunningWorkout: () => runningWorkout(db),
+  hasFinishedWorkout: (exerciseId) => hasFinishedWorkout(db, exerciseId),
   getWorkoutExercise: (id) => oneOf(db, TABLE_NAME.WorkoutExercises, id),
   getWorkoutExercises: (workoutId) =>
     placedOf(db, TABLE_NAME.WorkoutExercises, WORKOUT_ID, workoutId),

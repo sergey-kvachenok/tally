@@ -47,7 +47,9 @@ const SET = 'UPDATE workout_sets SET';
 const EXERCISE = 'UPDATE exercises SET';
 const REST = 'UPDATE user_settings SET default_rest_sec = ?';
 const START = 'UPDATE workouts SET started_at = ?';
-const END = 'UPDATE workouts SET finished_at = ?';
+/** The workout there is runs, so an end comes with the state. */
+const END = "UPDATE workouts SET state = 'finished', finished_at = ?";
+const DAY = 'UPDATE workouts SET local_day = ?';
 /** Of a row no other one names. */
 const ID = 'UPDATE archived_groups SET id = ?';
 
@@ -86,6 +88,15 @@ describe('a value outside its domain is refused', () => {
     ['a day there is not', START, '2026-02-29T10:00:00.000Z'],
     ['an hour there is not', START, '2026-01-05T24:00:00.000Z'],
     ['no start', START, null],
+    ['a state there is not', "UPDATE workouts SET state = 'paused'"],
+    ['no state', 'UPDATE workouts SET state = NULL'],
+    ['a day of the calendar there is not', DAY, '2026-02-29'],
+    ['a day with a time', DAY, '2026-01-05T10:00:00.000Z'],
+    ['a day in another form', DAY, '2026-1-5'],
+    ['a day that is a word', DAY, 'today'],
+    ['a day with a tail after a NUL', DAY, '2026-01-05\u0000x'],
+    ['a day of the year 0', DAY, '0000-01-05'],
+    ['no day', DAY, null],
   ])('%s', (_name, { sql, values }) => {
     refuses(sql, values, /CHECK constraint failed|NOT NULL constraint failed/);
   });
@@ -104,6 +115,9 @@ describe('a value outside its domain is refused', () => {
     ['the last one', ID, 'ffffffff-ffff-ffff-ffff-ffffffffffff'],
     ['a leap day', START, '2028-02-29T10:00:00.000Z'],
     ['an end at the start', END, testIsoAt(0)],
+    ['a finished workout whose end is unknown', END, null],
+    ['a leap day of a workout', DAY, '2028-02-29'],
+    ['the first day there is', DAY, '0001-01-01'],
   ])('and taken inside it: %s', (_name, { sql, values }) => {
     takes(sql, values);
   });
@@ -112,6 +126,7 @@ describe('a value outside its domain is refused', () => {
 describe('columns that contradict each other are refused', () => {
   eachOf([
     ['an end before the start', END, testIsoAt(-1)],
+    ['an end of a running workout', 'UPDATE workouts SET finished_at = ?', testIsoAt(60)],
     ['an own step chosen and not there', `${EXERCISE} uses_own_weight_step = 1`],
     ['a step without its unit', `${EXERCISE} weight_step = 2.5`],
     [
@@ -122,6 +137,12 @@ describe('columns that contradict each other are refused', () => {
     ['an edited group that is not said to be', "UPDATE exercise_edits SET muscle_group = 'chest'"],
     ['a card of two exercises', "UPDATE workout_exercises SET exercise_slug = 'squat'"],
     ['a card of none', 'UPDATE workout_exercises SET exercise_id = NULL'],
+    [
+      'a row of the archive of two exercises',
+      'UPDATE archived_exercises SET exercise_id = ?',
+      TEST_ID.Exercise,
+    ],
+    ['a row of the archive of none', 'UPDATE archived_exercises SET exercise_slug = NULL'],
     ['a place of two groups', "UPDATE group_places SET muscle_group = 'chest'"],
   ])('%s', (_name, { sql, values }) => {
     refuses(sql, values, /CHECK constraint failed/);
@@ -142,6 +163,11 @@ describe('a row that names one that is not there is refused', () => {
     ['the edits of a set', 'UPDATE exercise_edit_sets SET edits_id = ?', NONE],
     ['the exercise of the edits', 'UPDATE exercise_edits SET exercise_slug = ?', 'flying'],
     ['the exercise in the archive', 'UPDATE archived_exercises SET exercise_slug = ?', 'flying'],
+    [
+      'the own exercise in the archive',
+      'UPDATE archived_exercises SET exercise_slug = NULL, exercise_id = ?',
+      NONE,
+    ],
     ['the group of an exercise', `${EXERCISE} own_group_id = ?`, NONE],
     [
       'the group of the edits',
@@ -182,6 +208,24 @@ describe('a row that names one that is not there is refused', () => {
     });
   });
 
+  it('and an own exercise in the archive is not deleted, nor is there twice', () => {
+    const db = phone();
+    db.run('DELETE FROM workouts');
+    db.run('UPDATE archived_exercises SET exercise_slug = NULL, exercise_id = ?', [
+      TEST_ID.Exercise,
+    ]);
+    const before = snapshotLocalDb(db);
+    expect(() => {
+      db.run('DELETE FROM exercises');
+    }).toThrow('FOREIGN KEY constraint failed');
+    expect(() => {
+      db.run(again('archived_exercises', 'exercise_id'), [NEW]);
+    }).toThrow('UNIQUE constraint failed: archived_exercises.exercise_id');
+    expect(snapshotLocalDb(db)).toEqual(before);
+    db.run('DELETE FROM archived_exercises');
+    db.run('DELETE FROM exercises');
+  });
+
   it('and a deleted workout takes its cards and their sets with it', () => {
     const db = phone();
     db.run('DELETE FROM workouts');
@@ -196,7 +240,7 @@ const again = (table: string, columns: string): string =>
 
 describe('a second one of what there is one of is refused', () => {
   eachOf([
-    ['running workout', again('workouts', 'started_at, finished_at'), NEW],
+    ['running workout', again('workouts', 'state, started_at, finished_at, local_day'), NEW],
     ['place of a group', again('group_places', 'muscle_group, own_group_id, position'), NEW],
     ['row of a group in the archive', again('archived_groups', 'muscle_group, own_group_id'), NEW],
     ['row of an exercise in the archive', again('archived_exercises', 'exercise_slug'), NEW],
@@ -255,10 +299,11 @@ describe('a second one of what there is one of is refused', () => {
 
   it('but a finished workout stands beside the running one, and places without that kind of group', () => {
     const db = phone();
-    db.run("INSERT INTO workouts VALUES (?, '2026-01-01T10:00:00.000Z', ?)", [
-      NEW,
-      '2026-01-01T11:00:00.000Z',
-    ]);
+    const start = '2026-01-01T10:00:00.000Z';
+    const insert = "INSERT INTO workouts VALUES (?, 'finished', ?, ?, '2026-01-01')";
+    db.run(insert, [NEW, start, '2026-01-01T11:00:00.000Z']);
+    // Nor does an end that is unknown make a workout run.
+    db.run(insert, [NONE, start, null]);
     for (const [n, group] of ['chest', 'core'].entries()) {
       db.run('INSERT INTO group_places VALUES (?, ?, NULL, 0)', [testUuid(900 + n), group]);
     }

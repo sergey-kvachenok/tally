@@ -18,7 +18,13 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   is spread out, and whether «Шаг веса» shows its choices. An exercise that is left keeps its set, though
   a set done elsewhere would have it open at another one; the turn that comes to an exercise opens the set
   of the turn. «Готово» leaves the set it was for. With every set done and none opened there is nothing to
-  stack them under, so they are shown spread.
+  stack them under, so they are shown spread. All of it goes when the workout is finished or cancelled; one
+  brought back opens as after a start of the app.
+- **A workout that ends takes its screen along** (`WorkoutOver`,
+  `apps/mobile/src/features/workout/components/workout-over.tsx`): the screen leaves to «Сегодня» once no
+  workout runs, and no gesture leads there by itself. «Завершить тренировку» and «Отменить тренировку»
+  take the number that is being typed first, as every control does. The sheet of the first counts the sets
+  at that tap; nothing changes them under it. The «Отменить» of a cancelled one opens the workout again.
 - **A done set that is open is only corrected.** Each change of it is written at once, as of any other;
   «Сохранить» takes the number still being typed and says so. The set to go on with (`readSetToDo`,
   `apps/mobile/src/features/workout/lib/read-workout.ts`) stays the one whose turn it is: «Свернуть» and
@@ -42,7 +48,8 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   is not for the next set, which comes under the same finger; nor is one on a weight step for «Готово»,
   which comes there as the choices fold; nor one on «Создать» of the form over the workout for «Готово»
   or an exercise that is there once the form is gone (`useGuardOnReturn`,
-  `apps/mobile/src/features/workout/hooks/use-guard-on-return.ts`).
+  `apps/mobile/src/features/workout/hooks/use-guard-on-return.ts`); nor one on «Завершить тренировку» for
+  the «Завершить» of its sheet, which would end the workout unread.
 - **The screen scrolls only when the open set changes, or moves as the sets are spread out or stacked,
   and is not wholly visible then**, and at once when the phone asks for less motion; a changed number, or
   the screen being opened, moves nothing.

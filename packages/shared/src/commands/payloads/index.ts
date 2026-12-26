@@ -1,9 +1,9 @@
 import { COMMAND_KIND } from '../vocabulary';
 import {
-  archiveCatalogExercisePayloadSchema,
-  rearchiveCatalogExercisePayloadSchema,
-  unarchiveCatalogExercisePayloadSchema,
-} from './archive-catalog-exercise';
+  archiveExercisePayloadSchema,
+  rearchiveExercisePayloadSchema,
+  unarchiveExercisePayloadSchema,
+} from './archive-exercise';
 import {
   catalogEditsPayloadSchema,
   resetCatalogExercisePayloadSchema,
@@ -22,10 +22,13 @@ import { updateSettingsPayloadSchema } from './update-settings';
 import {
   addWorkoutExercisePayloadSchema,
   addWorkoutSetPayloadSchema,
+  cancelWorkoutPayloadSchema,
   changeWorkoutWeightStepPayloadSchema,
   completeWorkoutSetPayloadSchema,
   deleteWorkoutSetPayloadSchema,
   editWorkoutSetPayloadSchema,
+  finishWorkoutPayloadSchema,
+  restoreWorkoutPayloadSchema,
   restoreWorkoutSetPayloadSchema,
   startWorkoutPayloadSchema,
 } from './workout';
@@ -43,15 +46,18 @@ export const COMMAND_PAYLOADS = {
   [COMMAND_KIND.SaveCatalogExercise]: catalogEditsPayloadSchema,
   [COMMAND_KIND.ResetCatalogExercise]: resetCatalogExercisePayloadSchema,
   [COMMAND_KIND.RestoreCatalogExercise]: restoreCatalogExercisePayloadSchema,
-  [COMMAND_KIND.ArchiveCatalogExercise]: archiveCatalogExercisePayloadSchema,
-  [COMMAND_KIND.UnarchiveCatalogExercise]: unarchiveCatalogExercisePayloadSchema,
-  [COMMAND_KIND.RearchiveCatalogExercise]: rearchiveCatalogExercisePayloadSchema,
+  [COMMAND_KIND.ArchiveExercise]: archiveExercisePayloadSchema,
+  [COMMAND_KIND.UnarchiveExercise]: unarchiveExercisePayloadSchema,
+  [COMMAND_KIND.RearchiveExercise]: rearchiveExercisePayloadSchema,
   [COMMAND_KIND.CreateGroup]: createGroupPayloadSchema,
   [COMMAND_KIND.RenameGroup]: renameGroupPayloadSchema,
   [COMMAND_KIND.ArchiveGroup]: archiveGroupPayloadSchema,
   [COMMAND_KIND.UnarchiveGroup]: unarchiveGroupPayloadSchema,
   [COMMAND_KIND.OrderGroups]: orderGroupsPayloadSchema,
   [COMMAND_KIND.StartWorkout]: startWorkoutPayloadSchema,
+  [COMMAND_KIND.FinishWorkout]: finishWorkoutPayloadSchema,
+  [COMMAND_KIND.CancelWorkout]: cancelWorkoutPayloadSchema,
+  [COMMAND_KIND.RestoreWorkout]: restoreWorkoutPayloadSchema,
   [COMMAND_KIND.AddWorkoutExercise]: addWorkoutExercisePayloadSchema,
   [COMMAND_KIND.ChangeWorkoutWeightStep]: changeWorkoutWeightStepPayloadSchema,
   [COMMAND_KIND.AddWorkoutSet]: addWorkoutSetPayloadSchema,

@@ -1,8 +1,16 @@
 import catalogSource from '@tally/shared/catalog.json';
 import { COMMAND_KIND } from '@tally/shared/commands';
 import { chosenOwnStep, newSet, weightIn } from '@tally/shared/exercise';
-import { cardExerciseOf, startSets } from '@tally/shared/workout';
-import { DEADLIFT, makeExerciseForm, TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
+import { namedExerciseOf } from '@tally/shared/model';
+import { startSets } from '@tally/shared/workout';
+import {
+  DEADLIFT,
+  makeExerciseForm,
+  TEST_DAY,
+  TEST_ID,
+  testIsoAt,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { storedCatalog } from '../db/testing/stored-catalog';
@@ -26,13 +34,16 @@ const beginWorkout = (): StartedApp => {
   const workoutId = TEST_ID.Workout;
   const sets = [{ ...newSet(testUuid(170)), ...weightIn(60, 'kg'), reps: 8 }];
   run({ kind: COMMAND_KIND.CreateExercise, payload: makeExerciseForm({ sets }) });
-  run({ kind: COMMAND_KIND.StartWorkout, payload: { id: workoutId, startedAt: testIsoAt(0) } });
+  run({
+    kind: COMMAND_KIND.StartWorkout,
+    payload: { id: workoutId, startedAt: testIsoAt(0), localDay: TEST_DAY },
+  });
   run({
     kind: COMMAND_KIND.AddWorkoutExercise,
     payload: {
       id: PRESS,
       workoutId,
-      ...cardExerciseOf(OWN, true),
+      ...namedExerciseOf(OWN, true),
       sets: [...startSets({ library: readOwnSets(state(), OWN) }, () => PRESS_SET)],
     },
   });
@@ -42,7 +53,7 @@ const beginWorkout = (): StartedApp => {
     payload: {
       id: PULL,
       workoutId,
-      ...cardExerciseOf(DEADLIFT.slug, false),
+      ...namedExerciseOf(DEADLIFT.slug, false),
       sets: [...startSets({ library }, () => PULL_SET)],
     },
   });
@@ -60,7 +71,12 @@ const beginWorkout = (): StartedApp => {
 describe('a running workout', () => {
   it('runs on after a restart, with its cards, its numbers and what is done; its next set is done', () => {
     const again = expectKept(beginWorkout(), {
-      workouts: { [TEST_ID.Workout]: { startedAt: testIsoAt(0), finishedAt: null } },
+      runningWorkout: {
+        id: TEST_ID.Workout,
+        state: 'running',
+        startedAt: testIsoAt(0),
+        finishedAt: null,
+      },
       workoutExerciseIds: { [TEST_ID.Workout]: [PRESS, PULL] },
       workoutSets: {
         [PRESS_SET]: { weight: 60, reps: 8, doneAt: testIsoAt(90) },

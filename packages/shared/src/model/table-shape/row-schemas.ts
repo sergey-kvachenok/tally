@@ -4,6 +4,7 @@ import { archivedExerciseSchema } from '../archived-exercise';
 import { EXERCISE_RULES, exerciseSchema, exerciseSetSchema, PLANNED_SET_RULES } from '../exercise';
 import { CATALOG_EDITS_RULES, exerciseEditSetSchema, exerciseEditsSchema } from '../exercise-edits';
 import { archivedGroupSchema, GROUP_ROW_RULES, groupPlaceSchema, ownGroupSchema } from '../group';
+import { NAMED_EXERCISE_RULES } from '../named-exercise';
 import { userSettingsSchema } from '../user';
 import {
   WORKOUT_EXERCISE_RULES,
@@ -43,6 +44,7 @@ export const ROW_RULES: Readonly<Partial<Record<TableName, readonly RowRule[]>>>
   exercise_sets: PLANNED_SET_RULES,
   exercise_edits: CATALOG_EDITS_RULES,
   exercise_edit_sets: PLANNED_SET_RULES,
+  archived_exercises: NAMED_EXERCISE_RULES,
   workouts: WORKOUT_RULES,
   workout_exercises: WORKOUT_EXERCISE_RULES,
 };

@@ -48,6 +48,7 @@ const DOMAIN_STORAGE: Readonly<Record<ScalarDomain['kind'], StorageKind>> = {
   [DOMAIN_KIND.WholeBetween]: STORAGE_KIND.Integer,
   [DOMAIN_KIND.DecimalBetween]: STORAGE_KIND.Decimal,
   [DOMAIN_KIND.FilledText]: STORAGE_KIND.Text,
+  [DOMAIN_KIND.CalendarDay]: STORAGE_KIND.Text,
 };
 
 const refuse = (type: string, why: string): never => {

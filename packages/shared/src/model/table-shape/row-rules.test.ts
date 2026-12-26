@@ -12,6 +12,10 @@ const schema = z
   .object({ isOwn: z.boolean(), name: z.string().nullable(), choice: z.string().nullable() })
   .superRefine(keepsRowRules(RULES));
 
+const stated = z
+  .object({ state: z.string(), end: z.string().nullable() })
+  .superRefine(keepsRowRules([{ when: 'state', is: 'runs', field: 'end', must: 'empty' }]));
+
 const oneOfTwo = z
   .object({ muscle: z.string().nullable(), own: z.string().nullable() })
   .superRefine(keepsRowRules([{ exactlyOne: ['muscle', 'own'] }]));
@@ -29,6 +33,15 @@ describe('the rules between the fields of a row', () => {
     ['the other field is set', { isOwn: true, name: 'x', choice: 'a' }, ['choice']],
   ])('%s', (_case, row, broken) => {
     const parsed = schema.safeParse(row);
+    expect(parsed.error?.issues.map((issue) => issue.path.join()) ?? []).toEqual(broken);
+  });
+
+  it.each([
+    ['the value, and the field is empty', { state: 'runs', end: null }, []],
+    ['the value, and the field is set', { state: 'runs', end: AT }, ['end']],
+    ['another value asks nothing', { state: 'over', end: AT }, []],
+  ])('while a field holds a value: %s', (_case, row, broken) => {
+    const parsed = stated.safeParse(row);
     expect(parsed.error?.issues.map((issue) => issue.path.join()) ?? []).toEqual(broken);
   });
 

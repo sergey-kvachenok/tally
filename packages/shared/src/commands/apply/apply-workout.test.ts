@@ -17,13 +17,14 @@ import {
   makeExercise,
   makeExerciseEdits,
   makeExerciseForm,
+  makeFinishedWorkout,
   makeSettings,
   makeWorkout,
   makeWorkoutExercise,
   PLANK,
   SQUAT,
+  TEST_DAY,
   TEST_ID,
-  TEST_NOW,
   testIsoAt,
   testUuid,
 } from '../../testing';
@@ -39,7 +40,7 @@ const modelOf = (seed: Parameters<typeof createMemoryModel>[0] = {}) =>
   createMemoryModel({ [UserSettings]: [makeSettings()], ...seed }, CATALOG);
 
 const start = (id: string = TEST_ID.Workout) =>
-  makeCommand(COMMAND_KIND.StartWorkout, { id, startedAt: testIsoAt(-1) });
+  makeCommand(COMMAND_KIND.StartWorkout, { id, startedAt: testIsoAt(-1), localDay: TEST_DAY });
 
 type Added = PayloadOf<typeof COMMAND_KIND.AddWorkoutExercise>;
 const startSet = (n: number, values: Partial<Added['sets'][number]> = {}) => ({
@@ -64,8 +65,10 @@ describe('StartWorkout', () => {
     expect(model.rows(Workouts)).toMatchObject([
       {
         id: TEST_ID.Workout,
+        state: 'running',
         startedAt: '2026-01-05T09:59:59.000Z',
         finishedAt: null,
+        localDay: '2026-01-05',
       },
     ]);
   });
@@ -74,7 +77,7 @@ describe('StartWorkout', () => {
     const running = modelOf({ [Workouts]: [makeWorkout()] });
     expect(running.execute(start(testUuid(100)))).toEqual(refused('active_workout_exists'));
     expect(running.execute(start())).toEqual(refused('workout_exists'));
-    const finished = modelOf({ [Workouts]: [makeWorkout({ finishedAt: TEST_NOW })] });
+    const finished = modelOf({ [Workouts]: [makeFinishedWorkout()] });
     expect(finished.execute(start(testUuid(100))).ok).toBe(true);
   });
 });
@@ -244,7 +247,7 @@ describe('AddWorkoutExercise', () => {
     [
       'of a finished one',
       { exerciseSlug: 'squat' },
-      { [Workouts]: [makeWorkout({ finishedAt: TEST_NOW })] },
+      { [Workouts]: [makeFinishedWorkout()] },
       'workout_finished',
     ],
     ['of an unknown own exercise', { exerciseId: testUuid(61) }, {}, 'exercise_not_found'],
@@ -338,7 +341,7 @@ describe('ChangeWorkoutWeightStep', () => {
       change: chosenStep(1),
     });
     expect(model.execute(unknown)).toEqual(refused('workout_card_not_found'));
-    const row = makeWorkout({ finishedAt: TEST_NOW });
+    const row = makeFinishedWorkout();
     model.commit([{ table: Workouts, op: 'upsert', id: row.id, row }]);
     expect(model.execute(change(chosenStep(1)))).toEqual(refused('workout_finished'));
   });

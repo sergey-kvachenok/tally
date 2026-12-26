@@ -1,4 +1,4 @@
-import { TABS } from '@tally/shared/model';
+import { TABS, tabTestId } from '@tally/shared/model';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Keyboard, View } from 'react-native';
 
@@ -37,7 +37,7 @@ export const TabBar = ({ state, emitter, navigateToTab, insets }: BottomTabBarPr
         return (
           <TabButton
             key={tab}
-            testID={`tab-${tab}`}
+            testID={tabTestId(tab)}
             icon={TAB_ICON[tab]}
             label={t(TAB_TITLE[tab])}
             selected={selected}

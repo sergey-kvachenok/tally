@@ -1,9 +1,9 @@
 import type { ImplementedKind } from '../payloads';
 import { COMMAND_KIND } from '../vocabulary';
 import {
-  applyArchiveCatalogExercise,
-  applyRearchiveCatalogExercise,
-  applyUnarchiveCatalogExercise,
+  applyArchiveExercise,
+  applyRearchiveExercise,
+  applyUnarchiveExercise,
 } from './apply-archive';
 import {
   applyResetCatalogExercise,
@@ -26,6 +26,7 @@ import {
   applyChangeWorkoutWeightStep,
   applyStartWorkout,
 } from './apply-workout';
+import { applyCancelWorkout, applyFinishWorkout, applyRestoreWorkout } from './apply-workout-end';
 import {
   applyAddWorkoutSet,
   applyCompleteWorkoutSet,
@@ -44,15 +45,18 @@ export const APPLIERS: { readonly [K in ImplementedKind]: Applier<K> } = {
   [COMMAND_KIND.SaveCatalogExercise]: applySaveCatalogExercise,
   [COMMAND_KIND.ResetCatalogExercise]: applyResetCatalogExercise,
   [COMMAND_KIND.RestoreCatalogExercise]: applyRestoreCatalogExercise,
-  [COMMAND_KIND.ArchiveCatalogExercise]: applyArchiveCatalogExercise,
-  [COMMAND_KIND.UnarchiveCatalogExercise]: applyUnarchiveCatalogExercise,
-  [COMMAND_KIND.RearchiveCatalogExercise]: applyRearchiveCatalogExercise,
+  [COMMAND_KIND.ArchiveExercise]: applyArchiveExercise,
+  [COMMAND_KIND.UnarchiveExercise]: applyUnarchiveExercise,
+  [COMMAND_KIND.RearchiveExercise]: applyRearchiveExercise,
   [COMMAND_KIND.CreateGroup]: applyCreateGroup,
   [COMMAND_KIND.RenameGroup]: applyRenameGroup,
   [COMMAND_KIND.ArchiveGroup]: applyArchiveGroup,
   [COMMAND_KIND.UnarchiveGroup]: applyUnarchiveGroup,
   [COMMAND_KIND.OrderGroups]: applyOrderGroups,
   [COMMAND_KIND.StartWorkout]: applyStartWorkout,
+  [COMMAND_KIND.FinishWorkout]: applyFinishWorkout,
+  [COMMAND_KIND.CancelWorkout]: applyCancelWorkout,
+  [COMMAND_KIND.RestoreWorkout]: applyRestoreWorkout,
   [COMMAND_KIND.AddWorkoutExercise]: applyAddWorkoutExercise,
   [COMMAND_KIND.ChangeWorkoutWeightStep]: applyChangeWorkoutWeightStep,
   [COMMAND_KIND.AddWorkoutSet]: applyAddWorkoutSet,

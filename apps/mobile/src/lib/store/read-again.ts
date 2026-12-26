@@ -12,6 +12,12 @@ import type { TouchedRow } from './touched-rows';
 /** The tables the store holds by the ids of their rows; the settings are one row. */
 type ListedTable = Exclude<TableName, typeof TABLE_NAME.UserSettings>;
 
+/** `rows` in place of `known`; what did not change keeps its object. */
+export const readWhole = <T extends { readonly id: string }>(
+  known: RowsById<T>,
+  rows: readonly T[],
+): RowsById<T> => patchRows(known, [...Object.keys(known), ...rows.map(({ id }) => id)], rows);
+
 /** `known` once the touched rows of the table, or all of them, were read again in one statement. */
 export const readAgain = <T extends ListedTable>(
   model: ReadModel,
@@ -19,10 +25,7 @@ export const readAgain = <T extends ListedTable>(
   known: RowsById<TableRow[T]>,
   touched: readonly TouchedRow[] | undefined,
 ): RowsById<TableRow[T]> => {
-  if (touched === undefined) {
-    const rows = model.rows(table);
-    return patchRows(known, [...Object.keys(known), ...rows.map(({ id }) => id)], rows);
-  }
+  if (touched === undefined) return readWhole(known, model.rows(table));
   const ids = touched.filter((row) => row.table === table).map(({ id }) => id);
   return ids.length === 0 ? known : patchRows(known, ids, model.rows(table, ids));
 };

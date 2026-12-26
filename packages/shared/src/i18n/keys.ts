@@ -167,6 +167,16 @@ export const MESSAGE_KEY = {
   OfSetsFew: 'plural.ofSets.few',
   OfSetsMany: 'plural.ofSets.many',
   WorkoutBegun: 'workout.begun',
+  WorkoutCancel: 'workout.cancel',
+  WorkoutFinish: 'workout.finish',
+  WorkoutFinishTitle: 'workout.finishTitle',
+  WorkoutFinishDone: 'workout.finishDone',
+  WorkoutFinishLeft: 'workout.finishLeft',
+  NotDoneOne: 'plural.notDone.one',
+  NotDoneFew: 'plural.notDone.few',
+  NotDoneMany: 'plural.notDone.many',
+  WorkoutFinishHistory: 'workout.finishHistory',
+  Finish: 'action.finish',
   // Settings (requirements 8): the sections, each setting with its hint and its choices.
   SettingsApp: 'settings.app',
   SettingsWorkout: 'settings.workout',
@@ -241,6 +251,8 @@ export const MESSAGE_KEY = {
   ToastWorkoutCreated: 'toast.workoutCreated',
   ToastSetSaved: 'toast.setSaved',
   ToastSetDeleted: 'toast.setDeleted',
+  ToastWorkoutSaved: 'toast.workoutSaved',
+  ToastWorkoutCancelled: 'toast.workoutCancelled',
 } as const;
 export type MessageKey = (typeof MESSAGE_KEY)[keyof typeof MESSAGE_KEY];
 

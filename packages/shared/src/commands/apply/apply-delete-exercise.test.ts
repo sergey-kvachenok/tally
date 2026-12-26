@@ -10,6 +10,7 @@ import {
   makeExercise,
   makeExerciseForm,
   makeExerciseSet,
+  makeFinishedWorkout,
   makeWorkout,
   makeWorkoutExercise,
   makeWorkoutSet,
@@ -219,6 +220,66 @@ describe('DeleteExercise of an exercise in the running workout', () => {
       [testUuid(213), 3],
       [testUuid(290), 4],
     ]);
+  });
+
+  // Requirements 4.7: what is in the history is archived.
+  it('is refused once a finished workout has it, and what runs keeps its cards', () => {
+    const history = makeFinishedWorkout({ id: testUuid(299) });
+    const card = { workoutId: history.id, position: 0, exerciseId: TEST_ID.Exercise };
+    const model = workout();
+    model.commit([
+      { table: TABLE_NAME.Workouts, op: 'insert', id: history.id, row: history },
+      {
+        table: TABLE_NAME.WorkoutExercises,
+        op: 'insert',
+        id: testUuid(298),
+        row: makeWorkoutExercise({ id: testUuid(298), ...card }),
+      },
+    ]);
+    const before = model.domainState();
+    expect(model.execute(remove)).toEqual({ ok: false, refusal: 'exercise_has_history' });
+    expect(model.domainState()).toEqual(before);
+    // Of the other one only the running workout has cards.
+    expect(model.execute(makeCommand(COMMAND_KIND.DeleteExercise, { id: OTHER })).ok).toBe(true);
+  });
+
+  it.each([
+    ['finished', true],
+    ['cancelled', false],
+  ])(
+    'is not undone once the workout it stood in was %s, and nothing changes',
+    (_name, isFinished) => {
+      const model = createMemoryModel({
+        [EXERCISES]: [PRESS, OTHERS.exercise],
+        [TABLE_NAME.Workouts]: [makeWorkout()],
+        [TABLE_NAME.WorkoutExercises]: [cardAt(0, TEST_ID.Exercise), cardAt(1, OTHER)],
+        [TABLE_NAME.WorkoutSets]: [...setsOf(0, null), ...setsOf(1, isFinished ? TEST_NOW : null)],
+      });
+      const undo = inverseOf(model.execute(remove));
+      const id = TEST_ID.Workout;
+      const end = isFinished
+        ? makeCommand(COMMAND_KIND.FinishWorkout, { id, finishedAt: TEST_NOW })
+        : makeCommand(COMMAND_KIND.CancelWorkout, { id });
+      expect(model.execute(end).ok).toBe(true);
+      const before = model.domainState();
+      if (undo === null) throw new Error('no inverse');
+      expect(model.execute(undo)).toEqual({ ok: false, refusal: 'workout_not_found' });
+      expect(model.domainState()).toEqual(before);
+    },
+  );
+
+  it('of one that stood in no workout is undone though a workout ended since', () => {
+    const model = createMemoryModel({
+      [EXERCISES]: [PRESS],
+      [SETS]: PRESS_SETS,
+      [TABLE_NAME.Workouts]: [makeWorkout()],
+    });
+    const undo = inverseOf(model.execute(remove));
+    const end = makeCommand(COMMAND_KIND.CancelWorkout, { id: TEST_ID.Workout });
+    expect(model.execute(end).ok).toBe(true);
+    if (undo === null) throw new Error('no inverse');
+    expect(model.execute(undo).ok).toBe(true);
+    expect(model.rows(SETS)).toHaveLength(2);
   });
 
   it('is not undone into another workout', () => {

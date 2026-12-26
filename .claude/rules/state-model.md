@@ -41,7 +41,10 @@ paths:
   touched are read back, one statement per table. The full projection (`projectInto`) runs on start,
   after a point update that failed and after a write that comes from no command (a restore,
   «Вернуть как было», an erase: `decisions/backup-file.md`); the store does not hold the catalog, so
-  its writes project nothing. No command re-reads more than it changed.
+  its writes project nothing. No command re-reads more than it changed, but for one that writes a workout
+  itself (its start, its end, their «Отменить»): it reads the running workout whole.
+- **The store holds the running workout, never the history.** It would grow with every finished one
+  (`workout-slices.ts`). A screen of the history reads its own rows when it opens.
 - **No N+1.** Several rows of one table for one operation are read and written by one
   statement (`IN (…)` in chunks of `SQL_LIST_CHUNK`, multi-row upserts, JOINs); a command's
   appliers read each row once (`readThrough`).

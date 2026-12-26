@@ -93,7 +93,15 @@ it('started, two exercises added, a number changed, a set done: exactly these ro
   const rows = projectDomainState(
     Object.fromEntries(TABLE_NAMES.map((table) => [table, app.rows(table)])),
   );
-  expect(rows.workouts).toEqual([{ id: WORKOUT, startedAt: testIsoAt(1), finishedAt: null }]);
+  expect(rows.workouts).toEqual([
+    {
+      id: WORKOUT,
+      state: 'running',
+      startedAt: testIsoAt(1),
+      finishedAt: null,
+      localDay: '2026-01-05',
+    },
+  ]);
   expect(rows.workout_exercises).toEqual([
     {
       ...card,

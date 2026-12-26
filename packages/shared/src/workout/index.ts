@@ -4,3 +4,4 @@
 export * from './entry';
 export * from './card-sets';
 export * from './turns';
+export * from './local-day';

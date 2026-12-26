@@ -25,11 +25,13 @@ export type ReadModel = {
   getExerciseEdits(exerciseSlug: string): ExerciseEdits | null;
   /** The sets the user gave it, in their order (inPlaceOrder). */
   getExerciseEditSets(editsId: string): readonly ExerciseEditSet[];
-  /** The row that says a catalog exercise is in the archive; null: it is not. */
-  getArchivedExercise(exerciseSlug: string): ArchivedExercise | null;
+  /** The row that says the exercise of a key (exerciseKeyOf) is in the archive; null: it is not. */
+  getArchivedExercise(key: string): ArchivedExercise | null;
   getWorkout(id: string): Workout | null;
   /** The workout that runs: at most one. */
   getRunningWorkout(): Workout | null;
+  /** Whether an own exercise stands in a workout of the history. */
+  hasFinishedWorkout(exerciseId: string): boolean;
   /** The card of an exercise in a workout. */
   getWorkoutExercise(id: string): WorkoutExercise | null;
   /** The cards of a workout, in their order (inPlaceOrder). */

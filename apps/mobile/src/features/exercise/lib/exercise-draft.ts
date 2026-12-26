@@ -54,7 +54,11 @@ export type ExercisePlace = {
 type Origin =
   /** Null: it is put into the library only. */
   | { readonly kind: 'new'; readonly place: ExercisePlace | null }
-  | { readonly kind: 'own' }
+  | {
+      readonly kind: 'own';
+      /** A finished workout has it: it goes to the archive instead of being deleted (requirements 4.7). */
+      readonly isInHistory: boolean;
+    }
   | {
       readonly kind: 'catalog';
       readonly slug: string;
@@ -113,11 +117,12 @@ export const openStored = (
   row: Exercise,
   setRows: readonly ExerciseSet[],
   defaults: SettingDefaults,
+  isInHistory: boolean,
 ): OpenedForm => {
   const exercise = exerciseSchema.parse(row);
   const stored = setRows.map(plannedSetOf);
   return {
-    origin: { kind: 'own' },
+    origin: { kind: 'own', isInHistory },
     draft: { ...exercise, sets: [...openedSets(exercise, stored, defaults)] },
     stored,
     defaults,

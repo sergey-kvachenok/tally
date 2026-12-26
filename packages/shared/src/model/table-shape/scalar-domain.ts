@@ -16,6 +16,7 @@ export const DOMAIN_KIND = {
   WholeBetween: 'whole_between',
   DecimalBetween: 'decimal_between',
   FilledText: 'filled_text',
+  CalendarDay: 'calendar_day',
 } as const;
 
 /** A whole number that is either `none` or at least `min`. */
@@ -26,12 +27,15 @@ export type WholeBetween = { readonly min: number; readonly max: number };
 export type DecimalBetween = WholeBetween & { readonly scale: number };
 /** Text that is not blank, of at most `maxLength` characters (lengthOf). */
 export type FilledText = { readonly maxLength: number };
+/** A day of the calendar as YYYY-MM-DD, from `min` on. */
+export type CalendarDay = { readonly min: string };
 
 export type ScalarDomain =
   | ({ readonly kind: typeof DOMAIN_KIND.NoneOrAtLeast } & NoneOrAtLeast)
   | ({ readonly kind: typeof DOMAIN_KIND.WholeBetween } & WholeBetween)
   | ({ readonly kind: typeof DOMAIN_KIND.DecimalBetween } & DecimalBetween)
-  | ({ readonly kind: typeof DOMAIN_KIND.FilledText } & FilledText);
+  | ({ readonly kind: typeof DOMAIN_KIND.FilledText } & FilledText)
+  | ({ readonly kind: typeof DOMAIN_KIND.CalendarDay } & CalendarDay);
 
 type Built = { readonly domain: ScalarDomain; readonly check: z.core.$ZodCheck };
 
@@ -90,6 +94,15 @@ export const filledTextSchema = ({ maxLength }: FilledText, error: string): z.Zo
         error,
       }),
     Object.freeze({ kind: DOMAIN_KIND.FilledText, maxLength }),
+  );
+
+const calendarDay = z.iso.date();
+
+/** A day there is in the calendar, YYYY-MM-DD, not before `min`: the order of the texts is that of the days. */
+export const calendarDaySchema = ({ min }: CalendarDay, error: string): z.ZodString =>
+  built(
+    z.string().refine((day) => calendarDay.safeParse(day).success && day >= min, { error }),
+    Object.freeze({ kind: DOMAIN_KIND.CalendarDay, min }),
   );
 
 /**

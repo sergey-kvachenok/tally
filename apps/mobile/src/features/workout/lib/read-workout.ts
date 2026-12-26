@@ -1,5 +1,14 @@
+import type { SetsProgress } from '@tally/shared/i18n';
 import type { WorkoutExercise, WorkoutSet } from '@tally/shared/model';
-import { begunCard, isDone, openingCard, openingSet, type TurnCard } from '@tally/shared/workout';
+import {
+  begunCard,
+  doneCount,
+  hasDoneSet,
+  isDone,
+  openingCard,
+  openingSet,
+  type TurnCard,
+} from '@tally/shared/workout';
 
 import type { AppState } from '@/lib/store/app-state';
 
@@ -18,6 +27,19 @@ export const selectCard = (state: AppState, id: string): WorkoutExercise | undef
 /** The sets of a card in their order; a new list each time. */
 export const readSets = (state: AppState, cardId: string): readonly WorkoutSet[] =>
   (state.workoutSetIds[cardId] ?? NO_IDS).flatMap((id) => state.workoutSets[id] ?? []);
+
+export const progressOf = (sets: readonly WorkoutSet[]): SetsProgress => ({
+  done: doneCount(sets),
+  count: sets.length,
+});
+
+/** Of the running workout: the store holds the sets of no other. */
+const allSets = (state: AppState): readonly WorkoutSet[] => Object.values(state.workoutSets);
+
+export const readWorkoutProgress = (state: AppState): SetsProgress => progressOf(allSets(state));
+
+/** Whether the running workout can be finished; otherwise it can be cancelled. */
+export const selectCanFinish = (state: AppState): boolean => hasDoneSet(allSets(state));
 
 /** The cards of a workout as their turns are counted; a new list each time. */
 export const readTurnCards = (state: AppState, workoutId: string): readonly TurnCard[] =>

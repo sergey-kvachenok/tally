@@ -6,6 +6,7 @@ import {
   type Exercise,
   type ExerciseEdits,
   EXERCISE_SETS_MAX,
+  namedExerciseOf,
   exerciseEditSetSchema,
   exerciseEditsSchema,
   exerciseSchema,
@@ -28,6 +29,7 @@ import {
   makeExerciseEdits,
   makeExerciseEditSet,
   makeExerciseSet,
+  makeFinishedWorkout,
   makeGroupPlace,
   makeOwnGroup,
   makeSettings,
@@ -49,6 +51,7 @@ import { readCatalog, storeShippedCatalog } from '@/lib/db/catalog-store';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
 import { appStore } from '@/lib/store/app-store';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
+import { registerHistory } from '@/lib/store/history-reader';
 import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store';
 import { toastStore } from '@/lib/store/toast-store';
 import { GroupScreen } from '@/features/library';
@@ -487,15 +490,21 @@ describe('«Возможно, это»', () => {
   });
 
   it('knows the own exercises and not the ones in the archive', () => {
+    const boat = makeExercise({ id: testUuid(61), name: 'Лодка' });
     seed({
-      [TABLE_NAME.Exercises]: [makeExercise({ name: 'Йога' })],
-      [TABLE_NAME.ArchivedExercises]: [makeArchivedExercise()],
+      [TABLE_NAME.Exercises]: [makeExercise({ name: 'Йога' }), boat],
+      [TABLE_NAME.ArchivedExercises]: [
+        makeArchivedExercise(),
+        makeArchivedExercise({ id: testUuid(62), ...namedExerciseOf(boat.id, true) }),
+      ],
     });
     openNew({ name: 'йога' });
     tap(Lookalike);
     expect(router.replace).toHaveBeenCalledWith(`/exercise/${TEST_ID.Exercise}`);
-    typeIn(Name, 'Присед');
-    expect(find(Lookalike)).toBeNull();
+    for (const name of ['Присед', 'Лодка']) {
+      typeIn(Name, name);
+      expect(find(Lookalike)).toBeNull();
+    }
   });
 
   it('is not on the form of an exercise that is there', () => {
@@ -1652,6 +1661,88 @@ describe('an exercise of the catalog', () => {
       expect(archived()).toEqual([]);
       expect(edits()).toEqual(before);
       expect(rowIn('glutes', 'squat')).toBe('Присед в СмитеПрисед в Смите');
+    });
+
+    // Requirements 4.7: an own one that was in a workout of the history.
+    describe('an own one with a finished workout', () => {
+      const ROW = makeExercise({ name: 'Тяга в Смите', muscleGroup: 'lats' });
+      const PAST = makeFinishedWorkout({ id: testUuid(850) });
+      const pastCard = makeWorkoutExercise({ id: testUuid(851), workoutId: PAST.id });
+      const ownArchived = () => h.rows(TABLE_NAME.ArchivedExercises).map((row) => row.exerciseId);
+      const { DeleteSheet } = EXERCISE_TEST_ID;
+
+      it('has «Убрать в архив» in place of «Удалить упражнение»; it goes, and comes back by «Отменить»', () => {
+        seed({
+          [TABLE_NAME.Exercises]: [ROW],
+          [TABLE_NAME.Workouts]: [PAST, makeWorkout()],
+          [TABLE_NAME.WorkoutExercises]: [pastCard, makeWorkoutExercise()],
+        });
+        openOwn(ROW, makeExerciseSet());
+        const before = stored();
+        expect(find(Delete)).toBeNull();
+        expect(labelOf(byTestId(Archive)) ?? text(Archive)).toBe('Убрать в архив');
+        enter(Name, 'Не сохранено');
+        tapTwice(Archive);
+        expect(ownArchived()).toEqual([ROW.id]);
+        expect(stored()).toEqual(before);
+        expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/lats');
+        expect(toast()).toBe('toast.exerciseArchived Тяга в Смите');
+        expect(rowIn('lats', ROW.id)).toBeNull();
+        // It stays in the workout that runs and in the one that is over.
+        expect(h.rows(TABLE_NAME.WorkoutExercises)).toHaveLength(2);
+        undo();
+        expect(ownArchived()).toEqual([]);
+        expect(rowIn('lats', ROW.id)).toBe('Тяга в СмитеТяга в Смите');
+      });
+
+      it('in the archive is only looked at, and «Вернуть в библиотеку» brings it back', () => {
+        seed({
+          [TABLE_NAME.Exercises]: [ROW],
+          [TABLE_NAME.ArchivedExercises]: [
+            makeArchivedExercise({ ...namedExerciseOf(ROW.id, true) }),
+          ],
+        });
+        openOwn(ROW, makeExerciseSet());
+        expect(find(EXERCISE_TEST_ID.Archived)).not.toBeNull();
+        expect([find(Save), find(Archive), find(Delete)]).toEqual([null, null, null]);
+        tap(EXERCISE_TEST_ID.Return);
+        expect(ownArchived()).toEqual([]);
+        expect(rowIn('lats', ROW.id)).toContain('Тяга в Смите');
+      });
+
+      it('is not deleted by a form that was opened before, and the next one offers the archive', () => {
+        openOwn(ROW, makeExerciseSet());
+        const before = stored();
+        act(() => {
+          seed({
+            [TABLE_NAME.Workouts]: [PAST],
+            [TABLE_NAME.WorkoutExercises]: [pastCard],
+          });
+        });
+        tap(Delete);
+        gesturesOn(() => document.body).tap(PART_TEST_ID.action(DeleteSheet));
+        expect(stored()).toEqual(before);
+        expect(toast()).toBe('toast.gestureFailed');
+        expect(router.dismissTo).not.toHaveBeenCalled();
+        m.unmount();
+        m = mount(<StoredExercise id={ROW.id} />);
+        expect([find(Delete), find(Archive) === null]).toEqual([null, false]);
+      });
+
+      it('offers the archive, and reports it, when the history could not be read', () => {
+        registerHistory({
+          hasFinishedWorkout: () => {
+            throw new Error('disk');
+          },
+        });
+        openOwn(ROW, makeExerciseSet());
+        expect([find(Delete), find(Archive) === null]).toEqual([null, false]);
+        expect(reportError).toHaveBeenCalledExactlyOnceWith(
+          'history_read',
+          expect.any(String),
+          expect.any(Error),
+        );
+      });
     });
 
     it('without edits gets none, and its form opens to be looked at', () => {

@@ -6,6 +6,7 @@ import { systemClock } from '../runtime/system-clock';
 import type { AppState } from '../store/app-state';
 import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
+import { registerHistory } from '../store/history-reader';
 import { showCatalog, shownCatalogStore } from '../store/shown-catalog-store';
 import { toastStore } from '../store/toast-store';
 import { projectInto } from '../store/store-writes';
@@ -21,7 +22,7 @@ const showState = (root: HTMLElement, state: AppState, params: PreviewParams): v
   root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Mode), settings?.themeMode ?? '');
   root.setAttribute(
     previewStateAttribute(PREVIEW_QUERY.Workout),
-    Object.keys(state.workouts).length === 0 ? PREVIEW_WORKOUT.None : params.workout,
+    state.runningWorkout === null ? PREVIEW_WORKOUT.None : params.workout,
   );
   root.setAttribute(previewStateAttribute(PREVIEW_QUERY.Database), params.database);
 };
@@ -37,6 +38,7 @@ export const startPreview = (params: PreviewParams, root: HTMLElement): void => 
   );
   projectInto(appStore, model);
   registerDispatcher(createPreviewDispatcher(model, appStore, toastStore));
+  registerHistory(model);
   showCatalog(shownCatalogStore, shippedCatalogView());
   showState(root, appStore.getState(), params);
   appStore.subscribe((state) => {

@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 
 import { GROUP_FIELDS } from '../group';
-import { RUNNING_WHILE_NULL } from '../workout';
+import { NAMED_EXERCISE_FIELDS } from '../named-exercise';
+import { RUNNING } from '../workout';
 import { CATALOG_TABLE, type CatalogTableName } from './catalog-tables';
 import type { ROW_SCHEMAS } from './row-schemas';
 
@@ -15,9 +16,6 @@ export type TableName = keyof RowSchemas;
 
 type StoredRowOf<T extends TableName> = z.infer<RowSchemas[T]>;
 type FieldOf<T extends TableName> = keyof StoredRowOf<T> & string;
-type NullableFieldOf<T extends TableName> = {
-  [F in FieldOf<T>]: null extends StoredRowOf<T>[F] ? F : never;
-}[FieldOf<T>];
 
 /**
  * How a row is written: a new one, a whole row over the one there is, some of its fields, or away. A new
@@ -31,11 +29,12 @@ export const ROW_CHANGE_OP = {
 } as const;
 type RowChangeOp = (typeof ROW_CHANGE_OP)[keyof typeof ROW_CHANGE_OP];
 
-/** Only one row of the table has the field `whileNull` empty. */
-export type OneWhileNull<N extends string = string> = {
+/** Only one row of the table holds the text `is` in `field`. */
+export type OneWhile<F extends string = string, V = string> = {
   /** The name of its index. */
   readonly index: string;
-  readonly whileNull: N;
+  readonly field: F;
+  readonly is: V;
 };
 
 /** What a delete of the row a reference names does: its rows go too, or it is refused. */
@@ -54,12 +53,15 @@ type TableFacts<T extends TableName> = {
   readonly ops: readonly RowChangeOp[];
   /** Each list: the fields only one row holds together, besides the key. */
   readonly unique?: readonly (readonly FieldOf<T>[])[];
-  readonly oneWhileNull?: OneWhileNull<NullableFieldOf<T>>;
+  readonly oneWhile?: { [F in FieldOf<T>]: OneWhile<F, StoredRowOf<T>[F]> }[FieldOf<T>];
   readonly references?: readonly Reference<FieldOf<T>>[];
 };
 
 /** What a table that says something of a group holds once for each group, of either kind. */
 const ONCE_PER_GROUP = GROUP_FIELDS.map((field) => [field] as const);
+
+/** What a table that says something of an exercise of either kind holds once for each. */
+const ONCE_PER_EXERCISE = NAMED_EXERCISE_FIELDS.map((field) => [field] as const);
 
 /** The own group of a row, and the catalog exercise a row is about. Neither is ever deleted. */
 const OWN_GROUP = { field: 'ownGroupId', to: 'own_groups', onDelete: ON_DELETE.Refuse } as const;
@@ -69,8 +71,15 @@ const CATALOG_EXERCISE = {
   onDelete: ON_DELETE.Refuse,
 } as const;
 
+/** The own exercise a row outlives: its delete is refused while there is such a row. */
+const OWN_EXERCISE = {
+  field: 'exerciseId',
+  to: 'exercises',
+  onDelete: ON_DELETE.Refuse,
+} as const;
+
 const { Insert, Upsert, Update, Delete } = ROW_CHANGE_OP;
-const { Cascade, Refuse } = ON_DELETE;
+const { Cascade } = ON_DELETE;
 
 export const TABLE_FACTS = {
   user_settings: { key: 'id', ops: [Update] },
@@ -107,13 +116,13 @@ export const TABLE_FACTS = {
   archived_exercises: {
     key: 'id',
     ops: [Insert, Delete],
-    unique: [['exerciseSlug']],
-    references: [CATALOG_EXERCISE],
+    unique: ONCE_PER_EXERCISE,
+    references: [CATALOG_EXERCISE, OWN_EXERCISE],
   },
   workouts: {
     key: 'id',
-    ops: [Insert],
-    oneWhileNull: { index: 'workouts_active_idx', whileNull: RUNNING_WHILE_NULL },
+    ops: [Insert, Upsert, Delete],
+    oneWhile: { index: 'workouts_active_idx', ...RUNNING },
   },
   workout_exercises: {
     key: 'id',
@@ -121,7 +130,7 @@ export const TABLE_FACTS = {
     references: [
       { field: 'workoutId', to: 'workouts', onDelete: Cascade },
       CATALOG_EXERCISE,
-      { field: 'exerciseId', to: 'exercises', onDelete: Refuse },
+      OWN_EXERCISE,
     ],
   },
   workout_sets: {
