@@ -35,7 +35,16 @@ export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
   const set = sets[at];
   const isLineShown = set === undefined || sets.length > 1;
   return (
-    <View style={{ paddingTop: top, paddingHorizontal: side, paddingBottom: bottom }}>
+    <View
+      style={{
+        paddingTop: top,
+        paddingHorizontal: side,
+        paddingBottom: bottom,
+        // Without it a phone draws the sheets under the ground of the card: there a view with a ground
+        // does not keep the order of its children to itself. The web does, so only a phone shows it.
+        isolation: 'isolate',
+      }}
+    >
       <View
         style={{
           flexDirection: 'row',
