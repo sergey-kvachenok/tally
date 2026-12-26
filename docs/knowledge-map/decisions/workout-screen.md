@@ -57,6 +57,10 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
 - **Start values are written when the exercise enters the workout** (requirements 3.2; which source
   comes first is said there): from the program, «Прошлый раз», «Лучший раз» or the library, all read
   on the phone. A source without data is an inactive choice of the menu (requirements 5.5).
+- **«Прошлый раз» stands over the spread sets**, in the units and by the step the card has now, under the
+  day the workout stands in and not the moment it began (`LastTime`,
+  `apps/mobile/src/features/workout/components/last-time.tsx`); a set that was not done is a dash in its
+  place. A last time that cannot be read is reported and leaves the line out: the workout goes on.
 - **One current timer**, persisted on the phone. The preparation, a timed set or a rest is one
   phone-only record: phase, exercise and set, end time, mode and the adjustments already applied
   (requirements 5.3, 5.7). A killed app resumes from it when reopened; like the running workout it

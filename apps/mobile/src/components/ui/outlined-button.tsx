@@ -41,7 +41,8 @@ export const OutlinedButton = ({
         alignItems: 'center',
         gap: outlinedButton.gap,
         minHeight: outlinedButton.minHeight,
-        padding: theme.spacing.sm,
+        // None at the sides, as in the prototype: a long label with its icon still stands in one line.
+        paddingVertical: theme.spacing.sm,
         borderWidth: border,
         borderColor: theme.colors[tone],
         borderRadius: theme.radii.button,

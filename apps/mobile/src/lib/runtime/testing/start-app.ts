@@ -18,6 +18,7 @@ import { createSqliteReadModel } from '../../db/sqlite-read-model';
 import { openMigratedNodeDb } from '../../db/testing/node-local-db';
 import { createAppStore } from '../../store/app-store';
 import type { AnyDispatchInput, DispatchResult } from '../../store/dispatch-types';
+import { registerHistory } from '../../store/history-reader';
 import { createShownCatalogStore } from '../../store/shown-catalog-store';
 import { createToastStore } from '../../store/toast-store';
 import { createRuntime } from '../create-runtime';
@@ -50,6 +51,7 @@ const launch = (phone: Phone, shippedCatalog: ShippedCatalog) => {
       throw new Error(`reported: ${kind}`);
     },
   });
+  registerHistory(createSqliteReadModel(db));
   return {
     db,
     toasts,

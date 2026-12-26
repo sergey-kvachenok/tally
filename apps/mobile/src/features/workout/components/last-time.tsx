@@ -47,7 +47,10 @@ export const LastTime = ({ card, last, looks }: Props) => {
         paddingBottom: bottom,
       }}
     >
-      <Icon name={ICON.History} color={theme.colors.textSecondary} size="line" />
+      {/* In a view of its own the text alone gives way. */}
+      <View>
+        <Icon name={ICON.History} color={theme.colors.textSecondary} size="line" />
+      </View>
       <UiText size="caption" tone="textSecondary" style={{ flexShrink: 1 }}>
         {format(lastTimeMessage(last.localDay, today, sets))}
       </UiText>

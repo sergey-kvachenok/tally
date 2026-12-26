@@ -1,10 +1,11 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
 import { EMPTY_SET_VALUES, newSet, weightIn } from '@tally/shared/exercise';
 import { namedExerciseOf } from '@tally/shared/model';
-import { makeExerciseForm, SQUAT, TEST_ID, testUuid } from '@tally/shared/testing';
+import { makeExercise, makeExerciseForm, SQUAT, TEST_ID, testUuid } from '@tally/shared/testing';
 import type { ZoneOffset } from '@tally/shared/workout';
 import { describe, expect, it } from 'vitest';
 
+import { readPastTimes, readWorkoutCount } from '../store/history-reader';
 import { expectKept, expectUndone } from './testing/expect-kept';
 import { type StartedApp, startApp } from './testing/start-app';
 
@@ -73,22 +74,18 @@ describe('after a restart', () => {
     expect(again.rows().workouts).toHaveLength(2);
   });
 
-  // Requirements 3.2: the number of workouts of an exercise is counted from these rows.
-  it('each finished workout is one more of the exercises done in it, and of no other', () => {
+  // Requirements 3.2, 4.7.
+  it('each finished workout is one more of the exercises done in it, and the last time of them', () => {
     const app = begin(startApp());
-    const workoutsOf = (exercise: { readonly exerciseId: string | null }) => {
-      const { workouts, workout_exercises: cards } = app.rows();
-      const over = workouts.filter(({ state }) => state === 'finished').map(({ id }) => id);
-      return cards.filter(
-        ({ workoutId, exerciseId }) =>
-          over.includes(workoutId) && exerciseId === exercise.exerciseId,
-      ).length;
-    };
-    const [own, squat] = [{ exerciseId: OWN }, { exerciseId: null }];
+    const seen = () => [readWorkoutCount(OWN), readWorkoutCount(SQUAT.slug)];
+    const lastWeights = (key: string) =>
+      readPastTimes(key, makeExercise()).last?.sets.map(({ weight }) => weight) ?? null;
     complete(app, FIRST_SET);
-    expect([workoutsOf(own), workoutsOf(squat)]).toEqual([0, 0]);
+    expect(seen()).toEqual([0, 0]);
     finish(app);
-    expect([workoutsOf(own), workoutsOf(squat)]).toEqual([1, 0]);
+    app.restart();
+    expect(seen()).toEqual([1, 0]);
+    expect([lastWeights(OWN), lastWeights(SQUAT.slug)]).toEqual([[60], null]);
     startNow(app, testUuid(299));
     addTo(app, testUuid(299), [
       [testUuid(212), namedExerciseOf(OWN, true), testUuid(222)],
@@ -97,7 +94,9 @@ describe('after a restart', () => {
     complete(app, testUuid(222));
     complete(app, testUuid(223));
     finish(app, testUuid(299));
-    expect([workoutsOf(own), workoutsOf(squat)]).toEqual([2, 1]);
+    app.restart();
+    expect(seen()).toEqual([2, 1]);
+    expect(lastWeights(SQUAT.slug)).toEqual([60]);
   });
 
   it('a cancelled workout is not there, and its «Отменить» brings the same rows, for good', () => {
