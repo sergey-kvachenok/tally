@@ -9,8 +9,7 @@ import {
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { useIsReadOnly } from './read-only';
-
-type Side = 'top' | 'right' | 'bottom' | 'left';
+import { touchGrowth, type TouchRoom } from './touch-growth';
 
 export type TapAreaProps = {
   readonly testID: string;
@@ -41,9 +40,10 @@ export type TapAreaProps = {
   readonly drawnHeight?: number;
   /**
    * How far the zone may grow on a side where another control is near, so that the two zones do
-   * not overlap; it may end below the least one then.
+   * not overlap. What one of top and bottom has no room for goes to the other, if its room is named too;
+   * without that the zone ends below the least one.
    */
-  readonly room?: Partial<Record<Side, number>>;
+  readonly room?: TouchRoom & { readonly right?: number; readonly left?: number };
   /** The least touch zone; `touch.minDp` unless the control is an action. */
   readonly touchDp?: number;
   /** The look while pressed, when it is not the common one. */
@@ -71,8 +71,8 @@ export const TapArea = ({
   const { theme } = useTheme();
   const zone = touchDp ?? theme.touch.minDp;
   const drawn = drawnHeight ?? zone;
-  const missing = Math.max(0, (zone - drawn) / 2);
-  const grown = (side: Side): number => Math.min(missing, room[side] ?? missing);
+  const missing = Math.max(0, zone - drawn);
+  const aside = missing / 2;
   return (
     <Pressable
       testID={testID}
@@ -84,10 +84,9 @@ export const TapArea = ({
       aria-checked={rest.accessibilityState?.checked}
       aria-expanded={rest.accessibilityState?.expanded}
       hitSlop={{
-        top: grown('top'),
-        right: grown('right'),
-        bottom: grown('bottom'),
-        left: grown('left'),
+        ...touchGrowth(missing, room),
+        right: Math.min(aside, room.right ?? aside),
+        left: Math.min(aside, room.left ?? aside),
       }}
       style={({ pressed }) => [
         {

@@ -29,12 +29,13 @@ export const StackedSets = ({ sets, at, looks, onSpread, children }: Props) => {
   const t = useMessages();
   const locale = useLocale();
   const { setList, workout } = useTheme().theme.layout;
-  const { pages, line } = workout;
+  const { pages, line, open } = workout;
   const all = t(MESSAGE_KEY.SetsAll);
   const { outside, vertical } = setList.open;
   // They come right out of the open set: its margin goes to the far side of them. Each says its place
   // over or under what is beside it, so that the order of its own pages stays inside it.
   const sides = { marginHorizontal: -outside };
+  const seenOf = (count: number): number => Math.min(count, pages.most) * pages.seen;
   return (
     <>
       {at === 0 ? null : (
@@ -43,8 +44,10 @@ export const StackedSets = ({ sets, at, looks, onSpread, children }: Props) => {
           accessibilityLabel={all}
           accessibilityState={{ expanded: false }}
           onPress={onSpread}
-          drawnHeight={Math.min(at, pages.most) * pages.seen}
-          room={{ bottom: 0 }}
+          drawnHeight={seenOf(at)}
+          // Under them the open set begins; over them is the title, which holds no control. Once it does, the
+          // room ends under that control.
+          room={{ top: vertical + open.title.bottom + open.title.minHeight, bottom: 0 }}
           style={[sides, { marginTop: vertical, marginBottom: -vertical, zIndex: 0 }]}
         >
           <SetPages
@@ -61,7 +64,9 @@ export const StackedSets = ({ sets, at, looks, onSpread, children }: Props) => {
           accessibilityLabel={`${all}: ${sets.map((set) => setText(looks, set, locale)).join('; ')}`}
           accessibilityState={{ expanded: false }}
           onPress={onSpread}
-          drawnHeight={line.minHeight}
+          drawnHeight={seenOf(sets.length - 1 - at) + line.minHeight}
+          // Over it the open set takes the tap; under it is the empty end of the card.
+          room={{ top: 0, bottom: line.bottom + open.bottom }}
           style={[sides, { marginTop: -vertical, marginBottom: line.bottom, zIndex: -1 }]}
         >
           {at === sets.length - 1 ? null : (
