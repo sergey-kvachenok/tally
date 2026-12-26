@@ -4,6 +4,7 @@ import { hasTime, type Recording, recordingOf } from '../exercise/exercise-type'
 import { type ExerciseSettings, type SetValues, setValuesSchema } from '../model/exercise';
 import type { NamedExercise } from '../model/named-exercise';
 import type { CardSettings } from '../model/workout';
+import type { PastTimes } from './past-times';
 
 // How an exercise enters a workout (requirements 3.2 «С чего начинается тренировка»).
 
@@ -29,21 +30,25 @@ export const cardSettingsOf = (
   distanceUnit: resolveSettings(exercise, defaults).distanceUnit,
 });
 
-/** The numbers a card can start with, by where they come from; none of a source that has no sets. */
+/** The numbers a card can start with, by where they come from. */
 export type StartSources = {
-  /** The sets of the exercise in the library, in their order. */
+  /** The best and the last time of the exercise in the history. */
+  readonly past: PastTimes;
+  /** The sets of the exercise in the library, in their order; none when it has none. */
   readonly library: readonly SetValues[];
 };
 
 /**
- * The sets a new card starts with, in the units they were entered in: those of the first source that has
- * any, and one empty set when none has. This is the one place that chooses the source: «Прошлый раз»
- * and «Лучший раз» join it here.
+ * The sets a new card starts with, in the units they were entered in (requirements 3.2 «Без программы»):
+ * the done ones of the best time, of the last one when there is no best, those of the library when it was
+ * never done, and one empty set when the library has none. This is the one place that chooses the source.
  */
 export const startSets = (
-  { library }: StartSources,
+  { past, library }: StartSources,
   newId: () => string,
-): readonly (SetValues & { readonly id: string })[] =>
-  library.length === 0
+): readonly (SetValues & { readonly id: string })[] => {
+  const sets = (past.best ?? past.last)?.sets ?? library;
+  return sets.length === 0
     ? newExerciseSets(newId).map((set) => ({ id: set.id, ...setValuesSchema.parse(set) }))
-    : library.map((values) => ({ id: newId(), ...setValuesSchema.parse(values) }));
+    : sets.map((values) => ({ id: newId(), ...setValuesSchema.parse(values) }));
+};

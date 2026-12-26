@@ -1,4 +1,4 @@
-import type { TableName } from '@tally/shared/model';
+import { TABLE_NAME, type TableName } from '@tally/shared/model';
 
 // The rows a local apply wrote: what a point update of the store reads back.
 
@@ -15,3 +15,7 @@ export const touchedRowsOf = (changes: readonly TouchedRow[]): readonly TouchedR
   }
   return [...rows.values()];
 };
+
+/** Whether a workout itself was written: one began, ended, came back or went. */
+export const touchesWorkout = (rows: readonly TouchedRow[]): boolean =>
+  rows.some(({ table }) => table === TABLE_NAME.Workouts);

@@ -1734,6 +1734,7 @@ describe('an exercise of the catalog', () => {
           countFinishedWorkouts: () => {
             throw new Error('disk');
           },
+          getPastSets: () => [],
         });
         openOwn(ROW, makeExerciseSet());
         expect([find(Delete), find(Archive) === null]).toEqual([null, false]);

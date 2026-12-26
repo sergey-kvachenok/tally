@@ -14,6 +14,7 @@ export { useGroupName } from './hooks/use-group-name';
 export { EXERCISE_TYPES } from './lib/filter';
 export {
   archiveOf,
+  exerciseIn,
   groupsOf,
   type InArchive,
   type Library,

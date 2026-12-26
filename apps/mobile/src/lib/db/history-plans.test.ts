@@ -54,13 +54,15 @@ const BY_EXERCISE = [
 
 it('every row is found by an index', () => {
   const db = openWithHistory();
-  const [workout, cards, sets, own, catalog] = plansOf(db, (watched) => {
+  const [workout, cards, sets, own, catalog, ofOwn, ofCatalog] = plansOf(db, (watched) => {
     const model = createSqliteReadModel(watched);
     expect(model.getRunningWorkout()?.state).toBe(WORKOUT_STATE.Running);
     expect(model.getWorkoutExercises(TEST_ID.Workout)).toHaveLength(1);
     expect(model.getWorkoutSets([TEST_ID.WorkoutExercise])).toHaveLength(1);
     expect(model.countFinishedWorkouts(TEST_ID.Exercise)).toBe(WORKOUTS);
     expect(model.countFinishedWorkouts(SQUAT.slug)).toBe(WORKOUTS);
+    expect(model.getPastSets(TEST_ID.Exercise)).toHaveLength(WORKOUTS);
+    expect(model.getPastSets(SQUAT.slug)).toHaveLength(WORKOUTS);
   });
   expect(workout).toEqual(['SCAN workouts USING INDEX workouts_active_idx']);
   expect(cards).toEqual([
@@ -74,4 +76,14 @@ it('every row is found by an index', () => {
     expect.stringMatching(/^SEARCH workouts .*INDEX sqlite_autoindex_workouts_1 \(id=\?\)$/),
   ]);
   expect(catalog).toEqual(own);
+  // The entry of an exercise: its cards, then the workout and the sets of each.
+  expect(
+    found(ofOwn)?.map((step) => step.replace(/^SEARCH (\w+) .*(INDEX \w+).*$/, '$1: $2')),
+  ).toEqual([
+    'card: INDEX workout_exercises_exercise_slug_idx',
+    'card: INDEX workout_exercises_exercise_id_idx',
+    'workout: INDEX sqlite_autoindex_workouts_1',
+    'set: INDEX workout_sets_workout_exercise_id_idx',
+  ]);
+  expect(ofCatalog).toEqual(ofOwn);
 });

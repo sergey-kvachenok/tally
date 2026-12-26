@@ -50,7 +50,10 @@ adds its rules here.
   `CompleteWorkoutSet` carry the time of the tap. `AddWorkoutExercise` carries the numbers its sets
   start with in the units they were entered in, chosen in one place (`startSets`,
   `packages/shared/src/workout/entry.ts`); the applier takes the rest of the card from the library,
-  and converts the numbers. `EditWorkoutSet` is one command per completed gesture and names the
+  and converts and rounds the numbers once. The gesture chooses, not the applier: it names the id of every
+  set, so it has to know how many there are, and later the user chooses the source (requirements 3.2
+  «Откуда брать значения», «Повторить тренировку»), which no command could work out again. The applier
+  trusts no number for that: one out of the bounds of the exercise is refused. `EditWorkoutSet` is one command per completed gesture and names the
   numbers that changed, of that set only. `CompleteWorkoutSet` writes the set and the later ones that
   its numbers fill in one command (`setsOnDone`, `packages/shared/src/workout/card-sets.ts`): what
   passes on is the plan the set holds, never what a timer measured (step 6b). Whether a set can be

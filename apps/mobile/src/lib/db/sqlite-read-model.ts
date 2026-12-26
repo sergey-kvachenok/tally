@@ -12,11 +12,12 @@ import {
   TABLE_NAME,
   type TableName,
 } from '@tally/shared/model';
+import { PAST_SET, type PastSet } from '@tally/shared/workout';
 import { z } from 'zod';
 
 import { readCatalogEntry } from './catalog-store';
-import type { LocalDb, SqlValue } from './local-db';
-import { fromSqlRow } from './row-mapper';
+import type { LocalDb, SqlRow, SqlValue } from './local-db';
+import { fromSqlRow, withBooleans } from './row-mapper';
 import { whereSql } from './schema/ddl';
 import { chunked, sqlList } from './sql-list';
 import { primaryKeyOf } from './table-schemas';
@@ -101,6 +102,42 @@ const countFinishedWorkouts = (db: LocalDb, key: string): number => {
   return Number(row?.count ?? 0);
 };
 
+/** The parts of a past set, each with its fields and the names the query gives them: set_position. */
+const PAST_PARTS = Object.entries(PAST_SET).map(([part, { table, fields }]) => ({
+  part,
+  schema: ROW_SCHEMAS[table],
+  columns: fields.map((field) => ({ field, name: `${part}_${field}` })),
+}));
+const PAST_COLUMNS = PAST_PARTS.flatMap(({ part, columns }) =>
+  columns.map(({ field, name }) => `"${part}".${snakeOf(field)} AS ${name}`),
+).join(', ');
+
+const pastSetOf = (row: SqlRow): PastSet =>
+  Object.fromEntries(
+    PAST_PARTS.map(({ part, schema, columns }) => [
+      part,
+      withBooleans(
+        schema,
+        Object.fromEntries(columns.map(({ field, name }) => [field, row[name] ?? null])),
+      ),
+    ]),
+  ) as unknown as PastSet;
+
+/** Finds the cards of the exercise, then the workout and the sets of each: no other row of the history is read. */
+const pastSets = (db: LocalDb, key: string): readonly PastSet[] => {
+  const { workout, card, set } = PAST_SET;
+  const { where, values } = whereOneHolds(NAMED_EXERCISE_COLUMNS, key);
+  return db
+    .all(
+      `SELECT ${PAST_COLUMNS} FROM ${card.table} AS "card"
+        JOIN ${workout.table} AS "workout" ON "workout".${primaryKeyOf(workout.table)} = "card".${WORKOUT_ID}
+        JOIN ${set.table} AS "set" ON "set".${WORKOUT_EXERCISE_ID} = "card".${primaryKeyOf(card.table)}
+        WHERE (${where}) AND "workout".${STATE} = ?`,
+      [...values, FINISHED.is],
+    )
+    .map(pastSetOf);
+};
+
 export const createSqliteReadModel = (db: LocalDb): ReadModel => ({
   getSettings: () => oneOf(db, TABLE_NAME.UserSettings, SETTINGS_ROW.Phone),
   getExercise: (id) => oneOf(db, TABLE_NAME.Exercises, id),
@@ -114,6 +151,7 @@ export const createSqliteReadModel = (db: LocalDb): ReadModel => ({
   getWorkout: (id) => oneOf(db, TABLE_NAME.Workouts, id),
   getRunningWorkout: () => runningWorkout(db),
   countFinishedWorkouts: (key) => countFinishedWorkouts(db, key),
+  getPastSets: (key) => pastSets(db, key),
   getWorkoutExercise: (id) => oneOf(db, TABLE_NAME.WorkoutExercises, id),
   getWorkoutExercises: (workoutId) =>
     placedOf(db, TABLE_NAME.WorkoutExercises, WORKOUT_ID, workoutId),
