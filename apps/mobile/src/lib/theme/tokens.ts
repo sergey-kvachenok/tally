@@ -147,8 +147,8 @@ export const LAYOUT = {
   group: { side: 12, labelGap: 8 },
   /** Between two cards of a section, and what a hint under them keeps free below it. */
   card: { gap: 10, hintBottom: 13 },
-  /** `labelInGap`: how far a word a little longer than its place may go into the gap to the control. */
-  row: { minHeight: 64, gap: 8, labelInGap: 5, openPadding: 12 },
+  /** `labelInGap`: how far a word longer than its place may go into the gap and the edge of the control. */
+  row: { minHeight: 64, gap: 8, labelInGap: 10, openPadding: 12 },
   /** A chip in a row of a card, and one that stands in a section by itself. */
   chip: {
     iconGap: 4,
@@ -161,8 +161,8 @@ export const LAYOUT = {
   switch: { padding: 2, radius: 12, option: { height: 36, minWidth: 42, side: 8, radius: 9 } },
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
-  /** `labelLeast`: a longer label is broken into lines beside the buttons, down to this width (LabelRow). */
-  stepper: { button: 46, field: 86, gap: 8, labelLeast: 80 },
+  /** `labelLeast`: about the longest word of a label of several, «Дистанция,»: such a label is broken only between words (LabelRow). */
+  stepper: { button: 46, field: 86, gap: 8, labelLeast: 85 },
   /**
    * An icon that acts alone, one in a box, one that ends a row, one beside a value, one that begins a line of small text, one in a chip, one in small text; `mark`:
    * the sign of a thing done, on its button. `strokes`: a stroke of its own.

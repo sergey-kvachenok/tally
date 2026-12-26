@@ -27,13 +27,11 @@ export const LabelRow = ({ label, children, labelLeast, testID, style }: Props) 
   const beside =
     labelLeast === undefined || fontScale > 1
       ? {}
-      : {
-          marginRight: -row.labelInGap,
-          // One word is never broken: a longer one has the control under it.
-          ...(SPACE.test(label)
-            ? { flexBasis: labelLeast, minWidth: 0 }
-            : { minWidth: labelLeast }),
-        };
+      : SPACE.test(label)
+        ? { flexBasis: labelLeast, minWidth: 0, marginRight: -row.labelInGap }
+        : // One word is never broken: a longer one has the control under it. The least width takes
+          // the same room as above, so all the rows of a set have their controls in one place.
+          { minWidth: labelLeast - row.labelInGap };
   return (
     <View
       testID={testID}

@@ -1,6 +1,7 @@
 import { Dimensions } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { LAYOUT } from '@/lib/theme/tokens';
 import { mount, type Mounted } from '@/testing/render-harness';
 
 import { LabelRow } from './label-row';
@@ -14,7 +15,12 @@ afterEach(() => {
 describe('a label with no room for one line beside its control', () => {
   it.each([
     ['is broken into lines', 'Дистанция, км', 1, { flexBasis: '88px', minWidth: '0px' }],
-    ['of one word stays whole over it', 'Powtórzenia', 1, { flexBasis: '', minWidth: '88px' }],
+    [
+      'of one word stays whole over it',
+      'Powtórzenia',
+      1,
+      { flexBasis: '', minWidth: `${88 - LAYOUT.row.labelInGap}px` },
+    ],
     [
       'stays whole over it with a font of 200%',
       'Дистанция, км',
