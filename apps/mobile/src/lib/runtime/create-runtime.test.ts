@@ -45,7 +45,7 @@ import { batchesOf, commandsOf } from '../sync/testing/recorded-batches';
 import { createRuntime } from './create-runtime';
 
 // The runtime's start, before an account and with one, and the moment it gets one
-// (create-runtime.ts). The binding itself: account-binding.test.ts; the user's rows over a restart:
+// (create-runtime.ts). The binding itself: account-binding.test.ts; what the user made over a restart:
 // restart.test.ts.
 
 /** The first id the runtime asks for: the provisional owner of a phone without an account. */
