@@ -17,19 +17,20 @@ const FIELD_LABEL: Readonly<Record<CardioField, MessageKey>> = {
 };
 
 type Props = {
+  readonly fields: readonly CardioField[];
   readonly recorded: CardioFlags;
   readonly onToggle: (field: CardioField) => void;
 };
 
 /** «Что записывать»: what a set of a cardio exercise records, one field or several. */
-export const FieldsSection = ({ recorded, onToggle }: Props) => {
+export const FieldsSection = ({ fields, recorded, onToggle }: Props) => {
   const t = useMessages();
   return (
     <Section title={t(MESSAGE_KEY.ExerciseWhatRecorded)}>
       <ChoiceChips
         testID={EXERCISE_TEST_ID.Fields}
         place="section"
-        choices={Object.values(CARDIO_FIELD).map((value) => ({
+        choices={fields.map((value) => ({
           value,
           label: t(FIELD_LABEL[value]),
         }))}

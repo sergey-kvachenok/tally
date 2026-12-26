@@ -20,6 +20,7 @@ import {
   TEST_ID,
   testUuid,
 } from '@tally/shared/testing';
+import { router } from 'expo-router';
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -36,7 +37,7 @@ import { WorkoutScreen } from './workout-screen';
 
 vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 
-const { AddSheet, AddSearch, FoldAll, NothingFound, offered, group } = WORKOUT_TEST_ID;
+const { AddSheet, AddSearch, Create, FoldAll, NothingFound, offered, group } = WORKOUT_TEST_ID;
 const PAUSED = makeExercise({
   id: testUuid(301),
   name: 'Приседания с паузой',
@@ -77,6 +78,7 @@ beforeEach(() => {
 afterEach(() => {
   m.unmount();
   app.stop();
+  vi.mocked(router.push).mockReset();
 });
 
 it('lists the groups that have something to add, folded, without what is timed or in the archive', () => {
@@ -110,6 +112,47 @@ it('a search shows what it found, whatever is folded, and never what cannot be a
   typeIn(AddSearch, 'планка');
   expect(shownIds()).toEqual([]);
   expect(byTestId(NothingFound).textContent).not.toBe('');
+});
+
+it('an exercise with exactly the typed name comes first, and its group on top', () => {
+  const PULL = makeExercise({
+    id: testUuid(304),
+    name: 'Тяга',
+    muscleGroup: MUSCLE_GROUP.Calves,
+  });
+  act(() => {
+    app.seed({
+      [TABLE_NAME.Exercises]: [PULL],
+      [TABLE_NAME.ExerciseSets]: [makeExerciseSet({ id: testUuid(305), exerciseId: PULL.id })],
+    });
+  });
+  typeIn(AddSearch, 'тяг');
+  expect(shownIds()).toEqual([DEADLIFT.slug, PULL.id]);
+  typeIn(AddSearch, 'тяга');
+  expect(shownIds()).toEqual([PULL.id, DEADLIFT.slug]);
+});
+
+it('«Создать «…»» stands under a typed text, found or not, and opens the form with it once', () => {
+  expect(find(Create)).toBeNull();
+  typeIn(AddSearch, '   ');
+  expect(find(Create)).toBeNull();
+  typeIn(AddSearch, 'присед');
+  expect(shownIds()).toHaveLength(2);
+  expect(byTestId(Create).textContent).toBe('Создать «присед»');
+  typeIn(AddSearch, ' жим 50% & «2» ');
+  expect(find(NothingFound)).not.toBeNull();
+  expect(byTestId(Create).getAttribute('aria-label')).toBe('Создать «жим 50% & «2»»');
+  tapTwice(Create);
+  expect(find(AddSheet)).toBeNull();
+  expect(router.push).toHaveBeenCalledOnce();
+  const [href] = vi.mocked(router.push).mock.lastCall ?? [];
+  const { pathname, searchParams } = new URL(href as string, 'http://x');
+  expect(pathname).toBe('/workout/new-exercise');
+  expect(Object.fromEntries(searchParams)).toEqual({
+    workoutId: TEST_ID.Workout,
+    name: 'жим 50% & «2»',
+  });
+  expect(app.rows(TABLE_NAME.WorkoutExercises)).toEqual([]);
 });
 
 it('a tap puts the exercise into the workout once, closes the sheet and opens it', () => {

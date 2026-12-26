@@ -215,6 +215,7 @@ export const ru: Messages = {
     'Tally не может их прочитать. Ничего не удалено и не изменено.',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Настройки сохранены',
   [MESSAGE_KEY.ToastGestureFailed]: 'Не получилось, ничего не изменено',
+  [MESSAGE_KEY.ToastWorkoutGone]: 'Тренировка уже не идёт, ничего не изменено',
   [MESSAGE_KEY.ToastUndoFailed]: 'Отменить не получилось',
   [MESSAGE_KEY.ToastThemeLater]: 'Тема «{theme}» появится позже — её цвета ещё не утверждены',
   [MESSAGE_KEY.ToastWrongTime]: 'Введите время как мин:сек, например 1:30',
@@ -235,6 +236,7 @@ export const ru: Messages = {
   [MESSAGE_KEY.ToastExerciseReturned]: 'Вернули: {name} → {group}',
   [MESSAGE_KEY.ToastGroupsOrdered]: 'Порядок сохранён',
   [MESSAGE_KEY.ToastWorkoutAdded]: 'Добавлено: {name}',
+  [MESSAGE_KEY.ToastWorkoutCreated]: 'Создано и добавлено: {name}',
   [MESSAGE_KEY.ToastSetSaved]: 'Подход {number} сохранён',
   [MESSAGE_KEY.ToastSetDeleted]: 'Подход удалён',
 };

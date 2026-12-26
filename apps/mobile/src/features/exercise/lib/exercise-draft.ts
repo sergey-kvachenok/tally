@@ -8,6 +8,7 @@ import {
   openedAsEdited,
   newExerciseSets,
   openedSets,
+  type Recording,
   recordedForm,
   savedSets,
   type SettingDefaults,
@@ -34,9 +35,25 @@ import {
 /** What the form edits: the whole of an exercise with its sets, as the command takes it. */
 export type ExerciseDraft = PayloadOf<typeof COMMAND_KIND.CreateExercise>;
 
+/**
+ * Where a new exercise is put besides the library: all that a form opened from there does otherwise
+ * (requirements 4.6). Both gestures say themselves what they did, or why they did not (false).
+ */
+export type ExercisePlace = {
+  /** The screen the form was opened from; it is open again when the exercise is there. */
+  readonly path: string;
+  /** Whether an exercise that records this may be put there. */
+  readonly takes: (exercise: Recording) => boolean;
+  /** Creates the exercise in the library and puts it there. */
+  readonly create: (exercise: ExerciseDraft) => boolean;
+  /** Puts an exercise of the library there. */
+  readonly put: (id: string, name: string) => boolean;
+};
+
 /** Whose exercise the form is of. */
 type Origin =
-  | { readonly kind: 'new' }
+  /** Null: it is put into the library only. */
+  | { readonly kind: 'new'; readonly place: ExercisePlace | null }
   | { readonly kind: 'own' }
   | {
       readonly kind: 'catalog';
@@ -61,11 +78,12 @@ type Fresh = {
   readonly group: GroupFields;
   readonly defaults: SettingDefaults;
   readonly newId: NewId;
+  readonly place?: ExercisePlace | null;
 };
 
 /** «Новое упражнение без настроек» (requirements 2.3) with a name and a group to begin with. */
-export const openNew = ({ name, group, defaults, newId }: Fresh): OpenedForm => ({
-  origin: { kind: 'new' },
+export const openNew = ({ name, group, defaults, newId, place = null }: Fresh): OpenedForm => ({
+  origin: { kind: 'new', place },
   draft: {
     ...EMPTY_EXERCISE_SETTINGS,
     id: newId(),
@@ -136,6 +154,10 @@ export const openCatalog = ({
     defaults,
   };
 };
+
+/** Where the exercise of a form is put besides the library; one that is there already is only saved. */
+export const placeOf = ({ origin }: OpenedForm): ExercisePlace | null =>
+  origin.kind === 'new' ? origin.place : null;
 
 /** What the library lists the exercise of a form under: the id of an own one, the slug of a catalog one. */
 export const listedId = ({ origin, draft }: OpenedForm): string =>

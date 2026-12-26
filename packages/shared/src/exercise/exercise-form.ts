@@ -6,7 +6,11 @@ import {
   plannedSetOf,
   type SetValues,
 } from '../model/exercise';
-import { DISTANCE_PRECISION, type ExerciseType } from '../model/exercise-constants';
+import {
+  type CardioField,
+  DISTANCE_PRECISION,
+  type ExerciseType,
+} from '../model/exercise-constants';
 import { DISTANCE_MAX } from '../model/measure-bounds';
 import { NO_WEIGHT_STEP, resolveSettings, type SettingDefaults } from './exercise-settings';
 import { DEFAULT_CARDIO_FIELDS, isCardio, SET_FIELDS, weightBoundsOf } from './exercise-type';
@@ -134,16 +138,17 @@ export const savedSets = (
 /**
  * Another type: the values go, and the sets stay as many as they are once the user changed how many
  * (`keepsSetCount`); equipment goes with a type that has none, its own name stays. Cardio records what
- * was chosen for it, and at first the default fields.
+ * was chosen for it, and at first `cardioFields`.
  */
 export const switchType = <E extends WithSets>(
   exercise: E,
   type: ExerciseType,
   keepsSetCount: boolean,
+  cardioFields: readonly CardioField[] = DEFAULT_CARDIO_FIELDS,
 ): E => ({
   ...withEquipmentOfType({ ...exercise, type }),
   ...(isCardio({ type }) && cardioFieldsOf(exercise).length === 0
-    ? cardioFlagsOf(DEFAULT_CARDIO_FIELDS)
+    ? cardioFlagsOf(cardioFields)
     : {}),
   sets: emptiedSets(exercise.sets, keepsSetCount ? exercise.sets.length : NEW_SETS_COUNT),
 });

@@ -1,6 +1,7 @@
 import type { Group } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { WORKOUT_TEST_ID } from '@tally/shared/model';
+import { APP_ROUTES, WORKOUT_TEST_ID } from '@tally/shared/model';
+import { router } from 'expo-router';
 import { useCallback, useContext, useMemo, useState } from 'react';
 
 import {
@@ -12,6 +13,7 @@ import {
   UiText,
 } from '@/components/ui';
 import {
+  CreateNamed,
   EmptyList,
   type FoundExercise,
   isSearch,
@@ -24,7 +26,7 @@ import {
 } from '@/features/library';
 import { useMessages } from '@/lib/i18n/use-messages';
 
-import { useAddExercise } from '../hooks/use-add-exercise';
+import { useEnterWorkout } from '../hooks/use-enter-workout';
 import { useFolds } from '../hooks/use-folds';
 import { offeredIn, offeredLists } from '../lib/offered';
 import { OfferedGroup } from './offered-group';
@@ -44,12 +46,13 @@ type Props = { readonly workoutId: string; readonly onClose: () => void };
 
 /**
  * «Добавить упражнение» (requirements 5.5): the groups of the library, folded, or what a search finds in
- * them. A tap puts the exercise into the workout and closes the sheet.
+ * them. A tap puts the exercise into the workout and closes the sheet; «Создать «…»» leaves it for the form
+ * of a new one.
  */
 const Offered = ({ library, workoutId, onClose }: Props & { readonly library: Library }) => {
   const t = useMessages();
   const nameOf = useGroupName();
-  const add = useAddExercise(workoutId);
+  const { add } = useEnterWorkout(workoutId);
   // The sheet goes away under the finger: a second fast tap is not for the workout.
   const oneAtATime = useContext(OneAtATimeContext);
   const [query, setQuery] = useState('');
@@ -79,6 +82,12 @@ const Offered = ({ library, workoutId, onClose }: Props & { readonly library: Li
     },
     [add, onClose, oneAtATime],
   );
+  const create = (name: string) => {
+    oneAtATime(() => {
+      onClose();
+      router.push(APP_ROUTES.newWorkoutExercise({ workoutId, name }));
+    });
+  };
   return (
     <ListSheet<FoundExercise, Section>
       testID={WORKOUT_TEST_ID.AddSheet}
@@ -117,6 +126,11 @@ const Offered = ({ library, workoutId, onClose }: Props & { readonly library: Li
           testID={WORKOUT_TEST_ID.NothingFound}
           text={t(MESSAGE_KEY.LibraryNothingFound)}
         />
+      }
+      footer={
+        isSearching ? (
+          <CreateNamed testID={WORKOUT_TEST_ID.Create} query={query} onCreate={create} />
+        ) : undefined
       }
       sections={sections}
       keyExtractor={idOf}

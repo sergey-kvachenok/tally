@@ -1,8 +1,6 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
-import { APP_ROUTES, type ExerciseType, LIBRARY_TEST_ID } from '@tally/shared/model';
-import { router } from 'expo-router';
+import { type ExerciseType, LIBRARY_TEST_ID } from '@tally/shared/model';
 import { memo } from 'react';
-import { Keyboard } from 'react-native';
 
 import { Icon, ICON, TapArea, UiText } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
@@ -11,12 +9,18 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import { TYPE_ICON } from '../constants';
 import { useLibrary } from '../hooks/use-library';
+import type { LibraryExercise } from '../lib/library';
 import { lookalikeOf } from '../lib/lookalike';
 
-type Found = { readonly id: string; readonly name: string; readonly type: ExerciseType };
+type OnPick = (id: string, name: string) => void;
+type Found = {
+  readonly id: string;
+  readonly name: string;
+  readonly type: ExerciseType;
+  readonly onPick: OnPick;
+};
 
-/** Its form takes the place of the new one, so «back» does not return to the draft. */
-const FoundExercise = memo(function FoundExercise({ id, name, type }: Found) {
+const FoundExercise = memo(function FoundExercise({ id, name, type, onPick }: Found) {
   useRenderProbe('Lookalike');
   const t = useMessages();
   const { theme } = useTheme();
@@ -28,8 +32,7 @@ const FoundExercise = memo(function FoundExercise({ id, name, type }: Found) {
       testID={LIBRARY_TEST_ID.Lookalike}
       accessibilityLabel={`${maybe} ${name}`}
       onPress={() => {
-        Keyboard.dismiss();
-        router.replace(APP_ROUTES.exercise(id));
+        onPick(id, name);
       }}
       drawnHeight={height}
       style={{
@@ -53,10 +56,18 @@ const FoundExercise = memo(function FoundExercise({ id, name, type }: Found) {
   );
 });
 
+type Props = {
+  readonly name: string;
+  /** Which exercises may be offered. */
+  readonly takes: (exercise: LibraryExercise) => boolean;
+  /** A stable function. */
+  readonly onPick: OnPick;
+};
+
 /** «Возможно, это: … ›»: the exercise of the library a new name looks like (requirements 4.6). */
-export const Lookalike = ({ name }: { readonly name: string }) => {
-  const found = lookalikeOf(useLibrary()?.exercises ?? [], name);
+export const Lookalike = ({ name, takes, onPick }: Props) => {
+  const found = lookalikeOf((useLibrary()?.exercises ?? []).filter(takes), name);
   return found === undefined ? null : (
-    <FoundExercise id={found.id} name={found.name} type={found.type} />
+    <FoundExercise id={found.id} name={found.name} type={found.type} onPick={onPick} />
   );
 };

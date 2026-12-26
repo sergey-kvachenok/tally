@@ -45,7 +45,7 @@ import { useTheme } from '@/lib/theme/use-theme';
 
 import type { FormRow } from '../constants';
 import { useExerciseForm } from '../hooks/use-exercise-form';
-import type { OpenedForm } from '../lib/exercise-draft';
+import { type OpenedForm, placeOf } from '../lib/exercise-draft';
 import { ArchivedHint } from './archived-hint';
 import { DeleteButton } from './delete-button';
 import { DefaultsSection } from './defaults-section';
@@ -55,11 +55,11 @@ import { GroupSection } from './group-section';
 import { TimerSection } from './timer-section';
 import { TypeSection } from './type-section';
 
-/** Back to where the form was opened from; nothing is saved. */
-const close = (): void => {
+/** Back to where the form was opened from, or to `home` when nothing is under it; nothing is saved. */
+const close = (home: string): void => {
   Keyboard.dismiss();
   if (router.canGoBack()) router.back();
-  else router.replace(APP_ROUTES.tab(TAB.Library));
+  else router.replace(home);
 };
 
 type Props = {
@@ -80,6 +80,9 @@ export const ExerciseForm = ({ opened, inArchive }: Props) => {
   const { draft } = form.state;
   const { edit, isNew } = form;
   const isReadOnly = inArchive !== null;
+  const goBack = () => {
+    close(placeOf(opened)?.path ?? APP_ROUTES.tab(TAB.Library));
+  };
   const { top, side, bottom, gap } = theme.layout.content;
   // A typed own value folds its row by itself: a tap on the title must not open it again.
   const toggle = (row: FormRow) => {
@@ -114,7 +117,7 @@ export const ExerciseForm = ({ opened, inArchive }: Props) => {
             ? MESSAGE_KEY.ExerciseNew
             : MESSAGE_KEY.ExerciseEdit,
       )}
-      back={{ label: t(MESSAGE_KEY.Close), icon: ICON.Close, onPress: close }}
+      back={{ label: t(MESSAGE_KEY.Close), icon: ICON.Close, onPress: goBack }}
     >
       <FormScroll
         contentContainerStyle={{
@@ -159,10 +162,18 @@ export const ExerciseForm = ({ opened, inArchive }: Props) => {
               }}
               autoFocus={opened.draft.name === ''}
             />
-            {isNew ? <Lookalike name={draft.name} /> : null}
+            {isNew ? (
+              <Lookalike name={draft.name} takes={form.offered.takes} onPick={form.pickFound} />
+            ) : null}
           </View>
-          <TypeSection selected={draft.type} onChoose={chooseType} />
-          {isCardio(draft) ? <FieldsSection recorded={draft} onToggle={toggleField} /> : null}
+          <TypeSection types={form.offered.types} selected={draft.type} onChoose={chooseType} />
+          {isCardio(draft) ? (
+            <FieldsSection
+              fields={form.offered.cardioFields}
+              recorded={draft}
+              onToggle={toggleField}
+            />
+          ) : null}
           <DefaultsSection form={form} fold={fold} onToggle={toggle} />
           {hasTime(draft) ? (
             <TimerSection

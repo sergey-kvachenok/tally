@@ -22,6 +22,7 @@ import { describe, expect, it } from 'vitest';
 import { storeShippedCatalog } from '../db/catalog-store';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import { countingDb } from '../db/testing/counting-db';
+import { createDispatchGroup } from './dispatch-group';
 import type { DispatchInput } from './dispatch-types';
 import { projectInto } from './store-writes';
 import { createHarness, type Harness, openSettingsDb } from './testing/harness';
@@ -45,22 +46,46 @@ const running = (db = openSettingsDb()) => {
     run(COMMAND_KIND.CreateExercise, makeExerciseForm({ id, name: `Жим ${String(n)}`, sets }));
   }
   run(COMMAND_KIND.StartWorkout, { id: TEST_ID.Workout, startedAt: TEST_NOW });
+  const filled = (n: number, sets: number) =>
+    Array.from({ length: sets }, (_, at) => ({
+      id: testUuid(n + 1 + at),
+      ...EMPTY_SET_VALUES,
+      ...weightIn(60, 'kg'),
+      reps: 5,
+    }));
   /** A card with its sets, the ids of all from `n`. */
   const add = (n: number, exercise: string, sets: number) => {
-    const isOwn = EXERCISES.some((id) => id === exercise);
+    const isOwn = !SLUGS.some((slug) => slug === exercise);
     run(COMMAND_KIND.AddWorkoutExercise, {
       id: testUuid(n),
       workoutId: TEST_ID.Workout,
       ...cardExerciseOf(exercise, isOwn),
-      sets: Array.from({ length: sets }, (_, at) => ({
-        id: testUuid(n + 1 + at),
-        ...EMPTY_SET_VALUES,
-        ...weightIn(60, 'kg'),
-        reps: 5,
-      })),
+      sets: filled(n, sets),
     });
   };
-  return { ...h, run, add };
+  const group = createDispatchGroup({ ...h, report: () => undefined });
+  /** An exercise created and added in one gesture, its ids from `n` too; whether it was. */
+  const create = (n: number, sets: number, workoutId: string = TEST_ID.Workout): boolean => {
+    const id = testUuid(n + 5_000_000);
+    const inForm = filled(n + 5_000_000, sets).map((set) => ({ ...newSet(set.id), ...set }));
+    const results = group(
+      [
+        { kind: COMMAND_KIND.CreateExercise, payload: makeExerciseForm({ id, sets: inForm }) },
+        {
+          kind: COMMAND_KIND.AddWorkoutExercise,
+          payload: {
+            id: testUuid(n),
+            workoutId,
+            ...cardExerciseOf(id, true),
+            sets: filled(n, sets),
+          },
+        },
+      ],
+      { undoable: false },
+    );
+    return results.every(({ ok }) => ok);
+  };
+  return { ...h, run, add, create };
 };
 
 describe('the workout in the store', () => {
@@ -85,7 +110,7 @@ describe('the workout in the store', () => {
         ),
       );
       const exercises = Object.keys(h.store.getState().exercises);
-      const gesture = pick(12);
+      const gesture = pick(14);
       if (undo !== null && gesture < 3) {
         expect(h.dispatch(undo, { undoable: false }).ok).toBe(true);
         undo = null;
@@ -104,8 +129,14 @@ describe('the workout in the store', () => {
       } else if (gesture === 9) {
         const change = pick(2) === 0 ? chosenStep(1) : chosenOwnStep(1 + pick(9));
         h.run(COMMAND_KIND.ChangeWorkoutWeightStep, { id: set.workoutExerciseId, change });
-      } else {
+      } else if (gesture < 12) {
         h.run(COMMAND_KIND.EditWorkoutSet, { id: set.id, weight: 5 * pick(20) });
+      } else {
+        // Of a workout there is not, nothing is left of the exercise either.
+        const isThere = pick(3) > 0;
+        const sets = 1 + pick(3);
+        expect(h.create(n, sets, isThere ? TEST_ID.Workout : testUuid(299))).toBe(isThere);
+        if (!isThere) expect(Object.keys(h.store.getState().exercises)).toEqual(exercises);
       }
       expectProjected(h);
       for (const card of places()) expect(card).toEqual([...card.keys()]);
@@ -215,6 +246,25 @@ describe('the workout in the store', () => {
       expect(cardsShown()).toBe(cards + 1);
     },
   );
+
+  it.each([
+    [1, 1],
+    [20, 50],
+  ])('an exercise created and added is under a ceiling (%i cards, %i sets)', (cards, sets) => {
+    const db = countingDb(openSettingsDb());
+    const h = running(db);
+    for (let card = 0; card < cards; card += 1) h.add(1_000 + card * 10, SQUAT.slug, 3);
+    let notified = 0;
+    h.store.subscribe(() => {
+      notified += 1;
+    });
+    db.reset();
+    expect(h.create(5_000, sets)).toBe(true);
+    expect(db.statements()).toBeLessThanOrEqual(29);
+    expect(notified).toBe(1);
+    expect(h.store.getState().workoutSetIds[testUuid(5_000)]).toHaveLength(sets);
+    expectProjected(h);
+  });
 
   it.each([
     [1, 2],

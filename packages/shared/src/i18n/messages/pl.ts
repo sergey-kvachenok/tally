@@ -217,6 +217,7 @@ export const pl: Messages = {
     'Tally nie może ich odczytać. Niczego nie usunięto ani nie zmieniono.',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Ustawienia zapisane',
   [MESSAGE_KEY.ToastGestureFailed]: 'Nie udało się, nic nie zmieniono',
+  [MESSAGE_KEY.ToastWorkoutGone]: 'Trening już nie trwa, nic nie zmieniono',
   [MESSAGE_KEY.ToastUndoFailed]: 'Nie udało się cofnąć',
   [MESSAGE_KEY.ToastThemeLater]:
     'Motyw „{theme}” pojawi się później — jego kolory nie są jeszcze zatwierdzone',
@@ -238,6 +239,7 @@ export const pl: Messages = {
   [MESSAGE_KEY.ToastExerciseReturned]: 'Przywrócono: {name} → {group}',
   [MESSAGE_KEY.ToastGroupsOrdered]: 'Kolejność zapisana',
   [MESSAGE_KEY.ToastWorkoutAdded]: 'Dodano: {name}',
+  [MESSAGE_KEY.ToastWorkoutCreated]: 'Utworzono i dodano: {name}',
   [MESSAGE_KEY.ToastSetSaved]: 'Zapisano serię {number}',
   [MESSAGE_KEY.ToastSetDeleted]: 'Usunięto serię',
 };
