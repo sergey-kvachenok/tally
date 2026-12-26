@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { userSettingsSchema } from '@tally/shared/model';
+import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import { TEST_ID } from '@tally/shared/testing';
 
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
@@ -79,27 +79,31 @@ describe('ToastHost', () => {
     expect(byTestId(TOAST_TEST_ID)).toBeNull();
   });
 
-  it('an undo the database could not finish leaves everything as it was, to be tapped again', () => {
-    const undo = () => {
-      act(() => {
-        byTestId(TOAST_ACTION)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      });
-    };
-    const log = vi.spyOn(console, 'error').mockReturnValue();
-    const before = settings();
-    change();
-    const changed = settings();
-    // The transaction of the whole undo: that of its command is inside it.
-    db.failOnce('RELEASE tx_0');
-    undo();
-    expect(log).toHaveBeenCalledOnce();
-    log.mockRestore();
-    expect(settings()).toEqual(changed);
-    expect(h.store.getState().settings).toMatchObject(changed);
-    undo();
-    expect(settings()).toEqual(before);
-    expect(byTestId(TOAST_TEST_ID)).toBeNull();
-  });
+  // The transaction of the whole undo (that of its command is inside it), and the write of its command.
+  it.each(['RELEASE tx_0', `INSERT INTO ${TABLE_NAME.UserSettings}`])(
+    'an undo the database could not finish (%s) leaves everything as it was, to be tapped again',
+    (statement) => {
+      const undo = () => {
+        act(() => {
+          byTestId(TOAST_ACTION)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
+      };
+      const log = vi.spyOn(console, 'error').mockReturnValue();
+      const before = settings();
+      change();
+      const changed = settings();
+      db.failOnce(statement);
+      undo();
+      // By the undo itself, or by the dispatcher of the harness.
+      expect(log.mock.calls.length + h.reported.length).toBe(1);
+      log.mockRestore();
+      expect(settings()).toEqual(changed);
+      expect(h.store.getState().settings).toMatchObject(changed);
+      undo();
+      expect(settings()).toEqual(before);
+      expect(byTestId(TOAST_TEST_ID)).toBeNull();
+    },
+  );
 
   it('keeps a message without an action for the prototype’s 2.4 seconds', () => {
     act(() => {

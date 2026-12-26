@@ -7,6 +7,7 @@ import {
   makeSettings,
   projectDomainState,
   TEST_ID,
+  testIsoAt,
   testUuid,
 } from '@tally/shared/testing';
 import { act, type ReactNode } from 'react';
@@ -42,12 +43,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/**
- * `seconds` after ten. The clock says one more at each reading: a command that asks for the time or an
- * id reads it, and every write does.
- */
-const at = (seconds: number): string => `2026-01-05T10:00:0${seconds}.000Z`;
-
 /** A tap, and longer than two taps that are one. */
 const tapSlowly = (id: string) => {
   tap(id);
@@ -81,6 +76,8 @@ it('started, two exercises added, a number changed, a set done: exactly these ro
   tapSlowly(WORKOUT_TEST_ID.Complete);
   add(DEADLIFT.slug);
 
+  // The clock says a second more at each reading: a command that asks for the time or an id reads it, and
+  // every write does.
   const of = { userId: TEST_ID.User };
   const [WORKOUT, OWN_CARD, OWN_SET, CARD, SET] = [1001, 1002, 1003, 1004, 1005].map(testUuid);
   const card = {
@@ -100,7 +97,9 @@ it('started, two exercises added, a number changed, a set done: exactly these ro
   const rows = projectDomainState(
     Object.fromEntries(TABLE_NAMES.map((table) => [table, app.rows(table)])),
   );
-  expect(rows.workouts).toEqual([{ ...of, id: WORKOUT, startedAt: at(1), finishedAt: null }]);
+  expect(rows.workouts).toEqual([
+    { ...of, id: WORKOUT, startedAt: testIsoAt(1), finishedAt: null },
+  ]);
   expect(rows.workout_exercises).toEqual([
     {
       ...card,
@@ -124,7 +123,7 @@ it('started, two exercises added, a number changed, a set done: exactly these ro
       workoutExerciseId: OWN_CARD,
       weight: 62.5,
       reps: 8,
-      doneAt: at(6),
+      doneAt: testIsoAt(6),
     },
     {
       ...set,

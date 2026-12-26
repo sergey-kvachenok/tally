@@ -156,25 +156,32 @@ describe('dispatch', () => {
     };
     const theme = (h: ReturnType<typeof failing>) => h.store.getState().settings?.theme;
 
-    it('is read whole at once', () => {
+    it('is read whole at once, and the command has its "Undo"', () => {
       const h = failing(1);
       expect(h.dispatch(settingsInput({ theme: 'night' })).ok).toBe(true);
       expect(theme(h)).toBe('night');
+      expect(h.toasts.getState().current).toMatchObject({
+        kind: 'undo',
+        inverses: [{ payload: { theme: 'chalk' } }],
+      });
       expect(h.dispatch(restTimerOff).ok).toBe(true);
     });
 
-    it('takes no command made from its older rows before it shows the newer ones', () => {
+    it('takes no command made from its older rows until the app starts again', () => {
       const h = failing(2);
       expect(h.dispatch(settingsInput({ theme: 'night' })).ok).toBe(true);
-      expect(theme(h)).toBe('chalk');
       const before = snapshotLocalDb(h.db);
-      expect(h.dispatch(restTimerOff)).toMatchObject({
-        ok: false,
-        reason: DISPATCH_FAILURE.LocalApplyFailed,
-      });
+      for (const tried of [1, 2]) {
+        expect(h.dispatch(restTimerOff), String(tried)).toMatchObject({
+          ok: false,
+          reason: DISPATCH_FAILURE.LocalApplyFailed,
+        });
+      }
+      expect(h.gesture(() => h.dispatch(restTimerOff)).ok).toBe(false);
       expect(snapshotLocalDb(h.db)).toEqual(before);
-      expect(theme(h)).toBe('night');
-      expect(h.dispatch(restTimerOff).ok).toBe(true);
+      const again = createHarness(h.db);
+      expect(again.store.getState().settings?.theme).toBe('night');
+      expect(again.dispatch(restTimerOff).ok).toBe(true);
     });
   });
 });

@@ -29,12 +29,14 @@ export const dispatchCommand: Dispatch = (input, options) =>
 
 /**
  * The toast's "Undo": each inverse in order, as one gesture; whether it is undone. A refusal rolls the
- * whole undo back and says so (nothing is half undone). A throw of the transaction is reported and
- * leaves everything as it was, the toast included.
+ * whole undo back and says so (nothing is half undone). A throw, of a command or of the transaction, is
+ * reported and leaves everything as it was, the toast included.
  */
 export const undoToast = (toast: UndoableToast): boolean => {
   try {
-    if (runInverses(dispatchCommand, toast.inverses, runGesture)) return true;
+    const failure = runInverses(dispatchCommand, toast.inverses, runGesture);
+    if (failure === null) return true;
+    if (failure === DISPATCH_FAILURE.LocalApplyFailed) return false;
   } catch (error) {
     reportError(ERROR_KIND.LocalApply, 'an undo not applied', error);
     return false;

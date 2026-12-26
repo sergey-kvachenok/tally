@@ -5,6 +5,7 @@ import {
   type AnyDispatchInput,
   type Dispatch,
   DISPATCH_FAILURE,
+  type DispatchFailure,
   type DispatchResult,
 } from './dispatch-types';
 import type { GestureRunner } from './gesture';
@@ -46,18 +47,27 @@ const allOrNothing = (gesture: GestureRunner, fn: (abort: () => never) => void):
   }
 };
 
-/** Runs inverses newest first as one gesture: all applied, or none (false). */
+/**
+ * Runs inverses newest first as one gesture: all applied, or none. Null when applied, else why the first
+ * one was not.
+ */
 export const runInverses = (
   dispatch: Dispatch,
   inverses: readonly Command[],
   gesture: GestureRunner,
-): boolean =>
+): DispatchFailure | null => {
+  let failure: DispatchFailure | null = null;
   allOrNothing(gesture, (abort) => {
     for (const inverse of inverses) {
       const result = dispatch(inverse, noUndo);
-      if (!result.ok) abort();
+      if (!result.ok) {
+        failure = result.reason;
+        abort();
+      }
     }
   });
+  return failure;
+};
 
 export const createDispatchGroup =
   (dispatch: Dispatch, toasts: ToastStore, gesture: GestureRunner): DispatchGroup =>

@@ -15,34 +15,41 @@ import {
 } from './dispatch-types';
 import { applyTouchedRows, projectInto } from './store-writes';
 import { toastMessageOf } from './toast-message';
-import { showUndo, type Undoable } from './toast-store';
+import { showUndo } from './toast-store';
 
 // dispatch: the single mutation point (state-model.md). Zod → describe → apply on SQLite in one
 // transaction → store projection → "Undo" toast. A command that changed nothing ends after the apply.
 // The screens never stay on rows older than SQLite's: a command made from those would write over newer.
 
-const BEHIND = 'the screens showed older rows';
+const BEHIND = 'the screens show older rows until the app starts again';
 
-/** The store's projection and the toast after a committed apply. */
-const showApplied = (
-  { store, toasts }: DispatchDeps,
+/**
+ * The store after a committed apply: the rows it touched, or all of them when that throws. False when
+ * neither worked.
+ */
+const isShown = (
+  { store, report }: DispatchDeps,
   model: ReadModel,
   changes: readonly RowChange[],
-  undoable: Undoable,
-): void => {
-  applyTouchedRows(store, model, changes);
-  showUndo(toasts, undoable);
-};
-
-/** Whether the store shows what SQLite holds, after a point update that failed. */
-const isCaughtUp = ({ store }: DispatchDeps, model: ReadModel): boolean => {
-  try {
-    projectInto(store, model);
-    return true;
-  } catch {
-    // The failure of the point update is reported; the next command tries again and reports this one.
-    return false;
-  }
+  { kind }: Command,
+): boolean => {
+  const follow = [
+    () => {
+      applyTouchedRows(store, model, changes);
+    },
+    () => {
+      projectInto(store, model);
+    },
+  ];
+  return follow.some((project) => {
+    try {
+      project();
+      return true;
+    } catch (error) {
+      report(ERROR_KIND.LocalApply, `${kind} applied, not shown`, error);
+      return false;
+    }
+  });
 };
 
 type Run = {
@@ -64,16 +71,22 @@ const run = (deps: DispatchDeps, { command, options, onBehind }: Run): DispatchR
   // It changed nothing: there is nothing to show or to undo.
   if (changes.length === 0) return { ok: true, inverse: null };
   // Applied from here on: a failure to show it is reported and does not change the answer.
-  try {
-    showApplied(deps, model, changes, { inverse, message, onUndone: options.onUndone });
-  } catch (error) {
-    deps.report(ERROR_KIND.LocalApply, `${command.kind} applied, not shown`, error);
-    if (!isCaughtUp(deps, model)) onBehind();
+  if (isShown(deps, model, changes, command)) {
+    try {
+      showUndo(deps.toasts, { inverse, message, onUndone: options.onUndone });
+    } catch (error) {
+      deps.report(ERROR_KIND.LocalApply, `${command.kind} applied, its toast not shown`, error);
+    }
+  } else {
+    onBehind();
   }
   return { ok: true, inverse: inverse ?? null };
 };
 
-/** The app's dispatch over one database, store and owner. Never throws. */
+/**
+ * The app's dispatch over one database, store and owner. Never throws. Once the store is behind SQLite
+ * it takes no command: the next start of the app reads every row again.
+ */
 export const createDispatcher = (deps: DispatchDeps): Dispatch => {
   let isBehind = false;
   const onBehind = () => {
@@ -85,13 +98,8 @@ export const createDispatcher = (deps: DispatchDeps): Dispatch => {
       reason: DISPATCH_FAILURE.LocalApplyFailed,
       detail: `${input.kind}: ${detail}`,
     });
+    if (isBehind) return notApplied(BEHIND);
     try {
-      if (isBehind) {
-        projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
-        isBehind = false;
-        // The user made this one from what the screen showed until now.
-        return notApplied(BEHIND);
-      }
       const parsed = buildCommand(deps, input);
       if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
       return run(deps, { command: parsed.command, options, onBehind });

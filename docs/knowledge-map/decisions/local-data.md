@@ -103,13 +103,13 @@ nothing reads; 3b rebuilds it on a clean install.
 
   Whether a kind is sent is said once, where the kinds are declared
   (`apps/mobile/src/lib/errors/constants.ts`), so a new kind has to choose. What of a report leaves
-  the phone is named field by field (`report-event.ts` beside it). The message of an error does not
-  leave it, since it may hold what the user typed: the type, the operation and the stack say what
-  broke. What the native SDK adds to a crash by itself is removed by the rules of the Sentry project
-  (`docs/setup.md`, "Sentry") before it is stored: the id of the installation, the city, the time zone,
-  the language. The model of the phone and the numbers of its state (memory, battery, screen) stay, since
-  Sentry removes them by no rule; they name nobody. A filter in the native code would keep them on the
-  phone; it is not built for that.
+  the phone is named field by field (`report-event.ts` beside it). The message of an error is
+  not among it, since it may hold what the user typed: the type, the operation and the stack say what
+  broke. A crash of the native side does not pass through that file: its message and what the native SDK
+  adds by itself (the id of the installation, the city, the time zone, the language) reach Sentry and are
+  removed there by the rules of the project (`docs/setup.md`, "Sentry") before anything is stored. The model of the phone and the numbers of its state (memory, battery, screen) stay, since
+  Sentry removes them by no rule; they name nobody. A filter in the native code would keep all of it on
+  the phone; it is not built, since a native message holds text of the system, not of the user.
 
 - **A report carries no data of the user:** no row, no name of an exercise, no note, no address. The
   reports and the updates of the app do not go to our server and stay on for Free.

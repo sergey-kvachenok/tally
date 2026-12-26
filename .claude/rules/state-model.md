@@ -49,11 +49,13 @@ Still in the code: the owner and the clocks of the rows until step 3b. Nothing o
   the running workout reads no history. What was read is kept per workout and exercise and read again
   when a history row changes. Caches and queues are bounded.
 - **One gesture = one transaction**, one store notification, one toast (`GestureRunner`). All or
-  nothing, and the outcomes stay apart. A throw rolls SQLite back and
-  brings the store and the toast back as they were. A refused command of a group (`dispatchGroup`) and a refused "Undo"
-  roll back too, and a toast says that it failed. A command that was written and could not be shown
-  is reported and answered as applied, and the whole store is read again; until that succeeds no command
-  is taken, since it would be made from the older rows of the screen.
+  nothing, and the outcomes stay apart. A throw rolls SQLite back and brings the store and the toast
+  back as they were. A refused command of a group (`dispatchGroup`) and a refused "Undo" roll back
+  too, and a toast says that it failed. A command that was written and could not be shown is reported
+  and answered as applied, and the whole store is read again; if that fails too, no command is taken
+  until the next start, since it would be made from the older rows of the screen. A command that threw
+  inside a group or by itself is answered as failed and said, like a refused one; inside an "Undo" it
+  leaves the toast, to be tapped again.
 - **A group without an inverse is atomic too** (from step 5a: an exercise created and added). The
   caller says that the gesture has no "Undo"; only then a missing inverse aborts nothing.
 - **Subscriptions by slice.** Components read through `useAppStore` with a selector of their own

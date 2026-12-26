@@ -50,6 +50,7 @@ export const DISPATCH_FAILURE = {
   /** The local apply threw (SQLite, a bug): nothing was written; reported, never thrown. */
   LocalApplyFailed: 'local_apply_failed',
 } as const;
+export type DispatchFailure = (typeof DISPATCH_FAILURE)[keyof typeof DISPATCH_FAILURE];
 
 export type DispatchResult =
   | {

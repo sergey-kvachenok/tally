@@ -37,7 +37,7 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
       { restTimerEnabled: true },
       { theme: 'chalk' },
     ]);
-    expect(runInverses(h.dispatch, toast.inverses, h.gesture)).toBe(true);
+    expect(runInverses(h.dispatch, toast.inverses, h.gesture)).toBeNull();
     expect(settingsOf(h)).toEqual({ theme: 'chalk', restTimerEnabled: true });
   });
 
@@ -62,7 +62,7 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
     h.dispatch(settingsInput({ theme: 'night' }));
     const [before, shown] = [snapshotLocalDb(h.db), h.store.getState()];
     const back = { kind: COMMAND_KIND.UpdateSettings, payload: { theme: 'chalk' } } as const;
-    expect(runInverses(h.dispatch, [back, REFUSED], h.gesture)).toBe(false);
+    expect(runInverses(h.dispatch, [back, REFUSED], h.gesture)).toBe('refused');
     expect(h.store.getState()).toEqual(shown);
     expect(snapshotLocalDb(h.db)).toEqual(before);
   });
