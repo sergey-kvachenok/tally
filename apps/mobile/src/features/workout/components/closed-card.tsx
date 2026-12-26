@@ -18,7 +18,7 @@ type Props = {
   readonly testID: string;
 };
 
-/** An exercise that is not open: its sign, its name and how far it is; one that is finished is muted. */
+/** An exercise that is not open, as a row without a frame: its sign, its name and how far it is; one that is finished is muted. */
 export const ClosedCard = ({ name, type, sets, onPress, testID }: Props) => {
   const format = useFormatMessage();
   const { closed } = useTheme().theme.layout.workout;

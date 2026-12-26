@@ -27,7 +27,7 @@ type Props = {
  * all of them in one line. Once every set is done only the line is left.
  */
 export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
-  const { title, side, bottom } = useTheme().theme.layout.workout.open;
+  const { title, top, side, bottom } = useTheme().theme.layout.workout.open;
   const { weightUnit, distanceUnit } = card;
   const looks = useSetLooks(card, { weightUnit, weightStep: stepInUse(card), distanceUnit });
   const setId = openingSet(sets);
@@ -35,7 +35,16 @@ export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
   const set = sets[at];
   const isLineShown = set === undefined || sets.length > 1;
   return (
-    <View style={{ paddingHorizontal: side, paddingBottom: bottom }}>
+    <View
+      style={{
+        paddingTop: top,
+        paddingHorizontal: side,
+        paddingBottom: bottom,
+        // Without it a phone draws the sheets under the ground of the card: there a view with a ground
+        // does not keep the order of its children to itself. The web does, so only a phone shows it.
+        isolation: 'isolate',
+      }}
+    >
       <View
         style={{
           flexDirection: 'row',

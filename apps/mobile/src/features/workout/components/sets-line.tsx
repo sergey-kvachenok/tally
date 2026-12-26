@@ -41,17 +41,19 @@ type Props = {
 /** All sets of an exercise in one line, a check on the done ones. */
 export const SetsLine = ({ sets, looks }: Props) => {
   const locale = useLocale();
-  const { line, pages } = useTheme().theme.layout.workout;
+  const { setList, workout } = useTheme().theme.layout;
+  const { line } = workout;
   return (
     <View
       testID={WORKOUT_TEST_ID.Line}
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
+        alignContent: 'center',
         alignItems: 'center',
         minHeight: line.minHeight,
-        marginHorizontal: -pages.outside,
-        marginBottom: pages.under,
+        marginHorizontal: -setList.open.outside,
+        marginBottom: line.bottom,
         paddingTop: line.top,
         paddingRight: line.right,
         paddingLeft: line.left,

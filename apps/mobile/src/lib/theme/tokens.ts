@@ -136,8 +136,10 @@ export const TYPE_SCALE = {
 /** Fixed sizes of layout pieces (dp), measured on the prototype. */
 export const LAYOUT = {
   hairline: 1,
-  /** The visible border of cards, chips and controls (requirements 10). */
-  border: 1.5,
+  /** The visible border of cards, chips and controls, one everywhere (requirements 10). */
+  border: 1,
+  /** Of a title that is typed and of a chosen picture; what is over `border` grows inwards. */
+  strongBorder: 2,
   header: { top: 22, right: 16, bottom: 10, left: 20, backLeft: 8, gap: 6 },
   /** What scrolls under the header; `gap` separates its sections. */
   content: { top: 6, side: 32, bottom: 44, gap: 22 },
@@ -145,7 +147,12 @@ export const LAYOUT = {
   group: { side: 12, labelGap: 8 },
   /** Between two cards of a section, and what a hint under them keeps free below it. */
   card: { gap: 10, hintBottom: 13 },
-  row: { minHeight: 64, gap: 8, openPadding: 12 },
+  /**
+   * `labelInGap`: how much of the gap and of the control's edge a label of several words may take; the
+   * least width of a label of one word is less by it. 2 more than the gap: «Дистанция,» needs it on a
+   * phone 390 wide.
+   */
+  row: { minHeight: 64, gap: 8, labelInGap: 10, openPadding: 12 },
   /** A chip in a row of a card, and one that stands in a section by itself. */
   chip: {
     iconGap: 4,
@@ -158,8 +165,8 @@ export const LAYOUT = {
   switch: { padding: 2, radius: 12, option: { height: 36, minWidth: 42, side: 8, radius: 9 } },
   /** The chip of a folded row: the value, then the arrow. */
   foldChip: { left: 12, right: 8, gap: 4 },
-  /** `labelLeast`: a longer label is broken into lines beside the buttons, down to this width. */
-  stepper: { button: 46, field: 86, gap: 8, labelLeast: 88 },
+  /** `labelLeast`: about the longest word of a label of several, «Дистанция,»: such a label is broken only between words (LabelRow). */
+  stepper: { button: 46, field: 86, gap: 8, labelLeast: 85 },
   /**
    * An icon that acts alone, one in a box, one that ends a row, one beside a value, one that begins a line of small text, one in a chip, one in small text; `mark`:
    * the sign of a thing done, on its button. `strokes`: a stroke of its own.
@@ -219,15 +226,14 @@ export const LAYOUT = {
   /** A card of a choice of two in a line: an icon, a name and an example. */
   choiceCards: { gap: 8, inLine: 2, least: 130 },
   choiceCard: { minHeight: 96, padding: 12, gap: 6 },
-  /** A choice of small pictures; a chosen one has a border of `chosenBorder`. */
-  pictures: { gap: 6, inLine: 6, least: 44, padding: 8, radius: 14, chosenBorder: 2.5 },
+  /** A choice of small pictures; a chosen one has `strongBorder`. */
+  pictures: { gap: 6, inLine: 6, least: 44, padding: 8, radius: 14 },
   /** A field of several lines: a name that is the title of the form, and a note. */
   textField: {
     side: 16,
     padding: 14,
     title: { minHeight: 56 },
     note: { minHeight: 97 },
-    focusBorder: 2.5,
   },
   /** The row under a name that looks like another one; `top` is between the two. */
   lookalike: { top: 8, height: 42, side: 12, padding: 10, radius: 12, gap: 10 },
@@ -239,7 +245,7 @@ export const LAYOUT = {
     end: 28,
     headMinHeight: 34,
     rowMinHeight: 52,
-    open: { vertical: 4, outside: 7, side: 10, radius: 14, headMinHeight: 42 },
+    open: { vertical: 6, outside: 4, top: 2, side: 12, bottom: 4, radius: 14, headMinHeight: 42 },
     remove: { gap: 4, padding: 6, side: 8, radius: 10 },
     add: { top: 10, bottom: 12, hintBottom: 13 },
   },
@@ -262,10 +268,10 @@ export const LAYOUT = {
   },
   /** Letters in the place of a figure; `around` makes them as high as the figure where it stands alone. */
   letters: {
-    row: { side: 28, radius: 9, around: 0, border: 1 },
-    choice: { side: 30, radius: 10, around: 4, border: 1.5 },
-    tile: { side: 44, radius: 14, around: 9, border: 1.5 },
-    head: { side: 52, radius: 14, around: 0, border: 1.5 },
+    row: { side: 28, radius: 9, around: 0 },
+    choice: { side: 30, radius: 10, around: 4 },
+    tile: { side: 44, radius: 14, around: 9 },
+    head: { side: 52, radius: 14, around: 0 },
   },
   /** The figure's box at the head of a list, and the number of its rows beside it. */
   listHead: { side: 20, bottom: 12, gap: 14, box: { width: 72, height: 80 } },
@@ -299,20 +305,35 @@ export const LAYOUT = {
   tapCard: { padding: 16, gap: 12 },
   /** The exercises of a workout, one under another. */
   workout: {
-    gap: 10,
     empty: { top: 35, side: 4, bottom: 19 },
     add: { top: 10, bottom: 12 },
     closed: { minHeight: 60, vertical: 8, side: 14, gap: 10 },
-    open: { side: 12, bottom: 12, title: { top: 10, bottom: 4, left: 2, gap: 8, minHeight: 44 } },
+    open: {
+      outside: 8,
+      top: 2,
+      side: 14,
+      bottom: 14,
+      title: { top: 10, bottom: 4, left: 2, gap: 8, minHeight: 44 },
+    },
     /** A dot per set; `inLine` as wide as they may stand beside the name. */
     dots: { size: 9, gap: 3, maxWidth: 80 },
-    /** The edges of the sets before the open one and after it, each narrower than the one before by `step`. */
-    pages: { most: 3, height: 7, step: 9, radius: 12, outside: 7, above: 6, under: 6, overlap: 4 },
+    /**
+     * The sets before the open one and after it, as sheets of paper under it: of each `seen` is seen,
+     * and it is narrower by `step` a side than the one over it.
+     */
+    pages: { most: 3, height: 17, seen: 3, step: 4 },
     /** All sets in one line under them. */
-    line: { top: 6, right: 7, left: 9, minHeight: 30, chip: { side: 5, radius: 6, gap: 2 } },
+    line: {
+      top: 10,
+      right: 4,
+      bottom: 6,
+      left: 6,
+      minHeight: 34,
+      chip: { side: 5, radius: 6, gap: 2 },
+    },
     complete: { top: 8, bottom: 10, height: 56, radius: 14, gap: 8 },
     /** `textLeast`: with less room for the text its button goes under it. */
-    begun: { top: 8, bottom: 2, vertical: 10, side: 12, radius: 12, gap: 8, textLeast: 150 },
+    begun: { top: 8, bottom: 2, vertical: 10, side: 12, radius: 12, gap: 8, textLeast: 140 },
   },
   /** What a screen's «⋯» opens, under the header's buttons. */
   menu: { right: 14, minWidth: 210, padding: 6, item: { gap: 10, side: 12, radius: 12 } },

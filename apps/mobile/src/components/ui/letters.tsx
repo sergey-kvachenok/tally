@@ -21,7 +21,8 @@ const TEXT_SIZE = {
 /** Letters on a filled square in the place of a picture; TalkBack reads the name beside it. */
 export const Letters = ({ letters, size }: Props) => {
   const { theme } = useTheme();
-  const { side, radius, around, border } = theme.layout.letters[size];
+  const { border, letters: sizes } = theme.layout;
+  const { side, radius, around } = sizes[size];
   return (
     <View
       aria-hidden
