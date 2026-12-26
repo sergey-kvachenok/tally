@@ -219,6 +219,7 @@ export const en: Messages = {
   [MESSAGE_KEY.ErrorDamagedDatabaseDetail]: 'Tally cannot read it. Nothing was deleted or changed.',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Settings saved',
   [MESSAGE_KEY.ToastGestureFailed]: 'That did not work; nothing changed',
+  [MESSAGE_KEY.ToastWorkoutGone]: 'The workout is no longer running; nothing changed',
   [MESSAGE_KEY.ToastUndoFailed]: 'Could not undo',
   [MESSAGE_KEY.ToastThemeLater]:
     'The “{theme}” theme comes later: its colours are not approved yet',

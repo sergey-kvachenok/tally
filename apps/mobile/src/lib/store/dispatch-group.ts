@@ -1,5 +1,5 @@
 import type { Command } from '@tally/shared/commands';
-import { MESSAGE_KEY, type MessageRef } from '@tally/shared/i18n';
+import type { MessageRef } from '@tally/shared/i18n';
 
 import { ERROR_KIND } from '../errors/constants';
 import type { ReportError } from '../errors/error-sink';
@@ -11,15 +11,20 @@ import {
   type DispatchResult,
 } from './dispatch-types';
 import type { GestureRunner } from './gesture';
+import { failureMessageOf } from './toast-message';
 import { showToast, TOAST_KIND, type ToastRequest, type ToastStore } from './toast-store';
 
 // One gesture that is several commands, and the toast's "Undo" of such a gesture. All or
 // nothing on the phone: they run inside one savepoint; a refusal, or a command without an
-// inverse, rolls the savepoint back (SQLite and the store) and shows an error.
+// inverse in a group that has an "Undo", rolls the savepoint back (SQLite and the store) and shows
+// why.
+
+/** What the toast of an applied group says beside its "Undo"; or that it has neither. */
+type GroupOptions = { readonly message: MessageRef } | { readonly undoable: false };
 
 export type DispatchGroup = (
   inputs: readonly AnyDispatchInput[],
-  message: MessageRef,
+  options: GroupOptions,
 ) => readonly DispatchResult[];
 
 const noUndo = { undoable: false } as const;
@@ -84,7 +89,8 @@ type GroupDeps = {
  */
 export const createDispatchGroup =
   ({ dispatch, toasts, gesture, report }: GroupDeps): DispatchGroup =>
-  (inputs, message) => {
+  (inputs, options) => {
+    const message = 'message' in options ? options.message : null;
     const results: DispatchResult[] = [];
     const inverses: Command[] = [];
     const apply = (abort: () => never): void => {
@@ -92,9 +98,9 @@ export const createDispatchGroup =
         // The union of inputs joins Dispatch's generic; each input is one kind's own shape.
         const result = dispatch(input as Command, noUndo);
         results.push(result);
-        const inverse = result.ok ? result.inverse : null;
-        if (inverse === null) abort();
-        else inverses.unshift(inverse);
+        if (!result.ok) abort();
+        else if (result.inverse !== null) inverses.unshift(result.inverse);
+        else if (message !== null) abort();
       }
     };
     const isDone = (): boolean => {
@@ -113,12 +119,12 @@ export const createDispatchGroup =
       }
     };
     if (!isDone()) {
-      say({ kind: TOAST_KIND.Refusal, message: { key: MESSAGE_KEY.ToastGestureFailed } });
+      say({ kind: TOAST_KIND.Refusal, message: failureMessageOf(results.find(({ ok }) => !ok)) });
       return inputs.map((_, n) => {
         const result = results[n];
         return result === undefined || result.ok ? ROLLED_BACK : result;
       });
     }
-    if (inverses.length > 0) say({ kind: TOAST_KIND.Undo, message, inverses });
+    if (message !== null && inverses.length > 0) say({ kind: TOAST_KIND.Undo, message, inverses });
     return results;
   };

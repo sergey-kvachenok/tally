@@ -215,6 +215,7 @@ export const MESSAGE_KEY = {
   // Toasts: after a command (the "Undo" toast), after a failed gesture or undo.
   ToastUpdateSettings: 'toast.updateSettings',
   ToastGestureFailed: 'toast.gestureFailed',
+  ToastWorkoutGone: 'toast.workoutGone',
   ToastUndoFailed: 'toast.undoFailed',
   // A choice or a typed number that was refused: nothing changed.
   ToastThemeLater: 'toast.themeLater',
