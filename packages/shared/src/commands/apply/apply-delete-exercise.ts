@@ -20,7 +20,7 @@ export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = 
   const { id } = command.payload;
   const found = openOwnExerciseOf(model, id);
   if (!found.ok) return found;
-  if (model.hasFinishedWorkout(id)) return refuse(REFUSAL_REASON.ExerciseHasHistory);
+  if (model.countFinishedWorkouts(id) > 0) return refuse(REFUSAL_REASON.ExerciseHasHistory);
   const sets = model.getExerciseSets(id);
   const running = model.getRunningWorkout();
   const { changes, removed } =

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { convertDistance, convertWeight } from './convert-measure';
+import { convertDistance, convertWeight, exactDistance, exactWeight } from './convert-measure';
 
 const FAR = 10_000;
 
@@ -62,5 +62,14 @@ describe('a distance read in another unit', () => {
     [5.25, 'km', 'km', 1000, 5.25],
   ] as const)('%s %s in %s, at most %s, is %s', (distance, from, unit, most, read) => {
     expect(convertDistance(distance, from, { unit, step: 0.1, most })).toBe(read);
+  });
+});
+
+describe('a number a statistic compares', () => {
+  it('is in another unit with nothing rounded, and in its own as it is', () => {
+    expect(exactWeight(225, 'lb', 'kg')).toBeCloseTo(102.058_283, 6);
+    expect(exactWeight(102.5, 'kg', 'lb')).toBeCloseTo(225.973_819, 6);
+    expect(exactWeight(101.3, 'kg', 'kg')).toBe(101.3);
+    expect(exactDistance(3.1, 'mi', 'km')).toBeCloseTo(4.988_966, 6);
   });
 });

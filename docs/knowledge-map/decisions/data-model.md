@@ -21,9 +21,9 @@ database is opened, checked and migrated: `local-data.md`.
   `ROW_SCHEMAS`, the catalog's: `CATALOG_TABLES`, `packages/shared/src/model/table-shape`; the
   service tables: `apps/mobile/src/lib/db`). What a schema does not say of a user's table is declared
   beside it, typed by its fields: its key, what is unique, also over the rows where a column holds a value,
-  what it refers to and what a delete of that does, and the operations a command may write (`TABLE_FACTS`). A rule between two
+  what it refers to and what a delete of that does, what else its rows are found by, and the operations a command may write (`TABLE_FACTS`). A rule between two
   columns of a row is in `ROW_RULES` (a weight needs its unit). The phone's tables are generated from
-  these: the column names, storage types, nullability, keys, unique indexes, checks
+  these: the column names, storage types, nullability, keys, indexes, checks
   and references. Which fields an exercise of each type has and
   what the texts of the catalog may hold is checked on the catalog's source, not by the database.
 - **Enum-like columns are text + check** under the `as const` constants of `packages/shared` (the
@@ -149,7 +149,7 @@ database is opened, checked and migrated: `local-data.md`.
   per workout card in the first version (requirements 9).
 - **The number of workouts of an exercise is a statistic** (owner, 23 Dec 2026; requirements 3.2):
   it is counted from the history and stored in no row. Whether an own exercise may be deleted
-  (requirements 4.7) follows from the history too: `hasFinishedWorkout` of the read model asks it,
+  (requirements 4.7) is the same question, so `countFinishedWorkouts` of the read model answers both,
   for the command and once for the form when it opens (`apps/mobile/src/lib/store/history-reader.ts`).
 - **A user merge** (requirements 4.10): every card and program workout that named the duplicate then
   names the chosen exercise, by its catalog entry or its own row (above); a past, running or program
@@ -235,7 +235,10 @@ database is opened, checked and migrated: `local-data.md`.
   faster; no second store of totals is built (step 13).
 - **One owner per formula** (the measure of each type, the estimated maximum, the week, the
   average), whichever screen, period or plan asks for it (requirements 7.3, 8.2). The calculation of
-  «Лучший раз» is built in step 5b, for the start values, and reused in 13v.
+  «Лучший раз» is built in step 5b, for the start values, and reused in 13v. The measure of a set is
+  `mainMeasureOf` (`packages/shared/src/exercise/main-measure.ts`); which times count, which is the best
+  and which the last is `pastTimesOf` (`packages/shared/src/workout/past-times.ts`). The database only finds
+  the sets of an exercise (`getPastSets` of the read model): no formula, no type and no order is written in SQL.
 - **Numbers are exact until they are shown.** What is converted, compared and rounded, and when:
   requirements 3.2 «Единицы». An empty value is not counted (requirements 7.3).
 - **A workout belongs to the day it was done**, not to the day it was recorded (requirements 7.1); it is

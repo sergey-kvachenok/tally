@@ -16,6 +16,13 @@ export const EXERCISES: CountedWord = {
   many: MESSAGE_KEY.ExercisesMany,
 };
 
+/** «1 тренировка», «3 тренировки», «11 тренировок». */
+export const WORKOUTS: CountedWord = {
+  one: MESSAGE_KEY.WorkoutsOne,
+  few: MESSAGE_KEY.WorkoutsFew,
+  many: MESSAGE_KEY.WorkoutsMany,
+};
+
 /** What they do when their group goes to the archive: «1 упражнение уйдёт», «3 упражнения уйдут». */
 export const WILL_GO: CountedWord = {
   one: MESSAGE_KEY.WillGoOne,

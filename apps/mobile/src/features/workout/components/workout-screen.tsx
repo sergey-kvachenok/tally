@@ -5,11 +5,11 @@ import { useCallback, useState } from 'react';
 import { FormScroll, OneAtATimeContext, Screen, useOneAtATime } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useBackTo } from '@/lib/navigation/use-back-to';
+import { useGuardOnReturn } from '@/lib/navigation/use-guard-on-return';
 import { selectRunningWorkout } from '@/lib/store/selectors';
 import { useAppStore } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { useGuardOnReturn } from '../hooks/use-guard-on-return';
 import { AddExerciseSheet } from './add-exercise-sheet';
 import { WorkoutClock } from './workout-clock';
 import { WorkoutEnd } from './workout-end';

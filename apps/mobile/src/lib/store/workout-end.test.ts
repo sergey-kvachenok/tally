@@ -1,9 +1,8 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
-import { namedExerciseOf, TABLE_NAME } from '@tally/shared/model';
+import { TABLE_NAME } from '@tally/shared/model';
 import {
-  makeFinishedWorkout,
-  makeWorkoutExercise,
-  makeWorkoutSet,
+  makeExercise,
+  makeHistory,
   SQUAT,
   TEST_DAY,
   TEST_ID,
@@ -20,6 +19,7 @@ import { seedChanges } from '../db/testing/seed';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { writeRowChanges } from '../db/write-row-changes';
 import { INITIAL_APP_STATE } from './app-state';
+import { readPastTimes, registerHistory } from './history-reader';
 import { projectModel } from './project-model';
 import { openSettingsDb } from './testing/harness';
 import { expectProjected, projectionOf, seededPick } from './testing/projected';
@@ -30,30 +30,15 @@ const FIRST_CARD = 1_000;
 
 const start = (id: string) => ({ id, startedAt: TEST_NOW, localDay: TEST_DAY });
 
-/** Finished workouts, each with an exercise of its own three sets. */
-const historyOf = (workouts: number) => {
-  const all = Array.from({ length: workouts }, (_, n) => ({
-    workoutId: testUuid(800_000 + n),
-    id: testUuid(900_000 + n * 10),
-    n,
-  }));
-  return seedChanges({
-    [Workouts]: all.map(({ workoutId }) => makeFinishedWorkout({ id: workoutId })),
-    [WorkoutExercises]: all.map(({ id, workoutId }) =>
-      makeWorkoutExercise({ id, workoutId, ...namedExerciseOf(SQUAT.slug, false) }),
+/** Finished workouts, each with an exercise of three sets. */
+const historyOf = (workouts: number) =>
+  seedChanges(
+    makeHistory(
+      Array.from({ length: workouts }, () => ({
+        cards: [{ key: SQUAT.slug, sets: [{}, {}, {}] }],
+      })),
     ),
-    [WorkoutSets]: all.flatMap(({ id, n }) =>
-      [0, 1, 2].map((position) =>
-        makeWorkoutSet({
-          id: testUuid(900_001 + n * 10 + position),
-          workoutExerciseId: id,
-          position,
-          doneAt: TEST_NOW,
-        }),
-      ),
-    ),
-  });
-};
+  );
 
 describe('the end of a workout in the store', () => {
   it.each([1, 2, 3])(
@@ -157,6 +142,43 @@ describe('the end of a workout in the store', () => {
       { id: testUuid(last), position: 0 },
     ]);
     expectProjected(h);
+  });
+
+  it('a finish makes the number of workouts of each exercise that was done one more, and of no other', () => {
+    const h = runningApp();
+    writeRowChanges(h.db, historyOf(2));
+    const model = createSqliteReadModel(h.db);
+    const counts = () => [SQUAT.slug, ...EXERCISES].map((key) => model.countFinishedWorkouts(key));
+    h.add(FIRST_CARD, SQUAT.slug, 1);
+    // The same one twice is one workout more.
+    h.add(FIRST_CARD + 10, SQUAT.slug, 1);
+    h.add(FIRST_CARD + 20, EXERCISES[0], 2);
+    h.add(FIRST_CARD + 30, EXERCISES[1], 1);
+    for (const set of [1, 11, 21]) {
+      h.run(COMMAND_KIND.CompleteWorkoutSet, { id: testUuid(FIRST_CARD + set), doneAt: TEST_NOW });
+    }
+    expect(counts()).toEqual([2, 0, 0]);
+    h.run(COMMAND_KIND.FinishWorkout, { id: TEST_ID.Workout, finishedAt: testIsoAt(9) });
+    expect(counts()).toEqual([3, 1, 0]);
+  });
+
+  it('what a gesture read of the history is forgotten when it is rolled back', () => {
+    const h = runningApp();
+    const model = createSqliteReadModel(h.db);
+    registerHistory(model);
+    const last = () => readPastTimes(SQUAT.slug, makeExercise()).last;
+    h.add(FIRST_CARD, SQUAT.slug, 1);
+    h.run(COMMAND_KIND.CompleteWorkoutSet, { id: testUuid(FIRST_CARD + 1), doneAt: TEST_NOW });
+    expect(() =>
+      h.gesture(() => {
+        h.run(COMMAND_KIND.FinishWorkout, { id: TEST_ID.Workout, finishedAt: testIsoAt(9) });
+        expect(last()).toMatchObject({ localDay: TEST_DAY });
+        throw new Error('bug in the gesture');
+      }),
+    ).toThrow('bug in the gesture');
+    expect(model.getWorkout(TEST_ID.Workout)?.state).toBe('running');
+    expect(last()).toBeNull();
+    registerHistory(null);
   });
 
   it('a failure in the middle of a finish, a cancel or its «Отменить» leaves all as it was', () => {

@@ -2,7 +2,7 @@ import catalogSource from '@tally/shared/catalog.json';
 import { COMMAND_KIND } from '@tally/shared/commands';
 import { chosenOwnStep, newSet, weightIn } from '@tally/shared/exercise';
 import { namedExerciseOf } from '@tally/shared/model';
-import { startSets } from '@tally/shared/workout';
+import { NO_PAST_TIMES, startSets } from '@tally/shared/workout';
 import {
   DEADLIFT,
   makeExerciseForm,
@@ -44,7 +44,9 @@ const beginWorkout = (): StartedApp => {
       id: PRESS,
       workoutId,
       ...namedExerciseOf(OWN, true),
-      sets: [...startSets({ library: readOwnSets(state(), OWN) }, () => PRESS_SET)],
+      sets: [
+        ...startSets({ past: NO_PAST_TIMES, library: readOwnSets(state(), OWN) }, () => PRESS_SET),
+      ],
     },
   });
   const library = readCatalogEditSets(state(), DEADLIFT.slug);
@@ -54,7 +56,7 @@ const beginWorkout = (): StartedApp => {
       id: PULL,
       workoutId,
       ...namedExerciseOf(DEADLIFT.slug, false),
-      sets: [...startSets({ library }, () => PULL_SET)],
+      sets: [...startSets({ past: NO_PAST_TIMES, library }, () => PULL_SET)],
     },
   });
   run({

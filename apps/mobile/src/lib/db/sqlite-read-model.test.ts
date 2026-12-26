@@ -1,17 +1,26 @@
-import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
 import {
+  columnNamesOf,
+  namedExerciseOf,
+  TABLE_NAME,
+  userSettingsSchema,
+} from '@tally/shared/model';
+import {
+  makeCatalog,
   makeExercise,
   makeFinishedWorkout,
   makeSettings,
   makeWorkout,
   makeWorkoutExercise,
+  SQUAT,
   testUuid,
 } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
+import { storeShippedCatalog } from './catalog-store';
 import { createSqliteReadModel } from './sqlite-read-model';
 import { countingDb } from './testing/counting-db';
 import { openMigratedNodeDb } from './testing/node-local-db';
+import { plansOf } from './testing/plans-of';
 import { seedChanges } from './testing/seed';
 import { writeRowChanges } from './write-row-changes';
 
@@ -33,41 +42,45 @@ describe('the SQLite read model', () => {
     writeRowChanges(db, seedChanges({ [TABLE_NAME.Workouts]: history }));
     expect(createSqliteReadModel(db).getRunningWorkout()).toBeNull();
     writeRowChanges(db, seedChanges({ [TABLE_NAME.Workouts]: [makeWorkout()] }));
-    let asked = '';
-    const all: typeof db.all = (sql, values) => {
-      asked = sql;
-      return db.all(sql, values);
-    };
-    expect(createSqliteReadModel({ ...db, all }).getRunningWorkout()).toEqual(makeWorkout());
-    const plan = db.all(`EXPLAIN QUERY PLAN ${asked}`).map(({ detail }) => detail);
-    expect(plan).toEqual(['SCAN workouts USING INDEX workouts_active_idx']);
+    const plans = plansOf(db, (watched) => {
+      expect(createSqliteReadModel(watched).getRunningWorkout()).toEqual(makeWorkout());
+    });
+    expect(plans).toEqual([['SCAN workouts USING INDEX workouts_active_idx']]);
   });
 
-  it('says of an own exercise whether a finished workout has it, in one statement', () => {
+  it('counts the finished workouts an exercise of either kind stands in, each once, in one statement', () => {
     const db = countingDb(openMigratedNodeDb());
+    storeShippedCatalog(db, makeCatalog(1, SQUAT));
     const model = createSqliteReadModel(db);
-    const [DONE, RUNS, NEVER] = [testUuid(911), testUuid(912), testUuid(913)];
-    const [past, now] = [makeFinishedWorkout({ id: testUuid(901) }), makeWorkout()];
-    const card = (n: number, workoutId: string, position: number, exerciseId: string) =>
-      makeWorkoutExercise({ id: testUuid(n), workoutId, position, exerciseId });
+    const [DONE, RUNS] = [testUuid(911), testUuid(912)];
+    const past = [901, 902].map((n) => makeFinishedWorkout({ id: testUuid(n) }));
+    const [first, second] = past.map(({ id }) => id);
+    const now = makeWorkout();
+    const card = (n: number, workoutId: string | undefined, position: number, key: string) =>
+      makeWorkoutExercise({
+        id: testUuid(n),
+        workoutId: workoutId ?? '',
+        position,
+        ...namedExerciseOf(key, key !== SQUAT.slug),
+      });
     writeRowChanges(
       db,
       seedChanges({
-        [TABLE_NAME.Exercises]: [DONE, RUNS, NEVER].map((id) => makeExercise({ id })),
-        [TABLE_NAME.Workouts]: [past, now],
+        [TABLE_NAME.Exercises]: [DONE, RUNS].map((id) => makeExercise({ id })),
+        [TABLE_NAME.Workouts]: [...past, now],
         [TABLE_NAME.WorkoutExercises]: [
-          card(921, past.id, 0, DONE),
-          card(922, past.id, 1, DONE),
-          card(923, now.id, 0, DONE),
-          card(924, now.id, 1, RUNS),
+          card(921, first, 0, DONE),
+          card(922, first, 1, DONE),
+          card(923, first, 2, SQUAT.slug),
+          card(924, second, 0, DONE),
+          card(925, now.id, 0, DONE),
+          card(926, now.id, 1, RUNS),
         ],
       }),
     );
     db.reset();
-    expect([DONE, RUNS, NEVER].map((id) => model.hasFinishedWorkout(id))).toEqual([
-      true,
-      false,
-      false,
+    expect([DONE, RUNS, SQUAT.slug].map((key) => model.countFinishedWorkouts(key))).toEqual([
+      2, 0, 1,
     ]);
     expect(db.statements()).toBe(3);
   });

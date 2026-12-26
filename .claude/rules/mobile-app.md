@@ -12,7 +12,9 @@ paths:
   config `app.config.ts` reads the build environment. No other `process.env` in the app.
 - Domain data reaches screens only through feature hooks over the store / SQLite
   (`src/lib/store`, `src/lib/db`); a screen never writes either directly.
-- An element whose step has not come is absent, never inactive. A number that may change is not
+- An element whose step has not come is absent, never inactive. The one exception is «История и прогресс»
+  of an exercise with workouts: inactive until step 13a, because row 5v of `docs/acceptance.md` shows its
+  number. A number that may change is not
   written in a screen: requirements 8.2 «Где задаются числа» says where it lives.
 - Colours, fonts, radii and sizes come only from `useTheme()`; numeric design values live only
   in `src/lib/theme/tokens.ts`. A new theme is one new file in `src/lib/theme/themes/` of
@@ -41,7 +43,9 @@ paths:
 - **Frequent gestures** (drag, held ±, swipes) move through `Animated` values or component
   state, never `setState` of shared state per move and never a command per tick.
 - **Locale, Intl and `t`** are created once (refreshed on foreground) — only `src/lib/i18n`
-  calls `getLocales`, only the shared formatters create `Intl` objects.
+  calls `getLocales`, only the shared formatters create `Intl` objects. One exception: the reader of
+  the time zone (`systemZone`, `src/lib/runtime/system-clock.ts`) makes one per call, since a kept one
+  goes stale; so it is asked only where the day is a fact, never by every gesture.
 - **Ticking things** (clock, stopwatch) are their own small components: a tick re-renders only
   them.
 - **The workout screen gets** a render-count test (`src/testing/render-harness.tsx`,

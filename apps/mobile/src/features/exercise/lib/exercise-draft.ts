@@ -50,22 +50,24 @@ export type ExercisePlace = {
   readonly put: (id: string, name: string) => boolean;
 };
 
+/** Of an exercise of the library. */
+type Done = {
+  /** In how many finished workouts it stands; null: that could not be read. */
+  readonly workouts: number | null;
+};
+
 /** Whose exercise the form is of. */
 type Origin =
   /** Null: it is put into the library only. */
   | { readonly kind: 'new'; readonly place: ExercisePlace | null }
-  | {
-      readonly kind: 'own';
-      /** A finished workout has it: it goes to the archive instead of being deleted (requirements 4.7). */
-      readonly isInHistory: boolean;
-    }
-  | {
+  | (Done & { readonly kind: 'own' })
+  | (Done & {
       readonly kind: 'catalog';
       readonly slug: string;
       /** What the catalog said when the form was opened. */
       readonly catalog: ExerciseFields;
       readonly edits: CatalogEdits | undefined;
-    };
+    });
 
 /** What a form is opened with; it stays as it is until the form is closed. */
 export type OpenedForm = {
@@ -117,19 +119,19 @@ export const openStored = (
   row: Exercise,
   setRows: readonly ExerciseSet[],
   defaults: SettingDefaults,
-  isInHistory: boolean,
+  workouts: number | null,
 ): OpenedForm => {
   const exercise = exerciseSchema.parse(row);
   const stored = setRows.map(plannedSetOf);
   return {
-    origin: { kind: 'own', isInHistory },
+    origin: { kind: 'own', workouts },
     draft: { ...exercise, sets: [...openedSets(exercise, stored, defaults)] },
     stored,
     defaults,
   };
 };
 
-type FromCatalog = {
+type FromCatalog = Done & {
   readonly slug: string;
   readonly catalog: ExerciseFields;
   /** The user's row of the exercise and the sets they gave it. */
@@ -145,6 +147,7 @@ export const openCatalog = ({
   catalog,
   row,
   setRows,
+  workouts,
   defaults,
   newId,
 }: FromCatalog): OpenedForm => {
@@ -153,7 +156,7 @@ export const openCatalog = ({
   const sets =
     stored.length === 0 ? newExerciseSets(newId) : openedSets(exercise, stored, defaults);
   return {
-    origin: { kind: 'catalog', slug, catalog, edits: row },
+    origin: { kind: 'catalog', slug, catalog, edits: row, workouts },
     draft: { ...exercise, id: row?.id ?? newId(), sets: [...sets] },
     stored,
     defaults,

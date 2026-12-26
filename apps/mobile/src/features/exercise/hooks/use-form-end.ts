@@ -144,7 +144,9 @@ export const useFormEnd = (
   // Null: the form has no such button.
   const none = { save, pickFound, bringBack, reset: null, archive: null, remove: null };
   if (inArchive !== null || origin.kind === 'new') return none;
-  if (origin.kind === 'own') return { ...none, ...(origin.isInHistory ? { archive } : { remove }) };
+  // One that could not be counted is as one of the history: the archive loses nothing (requirements 4.7).
+  if (origin.kind === 'own')
+    return { ...none, ...(origin.workouts === 0 ? { remove } : { archive }) };
 
   const exerciseSlug = origin.slug;
   /** «Сбросить свои правки» (requirements 4.7). */

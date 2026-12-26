@@ -127,6 +127,8 @@ export const EXERCISE_TEST_ID = {
   Equipment: 'exercise-equipment',
   Note: 'exercise-note',
   Save: 'exercise-save',
+  /** «История и прогресс». */
+  History: 'exercise-history',
   Reset: 'exercise-reset',
   /** «Удалить упражнение» with its sheet, or «Убрать в архив». */
   Delete: 'exercise-delete',
@@ -171,6 +173,8 @@ export const WORKOUT_TEST_ID = {
   Line: 'workout-sets',
   PagesBefore: 'workout-pages-before',
   PagesAfter: 'workout-pages-after',
+  /** «Прошлый раз» over the spread sets. */
+  LastTime: 'workout-last-time',
   /** The sets of the open exercise spread out, a row each. */
   Rows: 'workout-rows',
   /** An exercise by its place in the workout. */

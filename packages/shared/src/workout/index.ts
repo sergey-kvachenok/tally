@@ -2,6 +2,7 @@
 // (model/workout.ts), for the commands and the screen.
 
 export * from './entry';
+export * from './past-times';
 export * from './card-sets';
 export * from './turns';
 export * from './local-day';

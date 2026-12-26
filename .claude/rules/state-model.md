@@ -50,8 +50,12 @@ paths:
   appliers read each row once (`readThrough`).
 - **No history queries on the hot path.** The entry of an exercise into a workout reads its last and
   its best time in one statement (a start: of all its exercises together); every later gesture of
-  the running workout reads no history. What was read is kept per workout and exercise and read again
-  when a history row changes. Caches and queues are bounded.
+  the running workout reads no history. After a start of the app the history is read once for each
+  exercise, as its card first opens. What was read is kept per workout and exercise
+  (`readPastTimes`, `src/lib/store/history-reader.ts`) and read again when a history row changes: a write of
+  a workout row and one that comes from no command forget it (`store-writes.ts`), and so must a command that
+  edits a finished workout (step 12). An exercise that is only being created is not asked about. Caches
+  and queues are bounded.
 - **One gesture = one transaction**, one store notification, one toast (`GestureRunner`). All or
   nothing, and the outcomes stay apart. A throw rolls SQLite back and brings the store and the toast
   back as they were, also that of a gesture inside another one that goes on. Once a gesture is

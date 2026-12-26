@@ -25,7 +25,7 @@ export const TodayScreen = () => {
   const start = () => {
     const isStarted = gesture({
       kind: COMMAND_KIND.StartWorkout,
-      payload: ({ newId, now, today: localDay }) => ({ id: newId(), startedAt: now, localDay }),
+      payload: (at) => ({ id: at.newId(), startedAt: at.now, localDay: at.today() }),
     });
     if (isStarted) goToWorkout();
   };

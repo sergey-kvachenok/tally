@@ -41,7 +41,7 @@ adds its rules here.
   done ones too (requirements 4.7); the other cards close up. Which cards those are the sheet and the
   applier ask one predicate (`isCardOfOwn`, `packages/shared/src/workout/entry.ts`), so the sheet names
   what goes. One that stands in a finished workout is not deleted (requirements 4.7): the applier asks
-  `hasFinishedWorkout` of the read model, and past it the database refuses. `RestoreExercise` puts each
+  `countFinishedWorkouts` of the read model, and past it the database refuses. `RestoreExercise` puts each
   card back at its place; it is refused once that workout runs no more. It says the rows as they were,
   each set at its place, and is held to the tables' rules only, so an «Отменить» brings back what was
   there whatever a form would say of it. When programs (step 9) and the draft of a past workout (step
@@ -50,7 +50,10 @@ adds its rules here.
   `CompleteWorkoutSet` carry the time of the tap. `AddWorkoutExercise` carries the numbers its sets
   start with in the units they were entered in, chosen in one place (`startSets`,
   `packages/shared/src/workout/entry.ts`); the applier takes the rest of the card from the library,
-  and converts the numbers. `EditWorkoutSet` is one command per completed gesture and names the
+  and converts and rounds the numbers once. The gesture chooses, not the applier: it names the id of every
+  set, so it has to know how many there are, and later the user chooses the source (requirements 3.2
+  «Откуда брать значения», «Повторить тренировку»), which no command could work out again. The applier
+  trusts no number for that: one out of the bounds of the exercise is refused. `EditWorkoutSet` is one command per completed gesture and names the
   numbers that changed, of that set only. `CompleteWorkoutSet` writes the set and the later ones that
   its numbers fill in one command (`setsOnDone`, `packages/shared/src/workout/card-sets.ts`): what
   passes on is the plan the set holds, never what a timer measured (step 6b). Whether a set can be

@@ -1,6 +1,7 @@
 export * from './keys';
 export * from './catalog';
 export * from './format';
+export * from './day-messages';
 export * from './library-messages';
 export * from './workout-messages';
 export * from './group-names';

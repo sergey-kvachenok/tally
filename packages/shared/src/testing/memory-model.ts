@@ -8,8 +8,7 @@ import type { CatalogSeed } from '../model/catalog-seed';
 import { exerciseKeyOf } from '../model/named-exercise';
 import { TABLE_NAME } from '../model/row-change-tables';
 import { CATALOG_TABLE } from '../model/table-shape/catalog-tables';
-import { isRunning, WORKOUT_STATE } from '../model/workout';
-import { isCardOfOwn } from '../workout/entry';
+import { isFinished, isRunning } from '../model/workout';
 import { createMemoryStore, type MemorySeed, type MemoryStore } from './memory-store';
 
 // An in-memory ReadModel that commits RowWrite[] with the production rule. Tests chain
@@ -20,6 +19,14 @@ export type MemoryModel = ReadModel &
     /** applyCommand, then commit when it applied. */
     execute(command: Command): ApplyResult;
   };
+
+/** The cards of an exercise in the workouts that are over. */
+const pastCards = (store: MemoryStore, key: string) =>
+  store.rows(TABLE_NAME.WorkoutExercises).flatMap((card) => {
+    const workout = store.one(TABLE_NAME.Workouts, card.workoutId);
+    const isPast = workout !== null && isFinished(workout) && exerciseKeyOf(card) === key;
+    return isPast ? [{ workout, card }] : [];
+  });
 
 export const createMemoryModel = (
   seed: MemorySeed = {},
@@ -52,14 +59,15 @@ export const createMemoryModel = (
       store.rows(TABLE_NAME.ArchivedExercises).find((row) => exerciseKeyOf(row) === key) ?? null,
     getWorkout: (id) => store.one(TABLE_NAME.Workouts, id),
     getRunningWorkout: () => store.rows(TABLE_NAME.Workouts).find(isRunning) ?? null,
-    hasFinishedWorkout: (exerciseId) =>
-      store
-        .rows(TABLE_NAME.WorkoutExercises)
-        .filter(isCardOfOwn(exerciseId))
-        .some(({ workoutId }) => {
-          const workout = store.one(TABLE_NAME.Workouts, workoutId);
-          return workout?.state === WORKOUT_STATE.Finished;
-        }),
+    countFinishedWorkouts: (key) =>
+      new Set(pastCards(store, key).map(({ workout }) => workout.id)).size,
+    getPastSets: (key) =>
+      pastCards(store, key).flatMap(({ workout, card }) =>
+        store
+          .rows(TABLE_NAME.WorkoutSets)
+          .filter((set) => set.workoutExerciseId === card.id)
+          .map((set) => ({ workout, card, set })),
+      ),
     getWorkoutExercise: (id) => store.one(TABLE_NAME.WorkoutExercises, id),
     getWorkoutExercises: (workoutId) =>
       store

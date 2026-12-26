@@ -2,10 +2,11 @@ import { TABS, tabTestId } from '@tally/shared/model';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Keyboard, View } from 'react-native';
 
-import { TabButton } from '@/components/ui';
+import { TabButton, useOneAtATime } from '@/components/ui';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useIsTabBarShown } from '@/lib/navigation/tab-bar-place';
 import { TAB_TITLE } from '@/lib/navigation/tab-titles';
+import { useGuardOnReturn } from '@/lib/navigation/use-guard-on-return';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { TAB_ICON } from './tab-icons';
@@ -17,6 +18,9 @@ export const TabBar = ({ state, emitter, navigateToTab, insets }: BottomTabBarPr
   const { minHeight, bottom } = theme.layout.tabBar;
   const current = state.routes[state.index]?.key;
   const isShown = useIsTabBarShown();
+  // «Завершить» of a workout stands where a tab is once the workout is gone.
+  const oneAtATime = useOneAtATime();
+  useGuardOnReturn(oneAtATime);
   if (!isShown) return null;
   return (
     <View
@@ -42,14 +46,16 @@ export const TabBar = ({ state, emitter, navigateToTab, insets }: BottomTabBarPr
             label={t(TAB_TITLE[tab])}
             selected={selected}
             onPress={() => {
-              // The keyboard of a field on this screen goes away with the screen.
-              Keyboard.dismiss();
-              const event = emitter.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
+              oneAtATime(() => {
+                // The keyboard of a field on this screen goes away with the screen.
+                Keyboard.dismiss();
+                const event = emitter.emit({
+                  type: 'tabPress',
+                  target: route.key,
+                  canPreventDefault: true,
+                });
+                if (!selected && !event.defaultPrevented) navigateToTab(route.key);
               });
-              if (!selected && !event.defaultPrevented) navigateToTab(route.key);
             }}
           />
         );

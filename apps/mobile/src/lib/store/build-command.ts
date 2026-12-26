@@ -10,6 +10,8 @@ export const buildCommand = <K extends ImplementedKind>(
 ): ParseResult => {
   if (typeof payload !== 'function') return parseCommand({ kind, payload });
   const at = clock();
-  const context = { newId, now: at.toISOString(), today: localDayOf(at, zone) };
-  return parseCommand({ kind, payload: payload(context) });
+  const now = at.toISOString();
+  // The day asks the phone for its zone, which is slow: only a payload that takes it does.
+  const today = () => localDayOf(at, zone);
+  return parseCommand({ kind, payload: payload({ newId, now, today }) });
 };

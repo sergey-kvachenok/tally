@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { formatParam } from './format';
 import {
   begunMessage,
+  exerciseHistoryMessage,
   finishDoneMessage,
   finishLeftMessage,
+  lastTimeMessage,
   leavesWorkoutMessage,
   setsDoneMessage,
 } from './workout-messages';
@@ -29,6 +31,37 @@ describe('how many sets are done', () => {
     expect(formatParam('ru', begunMessage('Становая тяга', { done: 1, count: 3 }))).toBe(
       'Становая тяга · сделан 1 из 3 подходов.',
     );
+  });
+});
+
+describe('the history of an exercise', () => {
+  it.each([
+    ['ru', 1, 'История и прогресс · 1 тренировка'],
+    ['ru', 3, 'История и прогресс · 3 тренировки'],
+    ['ru', 11, 'История и прогресс · 11 тренировок'],
+    ['ru', 0, 'История и прогресс'],
+    ['ru', null, 'История и прогресс'],
+    ['en', 1, 'History and progress · 1 workout'],
+    ['en', 3, 'History and progress · 3 workouts'],
+    ['pl', 1, 'Historia i postępy · 1 trening'],
+    ['pl', 3, 'Historia i postępy · 3 treningi'],
+    ['pl', 11, 'Historia i postępy · 11 treningów'],
+  ] as const)('%s: %s workouts', (locale, workouts, said) => {
+    expect(formatParam(locale, exerciseHistoryMessage(workouts))).toBe(said);
+  });
+});
+
+describe('the last time of an exercise', () => {
+  it.each([
+    ['ru', '2026-12-01', '2026-12-26', 'Прошлый раз, 1 дек: 100×5'],
+    ['ru', '2025-11-05', '2026-01-02', 'Прошлый раз, 5 ноя 2025: 100×5'],
+    ['ru', '2026-05-31', '2026-06-01', 'Прошлый раз, 31 мая: 100×5'],
+    ['en', '2026-12-01', '2026-12-26', 'Last time, Dec 1: 100×5'],
+    ['en', '2025-11-05', '2026-01-02', 'Last time, Nov 5, 2025: 100×5'],
+    ['pl', '2026-10-09', '2026-12-26', 'Ostatnio, 9 paź: 100×5'],
+    ['pl', '2025-11-05', '2026-01-02', 'Ostatnio, 5 lis 2025: 100×5'],
+  ] as const)('%s: %s, today %s', (locale, day, today, said) => {
+    expect(formatParam(locale, lastTimeMessage(day, today, '100×5'))).toBe(said);
   });
 });
 

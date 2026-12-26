@@ -49,7 +49,8 @@ export const PREVIEW_NAME = {
 /**
  * The running workout of a preview: none; one without exercises; one exercise at its first, a middle and
  * its last set, and one with nothing in its sets; the own exercise of a group (PREVIEW_EXERCISE), begun;
- * and several exercises, the first finished, the second begun, the third not.
+ * several exercises, the first finished, the second begun, the third not; and one exercise after finished
+ * workouts, the only ones a preview has.
  */
 export const PREVIEW_WORKOUT = {
   None: 'none',
@@ -60,6 +61,7 @@ export const PREVIEW_WORKOUT = {
   Unfilled: 'unfilled',
   Own: 'own',
   Several: 'several',
+  Past: 'past',
 } as const;
 export type PreviewWorkout = (typeof PREVIEW_WORKOUT)[keyof typeof PREVIEW_WORKOUT];
 

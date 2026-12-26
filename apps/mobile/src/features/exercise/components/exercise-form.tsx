@@ -52,6 +52,7 @@ import { DefaultsSection } from './defaults-section';
 import { EquipmentRow } from './equipment-row';
 import { FieldsSection } from './fields-section';
 import { GroupSection } from './group-section';
+import { HistoryAction } from './history-action';
 import { TimerSection } from './timer-section';
 import { TypeSection } from './type-section';
 
@@ -213,6 +214,7 @@ export const ExerciseForm = ({ opened, inArchive }: Props) => {
             />
           </Section>
         </ReadOnly>
+        {opened.origin.kind === 'new' ? null : <HistoryAction workouts={opened.origin.workouts} />}
         {form.reset === null ? null : (
           <OutlinedButton
             testID={EXERCISE_TEST_ID.Reset}

@@ -2,6 +2,7 @@ import type { LocalDb } from '../db/local-db';
 import { ERROR_KIND } from '../errors/constants';
 import type { ReportError } from '../errors/error-sink';
 import type { AppStore } from './app-store';
+import { forgetPastTimes } from './history-reader';
 import { TOAST_KIND, type ToastRequest, type ToastStore } from './toast-store';
 
 // One gesture of several dispatches: one SQLite transaction, one store notification, one
@@ -34,7 +35,10 @@ export const createGestureRunner = ({ db, store, toasts, report }: GestureDeps):
   let depth = 0;
   /** The toasts posted since the outermost gesture began. */
   const shown: ToastRequest[] = [];
-  /** One level: when it throws, the store and the toast are again what they were before it. */
+  /**
+   * One level: when it throws, the store and the toast are again what they were before it, and what it
+   * read of the history, which may be of its own rows, is forgotten.
+   */
   const level = <T>(fn: () => T): T => {
     const [rows, { current }, posted] = [store.getState(), toasts.getState(), shown.length];
     depth += 1;
@@ -43,6 +47,7 @@ export const createGestureRunner = ({ db, store, toasts, report }: GestureDeps):
     } catch (error) {
       store.setState(rows, true);
       toasts.setState({ current });
+      forgetPastTimes();
       shown.length = posted;
       throw error;
     } finally {

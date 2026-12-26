@@ -12,7 +12,12 @@ import {
   type ExerciseType,
 } from '../model/exercise-constants';
 import { DISTANCE_MAX } from '../model/measure-bounds';
-import { NO_WEIGHT_STEP, resolveSettings, type SettingDefaults } from './exercise-settings';
+import {
+  NO_WEIGHT_STEP,
+  type ResolvedSettings,
+  resolveSettings,
+  type SettingDefaults,
+} from './exercise-settings';
 import { DEFAULT_CARDIO_FIELDS, isCardio, SET_FIELDS, weightBoundsOf } from './exercise-type';
 import { withEquipmentOfType } from './exercise-parts';
 import { allowedSets } from './recorded-form';
@@ -35,22 +40,30 @@ export const areNewSets = (sets: readonly PlannedSet[]): boolean =>
   sets.length === NEW_SETS_COUNT &&
   sets.every((set) => SET_FIELDS.every((field) => set[field] === null));
 
+/** How an exercise shows its numbers: its units, and the step in use. */
+type ShownIn = Pick<ResolvedSettings, 'weightUnit' | 'weightStep' | 'distanceUnit'>;
+
 /**
- * The sets read in the exercise's units and within its bounds: a weight by its step, a distance by
- * DISTANCE_PRECISION.
+ * The sets read as an exercise of the type shows them and within its bounds: a weight by its step, a
+ * distance by DISTANCE_PRECISION.
  */
-const readSets = <S extends SetValues>(
-  exercise: ExerciseSettings & OfType,
+export const setsShown = <S extends SetValues>(
+  ofType: OfType,
   sets: readonly S[],
-  defaults: SettingDefaults,
+  { weightUnit, weightStep, distanceUnit }: ShownIn,
 ): readonly S[] => {
-  const { weightUnit, weightStep, distanceUnit } = resolveSettings(exercise, defaults);
-  const { most } = weightBoundsOf(exercise, weightUnit);
+  const { most } = weightBoundsOf(ofType, weightUnit);
   return setsRead(sets, {
     weight: { unit: weightUnit, step: weightStep, most },
     distance: { unit: distanceUnit, step: DISTANCE_PRECISION, most: DISTANCE_MAX[distanceUnit] },
   });
 };
+
+const readSets = <S extends SetValues>(
+  exercise: ExerciseSettings & OfType,
+  sets: readonly S[],
+  defaults: SettingDefaults,
+): readonly S[] => setsShown(exercise, sets, resolveSettings(exercise, defaults));
 
 /**
  * Another unit is chosen: the steps go, and every weight is read in it, rounded to the step the

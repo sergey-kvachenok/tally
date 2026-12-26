@@ -4,6 +4,7 @@ import { newSet } from '../exercise/set-editor';
 import { makeWorkoutExercise, TEST_NOW, testIsoAt, testUuid } from '../testing';
 import { canBeDone, isCardDone, withUnits } from './card-sets';
 import { startSets } from './entry';
+import { NO_PAST_TIMES } from './past-times';
 import { begunCard, nextTurn, openingCard, openingSet, type TurnCard, turnNow } from './turns';
 
 /** Cards of sets that are done (a time) or not: «1.0» is the first set of the second. */
@@ -132,10 +133,12 @@ describe('what a card starts with', () => {
       reps: null,
       timeSec: null,
     };
-    expect(startSets({ library }, ids())).toEqual([
+    expect(startSets({ past: NO_PAST_TIMES, library }, ids())).toEqual([
       { ...empty, id: testUuid(1), weight: 60, weightUnit: 'kg', reps: 8 },
       { ...empty, id: testUuid(2) },
     ]);
-    expect(startSets({ library: [] }, ids())).toEqual([{ ...empty, id: testUuid(1) }]);
+    expect(startSets({ past: NO_PAST_TIMES, library: [] }, ids())).toEqual([
+      { ...empty, id: testUuid(1) },
+    ]);
   });
 });
