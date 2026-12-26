@@ -40,26 +40,36 @@ the restore: `backup-file.md`.
 ## Opening
 
 One function opens a database (`openDatabase`, `apps/mobile/src/lib/db/open-database.ts`). Before it
-knows that the database is whole and not newer than the app it writes nothing to it.
+knows that the database is whole and not newer than the app it writes nothing to it
+(`checkDatabase`, `apps/mobile/src/lib/db/check-database.ts`).
 
 - **The order.** The sizes of the files, before SQLite sees them: SQLite deletes a journal whose
-  database is missing or empty, and the last changes are in it. Then the version; then a check of the
-  whole file (`quick_check`), without which a file with a broken page inside opens as a sound one; then
-  the journal mode and the migrations. The enforcing of the references, which SQLite leaves off on each
-  connection, is turned on and read back. Every opening is a connection of its own, never the one
-  expo-sqlite still holds, and one that is not used is closed with nothing left open in it.
-- **A database newer than the app is not opened, and a damaged one is never replaced by an empty one.**
-  Its data stays as it is; not every byte of a newer one does, since SQLite folds its own journal into the
-  file when it closes it (owner, 26 Dec 2026). What the user sees:
-  requirements 1 «Данные на телефоне не открываются». Damage is what SQLite itself calls so, or a check
-  that finds something; any other failure of a start keeps the general screen with its reason.
-- **Damage that is found while the app runs** stops every command and shows the same screen. «Повторить»
-  closes the connection and opens the database anew. Each time the database is refused is one report, with
-  SQLite's code, made where the runtime fails and not by each command that meets it.
-- **SQLite's result code decides what damage is,** never its text, so every statement goes through the
-  prepared path of expo-sqlite: `execSync` says a failure without its code.
-- **What the check does not see:** a reference to nothing, an index that does not match its table, a wrong
-  value within its domain. The full checks run around a migration (step 17a) and a restore (step 16b).
+  database is missing or empty, and the last changes are in it. Then the version; then a check of
+  the whole file (`quick_check`), without which a file with a broken page inside opens as a sound
+  one; then the journal mode and the migrations. The enforcing of the references, which SQLite
+  leaves off on each connection, is turned on and read back.
+- **A database with a journal is checked as a copy** (owner, 26 Dec 2026: the more reliable way).
+  SQLite folds the journal into the database when the last connection closes, into a broken one too,
+  and deletes it. The app is mostly killed and not closed, so most starts have a journal: the copy
+  costs about 60 ms for 4 MB (measured on an emulator) and is deleted at once. When there is no room
+  for it the check reads the database itself, and that is reported.
+- **Connections.** Every opening is a connection of its own, never the one expo-sqlite still holds,
+  and one that is not used is closed with nothing left open in it.
+- **A database newer than the app is not opened, and a damaged one is never replaced by an empty
+  one.** Its files stay byte for byte as they are, but for a check without the room for a copy. What
+  the user sees: requirements 1 «Данные на телефоне не открываются». Damage is what SQLite itself
+  calls so, or a check that finds something; any other failure of a start keeps the general screen
+  with its reason.
+- **Damage that is found while the app runs** stops every command and shows the same screen.
+  «Повторить» checks the database first, and only when it is sound closes the connection and opens
+  it anew. Each time the database is refused is one report, with SQLite's code, made where the
+  runtime fails and not by each command that meets it.
+- **SQLite's result code decides what damage is,** never its text, so every statement goes through
+  the prepared path of expo-sqlite: `execSync` says a failure without its code.
+- **What the check does not see:** a reference to nothing, an index that does not match its table, a
+  wrong value within its domain, and a journal broken in the middle: SQLite reads it up to there, as
+  one whose last write was interrupted. The full checks run around a migration (step 17a) and a
+  restore (step 16b).
 
 ## Migrations
 
