@@ -5,6 +5,7 @@ import {
   begunMessage,
   finishDoneMessage,
   finishLeftMessage,
+  lastTimeMessage,
   leavesWorkoutMessage,
   setsDoneMessage,
 } from './workout-messages';
@@ -29,6 +30,20 @@ describe('how many sets are done', () => {
     expect(formatParam('ru', begunMessage('Становая тяга', { done: 1, count: 3 }))).toBe(
       'Становая тяга · сделан 1 из 3 подходов.',
     );
+  });
+});
+
+describe('the last time of an exercise', () => {
+  it.each([
+    ['ru', '2026-12-01', '2026-12-26', 'Прошлый раз, 1 дек: 100×5'],
+    ['ru', '2025-11-05', '2026-01-02', 'Прошлый раз, 5 ноя 2025: 100×5'],
+    ['ru', '2026-05-31', '2026-06-01', 'Прошлый раз, 31 мая: 100×5'],
+    ['en', '2026-12-01', '2026-12-26', 'Last time, Dec 1: 100×5'],
+    ['en', '2025-11-05', '2026-01-02', 'Last time, Nov 5, 2025: 100×5'],
+    ['pl', '2026-10-09', '2026-12-26', 'Ostatnio, 9 paź: 100×5'],
+    ['pl', '2025-11-05', '2026-01-02', 'Ostatnio, 5 lis 2025: 100×5'],
+  ] as const)('%s: %s, today %s', (locale, day, today, said) => {
+    expect(formatParam(locale, lastTimeMessage(day, today, '100×5'))).toBe(said);
   });
 });
 

@@ -7,10 +7,8 @@ import type { SetFieldLook } from '@/features/exercise';
 import { useLocale } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
-import { setText } from '../lib/set-text';
+import { SET_SEPARATOR, setText } from '../lib/set-text';
 import { FoldArrow } from './fold-arrow';
-
-const SEPARATOR = ' · ';
 
 const DoneSet = ({ text }: { readonly text: string }) => {
   const { theme } = useTheme();
@@ -72,7 +70,7 @@ export const SetsLine = ({ sets, looks }: Props) => {
               )}
               {index === sets.length - 1 ? null : (
                 <UiText size="setLine" weight="semiBold" tone="textSecondary">
-                  {SEPARATOR}
+                  {SET_SEPARATOR}
                 </UiText>
               )}
             </View>

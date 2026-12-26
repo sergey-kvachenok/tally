@@ -1,17 +1,24 @@
 import { isOnlySet, stepInUse } from '@tally/shared/exercise';
-import { WORKOUT_TEST_ID, type WorkoutExercise, type WorkoutSet } from '@tally/shared/model';
+import {
+  exerciseKeyOf,
+  WORKOUT_TEST_ID,
+  type WorkoutExercise,
+  type WorkoutSet,
+} from '@tally/shared/model';
 import { isDone } from '@tally/shared/workout';
 import type { ComponentRef, RefObject } from 'react';
 import { View } from 'react-native';
 
 import { UiText } from '@/components/ui';
 import { AddSetButton, SetList, useSetLooks } from '@/features/exercise';
+import { readLastTime } from '@/lib/store/history-reader';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { useOpenPage } from '../hooks/use-open-page';
 import { useStackGestures } from '../hooks/use-stack-gestures';
 import { CurrentSet } from './current-set';
 import { FoldButton } from './fold-button';
+import { LastTime } from './last-time';
 import { SetDots } from './set-dots';
 import { StackedSets } from './stacked-sets';
 
@@ -33,6 +40,8 @@ export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
   const { title, top, side, bottom } = useTheme().theme.layout.workout.open;
   const { weightUnit, distanceUnit } = card;
   const looks = useSetLooks(card, { weightUnit, weightStep: stepInUse(card), distanceUnit });
+  // As the card opens, so that spreading its sets out reads nothing; it is known when the exercise just entered.
+  const last = readLastTime(exerciseKeyOf(card) ?? '', card);
   const { setId, isSpread } = useOpenPage(card.workoutId, card.id);
   const { spread, fold, openAt, add } = useStackGestures(card);
   const at = sets.findIndex(({ id }) => id === setId);
@@ -81,6 +90,7 @@ export const OpenCard = ({ name, card, sets, onOpenCard, frame }: Props) => {
       </View>
       {isSpread ? (
         <>
+          {last === null ? null : <LastTime card={card} last={last} looks={looks} />}
           <SetList
             testID={WORKOUT_TEST_ID.Rows}
             sets={sets}

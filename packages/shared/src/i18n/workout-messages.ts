@@ -1,3 +1,4 @@
+import { dayMessage } from './day-messages';
 import type { MessageRef } from './format';
 import { MESSAGE_KEY } from './keys';
 import { DID, NOT_DONE, OF_SETS, WITH_DONE_SETS } from './plural';
@@ -40,4 +41,10 @@ export const leavesWorkoutMessage = (done: number): MessageRef =>
 export const begunMessage = (name: string, progress: SetsProgress): MessageRef => ({
   key: MESSAGE_KEY.WorkoutBegun,
   params: { name, progress: setsDoneMessage(progress) },
+});
+
+/** «Прошлый раз, 1 дек: 100×5 · 90×8»: `sets` as the card writes them, the day as of `today`. */
+export const lastTimeMessage = (localDay: string, today: string, sets: string): MessageRef => ({
+  key: MESSAGE_KEY.WorkoutLastTime,
+  params: { day: dayMessage(localDay, today), sets },
 });

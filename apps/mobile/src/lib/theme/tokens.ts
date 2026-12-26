@@ -328,6 +328,8 @@ export const LAYOUT = {
       bottom: 14,
       title: { top: 10, bottom: 4, left: 2, gap: 8, minHeight: 44 },
     },
+    /** «Прошлый раз» between the title and the spread sets. */
+    lastTime: { side: 2, bottom: 8, gap: 6 },
     /** A dot per set; `inLine` as wide as they may stand beside the name. */
     dots: { size: 9, gap: 3, maxWidth: 80 },
     /**
