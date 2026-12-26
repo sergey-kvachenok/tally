@@ -95,9 +95,8 @@ database is opened, checked and migrated: `local-data.md`.
   - A workout recorded live has its start and its end; without an end it runs. The end is never before
     the start: the database refuses it, since it would hide a bug.
   - **What a workout is stands apart from its times** (owner, 26 Dec 2026): it runs, is a draft or is
-    finished, and no time is invented to say so. The columns come with step 5, the empty start and the
-    draft with step 12g; until then a workout without an end runs. The owner is asked once more before
-    step 5.
+    finished, and no time is invented to say so. The state comes with step 5b, the empty start and the
+    draft with step 12g; until then a workout without an end runs.
 
     | State                             | Start | End     |
     | --------------------------------- | ----- | ------- |
@@ -107,27 +106,35 @@ database is opened, checked and migrated: `local-data.md`.
     | Finished, the clock was set back  | known | unknown |
     | Recorded later (requirements 7.1) | none  | none    |
 
-    One recorded later has its day and, if the user gave it, its duration. A finish at a time before the
-    start keeps the start, leaves the end and the duration unknown and is reported. One runs and one is a
-    draft at most, and the two may be there together.
+    A finish at a time before the start keeps the start, leaves the end and the duration unknown and is
+    reported. One runs and one is a draft at most, and the two may be there together.
 
-  - One workout runs at a time: a partial unique index refuses a second. The time of a running one is not stored, it is read from
-    its start. Where the title of a workout comes from (without a program, with one, of a repeated
-    one: requirements 3.2, 5.2) and that it outlives the program is part of what the owner approves
-    before step 5. What a finished one stores (its day, duration and pauses, the place and the plan
-    of each set, the type and the units, the program workout it came from) the owner approves before
-    step 5; its start and its duration may be unknown, since a past workout can be recorded later
-    (requirements 7.1).
+  - **A workout keeps its local day** (owner, 26 Dec 2026; step 5b), set when it starts: a start in UTC
+    does not give the day once the phone is in another time zone. One that starts before midnight and
+    ends after it is of the day it started. One recorded later has the day the user chose.
+  - **The duration of a workout recorded live is counted** from its start, its end and its pause and
+    never stored (owner, 26 Dec 2026). Only one recorded later stores a duration, the minutes the user
+    typed, if they did (step 12g); it has no start and no end, so no workout has both. The pause is one
+    number of seconds, not a list of pauses (step 8).
+  - One workout runs at a time: a partial unique index refuses a second. The time of a running one is not
+    stored, it is read from its start.
+  - **What it was started from** (owner, 26 Dec 2026; step 10): the permanent id of the program workout,
+    and the names of the workout and of its program as they were that day, which outlive both. Until then
+    a workout has no title and the screen says «Тренировка».
   - A card names its exercise (above; the same one may stand in a workout twice) and keeps what the
     exercise was when it entered: its type, what cardio records, the units, and the steps of a weight. All
     of it is resolved then (`cardSettingsOf`, `packages/shared/src/workout/entry.ts`), so none of it
     follows a later change of the library or of the app's settings. The name and the note are not kept
     on a card: they are the library's (requirements 5.5).
   - A set has its place, its numbers and, in a workout recorded live, the time of its «Готово»,
-    which a later edit never moves; without it a set of a running workout is not done. A set added
-    to a past workout (requirements 7.1) had no «Готово»: that it is done and when it was done are
-    two facts, and the second may be unknown (owner, 26 Dec 2026; the column comes with step 5). Its numbers are in the units of its
-    card, so the set names none and every value is converted before it enters a card.
+    which a later edit never moves; without it the set is not done. That a set is done and when stay this
+    one fact until step 12b, which adds the first set done at an unknown time (requirements 7.1): a second
+    column before it would repeat the first. The numbers of a set are in the units of its card, so the set
+    names none and every value is converted before it enters a card.
+  - **The plan of a set is not stored** (owner, 26 Dec 2026). A finished workout keeps the sets that were
+    not done of an exercise that was begun, as rows like the done ones, so «не сделано: 3» is counted from
+    them; an exercise without a done set is not kept (requirements 5.5). The hint of requirements 5.2
+    «Подсказка прогрессии» compares the last time with the program.
   - The places of the cards and of the sets are not unique in the tables: they are the commands' rule
     (`commands.md`, "Cards stay at positions 0..n-1").
 - **Programs store differences only.** A program workout names the exercise as "A catalog
@@ -136,8 +143,7 @@ database is opened, checked and migrated: `local-data.md`.
   and skipped workouts (requirements 5.1, 6.1). A finished workout names the program workout it
   started from by its permanent id, never by name (requirements 3.2 «История»).
 - **The rest before a set is a fact of the set**, stored with it as requirements 5.3
-  «Что записывается» says, never a statistic. A forgotten workout stores its pauses, which the
-  duration leaves out (requirements 5.8).
+  «Что записывается» says, never a statistic (step 6).
 - **The exercise note is a library field** (requirements 2.3); there is no workout note or note
   per workout card in the first version (requirements 9).
 - **The number of workouts of an exercise is a statistic** (owner, 23 Dec 2026; requirements 3.2):
@@ -171,12 +177,12 @@ database is opened, checked and migrated: `local-data.md`.
   (`packages/shared/src/model/archived-exercise.ts`) has a row for each catalog exercise that is in
   the archive, and to bring one back deletes its row. It is not a column of `exercise_edits`: their
   row is written whole by every save, and an archived exercise need not be edited. The row stores no
-  time of its own, since no requirement shows one. How an own exercise with workouts is archived
-  comes with the finished workouts (step 5b). The library leaves the archive out in one place,
-  `libraryIn` (`apps/mobile/src/features/library/lib/library.ts`), of an exercise by itself and of a
-  whole group: the tiles, the counts, the types, the groups, the search and «Возможно, это» read it.
-  Why an exercise is in the archive is said by `archiveOf` beside it, and the form that is only
-  looked at asks it.
+  time of its own, since no requirement shows one. Own exercises with workouts join it with the
+  finished workouts (owner, 26 Dec 2026; step 5b): a row then names an exercise of the catalog or an
+  own one. The library leaves the archive out in one place, `libraryIn`
+  (`apps/mobile/src/features/library/lib/library.ts`), of an exercise by itself and of a whole group:
+  the tiles, the counts, the types, the groups, the search and «Возможно, это» read it. Why an exercise
+  is in the archive is said by `archiveOf` beside it, and the form that is only looked at asks it.
 - **The catalog and the edits are joined in one place**, `exerciseAsEdited`
   (`packages/shared/src/exercise/catalog-edits.ts`): the library, the search and the form read an
   exercise from it, and no screen or query joins the two itself. The same file owns what counts as an
@@ -229,6 +235,6 @@ database is opened, checked and migrated: `local-data.md`.
   «Лучший раз» is built in step 5b, for the start values, and reused in 13v.
 - **Numbers are exact until they are shown.** What is converted, compared and rounded, and when:
   requirements 3.2 «Единицы». An empty value is not counted (requirements 7.3).
-- **A workout belongs to the day it was done**, not to the day it was recorded (requirements 7.1);
-  how the day is stored is part of what the owner approves before step 5.
+- **A workout belongs to the day it was done**, not to the day it was recorded (requirements 7.1); it is
+  stored ("A workout keeps its local day").
 - **The draft of a past workout and the running one are in no statistic** (requirements 7.1).

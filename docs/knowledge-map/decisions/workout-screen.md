@@ -19,7 +19,7 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   done elsewhere would have it open at another one; the turn that comes to an exercise opens the set of
   the turn. With every set done there is nothing to stack them under, so they are shown spread.
 - **The running time is counted, never stored.** It is the phone's clock minus the start of the
-  workout and, from step 8, minus the pauses. One timer moves it, only while «Сегодня» or the
+  workout and, from step 8, minus the pause. One timer moves it, only while «Сегодня» or the
   workout is in front and the app is in the foreground; coming back shows the time that passed.
 - **«Готово» takes the number that is still being typed**, and is inactive until the set can be
   done with its numbers (`canBeDone`, `packages/shared/src/workout/card-sets.ts`). A second fast tap
