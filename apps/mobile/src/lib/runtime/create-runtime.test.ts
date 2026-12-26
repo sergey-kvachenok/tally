@@ -92,7 +92,7 @@ describe('the start over a phone in use', () => {
       archivedExercises: {
         [TEST_ID.ArchivedExercise]: EVERY_TABLE[TABLE_NAME.ArchivedExercises][0],
       },
-      workouts: { [TEST_ID.Workout]: EVERY_TABLE[TABLE_NAME.Workouts][0] },
+      runningWorkout: EVERY_TABLE[TABLE_NAME.Workouts][0],
       workoutExercises: { [TEST_ID.WorkoutExercise]: EVERY_TABLE[TABLE_NAME.WorkoutExercises][0] },
       workoutExerciseIds: { [TEST_ID.Workout]: [TEST_ID.WorkoutExercise] },
       workoutSets: { [TEST_ID.WorkoutSet]: EVERY_TABLE[TABLE_NAME.WorkoutSets][0] },

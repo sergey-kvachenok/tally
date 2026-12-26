@@ -71,8 +71,11 @@ const beginWorkout = (): StartedApp => {
 describe('a running workout', () => {
   it('runs on after a restart, with its cards, its numbers and what is done; its next set is done', () => {
     const again = expectKept(beginWorkout(), {
-      workouts: {
-        [TEST_ID.Workout]: { state: 'running', startedAt: testIsoAt(0), finishedAt: null },
+      runningWorkout: {
+        id: TEST_ID.Workout,
+        state: 'running',
+        startedAt: testIsoAt(0),
+        finishedAt: null,
       },
       workoutExerciseIds: { [TEST_ID.Workout]: [PRESS, PULL] },
       workoutSets: {

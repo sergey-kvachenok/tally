@@ -6,11 +6,11 @@ import {
   NAMED_EXERCISE_FIELDS,
   ROW_SCHEMAS,
   RUNNING,
-  WORKOUT_STATE,
   SETTINGS_ROW,
   snakeOf,
   TABLE_NAME,
   type TableName,
+  WORKOUT_STATE,
 } from '@tally/shared/model';
 import { z } from 'zod';
 

@@ -16,7 +16,7 @@ import type {
 import type { RowsById } from './stable-rows';
 
 // What screens read: the settings, the groups, the user's own exercises, their edits of the catalog's,
-// the archive and the workouts. Written only through store-writes.ts: a command patches exactly the rows
+// the archive and the running workout. Written only through store-writes.ts: a command patches exactly the rows
 // it touched; the runtime start projects everything.
 
 /** Per parent the ids of its rows, in their order. */
@@ -40,8 +40,11 @@ export type AppState = {
   readonly exerciseEditSetIds: IdLists;
   /** The exercises in the archive, of the catalog and own ones, by the id of the row that says so. */
   readonly archivedExercises: RowsById<ArchivedExercise>;
-  /** The workouts by id, their cards by id and per workout in their order, the sets as well per card. */
-  readonly workouts: RowsById<Workout>;
+  /**
+   * The workout that runs, its cards by id and in their order, and their sets the same way per card. Of the
+   * history nothing is here: the store does not grow with it.
+   */
+  readonly runningWorkout: Workout | null;
   readonly workoutExercises: RowsById<WorkoutExercise>;
   readonly workoutExerciseIds: IdLists;
   readonly workoutSets: RowsById<WorkoutSet>;
@@ -60,7 +63,7 @@ export const INITIAL_APP_STATE: AppState = {
   exerciseEditSets: {},
   exerciseEditSetIds: {},
   archivedExercises: {},
-  workouts: {},
+  runningWorkout: null,
   workoutExercises: {},
   workoutExerciseIds: {},
   workoutSets: {},

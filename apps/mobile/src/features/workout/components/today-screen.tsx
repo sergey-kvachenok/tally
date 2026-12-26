@@ -37,7 +37,7 @@ export const TodayScreen = () => {
     <Screen testID={tabScreenTestId(TAB.Today)} title={t(TAB_TITLE[TAB.Today])}>
       <ScrollView contentContainerStyle={{ paddingBottom: content.bottom }}>
         <View style={{ gap: today.gap, paddingTop: content.top, paddingHorizontal: content.side }}>
-          {workout === undefined ? (
+          {workout === null ? (
             <OutlinedButton
               testID={WORKOUT_TEST_ID.Start}
               icon={ICON.Plus}

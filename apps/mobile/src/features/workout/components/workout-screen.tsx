@@ -29,7 +29,7 @@ export const WorkoutScreen = () => {
   const add = useCallback(() => {
     setAdding(true);
   }, []);
-  if (workout === undefined) return <Redirect href={TODAY} />;
+  if (workout === null) return <Redirect href={TODAY} />;
   return (
     <OneAtATimeContext value={oneAtATime}>
       <Screen
