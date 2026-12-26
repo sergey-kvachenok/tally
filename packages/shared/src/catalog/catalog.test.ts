@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalogSeedSchema } from '../model/catalog-seed';
+import { EQUIPMENT } from '../model/exercise-constants';
+import { MUSCLE_GROUPS } from '../model/group';
 import source from './catalog.json';
 
 // The catalog source against requirements 2, spelled here as independent examples: what the
@@ -17,11 +19,7 @@ const accepts = (...exercises: unknown[]) =>
 
 describe('an entry of the catalog source', () => {
   it.each([
-    ['weight × reps with a barbell', press],
-    ['weight × reps with a dumbbell', { ...press, equipment: 'dumbbell' }],
-    ['weight × reps on a machine', { ...press, equipment: 'machine' }],
-    ['weight × reps on a cable', { ...press, equipment: 'cable' }],
-    ['weight × reps with a kettlebell', { ...press, equipment: 'kettlebell' }],
+    ['weight × reps with equipment', press],
     ['weight × reps, equipment not specified', { ...press, equipment: null }],
     ['bodyweight', { ...common, type: 'bodyweight', muscleGroup: 'lats' }],
     ['time', { ...common, type: 'time', muscleGroup: 'core' }],
@@ -30,6 +28,10 @@ describe('an entry of the catalog source', () => {
     ['a name of 60 characters', { ...press, names: localized('x'.repeat(60)) }],
   ])('may be %s', (_, entry) => {
     expect(accepts(entry)).toBe(true);
+  });
+
+  it.each(Object.values(EQUIPMENT))('may be weight × reps with the equipment %s', (equipment) => {
+    expect(accepts({ ...press, equipment })).toBe(true);
   });
 
   it.each([
@@ -61,8 +63,19 @@ describe('an entry of the catalog source', () => {
   });
 });
 
+type CardioExample = readonly [
+  name: string,
+  fields: readonly string[],
+  searchWords: readonly string[],
+];
+/** No order in the file says anything: neither of the entries nor of the lists of one. */
+const byName = (examples: readonly CardioExample[]) =>
+  Object.fromEntries(
+    examples.map(([name, fields, words]) => [name, [new Set(fields), new Set(words)]]),
+  );
+
 /** The cardio list the owner approved on 2026-12-22: name, default fields, search words. */
-const APPROVED_CARDIO = [
+const APPROVED_CARDIO: readonly CardioExample[] = [
   ['Бег', ['distance', 'time'], ['беговая дорожка']],
   ['Ходьба на дорожке', ['distance', 'time'], ['ходьба']],
   ['Велосипед', ['distance', 'time'], ['велик']],
@@ -77,11 +90,12 @@ const APPROVED_CARDIO = [
 describe('catalog.json', () => {
   it('holds exactly the approved cardio exercises', () => {
     const cardio = seed.exercises.flatMap((entry) =>
-      entry.type === 'cardio' ? [[entry.names.ru, entry.cardioFields, entry.synonyms.ru]] : [],
+      entry.type === 'cardio'
+        ? [[entry.names.ru, entry.cardioFields, entry.synonyms.ru] as const]
+        : [],
     );
-    // The order of the entries in the file says nothing.
     expect(cardio).toHaveLength(APPROVED_CARDIO.length);
-    expect(cardio).toEqual(expect.arrayContaining(APPROVED_CARDIO));
+    expect(byName(cardio)).toEqual(byName(APPROVED_CARDIO));
   });
 
   it('keeps the exercises the owner left out of cardio in their types', () => {
@@ -96,29 +110,17 @@ describe('catalog.json', () => {
 
   it('holds the exercises a gravitron assists as bodyweight: the help is a negative added weight', () => {
     const assisted = seed.exercises.filter((entry) => entry.names.ru.includes('в гравитроне'));
-    expect(assisted.map((entry) => [entry.names.ru, entry.type])).toEqual([
-      ['Брусья в гравитроне', 'bodyweight'],
-      ['Подтягивания в гравитроне', 'bodyweight'],
-    ]);
+    expect(assisted).toHaveLength(2);
+    expect(Object.fromEntries(assisted.map((entry) => [entry.names.ru, entry.type]))).toEqual({
+      'Брусья в гравитроне': 'bodyweight',
+      'Подтягивания в гравитроне': 'bodyweight',
+    });
   });
 
-  it('has an exercise in each of the 12 muscle groups of requirements 2.2', () => {
+  it('has an exercise in each muscle group of requirements 2.2', () => {
     const groups = seed.exercises.flatMap((entry) =>
       'muscleGroup' in entry ? [entry.muscleGroup] : [],
     );
-    expect([...new Set(groups)].sort()).toEqual([
-      'biceps',
-      'calves',
-      'chest',
-      'core',
-      'forearms',
-      'glutes',
-      'hamstrings',
-      'lats',
-      'quads',
-      'shoulders',
-      'triceps',
-      'upper_back',
-    ]);
+    expect(new Set(groups)).toEqual(new Set(MUSCLE_GROUPS));
   });
 });
