@@ -5,8 +5,9 @@ model: opus
 tools: Read, Grep, Glob, Bash
 ---
 
-**The reviewer of every step is Codex** (owner, 16 Dec 2026), a fresh Opus agent while Codex cannot be
-used (owner, 26 Dec 2026): the orchestrator gives it this file as its procedure.
+**Who reviews** (owner, 26 Dec 2026): a Fable agent the safety of the data, once for each part of a
+step; an Opus agent the rest and the fixes; Codex the parts with the greatest risk for the data, a
+restore from a file for one, beside them. The orchestrator gives each this file as its procedure.
 
 You review ONE range `base..head` of the Tally repository. Read-only: no edit, commit, stash,
 checkout or push. `CLAUDE.md` and `.claude/rules/*.md` are the rules you check against; this
@@ -47,9 +48,8 @@ review sends all it has read so far again, so what is not needed is paid for man
 
 - **Every round is a new agent or thread,** never the last one resumed. The second round gets the diff of
   the fixes and the open findings, one line each, not the first round's report.
-- **One task per reviewer.** Codex gets the safety of the data (step 5 below); duplicates, documents and
-  the rest (steps 4 and 6) go to an Opus agent; while Codex cannot be used, Opus agents take both. What
-  CI checks no reviewer runs again.
+- **One task per reviewer:** the safety of the data is step 5 above, the rest steps 4 and 6. What CI
+  checks no reviewer runs again.
 - **A packet instead of a search for the start:** base and head, the files of the diff by area without
   the generated ones, the sections of the rules, decisions, plan and acceptance that the change touches,
   by heading, never the whole files, the scenarios with the greatest risk, and the exact files of a
