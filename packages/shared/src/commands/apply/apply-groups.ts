@@ -12,7 +12,7 @@ import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
 import { groupRefusal, groupRowsOf, knownGroups } from './known-groups';
-import { applied, deleteRow, refuse, upsertRow } from './row-change-builders';
+import { applied, deleteRow, insertRow, refuse, upsertRow } from './row-change-builders';
 
 // The groups of the library (requirements 4.8, 4.9). None of these commands reads or writes an exercise.
 
@@ -23,8 +23,8 @@ export const applyCreateGroup: Applier<typeof COMMAND_KIND.CreateGroup> = (model
   if (groupOf(knownGroups(model), fields) !== null) return refuse(REFUSAL_REASON.GroupExists);
   const position = nextGroupPlace(model.rows(TABLE_NAME.GroupPlaces));
   return applied([
-    upsertRow(TABLE_NAME.OwnGroups, { ...group }),
-    upsertRow(TABLE_NAME.GroupPlaces, { id: placeId, ...fields, position }),
+    insertRow(TABLE_NAME.OwnGroups, group),
+    insertRow(TABLE_NAME.GroupPlaces, { id: placeId, ...fields, position }),
   ]);
 };
 
@@ -41,7 +41,7 @@ export const applyArchiveGroup: Applier<typeof COMMAND_KIND.ArchiveGroup> = (mod
   const { id, ...fields } = command.payload;
   return (
     groupRefusal(knownGroups(model), fields) ??
-    applied([upsertRow(TABLE_NAME.ArchivedGroups, { id, ...fields })], {
+    applied([insertRow(TABLE_NAME.ArchivedGroups, { id, ...fields })], {
       kind: COMMAND_KIND.UnarchiveGroup,
       payload: fields,
     })
@@ -87,5 +87,11 @@ export const applyOrderGroups: Applier<typeof COMMAND_KIND.OrderGroups> = (model
   }));
   const named = places.filter((row): row is GroupPlace => row.id !== undefined);
   if (named.length < places.length) return refuse(REFUSAL_REASON.PlaceIdMissing);
-  return applied(named.map((row) => upsertRow(TABLE_NAME.GroupPlaces, row)));
+  return applied(
+    named.map((row) =>
+      idOf.has(groupKeyOf(row))
+        ? upsertRow(TABLE_NAME.GroupPlaces, row)
+        : insertRow(TABLE_NAME.GroupPlaces, row),
+    ),
+  );
 };

@@ -1,6 +1,12 @@
-import { ROW_CHANGE_OP, type RowChange, type RowWrite } from '@tally/shared/commands';
+import { ROW_CHANGE_OP, ROW_EXISTS, type RowChange, type RowWrite } from '@tally/shared/commands';
 import { SETTINGS_ROW, TABLE_NAME } from '@tally/shared/model';
-import { makeExerciseEdits, makeSettings, TEST_ID, testUuid } from '@tally/shared/testing';
+import {
+  makeExerciseEdits,
+  makeExerciseSet,
+  makeSettings,
+  TEST_ID,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { createSqliteReadModel } from './sqlite-read-model';
@@ -61,6 +67,35 @@ describe('writeRowChanges (through mergeRowChange)', () => {
     write({ note: 'Стойки' });
     write({ id: testUuid(82), exerciseSlug: 'deadlift' });
     expect(model.rows(TABLE_NAME.ExerciseEdits)).toHaveLength(2);
+  });
+
+  it('refuses a new row whose id is taken, nothing written', () => {
+    const { db, model } = withSettings();
+    const done = makeExerciseSet({ reps: 8 });
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.ExerciseSets]: [done] }));
+    const table = TABLE_NAME.ExerciseSets;
+    const changes: readonly RowWrite[] = [
+      settingsUpdate({ defaultRestSec: 30 }),
+      { table, op: ROW_CHANGE_OP.Insert, id: done.id, row: makeExerciseSet({ reps: 1 }) },
+    ];
+    expect(() => {
+      writeRowChanges(db, changes);
+    }).toThrow(ROW_EXISTS);
+    expect(model.rows(table)).toEqual([done]);
+    expect(model.getSettings()?.defaultRestSec).toBe(90);
+  });
+
+  it('gives a new row the place another one leaves in the same list, whatever their order', () => {
+    const { db, model } = withSettings();
+    const table = TABLE_NAME.ExerciseEdits;
+    const old = makeExerciseEdits({ note: 'Пояс' });
+    writeRowChanges(db, seedChanges({ [table]: [old] }));
+    const next = makeExerciseEdits({ id: testUuid(81), note: 'Лямки' });
+    writeRowChanges(db, [
+      { table, op: ROW_CHANGE_OP.Insert, id: next.id, row: next },
+      { table, op: ROW_CHANGE_OP.Delete, id: old.id },
+    ]);
+    expect(model.rows(table)).toEqual([next]);
   });
 
   it('rolls the whole list back when one change fails', () => {

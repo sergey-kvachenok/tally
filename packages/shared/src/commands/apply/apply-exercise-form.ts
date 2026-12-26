@@ -7,7 +7,7 @@ import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
 import { knownGroups, putRefusal } from './known-groups';
 import type { RowChange } from './row-change';
-import { applied, refuse, upsertRow } from './row-change-builders';
+import { applied, insertRow, refuse, upsertRow } from './row-change-builders';
 import { placed, setChanges } from './set-changes';
 
 type FormCommand = CommandOf<typeof COMMAND_KIND.CreateExercise | typeof COMMAND_KIND.SaveExercise>;
@@ -17,13 +17,14 @@ type FormCommand = CommandOf<typeof COMMAND_KIND.CreateExercise | typeof COMMAND
  * of an own exercise is one command"). Of the `stored` sets, one the form has no more goes.
  */
 const formChanges = (
-  command: FormCommand,
+  { kind, payload }: FormCommand,
   stored: readonly ExerciseSet[],
 ): readonly RowChange[] => {
-  const { sets, ...fields } = command.payload;
+  const { sets, ...fields } = payload;
+  const written = kind === COMMAND_KIND.CreateExercise ? insertRow : upsertRow;
   const parent = { exerciseId: fields.id };
   return [
-    upsertRow(TABLE_NAME.Exercises, fields),
+    written(TABLE_NAME.Exercises, fields),
     ...setChanges(TABLE_NAME.ExerciseSets, parent, { sets: placed(sets), stored }),
   ];
 };

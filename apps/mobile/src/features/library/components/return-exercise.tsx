@@ -1,5 +1,6 @@
 import { LIBRARY_TEST_ID } from '@tally/shared/model';
 
+import { newUuid } from '@/lib/store/new-uuid';
 import { useGesture } from '@/lib/store/use-gesture';
 
 import { returnExercise } from '../lib/return-commands';
@@ -15,7 +16,7 @@ export const ReturnExercise = ({ id, name }: Props) => {
       testID={LIBRARY_TEST_ID.returnExercise(id)}
       name={name}
       onPress={() => {
-        gesture(returnExercise(id));
+        gesture(returnExercise(id, newUuid()));
       }}
     />
   );

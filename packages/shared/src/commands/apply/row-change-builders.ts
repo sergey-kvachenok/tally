@@ -25,17 +25,20 @@ export const updateRow = <T extends TableWith<typeof ROW_CHANGE_OP.Update>>(
   patch: Partial<TableRow[T]>,
 ): RowChange => ({ table, op: ROW_CHANGE_OP.Update, id, patch });
 
-/** The whole row, new or over the one with its key. */
+const wholeRow = <T extends TableName>(op: string, table: T, row: TableRow[T]): RowChange =>
+  ({ table, op, id: (row as StoredRow)[TABLE_KEY[table]], row }) as RowChange;
+
+/** A row that is not there yet. */
+export const insertRow = <T extends TableWith<typeof ROW_CHANGE_OP.Insert>>(
+  table: T,
+  row: TableRow[T],
+): RowChange => wholeRow(ROW_CHANGE_OP.Insert, table, row);
+
+/** The whole row, over the one with its key. */
 export const upsertRow = <T extends TableWith<typeof ROW_CHANGE_OP.Upsert>>(
   table: T,
   row: TableRow[T],
-): RowChange =>
-  ({
-    table,
-    op: ROW_CHANGE_OP.Upsert,
-    id: (row as StoredRow)[TABLE_KEY[table]],
-    row,
-  }) as RowChange;
+): RowChange => wholeRow(ROW_CHANGE_OP.Upsert, table, row);
 
 export const deleteRow = (
   table: TableWith<typeof ROW_CHANGE_OP.Delete>,

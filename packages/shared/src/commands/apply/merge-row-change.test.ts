@@ -4,7 +4,7 @@ import type { ExerciseSet } from '../../model/exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import { SETTINGS_ROW } from '../../model/user';
 import { createMemoryModel, makeExerciseSet, makeSettings, TEST_ID } from '../../testing';
-import { mergeRowChange, type StoredRow } from './merge-row-change';
+import { mergeRowChange, ROW_EXISTS, type StoredRow } from './merge-row-change';
 import { ROW_CHANGE_OP, type RowWrite } from './row-change';
 
 // A stored row, the changes written to it in order and the row that must result, written by hand from
@@ -22,6 +22,12 @@ const update = (patch: object): RowWrite => ({
 const upsertSet = (fields: Partial<ExerciseSet>): RowWrite => ({
   table: TABLE_NAME.ExerciseSets,
   op: ROW_CHANGE_OP.Upsert,
+  id: TEST_ID.ExerciseSet,
+  row: makeExerciseSet(fields),
+});
+const insertSet = (fields: Partial<ExerciseSet>): RowWrite => ({
+  table: TABLE_NAME.ExerciseSets,
+  op: ROW_CHANGE_OP.Insert,
   id: TEST_ID.ExerciseSet,
   row: makeExerciseSet(fields),
 });
@@ -64,6 +70,7 @@ const CASES: readonly MergeCase[] = [
     [upsertSet({ timeSec: 60 })],
     { reps: null, position: 0, timeSec: 60 },
   ],
+  ['a new row is there', undefined, [insertSet({ reps: 5 })], { reps: 5 }],
   ['a delete removes the row', storedSet({}), [deleteSet], undefined],
   ['a delete of a missing row does nothing', undefined, [deleteSet], undefined],
   ['a row made and deleted at once is not there', undefined, [upsertSet({}), deleteSet], undefined],
@@ -77,6 +84,10 @@ describe('mergeRowChange', () => {
     );
     if (expected === undefined) expect(row).toBeUndefined();
     else expect(row).toMatchObject(expected);
+  });
+
+  it('never puts a new row in the place of another', () => {
+    expect(() => mergeRowChange(storedSet({ reps: 5 }), insertSet({}))).toThrow(ROW_EXISTS);
   });
 
   it('is the rule the memory model commits with', () => {

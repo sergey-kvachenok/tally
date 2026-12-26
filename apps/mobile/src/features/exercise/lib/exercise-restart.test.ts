@@ -91,7 +91,11 @@ const editDeadlift = (): StartedApp => {
 const archive = ({ run }: StartedApp) =>
   run({
     kind: COMMAND_KIND.ArchiveCatalogExercise,
-    payload: { id: TEST_ID.ArchivedExercise, exerciseSlug: DEADLIFT.slug },
+    payload: {
+      id: TEST_ID.ArchivedExercise,
+      exerciseSlug: DEADLIFT.slug,
+      editsId: testUuid(85),
+    },
   });
 const reset = ({ run }: StartedApp, exerciseSlug: string) =>
   run({ kind: COMMAND_KIND.ResetCatalogExercise, payload: { exerciseSlug } });

@@ -14,8 +14,10 @@ import {
 import type { RowRule } from './row-rules';
 import type { TableName } from './table-facts';
 
-// Per table of the user's rows: the schema of its stored row, under the table's name. It owns which tables there are, their names, and the names and types of
-// their columns; what a schema does not say of a table is declared beside it (table-facts.ts).
+// Per table of the user's rows: the schema of its stored row, under the table's name, a table before
+// those whose rows belong to its rows. It owns which tables there are, their names, their order, and the
+// names and types of their columns; what a schema does not say of a table is declared beside it
+// (table-facts.ts).
 
 export const ROW_SCHEMAS = {
   user_settings: userSettingsSchema,

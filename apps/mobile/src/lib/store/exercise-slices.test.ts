@@ -100,11 +100,14 @@ describe('the exercises in the store', () => {
         }
         if (archived) {
           const kind = COMMAND_KIND.UnarchiveCatalogExercise;
-          return h.dispatch({ kind, payload: { exerciseSlug } });
+          return h.dispatch({ kind, payload: { exerciseSlug, editsId: testUuid(2000 + step) } });
         }
         if (pick(3) === 0) {
           const kind = COMMAND_KIND.ArchiveCatalogExercise;
-          return h.dispatch({ kind, payload: { id: testUuid(600 + step), exerciseSlug } });
+          return h.dispatch({
+            kind,
+            payload: { id: testUuid(600 + step), exerciseSlug, editsId: testUuid(2000 + step) },
+          });
         }
         const payload = {
           ...NO_CATALOG_EDITS,

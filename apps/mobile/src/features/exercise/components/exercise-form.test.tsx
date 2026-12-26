@@ -1456,10 +1456,7 @@ describe('an exercise of the catalog', () => {
     tap(PART_TEST_ID.row(Sets, 1));
     tap(PART_TEST_ID.delete(OPEN));
     tap(Save);
-    expect(edits()).toEqual({
-      rows: [makeExerciseEdits({ id: testUuid(602), exerciseSlug: 'deadlift' })],
-      sets: [],
-    });
+    expect(edits()).toEqual({ rows: [], sets: [] });
     m.unmount();
     openCatalog('deadlift');
     expect(find(Reset)).toBeNull();
@@ -1527,10 +1524,7 @@ describe('an exercise of the catalog', () => {
     act(() => {
       byTestId(REST).blur();
     });
-    expect(edits()).toEqual({
-      rows: [makeExerciseEdits()],
-      sets: [],
-    });
+    expect(edits()).toEqual({ rows: [], sets: [] });
     expect(h.applied()).toBe(1);
     expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/quads');
     expect(toast()).toBe('toast.asInCatalog Присед');

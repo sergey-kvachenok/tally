@@ -29,7 +29,7 @@ export const restoreCatalogExercisePayloadOf = (
   sets: storedSetsOf(sets),
 });
 
-/** ResetCatalogExercise and UnarchiveCatalogExercise: which one. */
-export const namedCatalogExercisePayloadSchema = z.strictObject(
+/** ResetCatalogExercise: which one. */
+export const resetCatalogExercisePayloadSchema = z.strictObject(
   exerciseEditsSchema.pick({ exerciseSlug: true }).shape,
 );

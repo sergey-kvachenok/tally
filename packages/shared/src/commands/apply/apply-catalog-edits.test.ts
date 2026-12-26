@@ -72,10 +72,13 @@ describe('SaveCatalogExercise', () => {
     expect(model.rows(SETS)).toMatchObject([{ id: SECOND, editsId: row.id, position: 0, reps: 3 }]);
   });
 
-  it('without an edit makes no row', () => {
+  it('without an edit makes no row, and takes away the one there is with its sets', () => {
     const model = modelOf();
     expect(model.execute(save({}))).toEqual({ ok: true, changes: [] });
     expect(model.rows(EDITS)).toEqual([]);
+    model.execute(save({ note: 'Пояс', sets: [{ ...newSet(FIRST), reps: 3 }] }));
+    expect(model.execute(save({})).ok).toBe(true);
+    expect([model.rows(EDITS), model.rows(SETS)]).toEqual([[], []]);
   });
 
   it('refuses an exercise the catalog has not', () => {
@@ -158,10 +161,10 @@ describe('ResetCatalogExercise', () => {
     ],
   };
 
-  it('clears every edit and the sets, and leaves the other exercises', () => {
+  it('leaves no row of the edits nor of the sets, and the other exercises as they are', () => {
     const model = modelOf(seed);
     model.execute(reset);
-    expect(model.rows(EDITS)).toMatchObject([makeExerciseEdits(), other]);
+    expect(model.rows(EDITS)).toEqual([other]);
     expect(model.rows(SETS)).toEqual([]);
   });
 

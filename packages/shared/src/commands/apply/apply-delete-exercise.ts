@@ -6,7 +6,7 @@ import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
 import { cardsRemoved, cardsRestored } from './card-changes';
 import { knownGroups } from './known-groups';
-import { applied, deleteRow, refuse, upsertRow } from './row-change-builders';
+import { applied, deleteRow, insertRow, refuse } from './row-change-builders';
 import { setChanges } from './set-changes';
 
 /**
@@ -52,7 +52,7 @@ export const applyRestoreExercise: Applier<typeof COMMAND_KIND.RestoreExercise> 
     return refuse(REFUSAL_REASON.WorkoutNotFound);
   }
   return applied([
-    upsertRow(TABLE_NAME.Exercises, exercise),
+    insertRow(TABLE_NAME.Exercises, exercise),
     ...setChanges(TABLE_NAME.ExerciseSets, { exerciseId: exercise.id }, { sets, stored: [] }),
     ...(running === null ? [] : cardsRestored(model, running.id, cards)),
   ]);

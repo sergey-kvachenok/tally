@@ -20,7 +20,7 @@ import { newCard } from './card-changes';
 import { openCatalogExerciseOf } from './catalog-exercise-of';
 import { knownGroups } from './known-groups';
 import type { ReadModel } from './read-model';
-import { applied, refuse, upsertRow } from './row-change-builders';
+import { applied, insertRow, refuse, upsertRow } from './row-change-builders';
 
 // The running workout (requirements 5.1, 5.2). None of these gestures has an «Отменить», so none has an
 // inverse (decisions/commands.md, "A workout is written by its gestures").
@@ -30,7 +30,7 @@ export const applyStartWorkout: Applier<typeof COMMAND_KIND.StartWorkout> = (mod
   if (model.getWorkout(command.payload.id) !== null) return refuse(REFUSAL_REASON.WorkoutExists);
   if (model.getRunningWorkout() !== null) return refuse(REFUSAL_REASON.ActiveWorkoutExists);
   const workout = { ...command.payload, finishedAt: null };
-  return applied([upsertRow(TABLE_NAME.Workouts, workout)]);
+  return applied([insertRow(TABLE_NAME.Workouts, workout)]);
 };
 
 type Found<T> = ({ readonly ok: true } & T) | ApplyRefusal;

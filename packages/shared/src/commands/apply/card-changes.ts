@@ -3,7 +3,7 @@ import type { WorkoutExercise, WorkoutSet } from '../../model/workout';
 import { type StoredCard, storedCardOf } from '../payloads/workout';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
-import { deleteRow, upsertRow } from './row-change-builders';
+import { deleteRow, insertRow, upsertRow } from './row-change-builders';
 
 // A card that enters a workout or leaves it, with its sets. The cards stay at the places 0..n-1
 // (decisions/commands.md): the ones after it move by one, so the two are exact inverses.
@@ -23,8 +23,8 @@ export const newCard = (
 ): readonly RowChange[] => {
   const parent = { workoutExerciseId: card.id };
   return [
-    upsertRow(TABLE_NAME.WorkoutExercises, card),
-    ...sets.map((set) => upsertRow(TABLE_NAME.WorkoutSets, { ...set, ...parent })),
+    insertRow(TABLE_NAME.WorkoutExercises, card),
+    ...sets.map((set) => insertRow(TABLE_NAME.WorkoutSets, { ...set, ...parent })),
   ];
 };
 

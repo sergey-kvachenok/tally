@@ -103,7 +103,7 @@ export const useFormEnd = (
     if (inArchive.kind === 'group') {
       run(returnGroup(inArchive.group.key), { isMarked: false, onUndone });
     } else {
-      run(returnExercise(id), { isMarked: true, onUndone });
+      run(returnExercise(id, newUuid()), { isMarked: true, onUndone });
     }
   };
   /** «Удалить упражнение» (requirements 4.7), after its sheet. */
@@ -130,7 +130,7 @@ export const useFormEnd = (
   };
   /** «Убрать в архив» (requirements 4.7, 4.9). */
   const archive = () => {
-    const payload = { id: newUuid(), exerciseSlug };
+    const payload = { id: newUuid(), exerciseSlug, editsId: newUuid() };
     run({ kind: COMMAND_KIND.ArchiveCatalogExercise, payload }, { isMarked: false });
   };
   return { ...none, reset: isEditedCatalog(opened, groups) ? reset : null, archive };
