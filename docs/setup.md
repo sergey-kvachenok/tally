@@ -53,7 +53,8 @@ work: the app uses native modules).
    ```
 
    `production` gets the prod project's values when that project exists (§3 step 2).
-   `EXPO_PUBLIC_ENV` is not set here: `eas.json` gives it to a build, `deploy-dev` to an update.
+   `EXPO_PUBLIC_ENV` is not set here: `eas.json` gives it to a build, the deploy workflows to an
+   update.
 
 5. Create a personal access token at expo.dev → `EXPO_TOKEN` (GitHub secret).
 6. The Android signing key of the dev app, once, before CI builds: in `apps/mobile`,

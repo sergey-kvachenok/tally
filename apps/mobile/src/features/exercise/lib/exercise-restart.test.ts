@@ -6,13 +6,14 @@ import { describe, expect, it } from 'vitest';
 
 import { expectKept, expectUndone } from '@/lib/runtime/testing/expect-kept';
 import { type StartedApp, startApp } from '@/lib/runtime/testing/start-app';
-import { readCatalogEditSets, selectCatalogEdit } from '@/lib/store/selectors';
+import { readCatalogEditSets, readOwnSets, selectCatalogEdit } from '@/lib/store/selectors';
 
 import {
   type ExerciseDraft,
   openCatalog,
   type OpenedForm,
   openNew,
+  openStored,
   savedDraft,
   saveOf,
 } from './exercise-draft';
@@ -57,6 +58,12 @@ const makeExercises = (): StartedApp => {
     ],
   });
   return app;
+};
+
+const editOwn = (app: StartedApp, id: string, changed: Partial<ExerciseDraft>) => {
+  const row = app.state().exercises[id];
+  if (row === undefined) throw new Error(`no exercise: ${id}`);
+  return save(app, openStored(row, readOwnSets(app.state(), id), defaultsOf(app)), changed);
 };
 
 const editCatalog = (app: StartedApp, slug: string, changed: Partial<ExerciseDraft>) => {
@@ -109,6 +116,28 @@ describe('after the app was killed and started again', () => {
         [D]: { distance: 0, distanceUnit: 'km', timeSec: null },
       },
     });
+  });
+
+  it('cardio saved with another field loses the distance it no longer records, and no time', () => {
+    const again = makeExercises().restart();
+    editOwn(again, RUN, { recordsDistance: false, recordsReps: true });
+    const saved = {
+      exercises: {
+        [RUN]: {
+          recordsDistance: false,
+          recordsTime: true,
+          recordsReps: true,
+          distanceUnit: null,
+        },
+      },
+      exerciseSetIds: { [RUN]: [C, D] },
+      exerciseSets: {
+        [C]: { distance: null, distanceUnit: null, timeSec: 1500 },
+        [D]: { distance: null, distanceUnit: null, timeSec: null },
+      },
+    };
+    expect(again.state()).toMatchObject(saved);
+    expectKept(again, saved);
   });
 
   it('a catalog exercise has its edits and their sets', () => {
