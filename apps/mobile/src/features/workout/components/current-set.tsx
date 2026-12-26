@@ -18,7 +18,7 @@ type Props = {
   readonly index: number;
   readonly looks: readonly SetFieldLook[];
   readonly onOpenCard: (id: string) => void;
-  /** What the screen scrolls to when the turn comes to another set. */
+  /** What the screen brings into view when another set is opened, and when the sets are spread or stacked. */
   readonly frame: RefObject<ComponentRef<typeof View> | null>;
 };
 

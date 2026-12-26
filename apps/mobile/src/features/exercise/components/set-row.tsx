@@ -1,14 +1,13 @@
-import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { memo } from 'react';
 import { View } from 'react-native';
 
 import { FittedNumber, NO_NUMBER, TapArea, UiText } from '@/components/ui';
-import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useLocale } from '@/lib/i18n/use-messages';
 import { useRenderProbe } from '@/lib/perf/render-probe';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { useNameInUnit } from '../hooks/use-name-in-unit';
+import { useSetTitle } from '../hooks/use-set-title';
 import type { ListedSet, SetFieldLook } from '../lib/set-fields';
 import { SetCheck } from './set-check';
 import { SetColumns } from './set-columns';
@@ -25,7 +24,7 @@ type Props = {
 /** A set of the list that is not open: its number and its numbers. A tap opens it, unless it is done. */
 export const SetRow = memo(function SetRow({ set, index, looks, isDone, onOpen, testID }: Props) {
   useRenderProbe('SetRow');
-  const format = useFormatMessage();
+  const titleOf = useSetTitle();
   const nameIn = useNameInUnit();
   const locale = useLocale();
   const { theme } = useTheme();
@@ -38,11 +37,7 @@ export const SetRow = memo(function SetRow({ set, index, looks, isDone, onOpen, 
       text: value === null ? null : rules.kind.format(locale, value),
     };
   });
-  const title = format({
-    key: isDone ? MESSAGE_KEY.SetNumberDone : MESSAGE_KEY.SetNumber,
-    params: { number: index + 1 },
-  });
-  const said = `${title}: ${values.map(({ name, text }) => `${name} ${text ?? NO_NUMBER}`).join('; ')}`;
+  const said = `${titleOf(index, isDone)}: ${values.map(({ name, text }) => `${name} ${text ?? NO_NUMBER}`).join('; ')}`;
   const line = { borderBottomWidth: hairline, borderBottomColor: c.line };
   const columns = (
     <SetColumns

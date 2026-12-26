@@ -6,11 +6,11 @@ import { View } from 'react-native';
 
 import { NumberStepper } from '@/components/number-stepper';
 import { Icon, ICON, PART_TEST_ID, TapArea, UiText } from '@/components/ui';
-import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { useNameInUnit } from '../hooks/use-name-in-unit';
+import { useSetTitle } from '../hooks/use-set-title';
 import type { SetFieldLook } from '../lib/set-fields';
 
 type Props = {
@@ -40,13 +40,13 @@ export const OpenSet = ({
   testID,
 }: Props) => {
   const t = useMessages();
-  const format = useFormatMessage();
+  const titleOf = useSetTitle();
   const nameIn = useNameInUnit();
   const { theme } = useTheme();
   const { border, hairline, setList } = theme.layout;
   const { open, remove } = setList;
   const c = theme.colors;
-  const title = format({ key: MESSAGE_KEY.SetNumber, params: { number: index + 1 } });
+  const title = titleOf(index, false);
   return (
     <View
       testID={testID}

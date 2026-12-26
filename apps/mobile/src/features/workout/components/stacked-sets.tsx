@@ -1,9 +1,10 @@
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { WORKOUT_TEST_ID, type WorkoutSet } from '@tally/shared/model';
+import { isDone } from '@tally/shared/workout';
 import type { ReactNode } from 'react';
 
 import { PART_TEST_ID, TapArea } from '@/components/ui';
-import type { SetFieldLook } from '@/features/exercise';
+import { type SetFieldLook, useSetTitle } from '@/features/exercise';
 import { useLocale, useMessages } from '@/lib/i18n/use-messages';
 import { useTheme } from '@/lib/theme/use-theme';
 
@@ -28,9 +29,13 @@ type Props = {
 export const StackedSets = ({ sets, at, looks, onSpread, children }: Props) => {
   const t = useMessages();
   const locale = useLocale();
+  const titleOf = useSetTitle();
   const { setList, workout } = useTheme().theme.layout;
   const { pages, line, open } = workout;
   const all = t(MESSAGE_KEY.SetsAll);
+  const said = sets
+    .map((set, index) => `${titleOf(index, isDone(set))}: ${setText(looks, set, locale)}`)
+    .join('; ');
   const { outside, vertical } = setList.open;
   // They come right out of the open set: its margin goes to the far side of them. Each says its place
   // over or under what is beside it, so that the order of its own pages stays inside it.
@@ -61,7 +66,7 @@ export const StackedSets = ({ sets, at, looks, onSpread, children }: Props) => {
       {sets.length === 1 ? null : (
         <TapArea
           testID={PART_TEST_ID.toggle(WORKOUT_TEST_ID.Line)}
-          accessibilityLabel={`${all}: ${sets.map((set) => setText(looks, set, locale)).join('; ')}`}
+          accessibilityLabel={`${all}: ${said}`}
           accessibilityState={{ expanded: false }}
           onPress={onSpread}
           drawnHeight={seenOf(sets.length - 1 - at) + line.minHeight}

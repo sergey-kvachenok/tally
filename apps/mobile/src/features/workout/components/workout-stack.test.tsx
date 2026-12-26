@@ -77,7 +77,9 @@ it.each([
   seedCard(app, 0, SQUAT.slug, EIGHTS, [0, 1]);
   open();
   expect(byTestId(id).getAttribute('aria-expanded')).toBe('false');
-  expect(labelOf(byTestId(LINE))).toBe('Все подходы: 80×8; 80×8; 80×8; 80×8; 80×8');
+  expect(labelOf(byTestId(LINE))).toBe(
+    'Все подходы: Подход 1, сделан: 80×8; Подход 2, сделан: 80×8; Подход 3: 80×8; Подход 4: 80×8; Подход 5: 80×8',
+  );
   tapSlowly(id);
   expect(find(id)).toBeNull();
   expect(byTestId(Rows).textContent).toMatch(/^#кгповт/);
