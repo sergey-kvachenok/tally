@@ -1,3 +1,4 @@
+import { COMMAND_KIND } from '@tally/shared/commands';
 import { catalogRowsOf, DISTANCE_UNIT, TABLE_NAME, WORKOUT_TEST_ID } from '@tally/shared/model';
 import {
   DEADLIFT,
@@ -9,6 +10,7 @@ import {
   PLANK,
   SQUAT,
   TEST_NOW,
+  testIsoAt,
   testUuid,
 } from '@tally/shared/testing';
 import { act } from 'react';
@@ -197,6 +199,31 @@ describe('«Готово»', () => {
     expect(doneSets()).toEqual([testUuid(701)]);
     // The number passed on to the empty set after it.
     expect(byTestId(Line).textContent).toBe('82,5×8 · 82,5×8');
+  });
+
+  it('goes on in its exercise with a set that was passed by, after a start of the app too', () => {
+    seedCard(
+      0,
+      SQUAT.slug,
+      Array.from({ length: 5 }, () => [80, 8] as const),
+      1,
+    );
+    seedCard(1, DEADLIFT.slug, [[100, 5]]);
+    app.dispatch({
+      kind: COMMAND_KIND.CompleteWorkoutSet,
+      payload: { id: testUuid(705), doneAt: testIsoAt(1) },
+    });
+    const isAtSet = (number: number) =>
+      byTestId(card(0)).contains(byTestId(SET)) &&
+      byTestId(SET).textContent.includes(`Подход ${String(number)}`);
+    open();
+    expect(isAtSet(2)).toBe(true);
+    complete();
+    expect(isAtSet(3)).toBe(true);
+    m.unmount();
+    openCard('');
+    open();
+    expect(isAtSet(3)).toBe(true);
   });
 
   it('does nothing when the number typed before it could not be written', () => {

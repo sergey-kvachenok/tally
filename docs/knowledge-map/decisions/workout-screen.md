@@ -6,9 +6,12 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   (`.claude/rules/state-model.md`). Expanding a set, collapsing the stack and open sheets are
   screen state, never commands.
 - **The open exercise and set are not stored.** The user opens an exercise, and «Готово» opens the
-  one whose turn comes next; both live in memory for as long as the app does. After a start of the
-  app the workout opens at the set after the one done last (`turnNow` and `nextTurn` in
-  `packages/shared/src/workout/turns.ts` say whose turn it is, for both). With every set done the
+  one whose turn comes next (requirements 5.2); it lives in memory for as long as the app does. After
+  a start of the app the workout opens at the turn after the set done last (`turnNow` and `nextTurn`
+  in `packages/shared/src/workout/turns.ts` say whose turn it is, for both). Which set of an exercise
+  that is, and so at which one its card opens, one function says for all of them (`openingSet`, the
+  same file): the next not done after the one done last in that exercise, then one passed by. An
+  exercise the user comes back to thus goes on where it was left. With every set done the
   exercise done last stays open, after a start too (`openingCard`, the same file).
 - **The running time is counted, never stored.** It is the phone's clock minus the start of the
   workout and, from step 8, minus the pauses. One timer moves it, only while «Сегодня» or the

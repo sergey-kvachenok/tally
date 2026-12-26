@@ -26,7 +26,7 @@ type Typing = { readonly field: SetField; readonly value: number | null };
 
 /** The set whose turn it is: its numbers, and «Готово» once all of them are there. */
 export const CurrentSet = ({ card, set, index, looks, onOpenCard, frame }: Props) => {
-  const { change, complete } = useSetGestures(card.workoutId, set.id);
+  const { change, complete } = useSetGestures(card, set.id);
   const begunId = useAppStore((state) => selectBegunId(state, card.workoutId, card.id));
   // A number that is being typed counts before it is taken: «Готово» takes it.
   const [typing, setTyping] = useState<Typing | null>(null);
