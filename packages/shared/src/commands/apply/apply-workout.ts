@@ -2,6 +2,7 @@ import { exerciseAsEdited } from '../../exercise/catalog-edits';
 import { setsAsRecorded } from '../../exercise/exercise-form';
 import type { SettingDefaults } from '../../exercise/exercise-settings';
 import { isGroupArchived } from '../../exercise/groups';
+import { isWithinBounds } from '../../exercise/recorded-form';
 import type { ExerciseFields, SetValues } from '../../model/exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
@@ -88,6 +89,10 @@ export const applyAddWorkoutExercise: Applier<typeof COMMAND_KIND.AddWorkoutExer
   if (!found.ok) return found;
   const { exercise } = found;
   if (!entersWorkout(exercise)) return refuse(REFUSAL_REASON.ExerciseTimed);
+  // A number of a field the exercise does not record is left out; one out of its bounds is never lost.
+  if (!sets.every((set) => isWithinBounds(exercise, set))) {
+    return refuse(REFUSAL_REASON.ValueNotRecorded);
+  }
   const row = {
     ...card,
     ...cardSettingsOf(exercise, defaults),

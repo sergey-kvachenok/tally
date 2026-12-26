@@ -166,6 +166,19 @@ describe('AddWorkoutExercise', () => {
     expect(model.rows(WorkoutSets)).toMatchObject([{ distance: 3.1, weight: null }]);
   });
 
+  it('refuses a start number out of its bounds, and leaves out one the exercise does not record', () => {
+    const own = makeExercise();
+    const addSet = (values: Parameters<typeof startSet>[1]) =>
+      added(add(testUuid(200), { exerciseId: TEST_ID.Exercise, sets: [startSet(300, values)] }), {
+        [Exercises]: [own],
+      });
+    const heavy = addSet({ weight: 1500, weightUnit: 'kg', reps: 5 });
+    expect(heavy.result).toEqual(refused('value_not_recorded'));
+    expect(heavy.model.rows(WorkoutExercises)).toEqual([]);
+    const { model } = addSet({ distance: 5, distanceUnit: 'km', reps: 5 });
+    expect(model.rows(WorkoutSets)).toMatchObject([{ distance: null, reps: 5 }]);
+  });
+
   it('adds after the last card, the same exercise again too', () => {
     const model = modelOf({ [Workouts]: [makeWorkout()], [Exercises]: [makeExercise()] });
     for (const [at, exercise] of [
