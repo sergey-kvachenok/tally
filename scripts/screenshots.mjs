@@ -766,6 +766,14 @@ const workoutStates = (words) => [
     hides: [`${Sets}-open-timeSec`, `${Fields}-${CARDIO_FIELD.Time}`, TIMER],
   },
   {
+    state: 'workout-form-lookalike',
+    workout: PREVIEW_WORKOUT.Several,
+    act: inOrder(openWorkoutForm, fill(EXERCISE_TEST_ID.Name, PREVIEW_NAME.InGroup)),
+    shows: [LIBRARY_TEST_ID.Lookalike],
+    text: PREVIEW_NAME.InGroup,
+    hides: [formTypeId(EXERCISE_TYPE.Time)],
+  },
+  {
     // The exercise is the last one of the workout, open, and the message has no «Отменить».
     state: 'workout-created',
     workout: PREVIEW_WORKOUT.Several,
