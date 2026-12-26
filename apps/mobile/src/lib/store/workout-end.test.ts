@@ -1,6 +1,7 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
 import {
+  makeExercise,
   makeHistory,
   SQUAT,
   TEST_DAY,
@@ -18,6 +19,7 @@ import { seedChanges } from '../db/testing/seed';
 import { snapshotLocalDb } from '../db/testing/snapshot';
 import { writeRowChanges } from '../db/write-row-changes';
 import { INITIAL_APP_STATE } from './app-state';
+import { readPastTimes, registerHistory } from './history-reader';
 import { projectModel } from './project-model';
 import { openSettingsDb } from './testing/harness';
 import { expectProjected, projectionOf, seededPick } from './testing/projected';
@@ -158,6 +160,25 @@ describe('the end of a workout in the store', () => {
     expect(counts()).toEqual([2, 0, 0]);
     h.run(COMMAND_KIND.FinishWorkout, { id: TEST_ID.Workout, finishedAt: testIsoAt(9) });
     expect(counts()).toEqual([3, 1, 0]);
+  });
+
+  it('what a gesture read of the history is forgotten when it is rolled back', () => {
+    const h = runningApp();
+    const model = createSqliteReadModel(h.db);
+    registerHistory(model);
+    const last = () => readPastTimes(SQUAT.slug, makeExercise()).last;
+    h.add(FIRST_CARD, SQUAT.slug, 1);
+    h.run(COMMAND_KIND.CompleteWorkoutSet, { id: testUuid(FIRST_CARD + 1), doneAt: TEST_NOW });
+    expect(() =>
+      h.gesture(() => {
+        h.run(COMMAND_KIND.FinishWorkout, { id: TEST_ID.Workout, finishedAt: testIsoAt(9) });
+        expect(last()).toMatchObject({ localDay: TEST_DAY });
+        throw new Error('bug in the gesture');
+      }),
+    ).toThrow('bug in the gesture');
+    expect(model.getWorkout(TEST_ID.Workout)?.state).toBe('running');
+    expect(last()).toBeNull();
+    registerHistory(null);
   });
 
   it('a failure in the middle of a finish, a cancel or its «Отменить» leaves all as it was', () => {

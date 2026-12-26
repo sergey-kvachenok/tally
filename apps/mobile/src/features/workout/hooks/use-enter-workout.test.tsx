@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TOAST_TEST_ID } from '@/components/ui';
 import { failingDb } from '@/lib/db/testing/failing-db';
+import { shownCatalogStore } from '@/lib/store/shown-catalog-store';
 import { openSettingsDb } from '@/lib/store/testing/harness';
 import { type AppHarness, startAppHarness } from '@/testing/app-harness';
 import { restartIds } from '@/testing/counted-ids';
@@ -199,6 +200,18 @@ describe('the history', () => {
       });
     });
     expect(reads).toEqual([]);
+  });
+
+  it('is asked of no exercise the screen does not know: that is said, and nothing is written', () => {
+    app.seed(makeHistory([{ cards: [{ key: SQUAT.slug, sets: [{ weight: 120, reps: 3 }] }] }]));
+    // The database has the catalog, the screen does not.
+    shownCatalogStore.setState({ catalog: [] });
+    expect(add(SQUAT.slug)).toBe(false);
+    expect(
+      app.rows(WorkoutExercises).filter(({ workoutId }) => workoutId === TEST_ID.Workout),
+    ).toEqual([]);
+    expect(app.reported).toEqual(['local_apply']);
+    expect(find(TOAST_TEST_ID)).not.toBeNull();
   });
 
   it('that cannot be read stops the exercise, and that is said; the next tap reads it', () => {

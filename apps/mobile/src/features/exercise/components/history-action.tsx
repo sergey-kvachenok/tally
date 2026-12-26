@@ -12,7 +12,8 @@ type Props = {
 
 /**
  * «История и прогресс · 3 тренировки» (requirements 4.7). It opens the screen of the exercise once there is
- * one (step 13a); until then it is inactive and says so, as it does of an exercise without a workout.
+ * one (step 13a); until then it is inactive and says so, the one exception of `.claude/rules/mobile-app.md`,
+ * "An element whose step has not come is absent". Without a workout it is inactive too, with that reason.
  */
 export const HistoryAction = ({ workouts }: Props) => {
   const t = useMessages();

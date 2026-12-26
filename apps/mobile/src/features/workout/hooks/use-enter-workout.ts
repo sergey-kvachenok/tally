@@ -1,7 +1,7 @@
 import { COMMAND_KIND, type PayloadOf } from '@tally/shared/commands';
 import { MESSAGE_KEY, type MessageRef } from '@tally/shared/i18n';
 import { FALLBACK_LOCALE } from '@tally/shared/model';
-import { NO_PAST_TIMES, startSets } from '@tally/shared/workout';
+import { startSets } from '@tally/shared/workout';
 import { useMemo } from 'react';
 
 import { exerciseIn } from '@/features/library';
@@ -31,8 +31,10 @@ const cardOf = (workoutId: string, exerciseId: string, newId: () => string): Car
       ? readCatalogEditSets(state, exerciseId)
       : readOwnSets(state, exerciseId);
   const exercise = exerciseIn(readShownCatalog() ?? [], state, exerciseId, FALLBACK_LOCALE);
-  // Without one the command is refused.
-  const past = exercise === undefined ? NO_PAST_TIMES : readPastTimes(exerciseId, exercise);
+  // Its history cannot be asked for then, which is not the same as «never done»: nothing is written.
+  if (exercise === undefined)
+    throw new Error(`the screen does not know the exercise ${exerciseId}`);
+  const past = readPastTimes(exerciseId, exercise);
   return {
     id: newId(),
     workoutId,

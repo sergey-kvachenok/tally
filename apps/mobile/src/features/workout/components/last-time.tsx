@@ -2,12 +2,14 @@ import { setsShown, stepInUse } from '@tally/shared/exercise';
 import { lastTimeMessage } from '@tally/shared/i18n';
 import { WORKOUT_TEST_ID, type WorkoutExercise } from '@tally/shared/model';
 import { type PastTime, setsInPlaces } from '@tally/shared/workout';
+import { memo } from 'react';
 import { View } from 'react-native';
 
 import { Icon, ICON, NO_NUMBER, UiText } from '@/components/ui';
 import type { SetFieldLook } from '@/features/exercise';
 import { useFormatMessage } from '@/lib/i18n/use-format-message';
 import { useLocale } from '@/lib/i18n/use-messages';
+import { useRenderProbe } from '@/lib/perf/render-probe';
 import { selectRunningWorkout } from '@/lib/store/selectors';
 import { useAppStore } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
@@ -22,9 +24,10 @@ type Props = {
 
 /**
  * «Прошлый раз, 1 дек: 100×5 · 90×8» (requirements 5.2): the last finished workout with the exercise of the
- * card, its numbers in the units of the card, «—» for a set that was not done.
+ * card, its numbers in the units of the card, «—» for a set that was not done. A number that changes under it does not draw it again.
  */
-export const LastTime = ({ card, last, looks }: Props) => {
+export const LastTime = memo(function LastTime({ card, last, looks }: Props) {
+  useRenderProbe('LastTime');
   const locale = useLocale();
   const format = useFormatMessage();
   const { theme } = useTheme();
@@ -56,4 +59,4 @@ export const LastTime = ({ card, last, looks }: Props) => {
       </UiText>
     </View>
   );
-};
+});

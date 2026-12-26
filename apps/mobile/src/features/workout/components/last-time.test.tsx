@@ -1,6 +1,7 @@
 import {
   EXERCISE_TYPE,
   LOCALE,
+  namedExerciseOf,
   TABLE_NAME,
   WEIGHT_UNIT,
   WORKOUT_TEST_ID,
@@ -48,6 +49,7 @@ vi.mock('@/lib/store/new-uuid', () => import('@/testing/counted-ids'));
 const { LastTime, Line, Rows, Complete } = WORKOUT_TEST_ID;
 const { Exercises, UserSettings, WorkoutExercises, WorkoutSets, Workouts } = TABLE_NAME;
 const OWN = makeExercise({ weightUnit: WEIGHT_UNIT.Kg });
+const SECOND = testUuid(710);
 const CARD = makeWorkoutExercise({ weightUnit: WEIGHT_UNIT.Kg });
 
 let app: AppHarness;
@@ -91,7 +93,7 @@ beforeEach(() => {
   disk = failingDb({
     ...db,
     all: (sql, values) => {
-      if (sql.includes('JOIN')) asked.push(sql);
+      if (/JOIN|EXISTS/.test(sql)) asked.push(sql);
       return db.all(sql, values);
     },
   });
@@ -156,6 +158,16 @@ describe('what the line says', () => {
     expect(line()).toBe('Last time, Nov 5, 2025: — · 102.5×5 · — · 100×4');
   });
 
+  it('is not drawn again by a number that changes under it', () => {
+    app.seed(makeHistory([past('2026-01-03', [{ weight: 100, reps: 5 }])]));
+    show();
+    spread();
+    m?.reset();
+    tapSlowly(PART_TEST_ID.more(`${WORKOUT_TEST_ID.Set}-weight`));
+    expect(m?.renders.get('WorkoutCard')).toBe(1);
+    expect(m?.renders.get('LastTime')).toBeUndefined();
+  });
+
   it('is not there without a finished workout, or with one of another type only', () => {
     app.seed(
       makeHistory([
@@ -178,21 +190,44 @@ describe('the history', () => {
     tapSlowly(PART_TEST_ID.add(Rows));
   };
 
-  it('is read once after a start of the app, whatever is done then', () => {
-    app.seed(makeHistory([past('2026-01-03', [{ weight: 100, reps: 5 }])]));
-    show();
-    expect(asked).toHaveLength(1);
-    gestures();
-    expect(asked).toHaveLength(1);
+  it('is read once for each exercise after a start of the app, as its card first opens', () => {
+    const ofSquat = { workout: {}, cards: [{ key: SQUAT.slug, sets: [{ weight: 120, reps: 3 }] }] };
+    app.seed(makeHistory([past('2026-01-03', [{ weight: 100, reps: 5 }]), ofSquat]));
+    app.seed({
+      [WorkoutExercises]: [
+        makeWorkoutExercise({
+          id: SECOND,
+          position: 1,
+          ...namedExerciseOf(SQUAT.slug, false),
+          weightUnit: WEIGHT_UNIT.Kg,
+        }),
+      ],
+      [WorkoutSets]: [
+        makeWorkoutSet({ id: testUuid(711), workoutExerciseId: SECOND, weight: 60, reps: 8 }),
+      ],
+    });
+    asked.length = 0;
+    const openBoth = () => {
+      show();
+      expect(asked).toHaveLength(1);
+      gestures();
+      expect(line()).toBe('Прошлый раз, 3 янв: 100×5');
+      expect(asked).toHaveLength(1);
+      tapSlowly(WORKOUT_TEST_ID.card(1));
+      expect(asked).toHaveLength(2);
+      tapSlowly(WORKOUT_TEST_ID.card(0));
+      tapSlowly(WORKOUT_TEST_ID.card(1));
+      tapSlowly(PART_TEST_ID.more(`${WORKOUT_TEST_ID.Set}-weight`));
+      expect(asked).toHaveLength(2);
+    };
+    openBoth();
     // The app was killed: nothing of it is left but the database.
     m?.unmount();
     m = null;
     forgetWorkoutUi();
     registerHistory(createSqliteReadModel(disk));
-    show();
-    gestures();
-    expect(line()).toBe('Прошлый раз, 3 янв: 100×5');
-    expect(asked).toHaveLength(2);
+    asked.length = 0;
+    openBoth();
   });
 
   it('is read again after «Завершить», and after a change of the history', () => {
