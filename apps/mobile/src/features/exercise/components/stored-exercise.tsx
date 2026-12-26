@@ -3,7 +3,7 @@ import { APP_ROUTES, TAB } from '@tally/shared/model';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { APP_ERROR_KIND } from '@/lib/errors/constants';
+import { ERROR_KIND } from '@/lib/errors/constants';
 import { reportError } from '@/lib/errors/error-sink';
 import { archiveOf, type InArchive, useInArchive } from '@/features/library';
 import type { Catalog } from '@/lib/db/catalog-view';
@@ -67,7 +67,8 @@ type OpenedProps = { readonly catalog: Catalog; readonly id: string };
 const OpenedExercise = ({ catalog, id }: OpenedProps) => {
   const [{ form, isBroken, inArchive }] = useState(() => open(catalog, id));
   useEffect(() => {
-    if (isBroken) reportError(APP_ERROR_KIND.IncompleteRows, 'an own exercise has no sets');
+    if (isBroken)
+      reportError(ERROR_KIND.IncompleteRows, 'an exercise opened', 'an own exercise has no sets');
   }, [isBroken]);
   if (form === null) return <Redirect href={APP_ROUTES.tab(TAB.Library)} />;
   return <ExerciseForm opened={form} inArchive={inArchive} />;

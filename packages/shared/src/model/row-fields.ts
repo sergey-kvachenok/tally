@@ -29,11 +29,11 @@ const TIMESTAMP_FRACTION_DIGITS = 3;
  * The earliest stored instant. PostgreSQL has no year 0 (a timestamptz refuses it), so a stored
  * timestamp starts at year 1; the four-digit year of the text form ends it at year 9999.
  */
-export const TIMESTAMP_MIN = '0001-01-01T00:00:00.000Z';
+const TIMESTAMP_MIN = '0001-01-01T00:00:00.000Z';
 const UNSUPPORTED_INSTANT_MESSAGE = 'unsupported_instant';
 
 /**
- * A stored timestamp and a command's clientTs: canonical UTC (`Z`, no offset) with exactly
+ * A stored timestamp: canonical UTC (`Z`, no offset) with exactly
  * TIMESTAMP_FRACTION_DIGITS fraction digits, the form Date.toISOString() gives, from TIMESTAMP_MIN
  * on (the text is fixed-width, so text order is time order).
  */
@@ -42,8 +42,8 @@ export const timestampSchema = z.iso
   .refine((value) => value >= TIMESTAMP_MIN, { error: UNSUPPORTED_INSTANT_MESSAGE });
 
 /**
- * The clocks a stored state row keeps (what each decides: decisions/data-model.md, "Access and
- * integrity"). Commands write a row without them; the stores fill and advance them.
+ * The clocks a stored row keeps until step 3b: when it was last written, both of them. Commands write a
+ * row without them; the store fills them.
  */
 export const rowClockShape = { clientTs: timestampSchema, updatedAt: timestampSchema };
 export type RowClockField = keyof typeof rowClockShape;

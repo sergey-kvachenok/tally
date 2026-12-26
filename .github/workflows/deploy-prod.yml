@@ -13,7 +13,6 @@ concurrency:
 
 env:
   APP_ENV: prod
-  EAS_UPDATE_CHANNEL: prod
   EAS_ENVIRONMENT: production
   # The build of eas.json that is looked for, and made when there is none.
   NATIVE_BUILD_PROFILE: production
@@ -47,13 +46,10 @@ jobs:
       - name: Does EAS have a native build for this runtime version?
         id: native-build
         run: pnpm native:check
-      # The app refuses to start without EXPO_PUBLIC_ENV; eas.json gives it to builds, not to updates.
-      # The other EXPO_PUBLIC_* come from the EAS environment.
+      # EXPO_PUBLIC_* come from the EAS environment; the channel is named as APP_ENV is.
       - name: Publish JS update
         working-directory: apps/mobile
-        env:
-          EXPO_PUBLIC_ENV: ${{ env.APP_ENV }}
-        run: eas update --channel "$EAS_UPDATE_CHANNEL" --environment "$EAS_ENVIRONMENT" --auto --non-interactive
+        run: eas update --channel "$APP_ENV" --environment "$EAS_ENVIRONMENT" --auto --non-interactive
       - name: Upload the update's source maps to Sentry (skipped without SENTRY_AUTH_TOKEN)
         if: env.SENTRY_AUTH_TOKEN != ''
         working-directory: apps/mobile

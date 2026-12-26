@@ -8,7 +8,6 @@ import { useAppStore } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import type { SettingRow } from '../constants';
-import { AccountSection } from './account-section';
 import { AppSettings } from './app-settings';
 import { WorkoutSettings } from './workout-settings';
 
@@ -34,7 +33,6 @@ export const SettingsScreen = () => {
           <>
             <AppSettings settings={settings} fold={fold} />
             <WorkoutSettings settings={settings} fold={fold} />
-            <AccountSection />
           </>
         )}
       </FormScroll>

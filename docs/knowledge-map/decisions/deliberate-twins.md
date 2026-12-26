@@ -23,6 +23,4 @@ Duplication found and not listed is a defect all the same.
 
 ## Removal
 
-| Duplicate (sites)                                                                         | Single owner when it closes                         | Closes with                               |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------- |
-| Build mirrors: the build environment (`APP_ENV`, `EXPO_PUBLIC_ENV`, `EAS_UPDATE_CHANNEL`) | The shared constants; `APP_ENV` for the environment | The next change to the script or variable |
+No row is open.

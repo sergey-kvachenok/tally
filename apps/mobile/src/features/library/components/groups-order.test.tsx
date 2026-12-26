@@ -74,7 +74,6 @@ const goneRow = makeArchivedGroup({ ...groupFieldsOf(GONE.id) });
 
 let app: AppHarness;
 let m: Mounted;
-const sent = vi.fn();
 const { find, byTestId, all, labels, menuLines, tap, tapTwice, typeIn, drag } = gesturesOn(
   () => document.body,
 );
@@ -100,14 +99,12 @@ const swapFirstTwo = () => {
 };
 
 beforeEach(() => {
-  sent.mockReset();
   app = startAppHarness(makeCatalog(1, SQUAT));
   app.seed({
     [TABLE_NAME.UserSettings]: [makeSettings()],
     [TABLE_NAME.OwnGroups]: [MINE, GONE],
     [TABLE_NAME.ArchivedGroups]: [goneRow],
   });
-  app.hook.onEnqueued = sent;
   layOut((element) =>
     element.querySelectorAll(withPrefix(LIBRARY_TEST_ID_PREFIX.Group)).length === 1
       ? { width: 100, height: 50 }
@@ -175,7 +172,7 @@ describe('the mode «Порядок»', () => {
   it('a drag is one command, saved at once; «Готово» shows the tiles in the new order', async () => {
     await openMode();
     swapFirstTwo();
-    expect(sent).toHaveBeenCalledOnce();
+    expect(app.applied()).toBe(1);
     expect(app.rows(TABLE_NAME.GroupPlaces)).toMatchObject([
       { muscleGroup: 'upper_back', position: 0 },
       { muscleGroup: 'chest', position: 1 },
@@ -192,7 +189,7 @@ describe('the mode «Порядок»', () => {
       'Грудь, 0 упражнений',
       'Широчайшие, 0 упражнений',
     ]);
-    expect(sent).toHaveBeenCalledOnce();
+    expect(app.applied()).toBe(1);
   });
 
   it('a tap, and a drag that was cancelled, save nothing', async () => {
@@ -202,7 +199,7 @@ describe('the mode «Порядок»', () => {
     const finger = drag(tile('chest'));
     finger.by(110, 0);
     finger.cancel();
-    expect(sent).not.toHaveBeenCalled();
+    expect(app.applied()).toBe(0);
     expect(find(OrderScreen)).not.toBeNull();
     expect(names()[0]).toBe('Грудь');
   });
@@ -264,7 +261,7 @@ describe('the end of the mode', () => {
       'Грудь, 0 упражнений',
       'Широчайшие, 0 упражнений',
     ]);
-    expect(sent).toHaveBeenCalledOnce();
+    expect(app.applied()).toBe(1);
   });
 });
 

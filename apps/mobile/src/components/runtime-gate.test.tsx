@@ -4,25 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openMigratedNodeDb } from '@/lib/db/testing/node-local-db';
 import { dispatchCommand, registerDispatcher } from '@/lib/store/dispatcher-registry';
 import { settingsInput } from '@/lib/store/testing/harness';
-import { memoryStorage, testServerClient } from '@/lib/sync/testing/controlled-server';
-import { manualTimers } from '@/lib/sync/testing/manual-timers';
 import { mount, type Mounted } from '@/testing/render-harness';
 
 import { RUNTIME_FAILED_TEST_ID, RuntimeGate } from './runtime-gate';
 
 // A runtime whose local database migration throws never starts: instead of the app the user
-// sees "Could not start" with the reason and "Try again" (locale ru in render tests). The network
-// is no such reason: without one the app starts and takes changes.
+// sees "Could not start" with the reason and "Try again" (locale ru in render tests). The app
+// asks nothing of a network: it starts without one and takes changes.
 
-const MIGRATION_ERROR = 'migration 1 failed: no such table: outbox';
+const MIGRATION_ERROR = 'migration 1 failed: no such table: exercises';
 const db = vi.hoisted(() => ({ open: vi.fn() }));
-const supabase = vi.hoisted(() => ({ get: vi.fn() }));
 
 vi.mock('@/lib/db/open-local-db', () => ({ openLocalDb: db.open }));
 // Native modules the bootstrap imports.
 vi.mock('expo-crypto', () => ({ randomUUID: () => globalThis.crypto.randomUUID() }));
-vi.mock('expo-constants', () => ({ default: {} }));
-vi.mock('@/lib/sync/supabase-client', () => ({ getSupabase: supabase.get }));
 
 const logged = vi.fn();
 let m: Mounted;
@@ -86,11 +81,9 @@ describe('RuntimeGate', () => {
     expect(byTestId(RUNTIME_FAILED_TEST_ID)).not.toBeNull();
   });
 
-  it('starts without a network, and a change made then is applied', async () => {
-    // The sync the start wakes waits on a timer that never fires here.
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  it('asks nothing of a network to start and to take a change', async () => {
     const network = vi.fn(() => Promise.reject(new TypeError('no network')));
-    supabase.get.mockReturnValue(testServerClient(memoryStorage(), network, manualTimers()));
+    vi.stubGlobal('fetch', network);
     try {
       mountGate();
       await settle();
@@ -103,7 +96,7 @@ describe('RuntimeGate', () => {
       expect(network).not.toHaveBeenCalled();
     } finally {
       registerDispatcher(null, (fn) => fn());
-      vi.useRealTimers();
+      vi.unstubAllGlobals();
     }
   });
 });

@@ -1,43 +1,30 @@
 import { ROW_CLOCK_FIELDS } from '../../model/row-fields';
 import { ROW_CHANGE_OP, type RowWrite } from './row-change';
 
-// The last-write-wins rule every store applies to a RowWrite (decisions/offline.md):
-// a change writes only its own fields, whatever its age, and the row's clocks only move
-// forward, so an older command never rolls back newer values or the newer clock.
+// The rule every store applies to a RowWrite: a change writes only its own fields, and the row's
+// clocks say when it was written.
 
 export type StoredRow = Readonly<Record<string, unknown>>;
 
-const laterOf = (a: unknown, b: string): unknown =>
-  typeof a === 'string' && Date.parse(a) >= Date.parse(b) ? a : b;
-
-/** The row clocks (ROW_CLOCK_FIELDS): the later of the row's and the write's clientTs. */
-const advanceClocks = (row: StoredRow, clientTs: string): StoredRow => ({
-  ...row,
-  ...Object.fromEntries(ROW_CLOCK_FIELDS.map((field) => [field, laterOf(row[field], clientTs)])),
-});
+/** The row clocks (ROW_CLOCK_FIELDS) of a row written at `at`. */
+const clocksAt = (at: string): StoredRow =>
+  Object.fromEntries(ROW_CLOCK_FIELDS.map((field) => [field, at]));
 
 /**
- * The row after one change; undefined = the row does not exist. An update of a missing row
- * changes nothing (the row was deleted by a newer command or never reached this store).
+ * The row after one change written at `at`; undefined = the row does not exist. An update of a missing
+ * row changes nothing.
  */
 export const mergeRowChange = (
   current: StoredRow | undefined,
   change: RowWrite,
+  at: string,
 ): StoredRow | undefined => {
   switch (change.op) {
     case ROW_CHANGE_OP.Delete:
       return undefined;
     case ROW_CHANGE_OP.Upsert:
-      return current === undefined
-        ? advanceClocks(change.row, change.clientTs)
-        : advanceClocks({ ...current, ...change.row, ...ownClocks(current) }, change.clientTs);
+      return { ...current, ...change.row, ...clocksAt(at) };
     case ROW_CHANGE_OP.Update:
-      return current === undefined
-        ? undefined
-        : advanceClocks({ ...current, ...change.patch }, change.clientTs);
+      return current === undefined ? undefined : { ...current, ...change.patch, ...clocksAt(at) };
   }
 };
-
-/** An upsert over an existing row never moves its clocks back. */
-const ownClocks = (row: StoredRow): StoredRow =>
-  Object.fromEntries(ROW_CLOCK_FIELDS.map((field) => [field, row[field]]));

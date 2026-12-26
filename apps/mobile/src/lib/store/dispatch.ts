@@ -1,23 +1,10 @@
-import {
-  type Command,
-  type InverseCommand,
-  type ReadModel,
-  type RowChange,
-  toSentCommand,
-} from '@tally/shared/commands';
-import type { MessageRef } from '@tally/shared/i18n';
+import type { Command, ReadModel, RowChange } from '@tally/shared/commands';
 
 import { applyLocally } from '../db/apply-locally';
-import { clientTsAt } from '../db/client-ts';
-import { enqueueCommand } from '../db/outbox';
 import { readThrough } from '../db/read-through';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
+import { ERROR_KIND } from '../errors/constants';
 import { errorDetail } from '../errors/error-detail';
-import {
-  appSyncErrorReporter,
-  type ReportSyncError,
-  SYNC_ERROR_KIND,
-} from '../sync/report-sync-error';
 import { buildCommand } from './build-command';
 import {
   type Dispatch,
@@ -26,92 +13,59 @@ import {
   type DispatchOptions,
   type DispatchResult,
 } from './dispatch-types';
-import { applyTouchedRows, patchSync } from './store-writes';
+import { applyTouchedRows } from './store-writes';
 import { toastMessageOf } from './toast-message';
-import { showUndo } from './toast-store';
+import { showUndo, type Undoable } from './toast-store';
 
-// dispatch: the single mutation point (state-model.md). Envelope → Zod → describe → apply on
-// SQLite → outbox in one transaction → store projection → "Undo" toast. A command that changed
-// nothing ends after the apply.
+// dispatch: the single mutation point (state-model.md). Zod → describe → apply on SQLite in one
+// transaction → store projection → "Undo" toast. A command that changed nothing ends after the apply.
 
-/** Store projection, pending counts and the toast after a committed apply. */
+/** The store's projection and the toast after a committed apply. */
 const showApplied = (
-  deps: DispatchDeps,
-  command: Command,
-  applied: {
-    model: ReadModel;
-    changes: readonly RowChange[];
-    inverse: InverseCommand | undefined;
-    message: MessageRef | null;
-    onUndone: DispatchOptions['onUndone'];
-  },
+  { store, toasts }: DispatchDeps,
+  model: ReadModel,
+  changes: readonly RowChange[],
+  undoable: Undoable,
 ): void => {
-  deps.store.batch(() => {
-    applyTouchedRows(deps.store, applied.model, applied.changes);
-    // One more pending command: counted, not queried (the outbox may hold thousands).
-    patchSync(deps.store, { pending: deps.store.getState().sync.pending + 1 });
-  });
-  showUndo(deps.toasts, { commandId: command.commandId, ...applied });
+  applyTouchedRows(store, model, changes);
+  showUndo(toasts, undoable);
 };
 
-const run = (
-  deps: DispatchDeps,
-  command: Command,
-  options: DispatchOptions,
-  report: ReportSyncError,
-): DispatchResult => {
+const run = (deps: DispatchDeps, command: Command, options: DispatchOptions): DispatchResult => {
   const model = createSqliteReadModel(deps.db, deps.userId);
   // Describe and apply read each row once; the store then reads what was written afresh.
   const reads = readThrough(model);
   // Before apply: the toast names what is about to change.
   const message = toastMessageOf(command, reads, options);
-  const result = applyLocally(deps.db, reads, command, deps.clock, (applied) => {
-    if (applied.changes.length > 0) {
-      enqueueCommand(deps.db, toSentCommand(command, applied.changes));
-    }
-  });
+  const result = applyLocally(deps.db, reads, command, deps.clock);
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
-  // It changed nothing: there is nothing to send, to show or to undo.
-  if (result.changes.length === 0) return { ok: true, command, inverse: null };
-  // Applied from here on: a failure to start the sync or to show it is reported, and changes
-  // neither the answer nor the other.
+  const { changes, inverse } = result;
+  // It changed nothing: there is nothing to show or to undo.
+  if (changes.length === 0) return { ok: true, inverse: null };
+  // Applied from here on: a failure to show it is reported and does not change the answer.
   try {
-    deps.onEnqueued();
+    showApplied(deps, model, changes, { inverse, message, onUndone: options.onUndone });
   } catch (error) {
-    report(SYNC_ERROR_KIND.Wake, `${command.kind} applied, sync not woken: ${errorDetail(error)}`);
+    deps.report(ERROR_KIND.LocalApply, `${command.kind} applied, not shown`, error);
   }
-  try {
-    const shown = {
-      model,
-      changes: result.changes,
-      inverse: result.inverse,
-      message,
-      onUndone: options.onUndone,
-    };
-    showApplied(deps, command, shown);
-  } catch (error) {
-    report(SYNC_ERROR_KIND.LocalApply, `${command.kind} applied, not shown: ${errorDetail(error)}`);
-  }
-  return { ok: true, command, inverse: result.inverse ?? null };
+  return { ok: true, inverse: inverse ?? null };
 };
 
-/** The app's dispatch over one database, store and identity. Never throws. */
-export const createDispatcher = (deps: DispatchDeps): Dispatch => {
-  const report = deps.reportError ?? appSyncErrorReporter;
-  const dispatch: Dispatch = (input, options = {}) => {
+/** The app's dispatch over one database, store and owner. Never throws. */
+export const createDispatcher =
+  (deps: DispatchDeps): Dispatch =>
+  (input, options = {}) => {
     try {
-      const parsed = buildCommand(
-        { ...deps, clientTsAt: (now) => clientTsAt(deps.db, now) },
-        input,
-      );
+      const parsed = buildCommand(deps, input);
       if (!parsed.ok) return { ok: false, reason: DISPATCH_FAILURE.Invalid, issues: parsed.issues };
-      return run(deps, parsed.command, options, report);
+      return run(deps, parsed.command, options);
     } catch (error) {
       // Thrown before or inside applyLocally, which rolled back: nothing was written.
-      const detail = `${input.kind}: ${errorDetail(error)}`;
-      report(SYNC_ERROR_KIND.LocalApply, detail);
-      return { ok: false, reason: DISPATCH_FAILURE.LocalApplyFailed, detail };
+      deps.report(ERROR_KIND.LocalApply, `${input.kind} not applied`, error);
+      return {
+        ok: false,
+        reason: DISPATCH_FAILURE.LocalApplyFailed,
+        detail: `${input.kind}: ${errorDetail(error)}`,
+      };
     }
   };
-  return dispatch;
-};

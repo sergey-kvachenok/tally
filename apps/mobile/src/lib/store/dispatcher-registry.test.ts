@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE, type InverseCommand } from '@tally/shared/commands';
+import { COMMAND_KIND, type Command } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -21,18 +21,14 @@ describe('undoToast', () => {
     registerDispatcher(h.dispatch, h.gesture);
     h.dispatch(settingsInput({ theme: 'night' }));
     const before = snapshotLocalDb(h.db);
-    const back: InverseCommand = { kind: COMMAND_KIND.UpdateSettings, payload: { theme: 'chalk' } };
+    const back: Command = { kind: COMMAND_KIND.UpdateSettings, payload: { theme: 'chalk' } };
     // An empty patch is refused by validation: the undo stops there.
-    const broken = { kind: COMMAND_KIND.UpdateSettings, payload: {} } as InverseCommand;
-    const done = undoToast(
-      {
-        id: 'toast',
-        kind: TOAST_KIND.Undo,
-        message: { key: MESSAGE_KEY.ToastUpdateSettings },
-        inverses: [back, broken],
-      },
-      COMMAND_SOURCE.Ui,
-    );
+    const broken = { kind: COMMAND_KIND.UpdateSettings, payload: {} } as Command;
+    const done = undoToast({
+      kind: TOAST_KIND.Undo,
+      message: { key: MESSAGE_KEY.ToastUpdateSettings },
+      inverses: [back, broken],
+    });
     expect(done).toBe(false);
     expect(snapshotLocalDb(h.db)).toEqual(before);
     expect(toastStore.getState().current).toMatchObject({

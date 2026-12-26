@@ -7,7 +7,7 @@ import {
 import { newExerciseSets } from '../../exercise/exercise-form';
 import type { ExerciseFields } from '../../model/exercise';
 import { TABLE_NAME } from '../../model/row-change-tables';
-import type { Command, PayloadOf } from '../command';
+import type { PayloadOf } from '../command';
 import { restoreCatalogExercisePayloadOf } from '../payloads/catalog-edits';
 import { exerciseFormPayloadSchema } from '../payloads/exercise-form';
 import { REFUSAL_REASON } from '../refusal';
@@ -26,19 +26,15 @@ type Edits = PayloadOf<typeof COMMAND_KIND.SaveCatalogExercise>;
 type StoredEdits = PayloadOf<typeof COMMAND_KIND.RestoreCatalogExercise>;
 
 /** The row there is keeps its id: an account has one of each catalog exercise. */
-const writeEdits = (
-  model: ReadModel,
-  { sets, ...edits }: StoredEdits,
-  command: Command,
-): ApplySuccess => {
+const writeEdits = (model: ReadModel, { sets, ...edits }: StoredEdits): ApplySuccess => {
   const row = model.getExerciseEdits(edits.exerciseSlug);
   if (row === null && !saysAnything(edits, sets)) return applied([]);
   const { userId } = model;
   const { id } = row ?? edits;
   const stored = model.getExerciseEditSets(id);
   return applied([
-    upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, id, userId }, command),
-    ...setChanges(TABLE_NAME.ExerciseEditSets, { userId, editsId: id }, { sets, stored }, command),
+    upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, id, userId }),
+    ...setChanges(TABLE_NAME.ExerciseEditSets, { userId, editsId: id }, { sets, stored }),
   ]);
 };
 
@@ -63,8 +59,7 @@ export const applySaveCatalogExercise: Applier<typeof COMMAND_KIND.SaveCatalogEx
   // An edited group is stored whatever the type is; one that is not is the catalog's, if the type has any.
   const group = edits.changesGroup ? edits : exercise;
   return (
-    putRefusal(found.groups, group) ??
-    writeEdits(model, { ...edits, sets: [...placed(sets)] }, command)
+    putRefusal(found.groups, group) ?? writeEdits(model, { ...edits, sets: [...placed(sets)] })
   );
 };
 
@@ -82,7 +77,7 @@ export const applyResetCatalogExercise: Applier<typeof COMMAND_KIND.ResetCatalog
     return refuse(REFUSAL_REASON.NothingEdited);
   }
   const none = { id: row.id, exerciseSlug, ...resetEdits(isCatalogGroupArchived), sets: [] };
-  return applied(writeEdits(model, none, command).changes, {
+  return applied(writeEdits(model, none).changes, {
     kind: COMMAND_KIND.RestoreCatalogExercise,
     payload: restoreCatalogExercisePayloadOf(row, stored),
   });
@@ -99,4 +94,4 @@ export const applyRestoreCatalogExercise: Applier<typeof COMMAND_KIND.RestoreCat
 ) =>
   model.getCatalogEntry(command.payload.exerciseSlug) === null
     ? refuse(REFUSAL_REASON.CatalogExerciseNotFound)
-    : writeEdits(model, command.payload, command);
+    : writeEdits(model, command.payload);

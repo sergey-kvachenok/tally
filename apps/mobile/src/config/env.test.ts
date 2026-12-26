@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { readEnv, readSentryDsn } from './env';
-
-describe('readEnv', () => {
-  it('refuses a build without a Supabase URL', () => {
-    expect(() =>
-      readEnv({ EXPO_PUBLIC_ENV: 'dev', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'anon' }),
-    ).toThrow(/EXPO_PUBLIC_SUPABASE_URL/);
-  });
-});
+import { readSentryDsn } from './env';
 
 describe('readSentryDsn', () => {
   it('is off when unset or empty, on for a URL, invalid for anything else', () => {

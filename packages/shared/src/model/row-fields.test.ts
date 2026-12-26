@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { timestampSchema } from './row-fields';
 
-// Every stored time and the clientTs of a command have this one form.
+// Every stored time has this one form.
 
 const STRINGS: readonly (readonly [value: string, accepted: boolean])[] = [
   // The canonical form: UTC `Z`, three fraction digits, a four-digit year from 0001.

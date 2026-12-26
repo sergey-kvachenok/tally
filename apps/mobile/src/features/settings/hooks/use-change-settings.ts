@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE, type PayloadOf } from '@tally/shared/commands';
+import { COMMAND_KIND, type PayloadOf } from '@tally/shared/commands';
 import type { UserSettings } from '@tally/shared/model';
 import { useCallback } from 'react';
 
@@ -17,10 +17,7 @@ export const useChangeSettings = (settings: UserSettings): ((patch: SettingsPatc
     (patch) => {
       const keys = Object.keys(patch) as (keyof SettingsPatch)[];
       if (keys.every((key) => patch[key] === settings[key])) return true;
-      return gesture(
-        { kind: COMMAND_KIND.UpdateSettings, payload: patch, source: COMMAND_SOURCE.Ui },
-        { undoable: false },
-      );
+      return gesture({ kind: COMMAND_KIND.UpdateSettings, payload: patch }, { undoable: false });
     },
     [gesture, settings],
   );

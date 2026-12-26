@@ -23,16 +23,8 @@ import {
 } from '@tally/shared/testing';
 
 import { detectLocale } from '../i18n/use-messages';
-import type { SyncStatus } from '../store/app-state';
 import type { PreviewParams } from './preview-params';
-import {
-  PREVIEW_CATALOG,
-  PREVIEW_EXERCISE,
-  PREVIEW_GROUP,
-  PREVIEW_NAME,
-  PREVIEW_SYNC,
-  type PreviewSync,
-} from './preview-query';
+import { PREVIEW_CATALOG, PREVIEW_EXERCISE, PREVIEW_GROUP, PREVIEW_NAME } from './preview-query';
 import { previewWorkoutSeed } from './preview-workout';
 
 const ROW = makeExercise({
@@ -149,12 +141,3 @@ export const previewSeed = (params: PreviewParams, now: Date): MemorySeed => ({
     }),
   ),
 });
-
-const REFUSED: Partial<SyncStatus> = { refused: 1, pending: 3, isStalled: true };
-
-/** What the store says of the sync in each state a preview may show. */
-export const PREVIEW_SYNC_STATUS: Readonly<Record<PreviewSync, Partial<SyncStatus>>> = {
-  [PREVIEW_SYNC.Sent]: {},
-  [PREVIEW_SYNC.Refused]: REFUSED,
-  [PREVIEW_SYNC.RefusedOffline]: { ...REFUSED, isOnline: false },
-};

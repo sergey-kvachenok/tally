@@ -21,7 +21,7 @@ export const applyArchiveCatalogExercise: Applier<typeof COMMAND_KIND.ArchiveCat
   const found = openCatalogExerciseOf(model, exerciseSlug);
   if (!found.ok) return found;
   const row = { ...command.payload, userId: model.userId };
-  return applied([upsertRow(TABLE_NAME.ArchivedExercises, row, command)], {
+  return applied([upsertRow(TABLE_NAME.ArchivedExercises, row)], {
     kind: COMMAND_KIND.UnarchiveCatalogExercise,
     payload: { exerciseSlug },
   });
@@ -40,7 +40,7 @@ export const applyUnarchiveCatalogExercise: Applier<
   const row = model.getArchivedExercise(exerciseSlug);
   if (row === null) return refuse(REFUSAL_REASON.ExerciseNotArchived);
   const { id } = row;
-  const out = deleteRow(TABLE_NAME.ArchivedExercises, id, command);
+  const out = deleteRow(TABLE_NAME.ArchivedExercises, id);
   if (listAfterReturn(found.list) === found.list) {
     return applied([out], {
       kind: COMMAND_KIND.ArchiveCatalogExercise,
@@ -52,7 +52,7 @@ export const applyUnarchiveCatalogExercise: Applier<
   );
   const { userId } = model;
   const edits = { ...before, ...withoutGroup(before), userId };
-  return applied([out, upsertRow(TABLE_NAME.ExerciseEdits, edits, command)], {
+  return applied([out, upsertRow(TABLE_NAME.ExerciseEdits, edits)], {
     kind: COMMAND_KIND.RearchiveCatalogExercise,
     payload: { id, edits: before },
   });
@@ -68,7 +68,7 @@ export const applyRearchiveCatalogExercise: Applier<
   if (!found.ok) return found;
   const { userId } = model;
   return applied([
-    upsertRow(TABLE_NAME.ArchivedExercises, { id, userId, exerciseSlug }, command),
-    upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, userId }, command),
+    upsertRow(TABLE_NAME.ArchivedExercises, { id, userId, exerciseSlug }),
+    upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, userId }),
   ]);
 };

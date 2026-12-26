@@ -7,14 +7,13 @@ import { chunked, sqlList } from './sql-list';
 import { primaryKeyOf } from './table-schemas';
 import { upsertRows } from './upsert-rows';
 
-// Writes RowWrite[] (a command's changes, or a system writer's rows) into the mirror with the
-// shared last-write-wins rule (mergeRowChange): per table one read of the current rows, merge in
-// order, one delete and one upsert. One transaction for the whole list; never a statement per
-// row.
+// Writes RowWrite[] (a command's changes, or the rows of a start) with the shared rule
+// (mergeRowChange): per table one read of the current rows, merge in order, one delete and one upsert.
+// One transaction for the whole list; never a statement per row.
 
 const columnsCache = new WeakMap<LocalDb, Map<TableName, readonly string[]>>();
 
-/** The table's SQLite columns; a server column the phone does not have yet is dropped. */
+/** The table's SQLite columns; a field the phone has no column for is dropped. */
 const columnsOf = (db: LocalDb, table: TableName): readonly string[] => {
   const perDb = columnsCache.get(db) ?? new Map<TableName, readonly string[]>();
   columnsCache.set(db, perDb);
@@ -57,12 +56,17 @@ export const readStoredRows = (
 };
 
 /** One table's changes: read once, merged in order, written once (deletes, then upserts). */
-const writeTable = (db: LocalDb, table: TableName, changes: readonly RowWrite[]): void => {
+const writeTable = (
+  db: LocalDb,
+  table: TableName,
+  changes: readonly RowWrite[],
+  at: string,
+): void => {
   const ids = [...new Set(changes.map((c) => c.id))];
   const stored = readStoredRows(db, table, ids);
   const next = new Map<string, StoredRow | undefined>(stored);
   for (const change of changes) {
-    next.set(change.id, mergeRowChange(next.get(change.id), change));
+    next.set(change.id, mergeRowChange(next.get(change.id), change, at));
   }
   const gone = ids.filter((id) => next.get(id) === undefined && stored.has(id));
   for (const piece of chunked(gone)) {
@@ -75,14 +79,14 @@ const writeTable = (db: LocalDb, table: TableName, changes: readonly RowWrite[])
   if (kept.length > 0) upsertAll(db, table, kept);
 };
 
-/** Applies the changes in order inside one transaction. */
-export const writeRowChanges = (db: LocalDb, changes: readonly RowWrite[]): void => {
+/** Applies the changes in order inside one transaction; the rows say they were written at `at`. */
+export const writeRowChanges = (db: LocalDb, changes: readonly RowWrite[], at: string): void => {
   const byTable = new Map<TableName, RowWrite[]>();
   for (const change of changes) {
     byTable.set(change.table, [...(byTable.get(change.table) ?? []), change]);
   }
   if (byTable.size === 0) return;
   db.transaction(() => {
-    for (const [table, list] of byTable) writeTable(db, table, list);
+    for (const [table, list] of byTable) writeTable(db, table, list, at);
   });
 };

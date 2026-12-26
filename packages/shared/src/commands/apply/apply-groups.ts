@@ -24,8 +24,8 @@ export const applyCreateGroup: Applier<typeof COMMAND_KIND.CreateGroup> = (model
   if (groupOf(knownGroups(model), fields) !== null) return refuse(REFUSAL_REASON.GroupExists);
   const position = nextGroupPlace(model.rows(TABLE_NAME.GroupPlaces));
   return applied([
-    upsertRow(TABLE_NAME.OwnGroups, { ...group, userId }, command),
-    upsertRow(TABLE_NAME.GroupPlaces, { id: placeId, userId, ...fields, position }, command),
+    upsertRow(TABLE_NAME.OwnGroups, { ...group, userId }),
+    upsertRow(TABLE_NAME.GroupPlaces, { id: placeId, userId, ...fields, position }),
   ]);
 };
 
@@ -34,7 +34,7 @@ export const applyRenameGroup: Applier<typeof COMMAND_KIND.RenameGroup> = (model
   const { userId } = model;
   return (
     groupRefusal(knownGroups(model), groupFieldsOf(command.payload.id)) ??
-    applied([upsertRow(TABLE_NAME.OwnGroups, { ...command.payload, userId }, command)])
+    applied([upsertRow(TABLE_NAME.OwnGroups, { ...command.payload, userId })])
   );
 };
 
@@ -44,7 +44,7 @@ export const applyArchiveGroup: Applier<typeof COMMAND_KIND.ArchiveGroup> = (mod
   const { userId } = model;
   return (
     groupRefusal(knownGroups(model), fields) ??
-    applied([upsertRow(TABLE_NAME.ArchivedGroups, { id, userId, ...fields }, command)], {
+    applied([upsertRow(TABLE_NAME.ArchivedGroups, { id, userId, ...fields })], {
       kind: COMMAND_KIND.UnarchiveGroup,
       payload: fields,
     })
@@ -62,7 +62,7 @@ export const applyUnarchiveGroup: Applier<typeof COMMAND_KIND.UnarchiveGroup> = 
   const row = model.rows(TABLE_NAME.ArchivedGroups).find((group) => groupKeyOf(group) === key);
   return row === undefined
     ? refuse(REFUSAL_REASON.GroupNotArchived)
-    : applied([deleteRow(TABLE_NAME.ArchivedGroups, row.id, command)], {
+    : applied([deleteRow(TABLE_NAME.ArchivedGroups, row.id)], {
         kind: COMMAND_KIND.ArchiveGroup,
         payload: { id: row.id, ...fields },
       });
@@ -92,5 +92,5 @@ export const applyOrderGroups: Applier<typeof COMMAND_KIND.OrderGroups> = (model
   }));
   const named = places.filter((row): row is GroupPlace => row.id !== undefined);
   if (named.length < places.length) return refuse(REFUSAL_REASON.PlaceIdMissing);
-  return applied(named.map((row) => upsertRow(TABLE_NAME.GroupPlaces, row, command)));
+  return applied(named.map((row) => upsertRow(TABLE_NAME.GroupPlaces, row)));
 };

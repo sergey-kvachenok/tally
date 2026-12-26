@@ -97,7 +97,7 @@ describe('the example of the sound signal', () => {
     native.players[0]?.tell('no decoder');
     native.players[0]?.tell('no decoder');
     expect(native.reportError.mock.calls).toEqual([
-      ['signal', 'the example sound did not play: no decoder'],
+      ['signal', 'the example sound did not play', 'no decoder'],
     ]);
     expect(native.players[0]?.remove).toHaveBeenCalledTimes(1);
     await chooseSound();

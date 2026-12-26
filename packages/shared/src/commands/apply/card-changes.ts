@@ -1,6 +1,5 @@
 import { TABLE_NAME } from '../../model/row-change-tables';
 import type { WorkoutExercise, WorkoutSet } from '../../model/workout';
-import type { Command } from '../command';
 import { type StoredCard, storedCardOf } from '../payloads/workout';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
@@ -10,23 +9,22 @@ import { deleteRow, upsertRow } from './row-change-builders';
 // (decisions/commands.md): the ones after it move by one, so the two are exact inverses.
 
 /** The cards whose place in the list is not the one they have, at the place of the list. */
-const moved = (cards: readonly WorkoutExercise[], command: Command): readonly RowChange[] =>
+const moved = (cards: readonly WorkoutExercise[]): readonly RowChange[] =>
   cards.flatMap((card, position) =>
     card.position === position
       ? []
-      : [upsertRow(TABLE_NAME.WorkoutExercises, { ...card, position }, command)],
+      : [upsertRow(TABLE_NAME.WorkoutExercises, { ...card, position })],
   );
 
 /** A new card with its sets, each a whole row. */
 export const newCard = (
   card: WorkoutExercise,
   sets: readonly Omit<WorkoutSet, 'userId' | 'workoutExerciseId'>[],
-  command: Command,
 ): readonly RowChange[] => {
   const parent = { userId: card.userId, workoutExerciseId: card.id };
   return [
-    upsertRow(TABLE_NAME.WorkoutExercises, card, command),
-    ...sets.map((set) => upsertRow(TABLE_NAME.WorkoutSets, { ...set, ...parent }, command)),
+    upsertRow(TABLE_NAME.WorkoutExercises, card),
+    ...sets.map((set) => upsertRow(TABLE_NAME.WorkoutSets, { ...set, ...parent })),
   ];
 };
 
@@ -37,7 +35,6 @@ export const cardsRemoved = (
   model: ReadModel,
   workoutId: string,
   goes: (card: WorkoutExercise) => boolean,
-  command: Command,
 ): Removal => {
   const cards = model.getWorkoutExercises(workoutId);
   const gone = cards.filter(goes);
@@ -45,12 +42,9 @@ export const cardsRemoved = (
   const sets = model.getWorkoutSets(gone.map(({ id }) => id));
   return {
     changes: [
-      ...sets.map(({ id }) => deleteRow(TABLE_NAME.WorkoutSets, id, command)),
-      ...gone.map(({ id }) => deleteRow(TABLE_NAME.WorkoutExercises, id, command)),
-      ...moved(
-        cards.filter((card) => !goes(card)),
-        command,
-      ),
+      ...sets.map(({ id }) => deleteRow(TABLE_NAME.WorkoutSets, id)),
+      ...gone.map(({ id }) => deleteRow(TABLE_NAME.WorkoutExercises, id)),
+      ...moved(cards.filter((card) => !goes(card))),
     ],
     removed: gone.map((card) =>
       storedCardOf(
@@ -66,7 +60,6 @@ export const cardsRestored = (
   model: ReadModel,
   workoutId: string,
   removed: readonly StoredCard[],
-  command: Command,
 ): readonly RowChange[] => {
   if (removed.length === 0) return [];
   const { userId } = model;
@@ -75,8 +68,5 @@ export const cardsRestored = (
   for (const { card } of [...back].sort((a, b) => a.card.position - b.card.position)) {
     cards.splice(card.position, 0, card);
   }
-  return [
-    ...back.flatMap(({ card, sets }) => newCard(card, sets, command)),
-    ...moved(cards, command),
-  ];
+  return [...back.flatMap(({ card, sets }) => newCard(card, sets)), ...moved(cards)];
 };

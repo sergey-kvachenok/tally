@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND } from '@tally/shared/commands';
 import {
   catalogFields,
   exerciseAsEdited,
@@ -25,11 +25,10 @@ import { projectInto } from './store-writes';
 import { createHarness, openSettingsDb, settingsInput } from './testing/harness';
 import { expectProjected, seededPick } from './testing/projected';
 
-const source = COMMAND_SOURCE.Ui;
 const input = (
   kind: typeof COMMAND_KIND.CreateExercise | typeof COMMAND_KIND.SaveExercise,
   payload: ReturnType<typeof makeExerciseForm>,
-) => ({ kind, source, payload });
+) => ({ kind, payload });
 
 /** What a gesture on a group is made of: two own groups, and the group of the squat. */
 const GROUPS = [testUuid(170), testUuid(171), SQUAT.muscleGroup];
@@ -62,7 +61,7 @@ describe('the exercises in the store', () => {
       });
       const bringBack = (group: string) => {
         const payload = groupFieldsOf(group);
-        return h.dispatch({ kind: COMMAND_KIND.UnarchiveGroup, source, payload });
+        return h.dispatch({ kind: COMMAND_KIND.UnarchiveGroup, payload });
       };
       /** Makes a group, renames it, sends it to the archive or brings it back. */
       const changeGroup = () => {
@@ -71,15 +70,15 @@ describe('the exercises in the store', () => {
         const name = `Группа ${String(pick(5))}`;
         if (group === undefined) {
           const payload = { id: asked, placeId: testUuid(800 + step), name };
-          return h.dispatch({ kind: COMMAND_KIND.CreateGroup, source, payload });
+          return h.dispatch({ kind: COMMAND_KIND.CreateGroup, payload });
         }
         if (group.isArchived) return bringBack(asked);
         if (group.ownName !== null && pick(2) === 0) {
           const payload = { id: asked, name };
-          return h.dispatch({ kind: COMMAND_KIND.RenameGroup, source, payload });
+          return h.dispatch({ kind: COMMAND_KIND.RenameGroup, payload });
         }
         const payload = { id: testUuid(850 + step), ...groupFieldsOf(asked) };
-        return h.dispatch({ kind: COMMAND_KIND.ArchiveGroup, source, payload });
+        return h.dispatch({ kind: COMMAND_KIND.ArchiveGroup, payload });
       };
       const form = makeExerciseForm({
         id,
@@ -104,15 +103,15 @@ describe('the exercises in the store', () => {
         const isEdited = row !== undefined && hasCatalogEdits(row, [], isCatalogGroupArchived);
         if (!archived && isEdited && pick(2) === 0) {
           const payload = { exerciseSlug };
-          return h.dispatch({ kind: COMMAND_KIND.ResetCatalogExercise, source, payload });
+          return h.dispatch({ kind: COMMAND_KIND.ResetCatalogExercise, payload });
         }
         if (archived) {
           const kind = COMMAND_KIND.UnarchiveCatalogExercise;
-          return h.dispatch({ kind, source, payload: { exerciseSlug } });
+          return h.dispatch({ kind, payload: { exerciseSlug } });
         }
         if (pick(3) === 0) {
           const kind = COMMAND_KIND.ArchiveCatalogExercise;
-          return h.dispatch({ kind, source, payload: { id: testUuid(600 + step), exerciseSlug } });
+          return h.dispatch({ kind, payload: { id: testUuid(600 + step), exerciseSlug } });
         }
         const payload = {
           ...NO_CATALOG_EDITS,
@@ -126,13 +125,13 @@ describe('the exercises in the store', () => {
             reps: 1 + n,
           })),
         };
-        return h.dispatch({ kind: COMMAND_KIND.SaveCatalogExercise, source, payload });
+        return h.dispatch({ kind: COMMAND_KIND.SaveCatalogExercise, payload });
       };
       const kind = id in before.exercises ? COMMAND_KIND.SaveExercise : COMMAND_KIND.CreateExercise;
       /** Deletes the exercise when it is there; else its form makes it. */
       const removeOrMake = () =>
         id in before.exercises
-          ? h.dispatch({ kind: COMMAND_KIND.DeleteExercise, source, payload: { id } })
+          ? h.dispatch({ kind: COMMAND_KIND.DeleteExercise, payload: { id } })
           : h.dispatch(input(kind, form));
       const gestures = [
         removeOrMake,
@@ -170,7 +169,7 @@ describe('the exercises in the store', () => {
     expect(after.exerciseSetIds[second]).toBe(before.exerciseSetIds[second]);
     // A delete takes the rows of its exercise out of every slice, and leaves the others' objects.
     const payload = { id: second };
-    h.dispatch({ kind: COMMAND_KIND.DeleteExercise, source, payload });
+    h.dispatch({ kind: COMMAND_KIND.DeleteExercise, payload });
     const { exercises, exerciseSets, exerciseSetIds } = h.store.getState();
     expect([Object.keys(exercises), Object.keys(exerciseSetIds)]).toEqual([[first], [first]]);
     expect(Object.keys(exerciseSets)).toEqual([setId(0, 0), setId(0, 1)]);
@@ -189,14 +188,14 @@ describe('the exercises in the store', () => {
       expect(h.dispatch(input(COMMAND_KIND.CreateExercise, form)).ok).toBe(true);
       const payload = { id: form.id };
       db.reset();
-      const removed = h.dispatch({ kind: COMMAND_KIND.DeleteExercise, source, payload });
+      const removed = h.dispatch({ kind: COMMAND_KIND.DeleteExercise, payload });
       const deleting = db.byOp();
       if (!removed.ok || removed.inverse === null) throw new Error('no «Отменить»');
       db.reset();
-      expect(h.dispatch({ ...removed.inverse, source }, { undoable: false }).ok).toBe(true);
+      expect(h.dispatch(removed.inverse, { undoable: false }).ok).toBe(true);
       const restoring = db.byOp();
       expect(h.store.getState().exerciseSetIds[form.id]).toHaveLength(count);
-      h.dispatch({ kind: COMMAND_KIND.DeleteExercise, source, payload });
+      h.dispatch({ kind: COMMAND_KIND.DeleteExercise, payload });
       return { deleting, restoring };
     };
     const few = statementsOf(2);
@@ -227,7 +226,7 @@ describe('the exercises in the store', () => {
         string,
       ];
       const made = { id, placeId, name: 'Мои базовые' };
-      expect(h.dispatch({ kind: COMMAND_KIND.CreateGroup, source, payload: made }).ok).toBe(true);
+      expect(h.dispatch({ kind: COMMAND_KIND.CreateGroup, payload: made }).ok).toBe(true);
       for (let n = 0; n < exercises; n += 1) {
         const ids = { id: testUuid(group * 100 + n), sets: [newSet(testUuid(group * 200 + n))] };
         const form = makeExerciseForm({ ...ids, muscleGroup: null, ownGroupId: id });
@@ -239,8 +238,8 @@ describe('the exercises in the store', () => {
         db.reset();
         const done =
           kind === COMMAND_KIND.ArchiveGroup
-            ? h.dispatch({ kind, source, payload: { id: archivedId, ...fields } })
-            : h.dispatch({ kind, source, payload: fields });
+            ? h.dispatch({ kind, payload: { id: archivedId, ...fields } })
+            : h.dispatch({ kind, payload: fields });
         expect(done.ok).toBe(true);
         return db.byOp();
       };

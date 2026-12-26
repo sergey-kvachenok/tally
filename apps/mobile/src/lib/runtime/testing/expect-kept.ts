@@ -14,7 +14,6 @@ export const expectKept = (app: StartedApp, expected: object): StartedApp => {
   expect(again.state()).toMatchObject(expected);
   expect(projectionOf(again.state())).toEqual(shown);
   expect(snapshotLocalDb(app.db)).toEqual(stored);
-  expect(again.server.requests).toEqual([]);
   return again;
 };
 

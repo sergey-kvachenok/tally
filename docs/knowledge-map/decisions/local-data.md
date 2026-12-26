@@ -4,11 +4,11 @@ The phone's SQLite database is the only store of the user's data (CLAUDE.md, "Wh
 the user sees of it: requirements 1 and 8.1. What each entity holds: `data-model.md`; the file and
 the restore: `backup-file.md`.
 
-Still in the code: the queue, the sync, the refusals and the fetch of the catalog from the server
-until step 3a; the owner and the clocks of the rows, and a database without checks and references,
-until step 3b. Nothing of it is extended. In 3a the owner of the rows stays the one the phone has (the
-bound account, else the provisional id) and the database is not rebuilt, so every row stays on its
-screen; 3b rebuilds it on a clean install.
+Still in the code: the owner and the clocks of the rows, and a database without checks and references,
+until step 3b. Nothing of it is extended. The owner is the one the phone has
+(`apps/mobile/src/lib/db/phone-owner.ts`), so every row stays on its screen, and a database of the
+builds before 3a is not rebuilt: it keeps the queue of commands and the keys of the account, which
+nothing reads; 3b rebuilds it on a clean install.
 
 ## The database
 
@@ -86,7 +86,7 @@ screen; 3b rebuilds it on a clean install.
   what each failure of a gesture leaves: `.claude/rules/state-model.md`, "One gesture = one
   transaction".
 - **Only what has to be fixed goes to Sentry** (owner, 26 Dec 2026: little noise, only the
-  important; how, below, is proposed). The rest of the sink's reports stay in the log of the phone. From step 3a:
+  important; how, below, is proposed). The rest of the sink's reports stay in the log of the phone:
   - sent: a crash, a render that threw, and a failure after which data may be lost or wrong or a
     function does not work (those named above, rows that do not belong together);
   - not sent: what the app expects and answers itself (a refused command, a file it does not open,
@@ -101,7 +101,11 @@ screen; 3b rebuilds it on a clean install.
     filter of the JavaScript side (`beforeSend`) does not see.
 
   Whether a kind is sent is said once, where the kinds are declared
-  (`apps/mobile/src/lib/errors/constants.ts`), so a new kind has to choose.
+  (`apps/mobile/src/lib/errors/constants.ts`), so a new kind has to choose. What of a report leaves
+  the phone is named field by field (`report-event.ts` beside it). The message of an error does not
+  leave it, since it may hold what the user typed: the type, the operation and the stack say what
+  broke. What the native SDK adds to a crash by itself is removed by the rules of the Sentry project
+  (`docs/setup.md`, "Sentry").
 
 - **A report carries no data of the user:** no row, no name of an exercise, no note, no address. The
   reports and the updates of the app do not go to our server and stay on for Free.

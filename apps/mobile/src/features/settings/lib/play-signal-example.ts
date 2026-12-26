@@ -7,7 +7,7 @@ import {
 } from 'expo-audio';
 import { Vibration } from 'react-native';
 
-import { APP_ERROR_KIND } from '@/lib/errors/constants';
+import { ERROR_KIND } from '@/lib/errors/constants';
 import { reportError } from '@/lib/errors/error-sink';
 
 // The example of requirements 8 «Сигнал таймера»: the signal of a start, once, when it is chosen.
@@ -43,8 +43,7 @@ const makePlayer = (): AudioPlayer => {
   const made = createAudioPlayer(require('../../../../assets/sounds/signal-start.wav') as number);
   // Android tells of a playback failure here and throws nothing.
   made.addListener('playbackStatusUpdate', ({ error }: AudioStatus) => {
-    if (typeof error === 'string' && drop(made))
-      reportError(APP_ERROR_KIND.Signal, `${FAILURE}: ${error}`);
+    if (typeof error === 'string' && drop(made)) reportError(ERROR_KIND.Signal, FAILURE, error);
   });
   return made;
 };
@@ -60,7 +59,7 @@ const playSound = async (): Promise<void> => {
     if (used === player) used.play();
   } catch (error) {
     if (player !== null) drop(player);
-    reportError(APP_ERROR_KIND.Signal, FAILURE, error);
+    reportError(ERROR_KIND.Signal, FAILURE, error);
   }
 };
 

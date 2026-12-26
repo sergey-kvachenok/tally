@@ -31,7 +31,7 @@ const taken = vi.fn<(ids: readonly string[]) => boolean>(() => true);
 const drawn = vi.fn();
 const { find, byTestId, drag } = gesturesOn(() => m.container);
 
-/** Another list than the one that is shown, as after an answer of the server. */
+/** Another list than the one that is shown, as after a change behind it. */
 let showOnly: (ids: string) => void;
 const renderItem = (id: string, isLifted: boolean) => {
   drawn(id);

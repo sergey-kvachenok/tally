@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND } from '@tally/shared/commands';
 import type { Group } from '@tally/shared/exercise';
 import { groupFieldsOf, type GroupKey } from '@tally/shared/model';
 
@@ -17,5 +17,4 @@ export const orderGroups = (
     order: keys.map(groupFieldsOf),
     placeIds: groups.map(() => newId()),
   }),
-  source: COMMAND_SOURCE.Ui,
 });

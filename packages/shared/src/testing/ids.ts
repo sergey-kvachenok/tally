@@ -12,8 +12,6 @@ export const testUuid = (n: number): string =>
 export const TEST_ID = {
   User: testUuid(1),
   OtherUser: testUuid(2),
-  Device: testUuid(3),
-  Command: testUuid(50),
   OwnGroup: testUuid(40),
   GroupPlace: testUuid(41),
   ArchivedGroup: testUuid(42),

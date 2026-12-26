@@ -83,8 +83,8 @@ export const setsAsRecorded = <S extends SetValues>(
 
 /**
  * What the form edits of the stored sets, given in their order: the numbers in the exercise's units,
- * and only what it may hold. A set may hold more once «Убрать» brought it back under another type
- * (decisions/offline.md, "The user decides about a refusal"), and such a form could not be saved.
+ * and only what it may hold. The tables take a set that holds more, of another type
+ * (`PLANNED_SET_RULES`), and a form opened with it could not be saved.
  */
 export const openedSets = (
   exercise: ExerciseSettings & OfType,

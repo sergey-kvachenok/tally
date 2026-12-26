@@ -23,9 +23,9 @@ const SettingsReader = () => {
   return <>{String(settings?.restTimerEnabled)}</>;
 };
 
-const RefusedReader = () => {
-  useRenderProbe('RefusedReader');
-  return <>{useAppStore((state) => state.sync.refused)}</>;
+const GroupsReader = () => {
+  useRenderProbe('GroupsReader');
+  return <>{useAppStore((state) => Object.keys(state.ownGroups).length)}</>;
 };
 
 let h: Harness;
@@ -38,7 +38,7 @@ beforeEach(() => {
   m = mount(
     <>
       <SettingsReader />
-      <RefusedReader />
+      <GroupsReader />
     </>,
   );
   m.reset();

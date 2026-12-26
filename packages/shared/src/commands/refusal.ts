@@ -1,22 +1,4 @@
-// Refusal codes of the command layer: what the pure appliers refuse with, and what the server's
-// write path answers (decisions/offline.md, "Refusal mapping", "Devices"; commands.md,
-// "Idempotency"). Which of them the phone acts on: offline.md, "One place classes a server answer".
-
-/** The codes apply_commands answers. */
-export const SERVER_REFUSAL = {
-  InvalidPayload: 'invalid_payload',
-  CommandIdReused: 'command_id_reused',
-  DeviceNotRegistered: 'device_not_registered',
-  ApplyFailed: 'apply_failed',
-  /** A second running workout: the phone's own appliers refuse it too. */
-  ActiveWorkoutExists: 'active_workout_exists',
-} as const;
-
-/** The refusals the server's log keeps, so that a command sent again is answered with them again. */
-export const LOGGED_REFUSALS: readonly string[] = [
-  SERVER_REFUSAL.InvalidPayload,
-  SERVER_REFUSAL.ActiveWorkoutExists,
-];
+// What the pure appliers refuse a command with.
 
 export const REFUSAL_REASON = {
   SettingsNotFound: 'settings_not_found',
@@ -45,6 +27,9 @@ export const REFUSAL_REASON = {
   ValueNotRecorded: 'value_not_recorded',
   /** An exercise with a time does not enter a workout yet (workout/entry.ts). */
   ExerciseTimed: 'exercise_timed',
-  ...SERVER_REFUSAL,
+  /** Sets the exercise does not record, or the group of an exercise that has none. */
+  InvalidPayload: 'invalid_payload',
+  /** A second running workout. */
+  ActiveWorkoutExists: 'active_workout_exists',
 } as const;
 export type RefusalReason = (typeof REFUSAL_REASON)[keyof typeof REFUSAL_REASON];

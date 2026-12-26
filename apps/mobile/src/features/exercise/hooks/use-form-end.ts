@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE, type ImplementedKind } from '@tally/shared/commands';
+import { COMMAND_KIND, type ImplementedKind } from '@tally/shared/commands';
 import { listOf } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { APP_ROUTES, isBlank } from '@tally/shared/model';
@@ -40,8 +40,6 @@ type Ending = {
   readonly onUndone?: () => void;
 };
 
-const source = COMMAND_SOURCE.Ui;
-
 /**
  * How the form of an exercise ends: its one save, the reset of the user's edits, or the exercise
  * leaving the library or coming back to it. `draft` reads the form as it is now, with what the field
@@ -72,7 +70,7 @@ export const useFormEnd = (
     if (isDone.current || !takeFocusedField() || isBlank(draft().name)) return;
     const saved = savedDraft(opened, draft());
     // Each save is one kind's own shape; the union of them joins Dispatch's generic.
-    const input = { ...saveOf(opened, saved), source } as DispatchInput;
+    const input = { ...saveOf(opened, saved) } as DispatchInput;
     if (!gesture(input, { undoable: false })) return;
     leave(true);
     showDone({
@@ -110,7 +108,7 @@ export const useFormEnd = (
   };
   /** «Удалить упражнение» (requirements 4.7), after its sheet. */
   const remove = (): boolean =>
-    run({ kind: COMMAND_KIND.DeleteExercise, payload: { id }, source }, { isMarked: false });
+    run({ kind: COMMAND_KIND.DeleteExercise, payload: { id } }, { isMarked: false });
   // Null: the form has no such button.
   const none = { save, bringBack, reset: null, archive: null, remove: null };
   if (inArchive !== null || origin.kind === 'new') return none;
@@ -120,7 +118,7 @@ export const useFormEnd = (
   /** «Сбросить свои правки» (requirements 4.7). */
   const reset = () => {
     run(
-      { kind: COMMAND_KIND.ResetCatalogExercise, payload: { exerciseSlug }, source },
+      { kind: COMMAND_KIND.ResetCatalogExercise, payload: { exerciseSlug } },
       {
         isMarked: true,
         onUndone: () => {
@@ -133,7 +131,7 @@ export const useFormEnd = (
   /** «Убрать в архив» (requirements 4.7, 4.9). */
   const archive = () => {
     const payload = { id: newUuid(), exerciseSlug };
-    run({ kind: COMMAND_KIND.ArchiveCatalogExercise, payload, source }, { isMarked: false });
+    run({ kind: COMMAND_KIND.ArchiveCatalogExercise, payload }, { isMarked: false });
   };
   return { ...none, reset: isEditedCatalog(opened, groups) ? reset : null, archive };
 };

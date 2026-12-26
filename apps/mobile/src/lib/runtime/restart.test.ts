@@ -58,6 +58,43 @@ const beginWorkout = (): StartedApp => {
 };
 
 describe('a running workout', () => {
+  it('is these rows: started, two exercises added, a number changed, a set done', () => {
+    const rows = beginWorkout().rows();
+    const userId = testUuid(501);
+    const card = {
+      userId,
+      workoutId: TEST_ID.Workout,
+      type: 'weight_reps',
+      recordsDistance: false,
+      recordsTime: false,
+      recordsReps: false,
+      weightUnit: 'kg',
+      distanceUnit: 'km',
+      weightStep: 2.5,
+      ownWeightStep: null,
+      usesOwnWeightStep: false,
+    };
+    const set = { userId, position: 0, timeSec: null, distance: null };
+    expect(rows.workouts).toEqual([
+      { id: TEST_ID.Workout, userId, startedAt: '2026-01-05T10:00:00.000Z', finishedAt: null },
+    ]);
+    expect(rows.workout_exercises).toEqual([
+      { ...card, id: PRESS, position: 0, exerciseSlug: null, exerciseId: OWN },
+      { ...card, id: PULL, position: 1, exerciseSlug: 'deadlift', exerciseId: null },
+    ]);
+    expect(rows.workout_sets).toEqual([
+      {
+        ...set,
+        id: PRESS_SET,
+        workoutExerciseId: PRESS,
+        weight: 60,
+        reps: 8,
+        doneAt: '2026-01-05T10:01:30.000Z',
+      },
+      { ...set, id: PULL_SET, workoutExerciseId: PULL, weight: 100, reps: 5, doneAt: null },
+    ]);
+  });
+
   it('runs on after a restart, with its cards, its numbers and what is done; its next set is done', () => {
     const again = expectKept(beginWorkout(), {
       workouts: { [TEST_ID.Workout]: { startedAt: testIsoAt(0), finishedAt: null } },
@@ -85,8 +122,8 @@ describe('a running workout', () => {
   });
 });
 
-it('the catalog is whole after a first launch without a network', () => {
-  const { db, server } = startApp(catalogSource);
+it('the catalog is whole after a first launch', () => {
+  const { db } = startApp(catalogSource);
   const stored = storedCatalog(db);
   const slugs = catalogSource.exercises.map(({ slug }) => slug);
   expect(Object.keys(stored).sort()).toEqual(slugs.sort());
@@ -96,5 +133,4 @@ it('the catalog is whole after a first launch without a network', () => {
     ru: 'Бег',
     synonyms: ['jogging', 'treadmill', 'bieg', 'bieżnia', 'беговая дорожка'],
   });
-  expect(server.requests).toEqual([]);
 });

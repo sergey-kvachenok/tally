@@ -269,23 +269,8 @@ export const LAYOUT = {
   },
   /** The figure's box at the head of a list, and the number of its rows beside it. */
   listHead: { side: 20, bottom: 12, gap: 14, box: { width: 72, height: 80 } },
-  /** Small text that is not in a card: between its paragraphs, between an icon and its line. */
-  note: { gap: 10, iconGap: 6 },
-  /**
-   * A raised box that says something is wrong, with small buttons for what to do about it. `top` and
-   * `bottom` are around one that begins a screen; in a section the section's gaps hold.
-   */
-  notice: {
-    top: 8,
-    bottom: 10,
-    side: 12,
-    padding: 10,
-    radius: 12,
-    gap: 8,
-    iconTop: 1,
-    actions: { top: 8, gap: 8, side: 10, padding: 6 },
-    reasonTop: 6,
-  },
+  /** A small filled button in a box that says something. */
+  smallAction: { side: 10, padding: 6 },
   /** A bordered button across the screen; `reasonGap` is above the reason it is inactive. */
   outlinedButton: { minHeight: 52, gap: 8, reasonGap: 8 },
   /**

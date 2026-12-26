@@ -14,9 +14,8 @@ import { placed, setChanges } from './set-changes';
 type FormCommand = CommandOf<typeof COMMAND_KIND.CreateExercise | typeof COMMAND_KIND.SaveExercise>;
 
 /**
- * The exercise and every set of the form as whole rows, changed or not: a command says all of what it
- * leaves, so it does not depend on an earlier one the server refused (decisions/offline.md, "The user
- * decides about a refusal"). Of the `stored` sets, one the form has no more goes.
+ * The exercise and every set of the form as whole rows, changed or not (decisions/commands.md, "The form
+ * of an own exercise is one command"). Of the `stored` sets, one the form has no more goes.
  */
 const formChanges = (
   { userId }: ReadModel,
@@ -26,8 +25,8 @@ const formChanges = (
   const { sets, ...fields } = command.payload;
   const parent = { userId, exerciseId: fields.id };
   return [
-    upsertRow(TABLE_NAME.Exercises, { ...fields, userId }, command),
-    ...setChanges(TABLE_NAME.ExerciseSets, parent, { sets: placed(sets), stored }, command),
+    upsertRow(TABLE_NAME.Exercises, { ...fields, userId }),
+    ...setChanges(TABLE_NAME.ExerciseSets, parent, { sets: placed(sets), stored }),
   ];
 };
 

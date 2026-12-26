@@ -1,4 +1,4 @@
-import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
+import { COMMAND_KIND } from '@tally/shared/commands';
 import {
   type CardioField,
   CATALOG_TABLE,
@@ -42,7 +42,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { ToastHost } from '@/components/toast-host';
 import { readCatalog, storeShippedCatalog } from '@/lib/db/catalog-store';
-import { countOutbox } from '@/lib/db/outbox';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
 import { appStore } from '@/lib/store/app-store';
 import { registerDispatcher } from '@/lib/store/dispatcher-registry';
@@ -293,7 +292,8 @@ describe('a group that is in the archive', () => {
     act(() => {
       storeShippedCatalog(h.db, makeCatalog(2, { ...SQUAT, muscleGroup: 'chest' }));
       showCatalog(shownCatalogStore, readCatalog(h.db));
-      appStore.setState(({ sync }) => ({ sync: { ...sync, isOnline: !sync.isOnline } }));
+      // Anything that renders the open form again.
+      appStore.setState({ ownGroups: {} });
     });
     expect(find(EXERCISE_TEST_ID.Archived)).toBeNull();
     expect(shown(Note)).toBe('Пояс');
@@ -318,7 +318,6 @@ describe('a group that is in the archive', () => {
       h.dispatch({
         kind: COMMAND_KIND.UnarchiveGroup,
         payload: { muscleGroup: 'quads', ownGroupId: null },
-        source: COMMAND_SOURCE.Ui,
       });
     });
     expect(find(Reset)).not.toBeNull();
@@ -378,7 +377,7 @@ describe('a new exercise', () => {
     ]);
     expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/triceps');
     expect(toast()).toBe('toast.exerciseCreated Жим в Смите');
-    expect(countOutbox(h.db).pending).toBe(1);
+    expect(h.applied()).toBe(1);
   });
 
   it('of the body’s own weight takes an added weight on both sides of 0, and no equipment', () => {
@@ -449,7 +448,7 @@ describe('a new exercise', () => {
     tap(Save);
     tap(Save);
     expect(stored().exercises).toHaveLength(1);
-    expect(countOutbox(h.db).pending).toBe(1);
+    expect(h.applied()).toBe(1);
     expect(router.dismissTo).toHaveBeenCalledTimes(1);
   });
 
@@ -1176,7 +1175,7 @@ describe('an own exercise', () => {
       { ...FIRST, reps: 9 },
       { ...SECOND, id: testUuid(601), isCustomized: false },
     ]);
-    expect(countOutbox(h.db).pending).toBe(1);
+    expect(h.applied()).toBe(1);
     expect(toast()).toBe('toast.exerciseSaved Тяга к поясу');
     expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/lats');
   });
@@ -1262,7 +1261,7 @@ describe('an own exercise', () => {
       }
       expect([shown(Name), shown(REPS)]).toEqual(['Не сохранено', '12']);
       expect(stored()).toEqual({ exercises: [ROW], sets: [FIRST, SECOND] });
-      expect(countOutbox(h.db).pending).toBe(0);
+      expect(h.applied()).toBe(0);
     });
 
     it('asks with a wrong number typed too; «Отмена» says why it is not taken, «Удалить» drops it', () => {
@@ -1298,7 +1297,7 @@ describe('an own exercise', () => {
       });
       expect(sheet.find(DeleteSheet)).toBeNull();
       expect(stored()).toEqual({ exercises: [], sets: [] });
-      expect(countOutbox(h.db).pending).toBe(1);
+      expect(h.applied()).toBe(1);
       expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/lats');
       expect(toast()).toBe('toast.exerciseDeleted Тяга в Смите');
       expect(rowIn('lats', ROW.id)).toBeNull();
@@ -1341,9 +1340,13 @@ describe('an own exercise', () => {
   it('without a set on the phone does not open, is reported, and stays as it is', () => {
     openOwn(ROW);
     expect(find(EXERCISE_TEST_ID.Screen)).toBeNull();
-    expect(reportError).toHaveBeenCalledExactlyOnceWith('incomplete_rows', expect.any(String));
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(
+      'incomplete_rows',
+      expect.any(String),
+      expect.any(String),
+    );
     expect(stored()).toEqual({ exercises: [ROW], sets: [] });
-    expect(countOutbox(h.db).pending).toBe(0);
+    expect(h.applied()).toBe(0);
   });
 
   it('that is not there does not open, and that is no error', () => {
@@ -1440,7 +1443,7 @@ describe('an exercise of the catalog', () => {
       ),
     });
     expect(catalogRows()).toEqual(before);
-    expect(countOutbox(h.db).pending).toBe(1);
+    expect(h.applied()).toBe(1);
     expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)/library/glutes');
     expect(toast()).toBe('toast.exerciseSaved Тяга');
     m.unmount();
@@ -1529,7 +1532,7 @@ describe('an exercise of the catalog', () => {
       rows: [makeExerciseEdits()],
       sets: [],
     });
-    expect(countOutbox(h.db).pending).toBe(1);
+    expect(h.applied()).toBe(1);
     expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/quads');
     expect(toast()).toBe('toast.asInCatalog Присед');
     expect([isMarked(), isMarked()]).toEqual([true, false]);
@@ -1552,7 +1555,7 @@ describe('an exercise of the catalog', () => {
     expect(shown(Name)).toBe('Присед в Смите');
     expect(list()).toEqual(['45 5', 'Подход 2: Вес, кг —; Повторы 3']);
     expect(find(Reset)).not.toBeNull();
-    // A change from elsewhere, a sync for one, does not reach the open form.
+    // A change from elsewhere does not reach the open form.
     seed({ [TABLE_NAME.ExerciseEdits]: [{ ...EDITED, name: 'С сервера' }] });
     expect(shown(Name)).toBe('Присед в Смите');
     seed({ [TABLE_NAME.ExerciseEdits]: [EDITED] });
@@ -1582,7 +1585,7 @@ describe('an exercise of the catalog', () => {
       });
       expect(archived()).toEqual(['squat']);
       expect(edits()).toEqual(before);
-      expect(countOutbox(h.db).pending).toBe(1);
+      expect(h.applied()).toBe(1);
       expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith('/(tabs)/library/glutes');
       expect(toast()).toBe('toast.exerciseArchived Присед в Смите');
       expect(rowIn('glutes', 'squat')).toBeNull();

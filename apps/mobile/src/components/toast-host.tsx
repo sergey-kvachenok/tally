@@ -10,7 +10,6 @@ import {
   dismissToast,
   hasUndo,
   placeToast,
-  TOAST_KIND,
   toastLifetimeMs,
   toastStore,
 } from '@/lib/store/toast-store';
@@ -20,7 +19,7 @@ const onPlaced = (top: number) => {
   placeToast(toastStore, top);
 };
 
-/** Shows the current toast for its lifetime; "Undo" dispatches the inverse, or puts a discarded change back. */
+/** Shows the current toast for its lifetime; "Undo" dispatches the inverse. */
 export const ToastHost = () => {
   useRenderProbe('ToastHost');
   const toast = useToast();
@@ -29,7 +28,7 @@ export const ToastHost = () => {
   useEffect(() => {
     if (toast === null) return undefined;
     const timer = setTimeout(() => {
-      dismissToast(toastStore, toast.id);
+      dismissToast(toastStore, toast);
     }, toastLifetimeMs(toast));
     return () => {
       clearTimeout(timer);
@@ -38,9 +37,8 @@ export const ToastHost = () => {
   if (toast === null) return null;
   const onUndo = hasUndo(toast)
     ? () => {
-        dismissToast(toastStore, toast.id);
-        if (toast.kind === TOAST_KIND.Discarded) toast.undo();
-        else if (undoToast(toast)) toast.onUndone?.();
+        dismissToast(toastStore, toast);
+        if (undoToast(toast)) toast.onUndone?.();
       }
     : undefined;
   return (

@@ -63,7 +63,6 @@ const rowPlaced = () => {
 const toastPlaced = () => {
   act(() => {
     showToast(toastStore, {
-      id: 'done',
       kind: TOAST_KIND.Done,
       message: { key: MESSAGE_KEY.Undo },
     });

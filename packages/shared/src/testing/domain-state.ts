@@ -20,7 +20,7 @@ const projectRow = (row: StoredRow): StoredRow =>
 
 /**
  * Inverse round trips are equal field for field except the clocks: clientTs / updatedAt move
- * forward by design (last write wins), so comparing them would forbid a correct undo.
+ * forward by design (a later write), so comparing them would forbid a correct undo.
  */
 export const projectDomainState = (rows: DomainRows): DomainState => {
   const state: Partial<Record<TableName, readonly StoredRow[]>> = {};

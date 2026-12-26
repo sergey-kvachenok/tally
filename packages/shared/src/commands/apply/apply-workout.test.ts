@@ -6,7 +6,6 @@ import {
   createMemoryModel,
   CYCLING,
   DEADLIFT,
-  fixedClock,
   inverseOf,
   JUMP_ROPE,
   makeArchivedExercise,
@@ -32,7 +31,6 @@ import type { PayloadOf } from '../command';
 import { parseCommand } from '../command';
 import { COMMAND_KIND } from '../vocabulary';
 
-const clock = fixedClock();
 const USER = TEST_ID.User;
 const { Workouts, WorkoutExercises, WorkoutSets, Exercises, UserSettings } = TABLE_NAME;
 const CATALOG = makeCatalog(1, SQUAT, DEADLIFT, PLANK, JUMP_ROPE, CYCLING);
@@ -63,7 +61,7 @@ const add = (id: string, card: Partial<Added>) =>
 describe('StartWorkout', () => {
   it('writes a workout that runs since the given time', () => {
     const model = modelOf();
-    expect(model.execute(start(), clock).ok).toBe(true);
+    expect(model.execute(start()).ok).toBe(true);
     expect(model.rows(Workouts)).toMatchObject([
       {
         id: TEST_ID.Workout,
@@ -76,17 +74,17 @@ describe('StartWorkout', () => {
 
   it('is refused while another one runs, and not after a finished one', () => {
     const running = modelOf({ [Workouts]: [makeWorkout()] });
-    expect(running.execute(start(testUuid(100)), clock)).toEqual(refused('active_workout_exists'));
-    expect(running.execute(start(), clock)).toEqual(refused('workout_exists'));
+    expect(running.execute(start(testUuid(100)))).toEqual(refused('active_workout_exists'));
+    expect(running.execute(start())).toEqual(refused('workout_exists'));
     const finished = modelOf({ [Workouts]: [makeWorkout({ finishedAt: TEST_NOW })] });
-    expect(finished.execute(start(testUuid(100)), clock).ok).toBe(true);
+    expect(finished.execute(start(testUuid(100))).ok).toBe(true);
   });
 });
 
 describe('AddWorkoutExercise', () => {
   const added = (command: ReturnType<typeof add>, seed: Parameters<typeof modelOf>[0] = {}) => {
     const model = modelOf({ [Workouts]: [makeWorkout()], ...seed });
-    const result = model.execute(command, clock);
+    const result = model.execute(command);
     return { model, result };
   };
 
@@ -181,7 +179,7 @@ describe('AddWorkoutExercise', () => {
       { exerciseId: TEST_ID.Exercise },
     ].entries()) {
       const command = add(testUuid(200 + at), { ...exercise, sets: [startSet(300 + at)] });
-      expect(model.execute(command, clock).ok).toBe(true);
+      expect(model.execute(command).ok).toBe(true);
     }
     expect(
       model
@@ -197,7 +195,7 @@ describe('AddWorkoutExercise', () => {
   it('leaves the card as it was when the library and the settings change', () => {
     const model = modelOf({ [Workouts]: [makeWorkout()], [Exercises]: [makeExercise()] });
     const run = (command: Parameters<typeof model.execute>[0]) => {
-      expect(model.execute(command, clock).ok).toBe(true);
+      expect(model.execute(command).ok).toBe(true);
     };
     const sets = [startSet(300, { weight: 60, weightUnit: 'kg', reps: 8 })];
     run(add(TEST_ID.WorkoutExercise, { exerciseId: TEST_ID.Exercise, sets }));
@@ -300,7 +298,7 @@ const complete = (at: number, doneAt = testIsoAt(60)) =>
 describe('EditWorkoutSet', () => {
   it('changes the numbers of that set only', () => {
     const model = withSets({}, {}, {});
-    const result = model.execute(edit(0, { weight: 112.5 }), clock);
+    const result = model.execute(edit(0, { weight: 112.5 }));
     expect(result.ok && result.changes).toHaveLength(1);
     expect(numbersOf(model)).toEqual([
       [112.5, 5],
@@ -320,7 +318,7 @@ describe('EditWorkoutSet', () => {
       { weight: null, doneAt: TEST_NOW },
       { weight: null },
     );
-    expect(model.execute(edit(1, { weight: 60 }), clock).ok).toBe(true);
+    expect(model.execute(edit(1, { weight: 60 })).ok).toBe(true);
     expect(numbersOf(model)).toEqual([
       [null, 5],
       [60, 5],
@@ -333,7 +331,7 @@ describe('EditWorkoutSet', () => {
 
   it('empties that set only', () => {
     const model = withSets({}, {});
-    expect(model.execute(edit(0, { reps: null }), clock).ok).toBe(true);
+    expect(model.execute(edit(0, { reps: null })).ok).toBe(true);
     expect(numbersOf(model)).toEqual([
       [102.5, null],
       [102.5, 5],
@@ -342,12 +340,12 @@ describe('EditWorkoutSet', () => {
 
   it('refuses what the card does not record or not so much of, a done set and an unknown one', () => {
     const model = withSets({}, { doneAt: TEST_NOW });
-    expect(model.execute(edit(0, { distance: 3 }), clock)).toEqual(refused('value_not_recorded'));
-    expect(model.execute(edit(0, { weight: -5 }), clock)).toEqual(refused('value_not_recorded'));
+    expect(model.execute(edit(0, { distance: 3 }))).toEqual(refused('value_not_recorded'));
+    expect(model.execute(edit(0, { weight: -5 }))).toEqual(refused('value_not_recorded'));
     // Within the bound of pounds, over that of kilograms.
-    expect(model.execute(edit(0, { weight: 1500 }), clock)).toEqual(refused('value_not_recorded'));
-    expect(model.execute(edit(1, { reps: 6 }), clock)).toEqual(refused('workout_set_done'));
-    expect(model.execute(edit(9, { reps: 6 }), clock)).toEqual(refused('workout_set_not_found'));
+    expect(model.execute(edit(0, { weight: 1500 }))).toEqual(refused('value_not_recorded'));
+    expect(model.execute(edit(1, { reps: 6 }))).toEqual(refused('workout_set_done'));
+    expect(model.execute(edit(9, { reps: 6 }))).toEqual(refused('workout_set_not_found'));
     expect(parseCommand(edit(0, {})).ok).toBe(false);
   });
 });
@@ -355,7 +353,7 @@ describe('EditWorkoutSet', () => {
 describe('CompleteWorkoutSet', () => {
   it('records the time and leaves the numbers and the other sets', () => {
     const model = withSets({ weight: 112.5 }, {});
-    const result = model.execute(complete(0), clock);
+    const result = model.execute(complete(0));
     expect(result.ok && result.changes).toHaveLength(1);
     expect(model.getWorkoutSets([TEST_ID.WorkoutExercise])).toMatchObject([
       { weight: 112.5, reps: 5, doneAt: '2026-01-05T10:01:00.000Z' },
@@ -365,14 +363,12 @@ describe('CompleteWorkoutSet', () => {
 
   it('is refused while a number is empty, a second time, and in a finished workout', () => {
     const model = withSets({ reps: null }, {});
-    expect(model.execute(complete(0), clock)).toEqual(refused('workout_set_incomplete'));
-    expect(model.execute(complete(1), clock).ok).toBe(true);
-    expect(model.execute(complete(1, testIsoAt(90)), clock)).toEqual(refused('workout_set_done'));
+    expect(model.execute(complete(0))).toEqual(refused('workout_set_incomplete'));
+    expect(model.execute(complete(1)).ok).toBe(true);
+    expect(model.execute(complete(1, testIsoAt(90)))).toEqual(refused('workout_set_done'));
     expect(model.rows(WorkoutSets)).toMatchObject([{ doneAt: null }, { doneAt: testIsoAt(60) }]);
     const finished = makeWorkout({ finishedAt: TEST_NOW });
-    model.commit([
-      { table: Workouts, op: 'upsert', id: finished.id, row: finished, clientTs: TEST_NOW },
-    ]);
-    expect(model.execute(complete(0), clock)).toEqual(refused('workout_finished'));
+    model.commit([{ table: Workouts, op: 'upsert', id: finished.id, row: finished }]);
+    expect(model.execute(complete(0))).toEqual(refused('workout_finished'));
   });
 });

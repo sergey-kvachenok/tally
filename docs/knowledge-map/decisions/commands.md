@@ -5,9 +5,6 @@ Binding rules of the command vocabulary. What each gesture does: the requirement
 This file holds only what the requirements leave to the implementation; a step that adds a command
 adds its rules here.
 
-Still in the code until step 3a: the envelope a command was sent in (its id, the phone, the time,
-the source), the check of its size and the answers of the server. Nothing of it is extended.
-
 - **A command is a kind and a payload.** It is applied on the phone at once, in one transaction with
   the rows it changes, and is neither stored nor sent: what lasts is the rows. All ids of new
   entities are UUID v4 inside the payload, and a time that is a fact is a field of the payload,
@@ -16,7 +13,7 @@ the source), the check of its size and the answers of the server. Nothing of it 
   restores every domain field (a restore carries the full rows; same-kind inverses carry the
   previous values of exactly the patched fields).
 - **Inverse carries kind + payload only,** like every command; the undoing gesture dispatches it.
-- **Apply seam.** An applier is pure: `(ReadModel, Command, clock) → ApplyResult`, reading only
+- **Apply seam.** An applier is pure: `(ReadModel, Command) → ApplyResult`, reading only
   through `ReadModel` and writing only `RowChange[]` (camelCase rows, `TABLE_NAME`). The phone's
   SQLite writer and `createMemoryModel` consume the same list with `mergeRowChange`: an upsert names
   every field of the row, an update the ones it changes. Children are deleted explicitly, never by
@@ -94,7 +91,7 @@ the source), the check of its size and the answers of the server. Nothing of it 
   outside the archive once, in the new order, and brings the ids for the places that have no row yet; the
   applier refuses a group there is not, one in the archive, one named twice and one left out. It writes
   only the places that change (`data-model.md`, "The place of a group is a row of its own"), so the order
-  the groups already have is nothing to send. It has no inverse: the requirements give the order no
+  the groups already have writes nothing. It has no inverse: the requirements give the order no
   «Отменить» («4.1а»).
 - **What the form shows is not what it saves.** A weight stored in the other unit is shown converted and
   rounded, so the form takes the stored sets through `openedSets` and gives them to the command through

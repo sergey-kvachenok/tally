@@ -9,8 +9,8 @@ export type StoredSet = z.infer<typeof storedSetSchema>;
 
 /**
  * The sets of a command that brings stored rows back, each at its place. What a table holds is taken, not
- * only what a form saves: after «Убрать» there may be a set too many, two at one place, or one of another
- * type (decisions/offline.md, "The user decides about a refusal"), and «Отменить» brings back that too.
+ * only what a form saves: a set too many, two at one place or one of another type come back too
+ * (decisions/commands.md, "An own exercise is deleted with its sets by one command").
  */
 export const storedSetsSchema = z.array(
   z.strictObject(storedSetSchema.shape).superRefine(keepsRowRules(PLANNED_SET_RULES)),

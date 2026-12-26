@@ -9,7 +9,6 @@ import {
   tabScreenTestId,
 } from '@tally/shared/model';
 import {
-  fixedClock,
   JUMP_ROPE,
   makeCatalog,
   makeArchivedExercise,
@@ -18,7 +17,6 @@ import {
   makeSettings,
   PLANK,
   SQUAT,
-  TEST_ID,
   testUuid,
 } from '@tally/shared/testing';
 import { router } from 'expo-router';
@@ -28,22 +26,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PART_TEST_ID } from '@/components/ui';
 import { readCatalog, type ShippedCatalog, storeShippedCatalog } from '@/lib/db/catalog-store';
 import { SHIPPED_CATALOG } from '@/lib/db/shipped-catalog';
-import { SYNC_META_KEY, writeSyncMeta } from '@/lib/db/sync-meta';
 import { openMigratedNodeDb } from '@/lib/db/testing/node-local-db';
-import { createRuntime } from '@/lib/runtime/create-runtime';
 import { INITIAL_APP_STATE } from '@/lib/store/app-state';
 import { appStore } from '@/lib/store/app-store';
 import { showCatalog, shownCatalogStore } from '@/lib/store/shown-catalog-store';
-import { toastStore } from '@/lib/store/toast-store';
-import {
-  controlledFetch,
-  jsonResponse,
-  memoryStorage,
-  persistedSession,
-  rowsResponse,
-  testServerClient,
-} from '@/lib/sync/testing/controlled-server';
-import { manualTimers, settle } from '@/lib/sync/testing/manual-timers';
 import { mount, type Mounted } from '@/testing/render-harness';
 import { gesturesOn, labelOf } from '@/testing/screen-gestures';
 
@@ -611,68 +597,17 @@ describe('the catalog behind the screens', () => {
     expect(find(LIBRARY_TEST_ID.NothingFound)).not.toBeNull();
   });
 
-  it('a change the server sends reaches an open screen; the row it does not change renders no more', async () => {
-    const db = openMigratedNodeDb();
-    writeSyncMeta(db, SYNC_META_KEY.UserId, TEST_ID.User);
-    const storage = memoryStorage();
-    storage.setSession(persistedSession(TEST_ID.User));
-    const name = (locale: string, text: string) => ({ exercise_slug: 'plank', locale, name: text });
-    const server = controlledFetch(({ read }) =>
-      read === undefined
-        ? jsonResponse(200, { open: true })
-        : rowsResponse([
-            {
-              slug: 'plank',
-              type: 'time',
-              equipment: null,
-              muscle_group: 'core',
-              records_distance: false,
-              records_time: false,
-              records_reps: false,
-              is_retired: false,
-              catalog_version: 2,
-              catalog_exercise_names: [
-                name('ru', 'Планка на прямых руках'),
-                name('en', 'High plank'),
-                name('pl', 'Deska wysoka'),
-              ],
-              catalog_exercise_synonyms: [],
-            },
-          ]),
-    );
-    const timers = manualTimers();
-    let ids = 500;
-    const { sync } = createRuntime({
-      db,
-      store: appStore,
-      toasts: toastStore,
-      shownCatalog: shownCatalogStore,
-      client: testServerClient(storage, server.fetch, timers),
-      deviceId: TEST_ID.Device,
-      locale: 'ru',
-      shippedCatalog: makeCatalog(1, PLANK, { ...SQUAT, muscleGroup: PLANK.muscleGroup }),
-      clock: fixedClock(),
-      newId: () => testUuid((ids += 1)),
-      timers,
-      report: (kind) => {
-        throw new Error(kind);
-      },
-      nameUser: () => undefined,
-      isActive: () => true,
-    });
+  it('a changed catalog reaches an open screen; the row it does not change renders no more', () => {
+    const squat = { ...SQUAT, muscleGroup: PLANK.muscleGroup };
+    show(makeCatalog(1, PLANK, squat));
     m = mount(<GroupScreen groupKey={MUSCLE_GROUP.Core} />);
     expect(labels(ROW)).toEqual(['Планка, Время', 'Присед, Вес']);
     m.reset();
-    await act(async () => {
-      sync.resume();
-      timers.advance(0);
-      await vi.waitFor(() => {
-        expect(server.reads()).toHaveLength(1);
-      });
-      await settle();
+    const names = { ...PLANK.names, ru: 'Планка на прямых руках' };
+    act(() => {
+      show(makeCatalog(1, PLANK, squat), makeCatalog(2, { ...PLANK, names }, squat));
     });
     expect(labels(ROW)).toEqual(['Планка на прямых руках, Время', 'Присед, Вес']);
     expect(Object.fromEntries(m.renders)).toEqual({ ExerciseRow: 1 });
-    sync.pause();
   });
 });

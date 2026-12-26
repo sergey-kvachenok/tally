@@ -1,5 +1,5 @@
 import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
-import { makeSettings, TEST_ID } from '@tally/shared/testing';
+import { makeSettings, TEST_ID, TEST_NOW } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { createSqliteReadModel } from './sqlite-read-model';
@@ -11,7 +11,7 @@ describe('the SQLite read model', () => {
   it('reads the settings row with its booleans and answers null for another user', () => {
     const db = openMigratedNodeDb();
     const settings = makeSettings({ restTimerEnabled: false });
-    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }));
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }), TEST_NOW);
     const model = createSqliteReadModel(db, TEST_ID.User);
     expect(model.getSettings(TEST_ID.User)).toMatchObject(settings);
     expect(model.getSettings(TEST_ID.OtherUser)).toBeNull();
@@ -20,7 +20,7 @@ describe('the SQLite read model', () => {
   it('stores each storage kind with its SQLite type and reads the values back', () => {
     const db = openMigratedNodeDb();
     const settings = makeSettings({ theme: 'night', restTimerEnabled: true, defaultRestSec: 95 });
-    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }));
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }), TEST_NOW);
     const C = columnNamesOf(userSettingsSchema);
     const [types] = db.all(
       `SELECT typeof(${C.theme}) AS text, typeof(${C.defaultRestSec}) AS integer,

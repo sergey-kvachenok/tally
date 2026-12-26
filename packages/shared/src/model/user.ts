@@ -15,8 +15,8 @@ import {
 import { restSecondsSchema, uuidSchema } from './row-fields';
 
 // Boundary shape of the user's settings row (requirements 8); the type is inferred, never
-// hand-written twice. These fields are what UpdateSettings may patch; the row's clocks are the
-// sync's.
+// hand-written twice. These fields are what UpdateSettings may patch; the store fills the
+// row's clocks.
 
 export const userSettingsSchema = z.object({
   userId: uuidSchema,

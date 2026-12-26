@@ -1,7 +1,7 @@
 import type { LocalDb } from '../db/local-db';
 import { createSqliteReadModel } from '../db/sqlite-read-model';
 import type { AppStore } from './app-store';
-import { projectInto, refreshPending } from './store-writes';
+import { projectInto } from './store-writes';
 import { TOAST_KIND, type ToastRequest, type ToastStore } from './toast-store';
 
 // One gesture of several dispatches: one SQLite transaction, one store notification, one
@@ -28,14 +28,13 @@ export const mergeToasts = (shown: readonly ToastRequest[]): ToastRequest | null
   if (refusal !== undefined) return refusal;
   const undos = shown.flatMap((t) => (t.kind === TOAST_KIND.Undo ? [t] : []));
   const inverses = [...undos].reverse().flatMap((t) => t.inverses);
-  return { id: last.id, kind: TOAST_KIND.Undo, message: last.message, inverses };
+  return { kind: TOAST_KIND.Undo, message: last.message, inverses };
 };
 
 export const createGestureRunner = (deps: GestureDeps): GestureRunner => {
   let depth = 0;
   const restore = () => {
     projectInto(deps.store, createSqliteReadModel(deps.db, deps.userId));
-    refreshPending(deps.store, deps.db);
   };
   return (fn) => {
     // A nested gesture is part of the outer one: the outer one merges and restores.

@@ -8,8 +8,7 @@ paths:
 
 # State model invariants (Zustand + SQLite)
 
-Still in the code: the sync and the queue of commands until step 3a, the owner and the clocks of the
-rows until step 3b. Nothing of it is extended.
+Still in the code: the owner and the clocks of the rows until step 3b. Nothing of it is extended.
 
 - **`dispatch(command)`** validates with Zod, takes new ids from the injected allocator (`newId`),
   applies the command to SQLite and the store in one transaction and shows its toast. A command that
@@ -20,7 +19,7 @@ rows until step 3b. Nothing of it is extended.
 - **Local table shapes are generated** from their Zod row schemas (`decisions/data-model.md`, "Table
   shapes have one owner"; the storage mapper and the stored row schemas:
   `packages/shared/src/model/table-shape`; the tables and indexes the phone keeps:
-  `apps/mobile/src/lib/db/schema/local-tables.ts`, `local.ts`). A shape change edits the row schema
+  `apps/mobile/src/lib/db/schema/local-tables.ts`). A shape change edits the row schema
   and runs the generator through its package script (the root `package.json`):
   `scripts/generate-local-schema.mjs` writes migration 1, never written by hand. `pnpm test` fails
   when the committed migration differs from what the row schemas render, and when the replayed

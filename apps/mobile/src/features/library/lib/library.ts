@@ -22,7 +22,7 @@ import {
 } from '@tally/shared/model';
 
 import type { Catalog, CatalogExercise } from '@/lib/db/catalog-view';
-import type { Projection } from '@/lib/store/app-state';
+import type { AppState } from '@/lib/store/app-state';
 
 import { madeOnce } from './made-once';
 
@@ -56,7 +56,7 @@ export type Library = {
 
 /** What of the user's a library is made of, as the store has it. */
 export type LibraryRows = Pick<
-  Projection,
+  AppState,
   | 'exercises'
   | 'exerciseEdits'
   | 'archivedExercises'

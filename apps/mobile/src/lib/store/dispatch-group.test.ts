@@ -1,12 +1,11 @@
-import { COMMAND_KIND, COMMAND_SOURCE, type InverseCommand } from '@tally/shared/commands';
+import { COMMAND_KIND, type Command } from '@tally/shared/commands';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { describe, expect, it } from 'vitest';
 
-import { countPending } from '../db/outbox';
+import { snapshotLocalDb } from '../db/testing/snapshot';
 import { createDispatchGroup, runInverses } from './dispatch-group';
 import { createHarness, settingsInput } from './testing/harness';
 
-const ui = COMMAND_SOURCE.Ui;
 const message = { key: MESSAGE_KEY.ToastUpdateSettings };
 
 const setup = () => {
@@ -34,21 +33,20 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
       { restTimerEnabled: true },
       { theme: 'chalk' },
     ]);
-    expect(runInverses(h.dispatch, toast.inverses, ui, h.gesture)).toBe(true);
+    expect(runInverses(h.dispatch, toast.inverses, h.gesture)).toBe(true);
     expect(settingsOf(h)).toEqual({ theme: 'chalk', restTimerEnabled: true });
   });
 
   it('a failing command rolls back the ones already applied and says the gesture failed', () => {
     const { h, group } = setup();
-    const pending = countPending(h.db);
+    const before = snapshotLocalDb(h.db);
     const results = group(
       [settingsInput({ theme: 'night' }), settingsInput({ defaultRestSec: -1 })],
       message,
     );
     expect(results.map((r) => r.ok)).toEqual([false, false]);
     expect(settingsOf(h)).toEqual({ theme: 'chalk', restTimerEnabled: true });
-    expect(countPending(h.db)).toBe(pending);
-    expect(h.store.getState().sync.pending).toBe(pending);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
     expect(h.toasts.getState().current).toMatchObject({
       kind: 'refusal',
       message: { key: MESSAGE_KEY.ToastGestureFailed },
@@ -58,13 +56,12 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
   it('a failing inverse rolls the whole undo back (nothing half undone)', () => {
     const { h } = setup();
     h.dispatch(settingsInput({ theme: 'night' }));
-    const pending = countPending(h.db);
+    const before = snapshotLocalDb(h.db);
     const back = { kind: COMMAND_KIND.UpdateSettings, payload: { theme: 'chalk' } } as const;
     // An empty patch is refused by validation: the undo stops there.
-    const broken = { kind: COMMAND_KIND.UpdateSettings, payload: {} } as InverseCommand;
-    expect(runInverses(h.dispatch, [back, broken], ui, h.gesture)).toBe(false);
+    const broken = { kind: COMMAND_KIND.UpdateSettings, payload: {} } as Command;
+    expect(runInverses(h.dispatch, [back, broken], h.gesture)).toBe(false);
     expect(settingsOf(h).theme).toBe('night');
-    expect(countPending(h.db)).toBe(pending);
-    expect(h.store.getState().sync.pending).toBe(pending);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
   });
 });
