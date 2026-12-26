@@ -12,6 +12,9 @@ export type LocalDbDriver = {
   exec(sql: string): void;
   /** Whether a transaction is open: SQLite closes it by itself on some failures (a full disk). */
   inTransaction(): boolean;
+  /** SQLite's result code of a failure of this driver; null: the failure is not SQLite's. */
+  codeOf(error: unknown): number | null;
+  close(): void;
 };
 
 export type LocalDb = LocalDbDriver & {
@@ -53,6 +56,7 @@ export const withTransactions = (driver: LocalDbDriver): LocalDb => {
     }
   };
   return {
+    ...driver,
     all: (sql, params) => during(() => driver.all(sql, params)),
     run: (sql, params) => {
       during(() => {
@@ -60,7 +64,6 @@ export const withTransactions = (driver: LocalDbDriver): LocalDb => {
       });
     },
     exec,
-    inTransaction: () => driver.inTransaction(),
     transaction: <T>(fn: () => T): T => {
       const name = `tx_${depth}`;
       exec(`SAVEPOINT ${name}`);

@@ -198,6 +198,11 @@ export const MESSAGE_KEY = {
   // Failure screens: a render that threw (ErrorBoundary), a runtime that did not start.
   ErrorSomethingWrong: 'error.somethingWrong',
   ErrorStartFailed: 'error.startFailed',
+  // The database of the phone is not opened: a newer app wrote it, or it is broken.
+  ErrorNewerDatabase: 'error.newerDatabase',
+  ErrorNewerDatabaseDetail: 'error.newerDatabase.detail',
+  ErrorDamagedDatabase: 'error.damagedDatabase',
+  ErrorDamagedDatabaseDetail: 'error.damagedDatabase.detail',
   // Toasts: after a command (the "Undo" toast), after a failed gesture or undo.
   ToastUpdateSettings: 'toast.updateSettings',
   ToastGestureFailed: 'toast.gestureFailed',

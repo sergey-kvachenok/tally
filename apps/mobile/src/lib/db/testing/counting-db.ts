@@ -28,6 +28,7 @@ export const countingDb = (raw: LocalDb): CountingDb => {
     ops[key] = (ops[key] ?? 0) + 1;
   };
   const counted = withTransactions({
+    ...raw,
     all: (sql, params = []) => {
       count(sql);
       return raw.all(sql, params);
@@ -40,7 +41,6 @@ export const countingDb = (raw: LocalDb): CountingDb => {
       count(sql);
       raw.exec(sql);
     },
-    inTransaction: () => raw.inTransaction(),
   });
   return {
     ...counted,

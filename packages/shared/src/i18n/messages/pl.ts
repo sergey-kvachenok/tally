@@ -201,6 +201,12 @@ export const pl: Messages = {
   [MESSAGE_KEY.Retry]: 'Spróbuj ponownie',
   [MESSAGE_KEY.ErrorSomethingWrong]: 'Coś poszło nie tak',
   [MESSAGE_KEY.ErrorStartFailed]: 'Nie udało się uruchomić',
+  [MESSAGE_KEY.ErrorNewerDatabase]: 'Potrzebna jest nowa wersja Tally',
+  [MESSAGE_KEY.ErrorNewerDatabaseDetail]:
+    'Dane w telefonie zapisała nowsza wersja. Zaktualizuj aplikację, dane są na miejscu.',
+  [MESSAGE_KEY.ErrorDamagedDatabase]: 'Dane są uszkodzone',
+  [MESSAGE_KEY.ErrorDamagedDatabaseDetail]:
+    'Tally nie może ich odczytać. Niczego nie usunięto ani nie zmieniono.',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Ustawienia zapisane',
   [MESSAGE_KEY.ToastGestureFailed]: 'Nie udało się, nic nie zmieniono',
   [MESSAGE_KEY.ToastUndoFailed]: 'Nie udało się cofnąć',

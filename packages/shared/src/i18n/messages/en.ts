@@ -203,6 +203,11 @@ export const en: Messages = {
   [MESSAGE_KEY.Retry]: 'Try again',
   [MESSAGE_KEY.ErrorSomethingWrong]: 'Something went wrong',
   [MESSAGE_KEY.ErrorStartFailed]: 'Could not start',
+  [MESSAGE_KEY.ErrorNewerDatabase]: 'Tally needs an update',
+  [MESSAGE_KEY.ErrorNewerDatabaseDetail]:
+    'The data on this phone was written by a newer version. Update the app, your data is still here.',
+  [MESSAGE_KEY.ErrorDamagedDatabase]: 'The data is damaged',
+  [MESSAGE_KEY.ErrorDamagedDatabaseDetail]: 'Tally cannot read it. Nothing was deleted or changed.',
   [MESSAGE_KEY.ToastUpdateSettings]: 'Settings saved',
   [MESSAGE_KEY.ToastGestureFailed]: 'That did not work; nothing changed',
   [MESSAGE_KEY.ToastUndoFailed]: 'Could not undo',

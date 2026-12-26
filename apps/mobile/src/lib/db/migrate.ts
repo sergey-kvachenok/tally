@@ -1,7 +1,8 @@
 import type { LocalDb } from './local-db';
 import { LOCAL_MIGRATIONS } from './migrations';
 
-const versionOf = (db: LocalDb): number =>
+/** The version a database was brought to; 0: a new one. */
+export const versionOf = (db: LocalDb): number =>
   Number(db.all('PRAGMA user_version')[0]?.user_version ?? 0);
 
 /**

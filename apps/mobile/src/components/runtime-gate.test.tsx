@@ -1,7 +1,10 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { openMigratedNodeDb } from '@/lib/db/testing/node-local-db';
+import { DATABASE_REFUSAL, DatabaseRefused } from '@/lib/db/database-refused';
+import type { LocalDb } from '@/lib/db/local-db';
+import { openDatabase } from '@/lib/db/open-database';
+import { nodeDriver, openMigratedNodeDb } from '@/lib/db/testing/node-local-db';
 import { dispatchCommand, registerDispatcher } from '@/lib/store/dispatcher-registry';
 import { settingsInput } from '@/lib/store/testing/harness';
 import { mount, type Mounted } from '@/testing/render-harness';
@@ -71,6 +74,36 @@ describe('RuntimeGate', () => {
     expect(logged).toHaveBeenCalledWith(`[tally] runtime: did not start: ${MIGRATION_ERROR}`);
   });
 
+  it.each([
+    [
+      DATABASE_REFUSAL.Newer,
+      'Нужна новая версия Tally',
+      'Данные на телефоне записаны более новой версией. Обновите приложение, данные на месте.',
+      'the database is newer than the app',
+    ],
+    [
+      DATABASE_REFUSAL.Damaged,
+      'Данные повреждены',
+      'Tally не может их прочитать. Ничего не удалено и не изменено.',
+      'the database is damaged',
+    ],
+  ])('says what is wrong with a database that is %s, and reports it', async (...c) => {
+    const [reason, title, detail, operation] = c;
+    db.open.mockImplementation(() => {
+      throw new DatabaseRefused(reason, 'why');
+    });
+    mountGate();
+    await settle();
+    // The runtime starts once per process: this start is the one of "Try again".
+    tapRetry();
+    await settle();
+    expect(byTestId(RUNTIME_FAILED_TEST_ID)?.textContent).toContain(title);
+    expect(byTestId(`${RUNTIME_FAILED_TEST_ID}-detail`)?.textContent).toBe(detail);
+    expect(logged).toHaveBeenLastCalledWith(
+      `[tally] runtime: ${operation}: the database is ${reason}: why`,
+    );
+  });
+
   it('starts again on "Try again"', async () => {
     mountGate();
     await settle();
@@ -79,6 +112,62 @@ describe('RuntimeGate', () => {
     await settle();
     expect(db.open.mock.calls.length).toBe(calls + 1);
     expect(byTestId(RUNTIME_FAILED_TEST_ID)).not.toBeNull();
+  });
+
+  it('replaces the app once its database is found broken, and takes no command until it opens', async () => {
+    const opened: LocalDb[] = [];
+    const closed: number[] = [];
+    /** The connection that is found broken, by its number. */
+    let broken = -1;
+    db.open.mockImplementation((onDamaged: (refused: DatabaseRefused) => void) => {
+      const raw = nodeDriver();
+      const n = opened.length;
+      const all: LocalDb['all'] = (sql, params) => {
+        if (n === broken) throw Object.assign(new Error('x'), { errcode: 11 });
+        return raw.all(sql, params);
+      };
+      const close = () => {
+        closed.push(n);
+        raw.close();
+      };
+      const connect = () => ({ ...raw, all, close });
+      const next = openDatabase({ sizes: () => ({ main: 0, journal: 0 }), connect }, onDamaged);
+      opened.push(next);
+      return next;
+    });
+    const night = settingsInput({ theme: 'night' });
+    try {
+      mountGate();
+      await settle();
+      tapRetry();
+      await settle();
+      expect(byTestId('app')).not.toBeNull();
+      broken = 0;
+      logged.mockReset();
+      act(() => {
+        expect(dispatchCommand(night).ok).toBe(false);
+      });
+      expect(byTestId(RUNTIME_FAILED_TEST_ID)?.textContent).toContain('Данные повреждены');
+      expect(byTestId('app')).toBeNull();
+      // One failure is one report.
+      expect(logged).toHaveBeenCalledOnce();
+      expect(dispatchCommand(night)).toMatchObject({ reason: 'not_ready' });
+      tapRetry();
+      await settle();
+      expect(byTestId('app')).not.toBeNull();
+      expect(dispatchCommand(night).ok).toBe(true);
+      // The connection of the lost runtime was closed.
+      expect(opened).toHaveLength(2);
+      expect(closed).toEqual([0]);
+      // Lost again, so that the next test starts one.
+      broken = 1;
+      act(() => {
+        dispatchCommand(settingsInput({ theme: 'clay' }));
+      });
+      expect(byTestId('app')).toBeNull();
+    } finally {
+      registerDispatcher(null, (fn) => fn());
+    }
   });
 
   it('asks nothing of a network to start and to take a change', async () => {
