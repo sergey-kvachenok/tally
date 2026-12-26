@@ -168,12 +168,22 @@ export const LAYOUT = {
   stepper: { button: 46, field: 86, gap: 8, labelLeast: 75 },
   /**
    * An icon that acts alone, one in a box, one that ends a row, one beside a value, one that begins a line of small text, one in a chip, one in small text; `mark`:
-   * the sign of a thing done, on its button. `strokes`: a stroke of its own.
+   * the sign of a thing done, on its button; `inRow`: the same in a row. `strokes`: a stroke of its own.
    */
   icon: {
-    size: { alone: 22, boxed: 20, end: 18, value: 16, line: 15, chip: 14, inText: 11, mark: 24 },
+    size: {
+      alone: 22,
+      boxed: 20,
+      end: 18,
+      value: 16,
+      line: 15,
+      chip: 14,
+      inText: 11,
+      mark: 24,
+      inRow: 15,
+    },
     stroke: 2,
-    strokes: { inText: 3, mark: 2.8 },
+    strokes: { inText: 3, mark: 2.8, inRow: 2.6 },
   },
   /** A round button that is an icon alone, on a screen and inside a field, where it is its whole touch zone. */
   iconButton: { alone: 44, inField: TOUCH.minDp },
@@ -244,6 +254,8 @@ export const LAYOUT = {
     end: 28,
     headMinHeight: 34,
     rowMinHeight: 52,
+    /** The round sign of a done set, in the room at the end. */
+    check: 24,
     open: { vertical: 6, outside: 4, top: 2, side: 12, bottom: 4, radius: 14, headMinHeight: 42 },
     remove: { gap: 4, padding: 6, side: 8, radius: 10 },
     add: { top: 10, bottom: 12, hintBottom: 13 },

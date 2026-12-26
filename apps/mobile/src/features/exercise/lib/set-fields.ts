@@ -21,6 +21,7 @@ import {
   SET_TIME_MAX_SEC,
   SET_TIME_MIN_SEC,
   SET_TIME_STEP_SEC,
+  type SetNumbers,
   type SetValues,
   setValuesShape,
   WEIGHT_STEP_MAX,
@@ -40,6 +41,9 @@ export type SetUnits = {
   readonly weightStep: number;
   readonly distanceUnit: DistanceUnit;
 };
+
+/** A set of a list, planned or of a workout. */
+export type ListedSet = SetNumbers & { readonly id: string };
 
 export type SetFieldLook = {
   readonly field: SetField;

@@ -64,6 +64,9 @@ export const MESSAGE_KEY = {
   ExerciseHintAddedWeight: 'exercise.hint.addedWeight',
   ExerciseHintSets: 'exercise.hint.sets',
   SetNumber: 'set.number',
+  /** Of a set that is done, for a screen reader. */
+  SetNumberDone: 'set.numberDone',
+  SetsAll: 'set.all',
   SetAdd: 'set.add',
   SetAddLabel: 'set.add.label',
   SetsLimit: 'sets.limit',
@@ -155,6 +158,7 @@ export const MESSAGE_KEY = {
   WorkoutAddTitle: 'workout.add.title',
   UnfoldAll: 'action.unfoldAll',
   FoldAll: 'action.foldAll',
+  Fold: 'action.fold',
   SetsDone: 'sets.done',
   DidOne: 'plural.did.one',
   DidFew: 'plural.did.few',

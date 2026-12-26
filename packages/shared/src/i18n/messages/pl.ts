@@ -61,6 +61,8 @@ export const pl: Messages = {
   [MESSAGE_KEY.ExerciseHintSets]:
     'Dotknij serii, aby ustawić ją osobno. Tak ćwiczenie trafi do każdego nowego treningu; zmiany w treningu zostają w nim.',
   [MESSAGE_KEY.SetNumber]: 'Seria {number}',
+  [MESSAGE_KEY.SetNumberDone]: 'Seria {number}, zrobiona',
+  [MESSAGE_KEY.SetsAll]: 'Wszystkie serie',
   [MESSAGE_KEY.SetAdd]: 'Seria',
   [MESSAGE_KEY.SetAddLabel]: 'Dodaj serię',
   [MESSAGE_KEY.SetsLimit]: 'Nie więcej niż {max} serii',
@@ -157,6 +159,7 @@ export const pl: Messages = {
   [MESSAGE_KEY.WorkoutAddTitle]: 'Dodaj ćwiczenie',
   [MESSAGE_KEY.UnfoldAll]: 'Rozwiń wszystkie',
   [MESSAGE_KEY.FoldAll]: 'Zwiń wszystkie',
+  [MESSAGE_KEY.Fold]: 'Zwiń',
   [MESSAGE_KEY.SetsDone]: '{did} {done} z {count} {sets}',
   [MESSAGE_KEY.DidOne]: 'zrobiona',
   [MESSAGE_KEY.DidFew]: 'zrobione',

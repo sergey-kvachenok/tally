@@ -61,6 +61,8 @@ export const ru: Messages = {
   [MESSAGE_KEY.ExerciseHintSets]:
     'Тап по подходу — настроить его отдельно. Так упражнение попадёт в каждую новую тренировку; изменения в тренировке остаются в ней.',
   [MESSAGE_KEY.SetNumber]: 'Подход {number}',
+  [MESSAGE_KEY.SetNumberDone]: 'Подход {number}, сделан',
+  [MESSAGE_KEY.SetsAll]: 'Все подходы',
   [MESSAGE_KEY.SetAdd]: 'Подход',
   [MESSAGE_KEY.SetAddLabel]: 'Добавить подход',
   [MESSAGE_KEY.SetsLimit]: 'Не больше {max} подходов',
@@ -155,6 +157,7 @@ export const ru: Messages = {
   [MESSAGE_KEY.WorkoutAddTitle]: 'Добавить упражнение',
   [MESSAGE_KEY.UnfoldAll]: 'Развернуть все',
   [MESSAGE_KEY.FoldAll]: 'Свернуть все',
+  [MESSAGE_KEY.Fold]: 'Свернуть',
   [MESSAGE_KEY.SetsDone]: '{did} {done} из {count} {sets}',
   [MESSAGE_KEY.DidOne]: 'сделан',
   [MESSAGE_KEY.DidFew]: 'сделано',

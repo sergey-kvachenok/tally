@@ -8,10 +8,12 @@ type Props = {
   /** One per number of a set. */
   readonly cells: readonly ReactNode[];
   readonly minHeight: number;
+  /** In the room at the end. */
+  readonly end?: ReactNode;
 };
 
 /** A line of the list of sets: the set's number, its numbers in equal columns, and the room at the end. */
-export const SetColumns = ({ first, cells, minHeight }: Props) => {
+export const SetColumns = ({ first, cells, minHeight, end }: Props) => {
   const { setList } = useTheme().theme.layout;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight }}>
@@ -21,7 +23,7 @@ export const SetColumns = ({ first, cells, minHeight }: Props) => {
           {cell}
         </View>
       ))}
-      <View style={{ width: setList.end }} />
+      <View style={{ width: setList.end, alignItems: 'center' }}>{end}</View>
     </View>
   );
 };
