@@ -4,6 +4,7 @@ import {
   catalogExerciseRowShape,
   columnNamesOf,
   ROW_SCHEMAS,
+  RUNNING_WHILE_NULL,
   SETTINGS_ROW,
   TABLE_NAME,
   type TableName,
@@ -50,7 +51,7 @@ const { exerciseId: EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.exercise_sets);
 const { editsId: EDITS_ID } = columnNamesOf(ROW_SCHEMAS.exercise_edit_sets);
 const { workoutId: WORKOUT_ID } = columnNamesOf(ROW_SCHEMAS.workout_exercises);
 const { workoutExerciseId: WORKOUT_EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.workout_sets);
-const { finishedAt: FINISHED_AT } = columnNamesOf(ROW_SCHEMAS.workouts);
+const { [RUNNING_WHILE_NULL]: RUNNING_COLUMN } = columnNamesOf(ROW_SCHEMAS.workouts);
 const { exerciseSlug: EXERCISE_SLUG } = columnNamesOf(z.object(catalogExerciseRowShape));
 
 type CatalogExerciseTable = typeof TABLE_NAME.ExerciseEdits | typeof TABLE_NAME.ArchivedExercises;
@@ -67,7 +68,7 @@ const ofCatalogExercise = <T extends CatalogExerciseTable>(
 
 /** The running workout: the table's partial unique index refuses another. */
 const runningWorkout = (db: LocalDb): TableRow[typeof TABLE_NAME.Workouts] | null => {
-  const [row] = db.all(`SELECT * FROM ${TABLE_NAME.Workouts} WHERE ${FINISHED_AT} IS NULL`);
+  const [row] = db.all(`SELECT * FROM ${TABLE_NAME.Workouts} WHERE ${RUNNING_COLUMN} IS NULL`);
   return row === undefined
     ? null
     : (fromSqlRow(TABLE_NAME.Workouts, row) as unknown as TableRow[typeof TABLE_NAME.Workouts]);

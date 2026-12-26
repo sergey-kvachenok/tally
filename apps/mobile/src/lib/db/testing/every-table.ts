@@ -32,4 +32,4 @@ export const EVERY_TABLE = {
   [TABLE_NAME.Workouts]: [makeWorkout()],
   [TABLE_NAME.WorkoutExercises]: [makeWorkoutExercise()],
   [TABLE_NAME.WorkoutSets]: [makeWorkoutSet({ reps: 8, doneAt: TEST_NOW })],
-} satisfies MemorySeed;
+} satisfies Required<MemorySeed>;

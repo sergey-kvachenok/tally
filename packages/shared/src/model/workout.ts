@@ -26,8 +26,11 @@ export const WORKOUT_RULES: readonly RowRule<keyof Workout>[] = [
   { field: 'finishedAt', notBefore: 'startedAt' },
 ];
 
-export const isRunning = ({ finishedAt }: Pick<Workout, 'finishedAt'>): boolean =>
-  finishedAt === null;
+/** A workout runs while this field of it is empty: the one rule of the code, the index and the queries. */
+export const RUNNING_WHILE_NULL = 'finishedAt' satisfies keyof Workout;
+
+export const isRunning = (workout: Pick<Workout, typeof RUNNING_WHILE_NULL>): boolean =>
+  workout[RUNNING_WHILE_NULL] === null;
 
 /** The exercise a card is about: one of the catalog, or one of the user's own. */
 export const cardExerciseShape = {

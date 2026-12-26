@@ -92,6 +92,14 @@ const declaredIndexes = (table: string): IndexSpec[] =>
     .sort((a, b) => a.name.localeCompare(b.name));
 
 describe('local SQLite migrations', () => {
+  it('let one workout run: its index holds the same value in every row without an end', () => {
+    const db = openNodeLocalDb();
+    migrateLocalDb(db);
+    expect(madeBy(db, 'workouts_active_idx')).toMatch(
+      / ON workouts \(\(1\)\) WHERE finished_at IS NULL$/,
+    );
+  });
+
   it('apply from scratch once; a second run only reads user_version', () => {
     const db = countingDb(openNodeLocalDb());
     expect(migrateLocalDb(db)).toBe(LOCAL_MIGRATIONS.length);

@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import { GROUP_FIELDS } from '../group';
+import { RUNNING_WHILE_NULL } from '../workout';
 import { CATALOG_TABLE, type CatalogTableName } from './catalog-tables';
 import type { ROW_SCHEMAS } from './row-schemas';
 
@@ -112,7 +113,7 @@ export const TABLE_FACTS = {
   workouts: {
     key: 'id',
     ops: [Insert],
-    oneWhileNull: { index: 'workouts_active_idx', whileNull: 'finishedAt' },
+    oneWhileNull: { index: 'workouts_active_idx', whileNull: RUNNING_WHILE_NULL },
   },
   workout_exercises: {
     key: 'id',

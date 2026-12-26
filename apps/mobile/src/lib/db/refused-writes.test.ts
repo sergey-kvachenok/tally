@@ -1,4 +1,4 @@
-import { makeCatalog, SQUAT, testIsoAt, testUuid } from '@tally/shared/testing';
+import { makeCatalog, SQUAT, TEST_ID, testIsoAt, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { storeShippedCatalog } from './catalog-store';
@@ -48,6 +48,8 @@ const EXERCISE = 'UPDATE exercises SET';
 const REST = 'UPDATE user_settings SET default_rest_sec = ?';
 const START = 'UPDATE workouts SET started_at = ?';
 const END = 'UPDATE workouts SET finished_at = ?';
+/** Of a row no other one names. */
+const ID = 'UPDATE archived_groups SET id = ?';
 
 describe('a value outside its domain is refused', () => {
   eachOf([
@@ -70,8 +72,11 @@ describe('a value outside its domain is refused', () => {
     ['a name with a NUL in it', `${EXERCISE} name = ?`, 'a\u0000b'],
     ['a name that is bytes', `${EXERCISE} name = ?`, bytes],
     ['no name', `${EXERCISE} name = ?`, null],
-    ['an id that is a word', 'UPDATE own_groups SET id = ?', 'chest'],
-    ['an id with a tail after a NUL', 'UPDATE own_groups SET id = ?', `${NEW}\u0000x`],
+    ['an id that is a word', ID, 'chest'],
+    ['an id of no version', ID, '00000000-0000-0000-8000-000000000001'],
+    ['an id of version 9', ID, '00000000-0000-9000-8000-000000000001'],
+    ['an id of another variant', ID, '00000000-0000-4000-c000-000000000001'],
+    ['an id with a tail after a NUL', ID, `${NEW}\u0000x`],
     ['a time that is a word', START, 'bad'],
     ['a time that is now', START, 'now'],
     ['a time in another form', START, '2026-01-05 10:00:00'],
@@ -94,6 +99,9 @@ describe('a value outside its domain is refused', () => {
     ['a name of 60 characters', `${EXERCISE} name = ?`, '💪'.repeat(60)],
     ['the last moment there is', START, '9999-12-31T23:59:59.999Z'],
     ['the first one', START, '0001-01-01T00:00:00.000Z'],
+    ['an id in capitals', ID, 'ABCDEF00-0000-7000-B000-00000000000A'],
+    ['the first id there is', ID, '00000000-0000-0000-0000-000000000000'],
+    ['the last one', ID, 'ffffffff-ffff-ffff-ffff-ffffffffffff'],
     ['a leap day', START, '2028-02-29T10:00:00.000Z'],
     ['an end at the start', END, testIsoAt(0)],
   ])('and taken inside it: %s', (_name, { sql, values }) => {
@@ -143,6 +151,11 @@ describe('a row that names one that is not there is refused', () => {
     ['the group of a place', 'UPDATE group_places SET own_group_id = ?', NONE],
     ['the group in the archive', 'UPDATE archived_groups SET own_group_id = ?', NONE],
     ['the exercise of a name', 'UPDATE catalog_exercise_names SET exercise_slug = ?', 'flying'],
+    [
+      'the exercise of a synonym',
+      "INSERT INTO catalog_exercise_synonyms VALUES (?, 'ru', 'x')",
+      'flying',
+    ],
     ['a delete of an exercise a card names', 'DELETE FROM exercises'],
     ['a delete of a group its rows name', 'DELETE FROM own_groups'],
     ['a delete of a catalog exercise the user has rows of', 'DELETE FROM catalog_exercises'],
@@ -190,6 +203,34 @@ describe('a second one of what there is one of is refused', () => {
     ['row with the same key', "INSERT INTO own_groups SELECT id, 'x' FROM own_groups"],
   ])('%s', (_name, { sql, values }) => {
     refuses(sql, values, /UNIQUE constraint failed/);
+  });
+
+  it.each([
+    ['place', 'group_places', ', position', ', 0'],
+    ['row in the archive', 'archived_groups', '', ''],
+  ])('%s of a group, own or of the list', (_name, table, column, value) => {
+    const db = phone();
+    db.run(`DELETE FROM ${table}`);
+    const groups = [
+      ['chest', null],
+      [null, TEST_ID.OwnGroup],
+    ];
+    const insert = (first: number): void => {
+      for (const [n, group] of groups.entries()) {
+        db.run(
+          `INSERT INTO ${table} (id, muscle_group, own_group_id${column}) VALUES (?, ?, ?${value})`,
+          [testUuid(first + n), ...group],
+        );
+      }
+    };
+    insert(900);
+    expect(() => {
+      insert(910);
+    }).toThrow(`UNIQUE constraint failed: ${table}.muscle_group`);
+    groups.shift();
+    expect(() => {
+      insert(920);
+    }).toThrow(`UNIQUE constraint failed: ${table}.own_group_id`);
   });
 
   it('row of the edits of an exercise', () => {
