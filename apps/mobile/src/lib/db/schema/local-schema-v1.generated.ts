@@ -1,12 +1,8 @@
 // Generated from the Zod row schemas. Never edit by hand.
 
 export const LOCAL_SCHEMA_V1: readonly string[] = [
-  `CREATE TABLE IF NOT EXISTS sync_meta (
-  key TEXT NOT NULL PRIMARY KEY,
-  value TEXT NOT NULL
-);`,
   `CREATE TABLE IF NOT EXISTS user_settings (
-  user_id TEXT NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL PRIMARY KEY,
   locale TEXT NOT NULL,
   theme TEXT NOT NULL,
   theme_mode TEXT NOT NULL,
@@ -14,37 +10,25 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   weight_unit TEXT NOT NULL,
   distance_unit TEXT NOT NULL,
   rest_timer_enabled INTEGER NOT NULL,
-  default_rest_sec INTEGER NOT NULL,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  default_rest_sec INTEGER NOT NULL
 );`,
   `CREATE TABLE IF NOT EXISTS own_groups (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  name TEXT NOT NULL,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  name TEXT NOT NULL
 );`,
   `CREATE TABLE IF NOT EXISTS group_places (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
   muscle_group TEXT,
   own_group_id TEXT,
-  position INTEGER NOT NULL,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  position INTEGER NOT NULL
 );`,
   `CREATE TABLE IF NOT EXISTS archived_groups (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
   muscle_group TEXT,
-  own_group_id TEXT,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  own_group_id TEXT
 );`,
   `CREATE TABLE IF NOT EXISTS exercises (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
   name TEXT NOT NULL,
   type TEXT NOT NULL,
   muscle_group TEXT,
@@ -63,13 +47,10 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   distance_unit TEXT,
   timer_mode TEXT,
   rest_sec INTEGER,
-  note TEXT,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  note TEXT
 );`,
   `CREATE TABLE IF NOT EXISTS exercise_sets (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
   exercise_id TEXT NOT NULL,
   position INTEGER NOT NULL,
   weight REAL,
@@ -78,13 +59,10 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   distance_unit TEXT,
   reps INTEGER,
   time_sec INTEGER,
-  is_customized INTEGER NOT NULL,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  is_customized INTEGER NOT NULL
 );`,
   `CREATE TABLE IF NOT EXISTS exercise_edits (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
   exercise_slug TEXT NOT NULL,
   name TEXT,
   type TEXT,
@@ -107,13 +85,10 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   rest_sec INTEGER,
   note TEXT,
   changes_equipment INTEGER NOT NULL,
-  changes_cardio_fields INTEGER NOT NULL,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  changes_cardio_fields INTEGER NOT NULL
 );`,
   `CREATE TABLE IF NOT EXISTS exercise_edit_sets (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
   edits_id TEXT NOT NULL,
   position INTEGER NOT NULL,
   weight REAL,
@@ -122,28 +97,19 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   distance_unit TEXT,
   reps INTEGER,
   time_sec INTEGER,
-  is_customized INTEGER NOT NULL,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  is_customized INTEGER NOT NULL
 );`,
   `CREATE TABLE IF NOT EXISTS archived_exercises (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  exercise_slug TEXT NOT NULL,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  exercise_slug TEXT NOT NULL
 );`,
   `CREATE TABLE IF NOT EXISTS workouts (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
   started_at TEXT NOT NULL,
-  finished_at TEXT,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  finished_at TEXT
 );`,
   `CREATE TABLE IF NOT EXISTS workout_exercises (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
   workout_id TEXT NOT NULL,
   position INTEGER NOT NULL,
   exercise_slug TEXT,
@@ -156,22 +122,17 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   distance_unit TEXT NOT NULL,
   weight_step REAL NOT NULL,
   own_weight_step REAL,
-  uses_own_weight_step INTEGER NOT NULL,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  uses_own_weight_step INTEGER NOT NULL
 );`,
   `CREATE TABLE IF NOT EXISTS workout_sets (
   id TEXT NOT NULL PRIMARY KEY,
-  user_id TEXT NOT NULL,
   workout_exercise_id TEXT NOT NULL,
   position INTEGER NOT NULL,
   weight REAL,
   distance REAL,
   reps INTEGER,
   time_sec INTEGER,
-  done_at TEXT,
-  client_ts TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  done_at TEXT
 );`,
   `CREATE TABLE IF NOT EXISTS catalog_exercises (
   slug TEXT NOT NULL PRIMARY KEY,
@@ -196,11 +157,11 @@ export const LOCAL_SCHEMA_V1: readonly string[] = [
   synonym TEXT NOT NULL,
   PRIMARY KEY (exercise_slug, locale, synonym)
 );`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS group_places_user_id_muscle_group_key ON group_places (user_id, muscle_group);`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS group_places_user_id_own_group_id_key ON group_places (user_id, own_group_id);`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS archived_groups_user_id_muscle_group_key ON archived_groups (user_id, muscle_group);`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS archived_groups_user_id_own_group_id_key ON archived_groups (user_id, own_group_id);`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS exercise_edits_user_id_exercise_slug_key ON exercise_edits (user_id, exercise_slug);`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS archived_exercises_user_id_exercise_slug_key ON archived_exercises (user_id, exercise_slug);`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS workouts_active_idx ON workouts (user_id) WHERE finished_at IS NULL;`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS group_places_muscle_group_key ON group_places (muscle_group);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS group_places_own_group_id_key ON group_places (own_group_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS archived_groups_muscle_group_key ON archived_groups (muscle_group);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS archived_groups_own_group_id_key ON archived_groups (own_group_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS exercise_edits_exercise_slug_key ON exercise_edits (exercise_slug);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS archived_exercises_exercise_slug_key ON archived_exercises (exercise_slug);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS workouts_active_idx ON workouts ((1)) WHERE finished_at IS NULL;`,
 ];

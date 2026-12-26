@@ -181,7 +181,6 @@ export const PLANNED_SET_RULES: readonly RowRule<keyof SetValues>[] = [
 
 export const exerciseSchema = z.object({
   id: uuidSchema,
-  userId: uuidSchema,
   name: exerciseNameSchema,
   type: z.enum(EXERCISE_TYPE),
   ...groupShape,
@@ -194,11 +193,8 @@ export const EXERCISE_RULES: readonly RowRule<keyof Exercise>[] = [
   ...EXERCISE_SETTINGS_RULES,
 ];
 
-/** What the form of an exercise edits of its row: the account is not the form's. */
-export const editedExerciseSchema = exerciseSchema.omit({ userId: true });
-
 /** What is said of an exercise whoever made it, the user or the catalog. */
-export type ExerciseFields = Omit<z.infer<typeof editedExerciseSchema>, 'id'>;
+export type ExerciseFields = Omit<Exercise, 'id'>;
 
 /** Among the sets of what it belongs to, counted from 0. */
 export const setPlaceSchema = wholeBetweenSchema(
@@ -210,7 +206,6 @@ export const setPlaceSchema = wholeBetweenSchema(
 export const setRowSchemaOf = <P extends z.ZodRawShape>(parent: P) =>
   z.object({
     id: uuidSchema,
-    userId: uuidSchema,
     ...parent,
     position: setPlaceSchema,
     ...z.object(plannedSetShape).omit({ id: true }).shape,

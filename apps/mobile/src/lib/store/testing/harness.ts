@@ -1,6 +1,6 @@
 import { COMMAND_KIND, type PayloadOf } from '@tally/shared/commands';
 import { TABLE_NAME } from '@tally/shared/model';
-import { makeSettings, TEST_ID, TEST_NOW, testUuid } from '@tally/shared/testing';
+import { makeSettings, TEST_NOW, testUuid } from '@tally/shared/testing';
 
 import type { LocalDb } from '../../db/local-db';
 import { openMigratedNodeDb } from '../../db/testing/node-local-db';
@@ -37,7 +37,7 @@ const MS_PER_TICK = 1000;
 /** A migrated in-memory database with the default settings row. */
 export const openSettingsDb = (): LocalDb => {
   const db = openMigratedNodeDb();
-  writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [makeSettings()] }), TEST_NOW);
+  writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [makeSettings()] }));
   return db;
 };
 
@@ -54,7 +54,6 @@ export const createHarness = (
     db,
     store,
     toasts,
-    userId: TEST_ID.User,
     clock: () => new Date(Date.parse(TEST_NOW) + (ticks += 1) * MS_PER_TICK),
     newId: () => testUuid((ids += 1)),
     report: (kind) => reported.push(kind),
@@ -64,7 +63,7 @@ export const createHarness = (
     if (result.ok) applied += 1;
     return result;
   };
-  projectInto(store, createSqliteReadModel(db, TEST_ID.User));
+  projectInto(store, createSqliteReadModel(db));
   const gesture = createGestureRunner({ db, store, toasts });
   return { db, store, toasts, dispatch, gesture, reported, applied: () => applied };
 };

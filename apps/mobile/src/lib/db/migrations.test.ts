@@ -14,7 +14,8 @@ import { openNodeLocalDb } from './testing/node-local-db';
 
 type TableInfo = { name: string; type: string; notnull: number; pk: number; dflt_value: unknown };
 type IndexList = { name: string; unique: number; origin: string; partial: number };
-type IndexInfo = { seqno: number; name: string };
+/** The name is null for what is not a column. */
+type IndexInfo = { seqno: number; name: string | null };
 
 /** CREATE INDEX statements, not the indexes SQLite adds for a primary key. */
 const CREATED_INDEX = 'c';
@@ -50,7 +51,7 @@ const replayedIndexes = (db: LocalDb, table: string) =>
       table,
       columns: (db.all(`PRAGMA index_info(${index.name})`) as unknown as IndexInfo[])
         .sort((a, b) => a.seqno - b.seqno)
-        .map((column) => column.name),
+        .flatMap(({ name }) => name ?? []),
       unique: index.unique === 1,
       ...(index.partial === 1 ? { whileNull: nullColumnOf(db, index.name) } : {}),
     }))

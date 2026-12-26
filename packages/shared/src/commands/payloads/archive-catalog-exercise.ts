@@ -1,13 +1,11 @@
 import { z } from 'zod';
 
 import { archivedExerciseSchema } from '../../model/archived-exercise';
-import { CATALOG_EDITS_RULES, editedCatalogExerciseSchema } from '../../model/exercise-edits';
+import { CATALOG_EDITS_RULES, exerciseEditsSchema } from '../../model/exercise-edits';
 import { keepsRowRules } from '../../model/table-shape/row-rules';
 
 /** ArchiveCatalogExercise: which one, and the id its row in the archive gets. */
-export const archiveCatalogExercisePayloadSchema = z.strictObject(
-  archivedExerciseSchema.omit({ userId: true }).shape,
-);
+export const archiveCatalogExercisePayloadSchema = z.strictObject(archivedExerciseSchema.shape);
 
 /**
  * RearchiveCatalogExercise: the id its row in the archive had, and the row of its edits as it was. The
@@ -15,7 +13,5 @@ export const archiveCatalogExercisePayloadSchema = z.strictObject(
  */
 export const rearchiveCatalogExercisePayloadSchema = z.strictObject({
   id: archivedExerciseSchema.shape.id,
-  edits: z
-    .strictObject(editedCatalogExerciseSchema.shape)
-    .superRefine(keepsRowRules(CATALOG_EDITS_RULES)),
+  edits: z.strictObject(exerciseEditsSchema.shape).superRefine(keepsRowRules(CATALOG_EDITS_RULES)),
 });

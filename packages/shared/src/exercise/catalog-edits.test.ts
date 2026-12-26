@@ -234,7 +234,7 @@ describe('the name', () => {
 
 describe('the edits as they are read', () => {
   it('give an exercise its own fields only, whatever else the row has', () => {
-    const row = { ...edited({ note: 'х' }), id: 'x', userId: 'y' };
+    const row = { ...edited({ note: 'х' }), id: 'x', exerciseSlug: 'y' };
     expect(Object.keys(seen(DEADLIFT, row)).sort()).toEqual(Object.keys(seen(DEADLIFT)).sort());
   });
 });

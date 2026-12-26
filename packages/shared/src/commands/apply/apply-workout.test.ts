@@ -31,13 +31,12 @@ import type { PayloadOf } from '../command';
 import { parseCommand } from '../command';
 import { COMMAND_KIND } from '../vocabulary';
 
-const USER = TEST_ID.User;
 const { Workouts, WorkoutExercises, WorkoutSets, Exercises, UserSettings } = TABLE_NAME;
 const CATALOG = makeCatalog(1, SQUAT, DEADLIFT, PLANK, JUMP_ROPE, CYCLING);
 const refused = (refusal: string) => ({ ok: false, refusal });
 
 const modelOf = (seed: Parameters<typeof createMemoryModel>[0] = {}) =>
-  createMemoryModel({ [UserSettings]: [makeSettings()], ...seed }, USER, CATALOG);
+  createMemoryModel({ [UserSettings]: [makeSettings()], ...seed }, CATALOG);
 
 const start = (id: string = TEST_ID.Workout) =>
   makeCommand(COMMAND_KIND.StartWorkout, { id, startedAt: testIsoAt(-1) });
@@ -65,7 +64,6 @@ describe('StartWorkout', () => {
     expect(model.rows(Workouts)).toMatchObject([
       {
         id: TEST_ID.Workout,
-        userId: USER,
         startedAt: '2026-01-05T09:59:59.000Z',
         finishedAt: null,
       },
@@ -100,7 +98,6 @@ describe('AddWorkoutExercise', () => {
     expect(model.rows(WorkoutExercises)).toEqual([
       {
         id: TEST_ID.WorkoutExercise,
-        userId: USER,
         workoutId: TEST_ID.Workout,
         position: 0,
         exerciseSlug: null,
@@ -115,11 +112,9 @@ describe('AddWorkoutExercise', () => {
         weightStep: 2.5,
         ownWeightStep: 7.5,
         usesOwnWeightStep: true,
-        clientTs: TEST_NOW,
-        updatedAt: TEST_NOW,
       },
     ]);
-    const common = { userId: USER, workoutExerciseId: TEST_ID.WorkoutExercise, doneAt: null };
+    const common = { workoutExerciseId: TEST_ID.WorkoutExercise, doneAt: null };
     expect(model.rows(WorkoutSets)).toMatchObject([
       { ...common, id: testUuid(300), position: 0, weight: 60, distance: null, reps: 8 },
       { ...common, id: testUuid(301), position: 1, weight: null, distance: null, reps: null },

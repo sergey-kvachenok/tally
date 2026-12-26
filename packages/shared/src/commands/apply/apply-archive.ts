@@ -1,6 +1,6 @@
 import { withoutGroup } from '../../exercise/catalog-edits';
 import { listAfterReturn } from '../../exercise/groups';
-import { editedCatalogExerciseSchema, NO_CATALOG_EDITS } from '../../model/exercise-edits';
+import { exerciseEditsSchema, NO_CATALOG_EDITS } from '../../model/exercise-edits';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
@@ -20,8 +20,7 @@ export const applyArchiveCatalogExercise: Applier<typeof COMMAND_KIND.ArchiveCat
   const { exerciseSlug } = command.payload;
   const found = openCatalogExerciseOf(model, exerciseSlug);
   if (!found.ok) return found;
-  const row = { ...command.payload, userId: model.userId };
-  return applied([upsertRow(TABLE_NAME.ArchivedExercises, row)], {
+  return applied([upsertRow(TABLE_NAME.ArchivedExercises, command.payload)], {
     kind: COMMAND_KIND.UnarchiveCatalogExercise,
     payload: { exerciseSlug },
   });
@@ -47,11 +46,10 @@ export const applyUnarchiveCatalogExercise: Applier<
       payload: { id, exerciseSlug },
     });
   }
-  const before = editedCatalogExerciseSchema.parse(
+  const before = exerciseEditsSchema.parse(
     found.edits ?? { id, exerciseSlug, ...NO_CATALOG_EDITS },
   );
-  const { userId } = model;
-  const edits = { ...before, ...withoutGroup(before), userId };
+  const edits = { ...before, ...withoutGroup(before) };
   return applied([out, upsertRow(TABLE_NAME.ExerciseEdits, edits)], {
     kind: COMMAND_KIND.RearchiveCatalogExercise,
     payload: { id, edits: before },
@@ -66,9 +64,8 @@ export const applyRearchiveCatalogExercise: Applier<
   const { exerciseSlug } = edits;
   const found = openCatalogExerciseOf(model, exerciseSlug);
   if (!found.ok) return found;
-  const { userId } = model;
   return applied([
-    upsertRow(TABLE_NAME.ArchivedExercises, { id, userId, exerciseSlug }),
-    upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, userId }),
+    upsertRow(TABLE_NAME.ArchivedExercises, { id, exerciseSlug }),
+    upsertRow(TABLE_NAME.ExerciseEdits, edits),
   ]);
 };

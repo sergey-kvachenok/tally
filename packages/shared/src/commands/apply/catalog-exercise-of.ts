@@ -10,7 +10,7 @@ import { knownGroups } from './known-groups';
 import type { ReadModel } from './read-model';
 import { refuse } from './row-change-builders';
 
-/** A catalog exercise as the account has it. */
+/** A catalog exercise as the user has it. */
 export type KnownCatalogExercise = {
   readonly entry: CatalogEntry;
   /** What the catalog says of it, in one language: a command compares no name. */

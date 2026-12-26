@@ -32,7 +32,8 @@ export const createTableSql = (name: string, columns: readonly ColumnSpec[]): st
 
 /**
  * An index the phone declares: its name, its table, its columns in order, whether unique, and the column
- * that is null in the only rows it has.
+ * that is null in the only rows it has. One without columns holds a constant, so a unique one takes one
+ * such row.
  */
 export type IndexSpec = {
   readonly name: string;
@@ -42,5 +43,8 @@ export type IndexSpec = {
   readonly whileNull?: string;
 };
 
+/** What an index without columns holds in every row. */
+const CONSTANT = '(1)';
+
 export const createIndexSql = (index: IndexSpec): string =>
-  `CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${index.name} ON ${index.table} (${index.columns.join(', ')})${index.whileNull === undefined ? '' : ` WHERE ${index.whileNull} IS NULL`};`;
+  `CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${index.name} ON ${index.table} (${index.columns.length === 0 ? CONSTANT : index.columns.join(', ')})${index.whileNull === undefined ? '' : ` WHERE ${index.whileNull} IS NULL`};`;

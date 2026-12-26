@@ -9,7 +9,7 @@ import { workoutSlices } from './workout-slices';
 // with `previous`.
 
 export const projectModel = (model: ReadModel, previous: AppState): AppState => ({
-  settings: reuseRow(previous.settings, model.getSettings(model.userId)),
+  settings: reuseRow(previous.settings, model.getSettings()),
   ...exerciseSlices(model, previous),
   ...workoutSlices(model, previous),
 });

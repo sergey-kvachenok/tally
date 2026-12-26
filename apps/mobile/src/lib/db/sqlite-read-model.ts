@@ -4,6 +4,7 @@ import {
   catalogExerciseRowShape,
   columnNamesOf,
   ROW_SCHEMAS,
+  SETTINGS_ROW,
   TABLE_NAME,
   type TableName,
 } from '@tally/shared/model';
@@ -50,9 +51,7 @@ const { editsId: EDITS_ID } = columnNamesOf(ROW_SCHEMAS.exercise_edit_sets);
 const { workoutId: WORKOUT_ID } = columnNamesOf(ROW_SCHEMAS.workout_exercises);
 const { workoutExerciseId: WORKOUT_EXERCISE_ID } = columnNamesOf(ROW_SCHEMAS.workout_sets);
 const { finishedAt: FINISHED_AT } = columnNamesOf(ROW_SCHEMAS.workouts);
-const { userId: USER_ID, exerciseSlug: EXERCISE_SLUG } = columnNamesOf(
-  z.object(catalogExerciseRowShape),
-);
+const { exerciseSlug: EXERCISE_SLUG } = columnNamesOf(z.object(catalogExerciseRowShape));
 
 type CatalogExerciseTable = typeof TABLE_NAME.ExerciseEdits | typeof TABLE_NAME.ArchivedExercises;
 
@@ -60,43 +59,31 @@ type CatalogExerciseTable = typeof TABLE_NAME.ExerciseEdits | typeof TABLE_NAME.
 const ofCatalogExercise = <T extends CatalogExerciseTable>(
   db: LocalDb,
   table: T,
-  userId: string,
   exerciseSlug: string,
 ): TableRow[T] | null => {
-  const [row] = db.all(`SELECT * FROM ${table} WHERE ${USER_ID} = ? AND ${EXERCISE_SLUG} = ?`, [
-    userId,
-    exerciseSlug,
-  ]);
+  const [row] = db.all(`SELECT * FROM ${table} WHERE ${EXERCISE_SLUG} = ?`, [exerciseSlug]);
   return row === undefined ? null : (fromSqlRow(table, row) as unknown as TableRow[T]);
 };
 
-/** The running workout of the owner: the table's partial unique index refuses another. */
-const runningWorkout = (
-  db: LocalDb,
-  owner: string,
-): TableRow[typeof TABLE_NAME.Workouts] | null => {
-  const [row] = db.all(
-    `SELECT * FROM ${TABLE_NAME.Workouts} WHERE ${USER_ID} = ? AND ${FINISHED_AT} IS NULL`,
-    [owner],
-  );
+/** The running workout: the table's partial unique index refuses another. */
+const runningWorkout = (db: LocalDb): TableRow[typeof TABLE_NAME.Workouts] | null => {
+  const [row] = db.all(`SELECT * FROM ${TABLE_NAME.Workouts} WHERE ${FINISHED_AT} IS NULL`);
   return row === undefined
     ? null
     : (fromSqlRow(TABLE_NAME.Workouts, row) as unknown as TableRow[typeof TABLE_NAME.Workouts]);
 };
 
-export const createSqliteReadModel = (db: LocalDb, userId: string): ReadModel => ({
-  userId,
-  getSettings: (owner) => oneOf(db, TABLE_NAME.UserSettings, owner),
+export const createSqliteReadModel = (db: LocalDb): ReadModel => ({
+  getSettings: () => oneOf(db, TABLE_NAME.UserSettings, SETTINGS_ROW.Phone),
   getExercise: (id) => oneOf(db, TABLE_NAME.Exercises, id),
   getExerciseSets: (exerciseId) => placedOf(db, TABLE_NAME.ExerciseSets, EXERCISE_ID, exerciseId),
   getCatalogEntry: (slug) => readCatalogEntry(db, slug),
-  getExerciseEdits: (exerciseSlug) =>
-    ofCatalogExercise(db, TABLE_NAME.ExerciseEdits, userId, exerciseSlug),
+  getExerciseEdits: (exerciseSlug) => ofCatalogExercise(db, TABLE_NAME.ExerciseEdits, exerciseSlug),
   getExerciseEditSets: (editsId) => placedOf(db, TABLE_NAME.ExerciseEditSets, EDITS_ID, editsId),
   getArchivedExercise: (exerciseSlug) =>
-    ofCatalogExercise(db, TABLE_NAME.ArchivedExercises, userId, exerciseSlug),
+    ofCatalogExercise(db, TABLE_NAME.ArchivedExercises, exerciseSlug),
   getWorkout: (id) => oneOf(db, TABLE_NAME.Workouts, id),
-  getRunningWorkout: (owner) => runningWorkout(db, owner),
+  getRunningWorkout: () => runningWorkout(db),
   getWorkoutExercise: (id) => oneOf(db, TABLE_NAME.WorkoutExercises, id),
   getWorkoutExercises: (workoutId) =>
     placedOf(db, TABLE_NAME.WorkoutExercises, WORKOUT_ID, workoutId),

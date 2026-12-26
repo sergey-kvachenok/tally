@@ -25,16 +25,15 @@ import { placed, setChanges } from './set-changes';
 type Edits = PayloadOf<typeof COMMAND_KIND.SaveCatalogExercise>;
 type StoredEdits = PayloadOf<typeof COMMAND_KIND.RestoreCatalogExercise>;
 
-/** The row there is keeps its id: an account has one of each catalog exercise. */
+/** The row there is keeps its id: there is one of each catalog exercise. */
 const writeEdits = (model: ReadModel, { sets, ...edits }: StoredEdits): ApplySuccess => {
   const row = model.getExerciseEdits(edits.exerciseSlug);
   if (row === null && !saysAnything(edits, sets)) return applied([]);
-  const { userId } = model;
   const { id } = row ?? edits;
   const stored = model.getExerciseEditSets(id);
   return applied([
-    upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, id, userId }),
-    ...setChanges(TABLE_NAME.ExerciseEditSets, { userId, editsId: id }, { sets, stored }),
+    upsertRow(TABLE_NAME.ExerciseEdits, { ...edits, id }),
+    ...setChanges(TABLE_NAME.ExerciseEditSets, { editsId: id }, { sets, stored }),
   ]);
 };
 

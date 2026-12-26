@@ -28,7 +28,7 @@ describe('dispatch', () => {
     expect(h.dispatch(restTimerOff).ok).toBe(true);
     const settings = h.store.getState().settings;
     expect(settings?.restTimerEnabled).toBe(false);
-    expect(createSqliteReadModel(h.db, TEST_ID.User).getSettings(TEST_ID.User)).toEqual(settings);
+    expect(createSqliteReadModel(h.db).getSettings()).toEqual(settings);
   });
 
   it('posts an "Undo" toast described before apply, carrying the inverse', () => {

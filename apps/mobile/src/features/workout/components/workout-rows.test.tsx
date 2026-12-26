@@ -6,7 +6,6 @@ import {
   makeExerciseSet,
   makeSettings,
   projectDomainState,
-  TEST_ID,
   testIsoAt,
   testUuid,
 } from '@tally/shared/testing';
@@ -76,12 +75,9 @@ it('started, two exercises added, a number changed, a set done: exactly these ro
   tapSlowly(WORKOUT_TEST_ID.Complete);
   add(DEADLIFT.slug);
 
-  // The clock says a second more at each reading: a command that asks for the time or an id reads it, and
-  // every write does.
-  const of = { userId: TEST_ID.User };
+  // The clock says a second more at each reading: a command that asks for the time or an id reads it.
   const [WORKOUT, OWN_CARD, OWN_SET, CARD, SET] = [1001, 1002, 1003, 1004, 1005].map(testUuid);
   const card = {
-    ...of,
     workoutId: WORKOUT,
     type: 'weight_reps',
     recordsDistance: false,
@@ -93,13 +89,11 @@ it('started, two exercises added, a number changed, a set done: exactly these ro
     ownWeightStep: null,
     usesOwnWeightStep: false,
   };
-  const set = { ...of, position: 0, timeSec: null, distance: null };
+  const set = { position: 0, timeSec: null, distance: null };
   const rows = projectDomainState(
     Object.fromEntries(TABLE_NAMES.map((table) => [table, app.rows(table)])),
   );
-  expect(rows.workouts).toEqual([
-    { ...of, id: WORKOUT, startedAt: testIsoAt(1), finishedAt: null },
-  ]);
+  expect(rows.workouts).toEqual([{ id: WORKOUT, startedAt: testIsoAt(1), finishedAt: null }]);
   expect(rows.workout_exercises).toEqual([
     {
       ...card,
@@ -123,7 +117,7 @@ it('started, two exercises added, a number changed, a set done: exactly these ro
       workoutExerciseId: OWN_CARD,
       weight: 62.5,
       reps: 8,
-      doneAt: testIsoAt(6),
+      doneAt: testIsoAt(3),
     },
     {
       ...set,

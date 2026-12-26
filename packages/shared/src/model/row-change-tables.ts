@@ -1,6 +1,6 @@
 import { pascalOf } from './table-shape/column-case';
 import { ROW_SCHEMAS } from './table-shape/row-schemas';
-import { TABLE_FACTS, type TableName, type UniqueWhileNull } from './table-shape/table-facts';
+import { TABLE_FACTS, type TableName, type OneWhileNull } from './table-shape/table-facts';
 
 // The tables a command's row changes may write and, per table, what is asked about it by its name:
 // all of it derived from the row schemas (ROW_SCHEMAS) and what is declared beside them (TABLE_FACTS).
@@ -38,8 +38,8 @@ export const TABLE_UNIQUE = perTable((table): readonly (readonly string[])[] => 
   return 'unique' in facts ? facts.unique : [];
 });
 
-/** The same of what only one row holds while a field is empty. */
-export const TABLE_UNIQUE_WHILE_NULL = perTable((table): readonly UniqueWhileNull[] => {
+/** The field only one row of the table has empty; null: no such rule. */
+export const TABLE_ONE_WHILE_NULL = perTable((table): OneWhileNull | null => {
   const facts = TABLE_FACTS[table];
-  return 'uniqueWhileNull' in facts ? facts.uniqueWhileNull : [];
+  return 'oneWhileNull' in facts ? facts.oneWhileNull : null;
 });

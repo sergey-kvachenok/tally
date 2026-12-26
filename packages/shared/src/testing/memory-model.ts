@@ -8,7 +8,6 @@ import type { CatalogSeed } from '../model/catalog-seed';
 import { TABLE_NAME } from '../model/row-change-tables';
 import { CATALOG_TABLE } from '../model/table-shape/catalog-tables';
 import { isRunning } from '../model/workout';
-import { TEST_ID } from './ids';
 import { createMemoryStore, type MemorySeed, type MemoryStore } from './memory-store';
 
 // An in-memory ReadModel that commits RowWrite[] with the production rule. Tests chain
@@ -16,27 +15,24 @@ import { createMemoryStore, type MemorySeed, type MemoryStore } from './memory-s
 
 export type MemoryModel = ReadModel &
   MemoryStore & {
-    /** applyCommand, then commit when it applied; the rows say they were written at `at`. */
-    execute(command: Command, at?: string): ApplyResult;
+    /** applyCommand, then commit when it applied. */
+    execute(command: Command): ApplyResult;
   };
 
 export const createMemoryModel = (
   seed: MemorySeed = {},
-  userId: string = TEST_ID.User,
   catalog: CatalogSeed | null = null,
 ): MemoryModel => {
   const store = createMemoryStore(seed);
   const rows = catalog === null ? [] : catalogRowsOf(catalog)[CATALOG_TABLE.Exercises];
   /** The user's row about a catalog exercise. */
-  const ofCatalogExercise = <T extends { userId: string; exerciseSlug: string }>(
+  const ofCatalogExercise = <T extends { exerciseSlug: string }>(
     stored: readonly T[],
     exerciseSlug: string,
-  ): T | null =>
-    stored.find((row) => row.userId === userId && row.exerciseSlug === exerciseSlug) ?? null;
+  ): T | null => stored.find((row) => row.exerciseSlug === exerciseSlug) ?? null;
   const model: MemoryModel = {
     ...store,
-    userId,
-    getSettings: (owner) => store.one(TABLE_NAME.UserSettings, owner),
+    getSettings: () => store.rows(TABLE_NAME.UserSettings)[0] ?? null,
     getExercise: (id) => store.one(TABLE_NAME.Exercises, id),
     getExerciseSets: (exerciseId) =>
       store
@@ -58,8 +54,7 @@ export const createMemoryModel = (
     getArchivedExercise: (exerciseSlug) =>
       ofCatalogExercise(store.rows(TABLE_NAME.ArchivedExercises), exerciseSlug),
     getWorkout: (id) => store.one(TABLE_NAME.Workouts, id),
-    getRunningWorkout: (owner) =>
-      store.rows(TABLE_NAME.Workouts).find((row) => row.userId === owner && isRunning(row)) ?? null,
+    getRunningWorkout: () => store.rows(TABLE_NAME.Workouts).find(isRunning) ?? null,
     getWorkoutExercise: (id) => store.one(TABLE_NAME.WorkoutExercises, id),
     getWorkoutExercises: (workoutId) =>
       store
@@ -72,9 +67,9 @@ export const createMemoryModel = (
         .rows(TABLE_NAME.WorkoutSets)
         .filter((set) => cardIds.includes(set.workoutExerciseId))
         .sort(inPlaceOrder),
-    execute: (command, at) => {
+    execute: (command) => {
       const result = applyCommand(model, command);
-      if (result.ok) store.commit(result.changes, at);
+      if (result.ok) store.commit(result.changes);
       return result;
     },
   };

@@ -8,14 +8,7 @@ import {
   newSet,
 } from '@tally/shared/exercise';
 import { groupFieldsOf, NO_CATALOG_EDITS, TABLE_NAME } from '@tally/shared/model';
-import {
-  DEADLIFT,
-  makeCatalog,
-  makeExerciseForm,
-  SQUAT,
-  TEST_ID,
-  testUuid,
-} from '@tally/shared/testing';
+import { DEADLIFT, makeCatalog, makeExerciseForm, SQUAT, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { readCatalog, storeShippedCatalog } from '../db/catalog-store';
@@ -43,7 +36,7 @@ describe('the exercises in the store', () => {
     const h = createHarness();
     storeShippedCatalog(h.db, makeCatalog(1, SQUAT, DEADLIFT));
     const shown = readCatalog(h.db);
-    projectInto(h.store, createSqliteReadModel(h.db, TEST_ID.User));
+    projectInto(h.store, createSqliteReadModel(h.db));
     const pick = seededPick(seed);
     for (let step = 0; step < 40; step += 1) {
       const exercise = pick(EXERCISES.length);

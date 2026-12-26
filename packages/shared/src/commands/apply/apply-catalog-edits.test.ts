@@ -43,7 +43,7 @@ const edits = (values: Partial<Edits>): Edits => ({
 const save = (values: Partial<Edits>) =>
   makeCommand(COMMAND_KIND.SaveCatalogExercise, edits(values));
 const reset = makeCommand(COMMAND_KIND.ResetCatalogExercise, { exerciseSlug: 'squat' });
-const modelOf = (seed: MemorySeed = {}) => createMemoryModel(seed, TEST_ID.User, CATALOG);
+const modelOf = (seed: MemorySeed = {}) => createMemoryModel(seed, CATALOG);
 
 describe('SaveCatalogExercise', () => {
   it('makes the row and its sets, with no workouts and nothing to undo', () => {
@@ -188,11 +188,7 @@ describe('ResetCatalogExercise', () => {
   it('is undone whatever the catalog says: no form is checked, only that the exercise is there', () => {
     // Not a change a catalog makes: a published entry keeps its type (decisions/data-model.md). It is
     // the one under which a save of the same edits is refused.
-    const model = createMemoryModel(
-      seed,
-      TEST_ID.User,
-      makeCatalog(2, { ...JUMP_ROPE, slug: 'squat' }),
-    );
+    const model = createMemoryModel(seed, makeCatalog(2, { ...JUMP_ROPE, slug: 'squat' }));
     const saved = save({
       name: 'Приседания',
       sets: [{ ...newSet(SECOND), weight: 101, weightUnit: 'lb' }],

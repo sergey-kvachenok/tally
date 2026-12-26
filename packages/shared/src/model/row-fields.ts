@@ -40,11 +40,3 @@ const UNSUPPORTED_INSTANT_MESSAGE = 'unsupported_instant';
 export const timestampSchema = z.iso
   .datetime({ precision: TIMESTAMP_FRACTION_DIGITS })
   .refine((value) => value >= TIMESTAMP_MIN, { error: UNSUPPORTED_INSTANT_MESSAGE });
-
-/**
- * The clocks a stored row keeps until step 3b: when it was last written, both of them. Commands write a
- * row without them; the store fills them.
- */
-export const rowClockShape = { clientTs: timestampSchema, updatedAt: timestampSchema };
-export type RowClockField = keyof typeof rowClockShape;
-export const ROW_CLOCK_FIELDS = Object.keys(rowClockShape) as readonly RowClockField[];

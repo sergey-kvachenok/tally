@@ -1,5 +1,4 @@
 import type { CatalogSeed, TableName } from '@tally/shared/model';
-import { TEST_ID, TEST_NOW } from '@tally/shared/testing';
 
 import { readCatalog, storeShippedCatalog } from '@/lib/db/catalog-store';
 import type { LocalDb } from '@/lib/db/local-db';
@@ -23,12 +22,12 @@ export const startAppHarness = (catalog?: CatalogSeed, db: LocalDb = openSetting
     storeShippedCatalog(h.db, catalog);
     showCatalog(shownCatalogStore, readCatalog(h.db));
   }
-  const model = () => createSqliteReadModel(h.db, TEST_ID.User);
+  const model = () => createSqliteReadModel(h.db);
   return {
     ...h,
     /** Writes the rows past the commands, and the store shows them. */
     seed: (rows: Parameters<typeof seedChanges>[0]) => {
-      writeRowChanges(h.db, seedChanges(rows), TEST_NOW);
+      writeRowChanges(h.db, seedChanges(rows));
       projectInto(appStore, model());
     },
     rows: <T extends TableName>(table: T) => model().rows(table),

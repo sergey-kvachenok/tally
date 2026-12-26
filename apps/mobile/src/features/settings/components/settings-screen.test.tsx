@@ -1,8 +1,6 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { TEST_ID } from '@tally/shared/testing';
-
 import { PART_TEST_ID } from '@/components/ui';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
 import { INITIAL_APP_STATE } from '@/lib/store/app-state';
@@ -29,7 +27,7 @@ const HOLD_MS = 1_000;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   h = createHarness(openSettingsDb(), appStore);
-  projectInto(appStore, createSqliteReadModel(h.db, TEST_ID.User));
+  projectInto(appStore, createSqliteReadModel(h.db));
   registerDispatcher(h.dispatch, h.gesture);
   m = mount(<SettingsScreen />);
 });
@@ -64,7 +62,7 @@ const pass = (ms: number) => {
   });
 };
 const shownRest = () => (byTestId(`${REST}-rest-field`) as HTMLInputElement).value;
-const settings = () => createSqliteReadModel(h.db, TEST_ID.User).getSettings(TEST_ID.User);
+const settings = () => createSqliteReadModel(h.db).getSettings();
 const commands = () => h.applied();
 const message = () => toastStore.getState().current?.message.key;
 

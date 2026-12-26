@@ -1,5 +1,5 @@
 import { catalogSeedSchema } from '@tally/shared/model';
-import { createMemoryModel, TEST_ID } from '@tally/shared/testing';
+import { createMemoryModel } from '@tally/shared/testing';
 
 import { SHIPPED_CATALOG, shippedCatalogView } from '../db/shipped-catalog';
 import { systemClock } from '../runtime/system-clock';
@@ -32,7 +32,6 @@ const showState = (root: HTMLElement, state: AppState, params: PreviewParams): v
 export const startPreview = (params: PreviewParams, root: HTMLElement): void => {
   const model = createMemoryModel(
     previewSeed(params, systemClock()),
-    TEST_ID.User,
     catalogSeedSchema.parse(SHIPPED_CATALOG),
   );
   projectInto(appStore, model);

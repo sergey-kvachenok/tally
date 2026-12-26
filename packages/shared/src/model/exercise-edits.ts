@@ -15,7 +15,7 @@ import { uuidSchema } from './row-fields';
 import type { RowRule } from './table-shape/row-rules';
 
 // The user's edits of a catalog exercise as they are stored, apart from the catalog (requirements 2.3;
-// decisions/data-model.md, "A catalog exercise is referred to directly"): one row per account and
+// decisions/data-model.md, "A catalog exercise is referred to directly"): one row per
 // exercise. An empty field is not edited, so the exercise goes on having what the catalog says. Where
 // the catalog says something the user can take away, a flag tells "edited to none" from "not edited".
 // What a row comes to over the catalog, and what counts as an edit: exercise/catalog-edits.ts.
@@ -62,9 +62,6 @@ export const exerciseEditsSchema = z.object({
   ...catalogEditsShape,
 });
 export type ExerciseEdits = z.infer<typeof exerciseEditsSchema>;
-
-/** What the form of a catalog exercise edits of its row: the account is not the form's. */
-export const editedCatalogExerciseSchema = exerciseEditsSchema.omit({ userId: true });
 
 /** A set the user gave a catalog exercise. The sets are one edit: all of them are here, or none. */
 export const exerciseEditSetSchema = setRowSchemaOf({ editsId: uuidSchema });

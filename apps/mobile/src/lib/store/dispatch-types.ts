@@ -84,7 +84,6 @@ export type DispatchDeps = {
   readonly db: LocalDb;
   readonly store: AppStore;
   readonly toasts: ToastStore;
-  readonly userId: string;
   readonly clock: Clock;
   readonly newId: () => string;
   readonly report: ReportError;

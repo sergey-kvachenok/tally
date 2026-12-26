@@ -35,9 +35,6 @@ import { settingsInput } from '../store/testing/harness';
 import { createToastStore } from '../store/toast-store';
 import { createRuntime } from './create-runtime';
 
-/** The first id the runtime asks for: the owner of the rows of a new phone. */
-const MADE_ID = testUuid(501);
-
 const start = (db: LocalDb) => {
   let ids = 500;
   const store = createAppStore();
@@ -63,57 +60,22 @@ describe('the first start', () => {
     const db = openMigratedNodeDb();
     const { state, shownCatalog } = start(db);
     expect(state().settings).toEqual({
-      userId: MADE_ID,
+      id: 'phone',
       locale: 'pl',
       ...DEFAULT_SETTINGS,
-      clientTs: TEST_NOW,
-      updatedAt: TEST_NOW,
     });
     expect(Object.keys(storedCatalog(db))).toEqual(['squat']);
     expect(shownCatalog.getState().catalog?.map(({ slug }) => slug)).toEqual(['squat']);
   });
 
-  it('is not repeated: the next one keeps the owner and what was changed', () => {
+  it('is not repeated: the next one keeps what was changed', () => {
     const db = openMigratedNodeDb();
     start(db).dispatch(settingsInput({ theme: 'night' }));
     const before = snapshotLocalDb(db);
-    expect(start(db).state().settings).toMatchObject({ userId: MADE_ID, theme: 'night' });
+    expect(start(db).state().settings).toMatchObject({ theme: 'night' });
     expect(snapshotLocalDb(db)).toEqual(before);
   });
 });
-
-/**
- * A database as the builds before step 3a left it: the queue of commands with its index, the keys of the
- * account and the sync, written out as they were. Its schema is of version 1 already, so no migration
- * runs on it.
- */
-const databaseOfBefore = (owner: Readonly<Record<string, string>>): LocalDb => {
-  const db = openMigratedNodeDb();
-  db.exec(
-    `CREATE TABLE outbox (command_id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL,
-       client_ts TEXT NOT NULL, seq INTEGER NOT NULL, envelope TEXT NOT NULL, refusal_reason TEXT);
-     CREATE INDEX outbox_order_idx ON outbox (client_ts, seq);`,
-  );
-  db.run('INSERT INTO outbox VALUES (?, ?, ?, ?, ?, ?)', [
-    testUuid(900),
-    'StartWorkout',
-    TEST_NOW,
-    7,
-    '{}',
-    null,
-  ]);
-  const meta = {
-    device_id: testUuid(3),
-    outbox_seq: '7',
-    last_client_ts: TEST_NOW,
-    first_settings_row: '{}',
-    ...owner,
-  };
-  for (const [key, value] of Object.entries(meta)) {
-    db.run('INSERT INTO sync_meta (key, value) VALUES (?, ?)', [key, value]);
-  }
-  return db;
-};
 
 /** A row of every table of the user. */
 const ROWS = {
@@ -131,13 +93,10 @@ const ROWS = {
   [TABLE_NAME.WorkoutSets]: [makeWorkoutSet({ reps: 8, doneAt: TEST_NOW })],
 } satisfies MemorySeed;
 
-describe('a database of the build before step 3a', () => {
-  it.each([
-    ['of an account', { user_id: TEST_ID.User, registered_user_id: TEST_ID.User }],
-    ['of a phone without one', { provisional_owner_id: TEST_ID.User }],
-  ])('%s opens as it is, shows every row and takes a change', (_name, owner) => {
-    const db = databaseOfBefore(owner);
-    writeRowChanges(db, seedChanges(ROWS), TEST_NOW);
+describe('the start over a phone in use', () => {
+  it('keeps every row, shows it and takes a change', () => {
+    const db = openMigratedNodeDb();
+    writeRowChanges(db, seedChanges(ROWS));
     const before = snapshotLocalDb(db);
     migrateLocalDb(db);
     const { state, dispatch } = start(db);
@@ -163,6 +122,6 @@ describe('a database of the build before step 3a', () => {
       workoutSetIds: { [TEST_ID.WorkoutExercise]: [TEST_ID.WorkoutSet] },
     });
     expect(dispatch(settingsInput({ theme: 'clay' })).ok).toBe(true);
-    expect(start(db).state().settings).toMatchObject({ userId: TEST_ID.User, theme: 'clay' });
+    expect(start(db).state().settings).toMatchObject({ theme: 'clay' });
   });
 });

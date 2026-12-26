@@ -8,7 +8,6 @@ import { uuidSchema } from './row-fields';
  */
 export const catalogExerciseRowShape = {
   id: uuidSchema,
-  userId: uuidSchema,
   /** The catalog exercise: its slug. */
   exerciseSlug: z.string(),
 };

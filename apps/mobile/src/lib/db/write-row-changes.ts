@@ -56,17 +56,12 @@ export const readStoredRows = (
 };
 
 /** One table's changes: read once, merged in order, written once (deletes, then upserts). */
-const writeTable = (
-  db: LocalDb,
-  table: TableName,
-  changes: readonly RowWrite[],
-  at: string,
-): void => {
+const writeTable = (db: LocalDb, table: TableName, changes: readonly RowWrite[]): void => {
   const ids = [...new Set(changes.map((c) => c.id))];
   const stored = readStoredRows(db, table, ids);
   const next = new Map<string, StoredRow | undefined>(stored);
   for (const change of changes) {
-    next.set(change.id, mergeRowChange(next.get(change.id), change, at));
+    next.set(change.id, mergeRowChange(next.get(change.id), change));
   }
   const gone = ids.filter((id) => next.get(id) === undefined && stored.has(id));
   for (const piece of chunked(gone)) {
@@ -79,14 +74,14 @@ const writeTable = (
   if (kept.length > 0) upsertAll(db, table, kept);
 };
 
-/** Applies the changes in order inside one transaction; the rows say they were written at `at`. */
-export const writeRowChanges = (db: LocalDb, changes: readonly RowWrite[], at: string): void => {
+/** Applies the changes in order inside one transaction. */
+export const writeRowChanges = (db: LocalDb, changes: readonly RowWrite[]): void => {
   const byTable = new Map<TableName, RowWrite[]>();
   for (const change of changes) {
     byTable.set(change.table, [...(byTable.get(change.table) ?? []), change]);
   }
   if (byTable.size === 0) return;
   db.transaction(() => {
-    for (const [table, list] of byTable) writeTable(db, table, list, at);
+    for (const [table, list] of byTable) writeTable(db, table, list);
   });
 };

@@ -1,13 +1,6 @@
 import { ROW_CHANGE_OP, type RowChange, type RowWrite } from '@tally/shared/commands';
-import { TABLE_NAME } from '@tally/shared/model';
-import {
-  makeExerciseEdits,
-  makeSettings,
-  TEST_ID,
-  TEST_NOW,
-  testIsoAt,
-  testUuid,
-} from '@tally/shared/testing';
+import { SETTINGS_ROW, TABLE_NAME } from '@tally/shared/model';
+import { makeExerciseEdits, makeSettings, TEST_ID, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { createSqliteReadModel } from './sqlite-read-model';
@@ -18,7 +11,7 @@ import { writeRowChanges } from './write-row-changes';
 const settingsUpdate = (patch: Record<string, unknown>): RowChange => ({
   table: TABLE_NAME.UserSettings,
   op: ROW_CHANGE_OP.Update,
-  id: TEST_ID.User,
+  id: SETTINGS_ROW.Phone,
   patch,
 });
 
@@ -27,20 +20,17 @@ const withSettings = () => {
   writeRowChanges(
     db,
     seedChanges({ [TABLE_NAME.UserSettings]: [makeSettings({ defaultRestSec: 90 })] }),
-    TEST_NOW,
   );
-  return { db, model: createSqliteReadModel(db, TEST_ID.User) };
+  return { db, model: createSqliteReadModel(db) };
 };
 
 describe('writeRowChanges (through mergeRowChange)', () => {
-  it('inserts an upsert and patches only the fields of an update; the row says when', () => {
+  it('inserts an upsert and patches only the fields of an update', () => {
     const { db, model } = withSettings();
-    writeRowChanges(db, [settingsUpdate({ restTimerEnabled: false })], testIsoAt(10));
-    expect(model.getSettings(TEST_ID.User)).toMatchObject({
+    writeRowChanges(db, [settingsUpdate({ restTimerEnabled: false })]);
+    expect(model.getSettings()).toMatchObject({
       restTimerEnabled: false,
       defaultRestSec: 90,
-      clientTs: testIsoAt(10),
-      updatedAt: testIsoAt(10),
     });
   });
 
@@ -49,33 +39,28 @@ describe('writeRowChanges (through mergeRowChange)', () => {
     const del: RowWrite = {
       table: TABLE_NAME.UserSettings,
       op: ROW_CHANGE_OP.Delete,
-      id: TEST_ID.User,
+      id: SETTINGS_ROW.Phone,
     };
-    writeRowChanges(db, [del, settingsUpdate({ restTimerEnabled: false })], testIsoAt(1));
-    expect(model.getSettings(TEST_ID.User)).toBeNull();
+    writeRowChanges(db, [del, settingsUpdate({ restTimerEnabled: false })]);
+    expect(model.getSettings()).toBeNull();
   });
 
-  it('refuses a second row of edits of one catalog exercise in one account, nothing written', () => {
+  it('refuses a second row of edits of one catalog exercise, nothing written', () => {
     const { db, model } = withSettings();
     const write = (row: Parameters<typeof makeExerciseEdits>[0]) => {
-      writeRowChanges(
-        db,
-        seedChanges({ [TABLE_NAME.ExerciseEdits]: [makeExerciseEdits(row)] }),
-        TEST_NOW,
-      );
+      writeRowChanges(db, seedChanges({ [TABLE_NAME.ExerciseEdits]: [makeExerciseEdits(row)] }));
     };
     write({ note: 'Пояс' });
     expect(() => {
       write({ id: testUuid(81), note: 'Лямки' });
-    }).toThrow('UNIQUE constraint failed: exercise_edits.user_id, exercise_edits.exercise_slug');
+    }).toThrow('UNIQUE constraint failed: exercise_edits.exercise_slug');
     expect(model.rows(TABLE_NAME.ExerciseEdits)).toMatchObject([
       { id: TEST_ID.ExerciseEdits, note: 'Пояс' },
     ]);
-    // The same row again, another exercise and another account are not a second one.
+    // The same row again, and another exercise are not a second one.
     write({ note: 'Стойки' });
     write({ id: testUuid(82), exerciseSlug: 'deadlift' });
-    write({ id: testUuid(83), userId: TEST_ID.OtherUser });
-    expect(model.rows(TABLE_NAME.ExerciseEdits)).toHaveLength(3);
+    expect(model.rows(TABLE_NAME.ExerciseEdits)).toHaveLength(2);
   });
 
   it('rolls the whole list back when one change fails', () => {
@@ -85,19 +70,18 @@ describe('writeRowChanges (through mergeRowChange)', () => {
       settingsUpdate({ defaultRestSec: { bad: 1 } }),
     ];
     expect(() => {
-      writeRowChanges(db, changes, TEST_NOW);
+      writeRowChanges(db, changes);
     }).toThrow(TypeError);
-    expect(model.getSettings(TEST_ID.User)?.defaultRestSec).toBe(90);
+    expect(model.getSettings()?.defaultRestSec).toBe(90);
   });
 
   it('drops columns the phone does not have', () => {
     const db = openMigratedNodeDb();
     const settings = { ...makeSettings(), futureColumn: 'x' };
-    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }), TEST_NOW);
-    const model = createSqliteReadModel(db, TEST_ID.User);
-    expect(model.getSettings(TEST_ID.User)).toMatchObject({
+    writeRowChanges(db, seedChanges({ [TABLE_NAME.UserSettings]: [settings] }));
+    const model = createSqliteReadModel(db);
+    expect(model.getSettings()).toMatchObject({
       ...makeSettings(),
-      clientTs: TEST_NOW,
     });
   });
 });

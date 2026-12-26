@@ -11,7 +11,7 @@ import {
 } from '../model/group';
 import { hasGroup } from './exercise-type';
 
-// The groups of the library, of both kinds, as the rows of an account say them (requirements 2.2, 4.1,
+// The groups of the library, of both kinds, as the rows of the user say them (requirements 2.2, 4.1,
 // 4.8, 4.9): which there are, their order, which are in the archive and which one something is in.
 
 export type Group = {
@@ -26,7 +26,7 @@ const ofApp = (key: LibraryGroup): Group => ({ key, ownName: null, isArchived: f
 export const CARDIO_LIST = ofApp(EXERCISE_TYPE.Cardio);
 export const WITHOUT_GROUP_LIST = ofApp(WITHOUT_GROUP);
 
-/** The rows about groups an account has. */
+/** The rows about groups there are. */
 export type GroupRows = {
   readonly own: readonly OwnGroup[];
   readonly places: readonly GroupPlace[];

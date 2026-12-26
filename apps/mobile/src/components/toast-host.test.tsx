@@ -2,7 +2,6 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
-import { TEST_ID } from '@tally/shared/testing';
 
 import { PART_TEST_ID, TOAST_TEST_ID } from '@/components/ui';
 import { createSqliteReadModel } from '@/lib/db/sqlite-read-model';
@@ -50,8 +49,7 @@ const pass = (ms: number) => {
   });
 };
 /** The row's own fields: an undo moves its clocks forward. */
-const settings = () =>
-  userSettingsSchema.parse(createSqliteReadModel(h.db, TEST_ID.User).getSettings(TEST_ID.User));
+const settings = () => userSettingsSchema.parse(createSqliteReadModel(h.db).getSettings());
 
 const change = () => {
   act(() => {

@@ -147,8 +147,8 @@ describe('OrderGroups', () => {
     expect(first).toMatchObject({ ok: true, changes: [{}, {}] });
     expect(first).not.toHaveProperty('inverse');
     expect(model.rows(PLACES)).toMatchObject([
-      { id: placeId(0), userId: TEST_ID.User, ...NO_GROUP, muscleGroup: 'upper_back', position: 0 },
-      { id: placeId(1), userId: TEST_ID.User, ...NO_GROUP, muscleGroup: 'chest', position: 1 },
+      { id: placeId(0), ...NO_GROUP, muscleGroup: 'upper_back', position: 0 },
+      { id: placeId(1), ...NO_GROUP, muscleGroup: 'chest', position: 1 },
     ]);
     expect(keysIn(model)).toEqual(['upper_back', 'chest', 'lats', ...REST]);
     model.execute(order(draggedBefore(swapped, 'lats', 'chest'), { from: 20 }));

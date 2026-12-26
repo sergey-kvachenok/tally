@@ -9,7 +9,7 @@ import {
 } from '@tally/shared/model';
 
 /** The folded rows of the screen. */
-export type SettingRow = keyof Omit<UserSettings, 'userId' | 'defaultRestSec'>;
+export type SettingRow = keyof Omit<UserSettings, 'id' | 'defaultRestSec'>;
 
 /** «Таймер отдыха»: the setting is on or off; the chips need a word for each. */
 export const REST_TIMER = { On: 'on', Off: 'off' } as const;

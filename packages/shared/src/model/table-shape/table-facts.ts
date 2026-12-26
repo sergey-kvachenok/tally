@@ -20,11 +20,10 @@ type NullableFieldOf<T extends TableName> = {
 export const ROW_CHANGE_OP = { Upsert: 'upsert', Update: 'update', Delete: 'delete' } as const;
 type RowChangeOp = (typeof ROW_CHANGE_OP)[keyof typeof ROW_CHANGE_OP];
 
-/** The fields `fields` only one row holds together while the field `whileNull` is empty. */
-export type UniqueWhileNull<F extends string = string, N extends string = string> = {
+/** Only one row of the table has the field `whileNull` empty. */
+export type OneWhileNull<N extends string = string> = {
   /** The name of its index. */
   readonly index: string;
-  readonly fields: readonly F[];
   readonly whileNull: N;
 };
 
@@ -34,19 +33,16 @@ type TableFacts<T extends TableName> = {
   readonly ops: readonly RowChangeOp[];
   /** Each list: the fields only one row holds together, besides the key. */
   readonly unique?: readonly (readonly FieldOf<T>[])[];
-  readonly uniqueWhileNull?: readonly UniqueWhileNull<FieldOf<T>, NullableFieldOf<T>>[];
+  readonly oneWhileNull?: OneWhileNull<NullableFieldOf<T>>;
 };
 
-/** The field that names the owner of a row, the same in every table. */
-export const OWNER_FIELD = 'userId' satisfies FieldOf<TableName>;
-
 /** What a table that says something of a group holds once for each group, of either kind. */
-const ONCE_PER_GROUP = GROUP_FIELDS.map((field) => [OWNER_FIELD, field] as const);
+const ONCE_PER_GROUP = GROUP_FIELDS.map((field) => [field] as const);
 
 const { Upsert, Update, Delete } = ROW_CHANGE_OP;
 
 export const TABLE_FACTS = {
-  user_settings: { key: OWNER_FIELD, ops: [Update] },
+  user_settings: { key: 'id', ops: [Update] },
   own_groups: { key: 'id', ops: [Upsert] },
   group_places: {
     key: 'id',
@@ -60,19 +56,17 @@ export const TABLE_FACTS = {
   },
   exercises: { key: 'id', ops: [Upsert, Delete] },
   exercise_sets: { key: 'id', ops: [Upsert, Delete] },
-  exercise_edits: { key: 'id', ops: [Upsert], unique: [[OWNER_FIELD, 'exerciseSlug']] },
+  exercise_edits: { key: 'id', ops: [Upsert], unique: [['exerciseSlug']] },
   exercise_edit_sets: { key: 'id', ops: [Upsert, Delete] },
   archived_exercises: {
     key: 'id',
     ops: [Upsert, Delete],
-    unique: [[OWNER_FIELD, 'exerciseSlug']],
+    unique: [['exerciseSlug']],
   },
   workouts: {
     key: 'id',
     ops: [Upsert],
-    uniqueWhileNull: [
-      { index: 'workouts_active_idx', fields: [OWNER_FIELD], whileNull: 'finishedAt' },
-    ],
+    oneWhileNull: { index: 'workouts_active_idx', whileNull: 'finishedAt' },
   },
   workout_exercises: { key: 'id', ops: [Upsert, Delete] },
   workout_sets: {

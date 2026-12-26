@@ -35,7 +35,7 @@ const archive = (exerciseSlug = 'squat') =>
   makeCommand(COMMAND_KIND.ArchiveCatalogExercise, { id: TEST_ID.ArchivedExercise, exerciseSlug });
 const unarchive = (exerciseSlug = 'squat') =>
   makeCommand(COMMAND_KIND.UnarchiveCatalogExercise, { exerciseSlug });
-const modelOf = (seed: MemorySeed = {}) => createMemoryModel(seed, TEST_ID.User, CATALOG);
+const modelOf = (seed: MemorySeed = {}) => createMemoryModel(seed, CATALOG);
 const EDITED = {
   [EDITS]: [makeExerciseEdits({ name: 'Приседания' })],
   [SETS]: [makeExerciseEditSet({ reps: 5 })],
@@ -46,7 +46,7 @@ describe('ArchiveCatalogExercise', () => {
     const model = modelOf();
     model.execute(archive());
     expect(model.rows(ARCHIVED)).toMatchObject([
-      { id: TEST_ID.ArchivedExercise, userId: TEST_ID.User, exerciseSlug: 'squat' },
+      { id: TEST_ID.ArchivedExercise, exerciseSlug: 'squat' },
     ]);
     expect(model.rows(EDITS)).toEqual([]);
   });

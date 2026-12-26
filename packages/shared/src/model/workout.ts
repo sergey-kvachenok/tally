@@ -13,10 +13,9 @@ import type { RowRule } from './table-shape/row-rules';
 
 const WRONG_CARD_PLACE_MESSAGE = 'wrong_card_place';
 
-/** A workout. It runs until it has an end; an account has at most one that runs. */
+/** A workout. It runs until it has an end; at most one does. */
 export const workoutSchema = z.object({
   id: uuidSchema,
-  userId: uuidSchema,
   startedAt: timestampSchema,
   finishedAt: timestampSchema.nullable(),
 });
@@ -55,7 +54,6 @@ export type CardSettings = z.infer<z.ZodObject<typeof cardSettingsShape>>;
 
 export const workoutExerciseSchema = z.object({
   id: uuidSchema,
-  userId: uuidSchema,
   workoutId: uuidSchema,
   position: placeSchemaOf(WRONG_CARD_PLACE_MESSAGE),
   ...cardExerciseShape,
@@ -71,7 +69,6 @@ export const WORKOUT_EXERCISE_RULES: readonly RowRule<keyof WorkoutExercise>[] =
 /** A set of a card: its numbers, in the units of the card, and when it was done. */
 export const workoutSetSchema = z.object({
   id: uuidSchema,
-  userId: uuidSchema,
   workoutExerciseId: uuidSchema,
   position: setPlaceSchema,
   ...setNumbersShape,
