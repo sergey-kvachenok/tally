@@ -1,4 +1,4 @@
-import type { Command, ReadModel, RowChange } from '@tally/shared/commands';
+import type { ApplyProblem, Command, ReadModel, RowChange } from '@tally/shared/commands';
 
 import { applyLocally } from '../db/apply-locally';
 import { readThrough } from '../db/read-through';
@@ -52,6 +52,20 @@ const isShown = (
   });
 };
 
+/** Told last, when the store has followed: a report that throws leaves it as it is. */
+const reportProblem = (
+  { report }: DispatchDeps,
+  { kind }: Command,
+  problem: ApplyProblem,
+): void => {
+  try {
+    report(ERROR_KIND.Settled, kind, problem);
+  } catch {
+    // The report itself failed, so there is nothing left to tell it to; the command stays applied.
+    return;
+  }
+};
+
 type Run = {
   readonly command: Command;
   readonly options: DispatchOptions;
@@ -68,7 +82,6 @@ const run = (deps: DispatchDeps, { command, options, onBehind }: Run): DispatchR
   const result = applyLocally(deps.db, reads, command);
   if (!result.ok) return { ok: false, reason: DISPATCH_FAILURE.Refused, refusal: result.refusal };
   const { changes, inverse, problem } = result;
-  if (problem !== undefined) deps.report(ERROR_KIND.Settled, command.kind, problem);
   // It changed nothing: there is nothing to show or to undo.
   if (changes.length === 0) return { ok: true, inverse: null };
   // Applied from here on: a failure to show it is reported and does not change the answer.
@@ -81,6 +94,7 @@ const run = (deps: DispatchDeps, { command, options, onBehind }: Run): DispatchR
   } else {
     onBehind();
   }
+  if (problem !== undefined) reportProblem(deps, command, problem);
   return { ok: true, inverse: inverse ?? null };
 };
 

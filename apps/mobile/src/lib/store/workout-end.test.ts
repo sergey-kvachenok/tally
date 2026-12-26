@@ -215,6 +215,21 @@ describe('the end of a workout in the store', () => {
     expect(h.store.getState().runningWorkout).toBeNull();
   });
 
+  it('a report of it that throws changes neither the answer nor what is shown', () => {
+    const h = runningApp();
+    h.add(FIRST_CARD, SQUAT.slug, 1);
+    h.run(COMMAND_KIND.CompleteWorkoutSet, { id: testUuid(FIRST_CARD + 1), doneAt: TEST_NOW });
+    h.reported.push = () => {
+      throw new Error('no log');
+    };
+    const payload = { id: TEST_ID.Workout, finishedAt: testIsoAt(-60) };
+    const answer = h.dispatch({ kind: COMMAND_KIND.FinishWorkout, payload });
+    expect(answer).toEqual({ ok: true, inverse: null });
+    expect(createSqliteReadModel(h.db).getWorkout(TEST_ID.Workout)?.state).toBe('finished');
+    expect(h.store.getState().runningWorkout).toBeNull();
+    expectProjected(h);
+  });
+
   it.each([1, 20])('a cancel and its «Отменить» are under a ceiling (%i cards)', (cards) => {
     const db = countingDb(openSettingsDb());
     const h = runningApp(db);
