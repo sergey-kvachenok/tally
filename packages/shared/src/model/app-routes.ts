@@ -149,9 +149,11 @@ export const WORKOUT_TEST_ID = {
   AddSearch: 'workout-add-search',
   NothingFound: 'workout-add-nothing-found',
   FoldAll: 'workout-add-fold-all',
-  /** The open set of the open exercise, its «Готово», and the reminder of a begun one with its button. */
+  /** The open set of the open exercise, its «Готово» or «Сохранить», its
+   * weight step, and the reminder of a begun one with its button. */
   Set: 'workout-set',
   Complete: 'workout-complete',
+  WeightStep: 'workout-weight-step',
   Begun: 'workout-begun',
   OpenBegun: 'workout-begun-open',
   /** The line of all sets under the open one, and the edges of the sets before it and after it. */

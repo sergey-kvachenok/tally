@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import { View } from 'react-native';
 
 import { FittedNumber, NO_NUMBER, TapArea, UiText } from '@/components/ui';
 import { useLocale } from '@/lib/i18n/use-messages';
@@ -21,7 +20,7 @@ type Props = {
   readonly testID: string;
 };
 
-/** A set of the list that is not open: its number and its numbers. A tap opens it, unless it is done. */
+/** A set of the list that is not open: its number and its numbers. A tap opens it. */
 export const SetRow = memo(function SetRow({ set, index, looks, isDone, onOpen, testID }: Props) {
   useRenderProbe('SetRow');
   const titleOf = useSetTitle();
@@ -38,36 +37,6 @@ export const SetRow = memo(function SetRow({ set, index, looks, isDone, onOpen, 
     };
   });
   const said = `${titleOf(index, isDone)}: ${values.map(({ name, text }) => `${name} ${text ?? NO_NUMBER}`).join('; ')}`;
-  const line = { borderBottomWidth: hairline, borderBottomColor: c.line };
-  const columns = (
-    <SetColumns
-      minHeight={setList.rowMinHeight - hairline}
-      first={
-        <UiText size="caption" weight="bold" tone="textSecondary">
-          {String(index + 1)}
-        </UiText>
-      }
-      cells={values.map(({ name, text }) => (
-        <FittedNumber
-          key={name}
-          text={text ?? NO_NUMBER}
-          tone={isDone || text === null ? 'textSecondary' : 'text'}
-        />
-      ))}
-      end={isDone ? <SetCheck /> : null}
-    />
-  );
-  if (isDone)
-    return (
-      <View
-        testID={testID}
-        accessible
-        accessibilityLabel={said}
-        style={[line, { backgroundColor: c.surface }]}
-      >
-        {columns}
-      </View>
-    );
   return (
     <TapArea
       testID={testID}
@@ -76,9 +45,28 @@ export const SetRow = memo(function SetRow({ set, index, looks, isDone, onOpen, 
       onPress={() => {
         onOpen(index);
       }}
-      style={line}
+      style={{
+        borderBottomWidth: hairline,
+        borderBottomColor: c.line,
+        backgroundColor: isDone ? c.surface : undefined,
+      }}
     >
-      {columns}
+      <SetColumns
+        minHeight={setList.rowMinHeight - hairline}
+        first={
+          <UiText size="caption" weight="bold" tone="textSecondary">
+            {String(index + 1)}
+          </UiText>
+        }
+        cells={values.map(({ name, text }) => (
+          <FittedNumber
+            key={name}
+            text={text ?? NO_NUMBER}
+            tone={isDone || text === null ? 'textSecondary' : 'text'}
+          />
+        ))}
+        end={isDone ? <SetCheck /> : null}
+      />
     </TapArea>
   );
 });

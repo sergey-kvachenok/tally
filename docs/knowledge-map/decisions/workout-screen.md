@@ -14,16 +14,24 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   other begins at its first set not done. With every set done the exercise done last stays open,
   after a start too (`openingCard`, the same file).
 - **What each exercise shows is remembered with it**, in the same memory
-  (`apps/mobile/src/features/workout/hooks/workout-ui-store.ts`): the set it stands at, while that one is
-  not done, and whether its stack is spread out. An exercise that is left keeps its set, though a set
-  done elsewhere would have it open at another one; the turn that comes to an exercise opens the set of
-  the turn. With every set done there is nothing to stack them under, so they are shown spread.
+  (`apps/mobile/src/features/workout/hooks/workout-ui-store.ts`): the set it stands at, whether its stack
+  is spread out, and whether «Шаг веса» shows its choices. An exercise that is left keeps its set, though
+  a set done elsewhere would have it open at another one; the turn that comes to an exercise opens the set
+  of the turn. «Готово» leaves the set it was for. With every set done and none opened there is nothing to
+  stack them under, so they are shown spread.
+- **A done set that is open is only corrected.** Each change of it is written at once, as of any other;
+  «Сохранить» takes the number still being typed and says so. The set to go on with (`readSetToDo`,
+  `apps/mobile/src/features/workout/lib/read-workout.ts`) stays the one whose turn it is: «Свернуть» and
+  «+ Подход» open that one. With every set done «Свернуть» leaves the done one on top, and «+ Подход»
+  opens the new one among the spread sets. A set that is deleted leaves its place to the next one, and
+  the last one to the one before it, done or not; its «Отменить» opens it again.
 - **The running time is counted, never stored.** It is the phone's clock minus the start of the
   workout and, from step 8, minus the pause. One timer moves it, only while «Сегодня» or the
   workout is in front and the app is in the foreground; coming back shows the time that passed.
 - **«Готово» takes the number that is still being typed**, and is inactive until the set can be
   done with its numbers (`canBeDone`, `packages/shared/src/workout/card-sets.ts`). A second fast tap
-  is not for the next set, which comes under the same finger.
+  is not for the next set, which comes under the same finger; nor is one on a weight step for «Готово»,
+  which comes there as the choices fold.
 - **The screen scrolls only when the open set changes, or moves as the sets are spread out or stacked,
   and is not wholly visible then**, and at once when the phone asks for less motion; a changed number, or
   the screen being opened, moves nothing.

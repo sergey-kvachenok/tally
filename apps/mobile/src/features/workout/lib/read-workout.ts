@@ -33,9 +33,16 @@ export const selectOpenCardId = (
   return openingCard(readTurnCards(state, workoutId));
 };
 
+/** The set a card was opened or left at, while the card has it. */
+const openedSetOf = (
+  state: AppState,
+  cardId: string,
+  openedSetId: string | null,
+): WorkoutSet | undefined => readSets(state, cardId).find(({ id }) => id === openedSetId);
+
 /**
- * The set a card is open at: the one it was opened or left at, while that one is not done, and otherwise
- * the one it opens at. Null: every set of it is done.
+ * The set a card is open at: the one it was opened or left at, done or not, and otherwise the one it opens
+ * at. Null: every set of it is done, and none was opened.
  */
 export const selectOpenSetId = (
   state: AppState,
@@ -44,7 +51,21 @@ export const selectOpenSetId = (
   openedSetId: string | null,
 ): string | null => {
   if (cardId === null) return null;
-  const opened = readSets(state, cardId).find(({ id }) => id === openedSetId);
+  const opened = openedSetOf(state, cardId, openedSetId);
+  return opened?.id ?? openingSet(readTurnCards(state, workoutId), cardId);
+};
+
+/**
+ * The set of a card to go on with: the one it is open at, or, while that one is only being corrected, the one
+ * it would open at. Null: every set of it is done.
+ */
+export const readSetToDo = (
+  state: AppState,
+  workoutId: string,
+  cardId: string,
+  openedSetId: string | null,
+): string | null => {
+  const opened = openedSetOf(state, cardId, openedSetId);
   if (opened !== undefined && !isDone(opened)) return opened.id;
   return openingSet(readTurnCards(state, workoutId), cardId);
 };

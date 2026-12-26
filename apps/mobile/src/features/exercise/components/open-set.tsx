@@ -21,6 +21,8 @@ type Props = {
   readonly onChange: (look: SetFieldLook, value: number | null) => boolean;
   /** A number being typed (NumberStepper). */
   readonly onTyping?: (field: SetField, value: number | null | undefined) => void;
+  /** Which numbers may not be emptied (NumberStepper); without it all may. */
+  readonly isRequired?: (field: SetField) => boolean;
   /** Absent for the only set, which stays. */
   readonly onRemove?: (() => void) | undefined;
   /** Under the numbers, in the same frame. */
@@ -35,6 +37,7 @@ export const OpenSet = ({
   looks,
   onChange,
   onTyping,
+  isRequired = () => false,
   onRemove,
   children,
   testID,
@@ -113,6 +116,7 @@ export const OpenSet = ({
               onTyping(look.field, value);
             },
           })}
+          isRequired={isRequired(look.field)}
           isLast={children === undefined && at === looks.length - 1}
         />
       ))}

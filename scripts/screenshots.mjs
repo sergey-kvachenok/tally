@@ -611,6 +611,52 @@ const workoutStates = (words) => [
     hides: [PagesAfter, Rows],
   },
   {
+    // A done set is corrected: it stays on top after «Сохранить», and the message has no «Отменить».
+    state: 'workout-corrected',
+    workout: PREVIEW_WORKOUT.Middle,
+    act: inOrder(
+      tap(PART_TEST_ID.toggle(Line)),
+      apart,
+      tap(PART_TEST_ID.row(Rows, 0)),
+      apart,
+      tap(Complete),
+    ),
+    shows: [WORKOUT_TEST_ID.Set, Line, TOAST_TEST_ID],
+    exists: [PagesAfter],
+    hides: [PagesBefore, Rows, PART_TEST_ID.action(TOAST_TEST_ID)],
+  },
+  {
+    // With every set done the new one is open among the rows.
+    state: 'workout-set-added',
+    workout: PREVIEW_WORKOUT.Last,
+    act: inOrder(tap(Complete), apart, tap(PART_TEST_ID.add(Rows))),
+    shows: [PART_TEST_ID.row(Rows, 4), PART_TEST_ID.toggle(Rows)],
+    inside: [Rows, WORKOUT_TEST_ID.Set],
+    hides: [Line, PART_TEST_ID.row(Rows, 5)],
+    scrollTo: PART_TEST_ID.toggle(Rows),
+  },
+  {
+    state: 'workout-set-deleted',
+    workout: PREVIEW_WORKOUT.Middle,
+    act: inOrder(
+      tap(PART_TEST_ID.toggle(Line)),
+      apart,
+      tap(PART_TEST_ID.delete(WORKOUT_TEST_ID.Set)),
+    ),
+    shows: [PART_TEST_ID.row(Rows, 0), PART_TEST_ID.action(TOAST_TEST_ID)],
+    hides: [Line, PART_TEST_ID.row(Rows, 4)],
+  },
+  {
+    // The weight step shows its choices in the open set.
+    state: 'workout-weight-step',
+    workout: PREVIEW_WORKOUT.Middle,
+    act: tap(PART_TEST_ID.toggle(WORKOUT_TEST_ID.WeightStep)),
+    shows: [WORKOUT_TEST_ID.WeightStep, Complete],
+    inside: [WORKOUT_TEST_ID.Set, WORKOUT_TEST_ID.WeightStep],
+    exists: [PagesBefore, PagesAfter],
+    hides: [Rows],
+  },
+  {
     // Its last set is done: the rows stay, and nothing is left to stack them under.
     state: 'workout-all-done',
     workout: PREVIEW_WORKOUT.Last,
