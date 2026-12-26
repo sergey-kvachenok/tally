@@ -39,12 +39,13 @@ adds its rules here.
 - **An own exercise is deleted with its sets by one command.** `DeleteExercise` names every set the
   phone has of it (above, "Apply seam"), and every card it has in the running workout with its sets,
   done ones too (requirements 4.7); the other cards close up. Which cards those are the sheet and the
-  applier ask one predicate (`isCardOfOwn`, `packages/shared/src/workout/entry.ts`), so the sheet
-  names what goes. One that stands in a finished workout is not deleted (requirements 4.7): the applier
-  asks `hasFinishedWorkout` of the read model, and past it the database refuses. `RestoreExercise` puts each card back at its place; it is refused once that
-  workout runs no more. It says the rows as they were, each set at its place, and is held to the
-  tables' rules only, so an «Отменить» brings back what was there whatever a form would say of it. When programs (step 9) and the draft of a past workout
-  (step 12g) name exercises, the delete and its restore carry those places too (requirements 4.7).
+  applier ask one predicate (`isCardOfOwn`, `packages/shared/src/workout/entry.ts`), so the sheet names
+  what goes. One that stands in a finished workout is not deleted (requirements 4.7): the applier asks
+  `hasFinishedWorkout` of the read model, and past it the database refuses. `RestoreExercise` puts each
+  card back at its place; it is refused once that workout runs no more. It says the rows as they were,
+  each set at its place, and is held to the tables' rules only, so an «Отменить» brings back what was
+  there whatever a form would say of it. When programs (step 9) and the draft of a past workout (step
+  12g) name exercises, the delete and its restore carry those places too (requirements 4.7).
 - **A workout is written by its gestures** (requirements 5.1, 5.2). `StartWorkout` and
   `CompleteWorkoutSet` carry the time of the tap. `AddWorkoutExercise` carries the numbers its sets
   start with in the units they were entered in, chosen in one place (`startSets`,
@@ -112,20 +113,19 @@ adds its rules here.
   too many and two at one place too), and is not checked against the catalog, so that a change of
   the catalog never keeps an «Отменить» from bringing back what was there. It is refused once the exercise
   is edited anew, but for a new choice of no group, which a reset may have left by itself.
-- **The archive is no edit.** `ArchiveExercise` and its inverse `UnarchiveExercise`, of an exercise of the
-  catalog and of an own one, write and delete one row of their own (`data-model.md`, "The archive is rows of its own"), never the exercise
-  or its edits, and no save, reset or «Отменить» of a reset writes that row. An exercise in the archive is neither
-  saved, reset nor deleted, nor does it enter a workout: the applier refuses
-  (`openExerciseOf`, `packages/shared/src/commands/apply/library-exercise-of.ts`). One that stands in the
-  running workout stays there. The «Отменить» of a reset made before the
-  exercise went there still brings the edits back, and the exercise stays in the archive. One case writes
-  more: an exercise that comes back while its group is in the archive comes back without a group, in
-  the same command, which is an edit of one of the catalog and is written to the row of an own one. Its
-  inverse, `RearchiveExercise`, puts back both the row of the archive and that row, or the edits, as they
-  were, none when there were none; it is refused once they are no longer what the return left, so that
-  nothing edited since is lost. A first row of edits has an id of
-  its own (`editsId`), never the id of the row of the archive: in a restored file that id may be taken by the edits
-  of another exercise.
+- **The archive is no edit.** `ArchiveExercise` and its inverse `UnarchiveExercise`, of an exercise of
+  the catalog and of an own one, write and delete one row of their own (`data-model.md`, "The archive is
+  rows of its own"), never the exercise or its edits, and no save, reset or «Отменить» of a reset writes
+  that row. An exercise in the archive is neither saved, reset nor deleted, nor does it enter a workout:
+  the applier refuses (`openExerciseOf`, `packages/shared/src/commands/apply/library-exercise-of.ts`).
+  One that stands in the running workout stays there. The «Отменить» of a reset made before the exercise
+  went there still brings the edits back, and the exercise stays in the archive. One case writes more:
+  an exercise that comes back while its group is in the archive comes back without a group, in the same
+  command, which is an edit of one of the catalog and is written to the row of an own one. Its inverse,
+  `RearchiveExercise`, puts back both the row of the archive and that row, or the edits, as they were,
+  none when there were none; it is refused once they are no longer what the return left, so that nothing
+  edited since is lost. A first row of edits has an id of its own (`editsId`), never the id of the row
+  of the archive: in a restored file that id may be taken by the edits of another exercise.
 - **A group is archived without a word to its exercises.** `ArchiveGroup` and its inverse
   `UnarchiveGroup` write and delete one row of the group (`data-model.md`, "An archived group is a row of
   its own"), so they cost the same for a group of any size. An exercise in a group of the archive is

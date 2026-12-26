@@ -215,9 +215,13 @@ describe('the «Отменить» of a cancelled workout', () => {
     expect(other.model.domainState()).toEqual(before);
   });
 
-  it('takes no cards of another workout', () => {
+  it.each([
+    ['cards of another workout', { id: testUuid(299) }],
+    ['a workout of the history', { state: 'finished', finishedAt: testIsoAt(60) }],
+  ])('takes no %s', (_name, changed) => {
     const { undo } = cancelled();
-    const payload = { ...undo.payload, id: testUuid(299) };
+    expect(parseCommand(undo).ok).toBe(true);
+    const payload = { ...undo.payload, ...changed };
     expect(parseCommand({ ...undo, payload }).ok).toBe(false);
   });
 });

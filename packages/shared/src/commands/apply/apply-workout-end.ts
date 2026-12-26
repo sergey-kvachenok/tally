@@ -45,7 +45,11 @@ export const applyCancelWorkout: Applier<typeof COMMAND_KIND.CancelWorkout> = (m
   }
   return applied([...changes, deleteRow(TABLE_NAME.Workouts, id)], {
     kind: COMMAND_KIND.RestoreWorkout,
-    payload: { ...workoutSchema.parse(running.workout), cards: [...removed] },
+    payload: {
+      ...workoutSchema.parse(running.workout),
+      state: WORKOUT_STATE.Running,
+      cards: [...removed],
+    },
   });
 };
 

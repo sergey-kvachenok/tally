@@ -9,6 +9,7 @@ import {
   WORKOUT_EXERCISE_RULES,
   workoutExerciseSchema,
   WORKOUT_RULES,
+  WORKOUT_STATE,
   workoutSchema,
   workoutSetSchema,
 } from '../../model/workout';
@@ -106,9 +107,13 @@ export const storedCardOf = (
 
 const WRONG_CARD_WORKOUT_MESSAGE = 'wrong_card_workout';
 
-/** RestoreWorkout: a workout with its cards and their sets as they were stored. */
+/** RestoreWorkout: a running workout with its cards and their sets as they were stored. */
 export const restoreWorkoutPayloadSchema = z
-  .strictObject({ ...workoutSchema.shape, cards: storedCardsSchema })
+  .strictObject({
+    ...workoutSchema.shape,
+    state: z.literal(WORKOUT_STATE.Running),
+    cards: storedCardsSchema,
+  })
   .superRefine(keepsRowRules(WORKOUT_RULES))
   .refine(({ id, cards }) => cards.every(({ workoutId }) => workoutId === id), {
     error: WRONG_CARD_WORKOUT_MESSAGE,

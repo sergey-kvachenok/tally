@@ -1,8 +1,16 @@
 import { columnNamesOf, TABLE_NAME, userSettingsSchema } from '@tally/shared/model';
-import { makeFinishedWorkout, makeSettings, makeWorkout, testUuid } from '@tally/shared/testing';
+import {
+  makeExercise,
+  makeFinishedWorkout,
+  makeSettings,
+  makeWorkout,
+  makeWorkoutExercise,
+  testUuid,
+} from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
 import { createSqliteReadModel } from './sqlite-read-model';
+import { countingDb } from './testing/counting-db';
 import { openMigratedNodeDb } from './testing/node-local-db';
 import { seedChanges } from './testing/seed';
 import { writeRowChanges } from './write-row-changes';
@@ -33,6 +41,35 @@ describe('the SQLite read model', () => {
     expect(createSqliteReadModel({ ...db, all }).getRunningWorkout()).toEqual(makeWorkout());
     const plan = db.all(`EXPLAIN QUERY PLAN ${asked}`).map(({ detail }) => detail);
     expect(plan).toEqual(['SCAN workouts USING INDEX workouts_active_idx']);
+  });
+
+  it('says of an own exercise whether a finished workout has it, in one statement', () => {
+    const db = countingDb(openMigratedNodeDb());
+    const model = createSqliteReadModel(db);
+    const [DONE, RUNS, NEVER] = [testUuid(911), testUuid(912), testUuid(913)];
+    const [past, now] = [makeFinishedWorkout({ id: testUuid(901) }), makeWorkout()];
+    const card = (n: number, workoutId: string, position: number, exerciseId: string) =>
+      makeWorkoutExercise({ id: testUuid(n), workoutId, position, exerciseId });
+    writeRowChanges(
+      db,
+      seedChanges({
+        [TABLE_NAME.Exercises]: [DONE, RUNS, NEVER].map((id) => makeExercise({ id })),
+        [TABLE_NAME.Workouts]: [past, now],
+        [TABLE_NAME.WorkoutExercises]: [
+          card(921, past.id, 0, DONE),
+          card(922, past.id, 1, DONE),
+          card(923, now.id, 0, DONE),
+          card(924, now.id, 1, RUNS),
+        ],
+      }),
+    );
+    db.reset();
+    expect([DONE, RUNS, NEVER].map((id) => model.hasFinishedWorkout(id))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(db.statements()).toBe(3);
   });
 
   it('stores each storage kind with its SQLite type and reads the values back', () => {
