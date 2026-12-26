@@ -372,11 +372,13 @@ const FORM_GROUP = EXERCISE_TEST_ID.group('');
 /** The user's own choice of an open fold; a folded one has none. */
 const ownOf = (fold) => `${fold}-own`;
 
+/** The name of an exercise the library has not. */
+const NEW_NAME = 'Жим в Смите';
 /** The form of a new exercise, opened from the group «Плечи»; its name is typed. */
 const openForm = inOrder(
   tap(groupId(MUSCLE_GROUP.Shoulders)),
   tap(PART_TEST_ID.action(LIBRARY_TEST_ID.GroupScreen)),
-  fill(EXERCISE_TEST_ID.Name, 'Жим в Смите'),
+  fill(EXERCISE_TEST_ID.Name, NEW_NAME),
 );
 
 /** The same form of cardio, after a tap on each of `fields`; a new one has the distance and the time. */
@@ -560,6 +562,12 @@ const formStates = [
 ];
 
 const openSheet = tap(WORKOUT_TEST_ID.Add);
+/** The form of a new exercise, opened from the search of that sheet with the text as its name. */
+const openWorkoutForm = inOrder(
+  openSheet,
+  fill(WORKOUT_TEST_ID.AddSearch, NEW_NAME),
+  tap(WORKOUT_TEST_ID.Create),
+);
 /** The numbers of the open set. */
 const WEIGHT_FIELD = `${WORKOUT_TEST_ID.Set}-weight`;
 /** What only an open set of several, the first, a middle or the last, has around it. */
@@ -732,6 +740,53 @@ const workoutStates = (words) => [
     shows: [WORKOUT_TEST_ID.offered(PREVIEW_CATALOG.Untouched)],
     text: words.untouched,
     hides: [WORKOUT_TEST_ID.FoldAll, WORKOUT_TEST_ID.group(''), WORKOUT_TEST_ID.NothingFound],
+  },
+  {
+    state: 'workout-add-nothing-found',
+    workout: PREVIEW_WORKOUT.Empty,
+    act: inOrder(openSheet, fill(WORKOUT_TEST_ID.AddSearch, NEW_NAME)),
+    shows: [WORKOUT_TEST_ID.NothingFound, WORKOUT_TEST_ID.Create],
+    hides: [WORKOUT_TEST_ID.FoldAll, WORKOUT_TEST_ID.offered('')],
+  },
+  {
+    // The form of the workout: no type with a time.
+    state: 'workout-form',
+    workout: PREVIEW_WORKOUT.Several,
+    act: openWorkoutForm,
+    chosen: formTypeId(EXERCISE_TYPE.WeightReps),
+    shows: [formTypeId(EXERCISE_TYPE.Cardio), EXERCISE_TEST_ID.Save],
+    hides: [formTypeId(EXERCISE_TYPE.Time), WORKOUT_TEST_ID.AddSheet, LIBRARY_TEST_ID.Lookalike],
+  },
+  {
+    state: 'workout-form-cardio',
+    workout: PREVIEW_WORKOUT.Several,
+    act: inOrder(openWorkoutForm, tap(formTypeId(EXERCISE_TYPE.Cardio))),
+    chosen: formTypeId(EXERCISE_TYPE.Cardio),
+    shows: [Units, `${Sets}-open-distance`],
+    hides: [`${Sets}-open-timeSec`, `${Fields}-${CARDIO_FIELD.Time}`, TIMER],
+  },
+  {
+    // The exercise is the last one of the workout, open, and the message has no «Отменить».
+    state: 'workout-created',
+    workout: PREVIEW_WORKOUT.Several,
+    act: inOrder(openWorkoutForm, tap(EXERCISE_TEST_ID.Save)),
+    shows: [WORKOUT_TEST_ID.card(3), TOAST_TEST_ID],
+    text: NEW_NAME,
+    inside: [WORKOUT_TEST_ID.card(3), WORKOUT_TEST_ID.Set],
+    hides: [EXERCISE_TEST_ID.Screen, PART_TEST_ID.action(TOAST_TEST_ID)],
+  },
+  {
+    // «Возможно, это» puts the exercise found there instead.
+    state: 'workout-found',
+    workout: PREVIEW_WORKOUT.Several,
+    act: inOrder(
+      openWorkoutForm,
+      fill(EXERCISE_TEST_ID.Name, PREVIEW_NAME.InGroup),
+      tap(LIBRARY_TEST_ID.Lookalike),
+    ),
+    shows: [WORKOUT_TEST_ID.card(3), TOAST_TEST_ID],
+    text: PREVIEW_NAME.InGroup,
+    hides: [EXERCISE_TEST_ID.Screen, PART_TEST_ID.action(TOAST_TEST_ID)],
   },
 ];
 
