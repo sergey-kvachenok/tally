@@ -34,7 +34,7 @@ beforeEach(() => {
 
 afterEach(() => {
   m.unmount();
-  registerDispatcher(null, (fn) => fn());
+  registerDispatcher(null);
   appStore.setState(INITIAL_APP_STATE);
   toastStore.setState({ current: null });
   example.play.mockReset();

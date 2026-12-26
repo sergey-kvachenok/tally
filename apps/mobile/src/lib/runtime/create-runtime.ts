@@ -44,6 +44,6 @@ export const createRuntime = (deps: RuntimeDeps): Runtime => {
   projectInto(store, createSqliteReadModel(db));
   return {
     dispatch: createDispatcher({ db, store, toasts, clock, newId, report }),
-    gesture: createGestureRunner({ db, store, toasts }),
+    gesture: createGestureRunner({ db, store, toasts, report }),
   };
 };

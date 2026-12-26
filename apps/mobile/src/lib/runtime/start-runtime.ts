@@ -1,9 +1,10 @@
 import { DatabaseRefused } from '../db/database-refused';
 import type { LocalDb } from '../db/local-db';
 import { openLocalDb } from '../db/open-local-db';
+import { reportUnlessRefused } from '../db/report-unless-refused';
 import { SHIPPED_CATALOG } from '../db/shipped-catalog';
 import { ERROR_KIND } from '../errors/constants';
-import { reportError, type ReportError } from '../errors/error-sink';
+import { reportError } from '../errors/error-sink';
 import { detectLocale, refreshLocale } from '../i18n/use-messages';
 import { appStore } from '../store/app-store';
 import { registerDispatcher } from '../store/dispatcher-registry';
@@ -36,19 +37,21 @@ export const watchRuntimeLost = (listener: LostListener | null): void => {
   onLost = listener;
 };
 
+/** One report for each time the runtime fails, whoever listens. Of an error only the operation is sent. */
+const failedWith = (error: unknown): RuntimeFailure => {
+  const operation = error instanceof DatabaseRefused ? error.message : 'did not start';
+  reportError(ERROR_KIND.Runtime, operation, error);
+  return { ok: false, error };
+};
+
 /** The database was found broken: no command is taken from here on. A start that meets it fails by itself. */
 const lose = (error: DatabaseRefused): void => {
   if (running === null) return;
-  const failure: RuntimeFailure = { ok: false, error };
+  const failure = failedWith(error);
   running.stop();
   started = Promise.resolve(failure);
   failed = true;
   onLost?.(failure);
-};
-
-/** A refused database is one failure, said by the start or by its loss, never by each command too. */
-const reportOther: ReportError = (kind, operation, cause) => {
-  if (!(cause instanceof DatabaseRefused)) reportError(kind, operation, cause);
 };
 
 const close = (db: LocalDb): void => {
@@ -69,9 +72,8 @@ const runOver = (db: LocalDb): Running => {
     shippedCatalog: SHIPPED_CATALOG,
     clock: systemClock,
     newId: newUuid,
-    report: reportOther,
+    report: reportUnlessRefused,
   });
-  registerDispatcher(dispatch, gesture);
   const stopWatching = watchActivity({
     // The phone's language is read again when the app returns: it may have changed meanwhile.
     onForeground: () => {
@@ -79,6 +81,8 @@ const runOver = (db: LocalDb): Running => {
     },
     onBackground: () => undefined,
   });
+  // The last of it: a start that failed takes no command.
+  registerDispatcher(dispatch, gesture);
   return {
     db,
     stop: () => {
@@ -105,7 +109,7 @@ const start = (): RuntimeResult => {
 export const startRuntimeOnce = (): Promise<RuntimeResult> => {
   started ??= Promise.resolve()
     .then(start)
-    .catch((error: unknown) => ({ ok: false as const, error }))
+    .catch(failedWith)
     .then((result) => {
       failed = !result.ok;
       return result;

@@ -218,7 +218,7 @@ describe('the mode «Порядок»', () => {
 
   it('an order that could not be saved is said, and the tiles go back', async () => {
     await openMode();
-    registerDispatcher(null, (gesture) => gesture());
+    registerDispatcher(null);
     swapFirstTwo();
     expect(toast()).toBe('Не получилось, ничего не изменено');
     expect(placeOf('chest')).toBe('translateX(0px) translateY(0px)');

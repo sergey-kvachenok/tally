@@ -78,7 +78,10 @@ type GroupDeps = {
   readonly report: ReportError;
 };
 
-/** A group never throws: one whose transaction could not end is reported, and rolled back as a refused one is. */
+/**
+ * A group never throws: one whose transaction could not begin or end is reported, and rolled back as a
+ * refused one is. It answers for each input, also for one it did not come to.
+ */
 export const createDispatchGroup =
   ({ dispatch, toasts, gesture, report }: GroupDeps): DispatchGroup =>
   (inputs, message) => {
@@ -107,7 +110,10 @@ export const createDispatchGroup =
         kind: TOAST_KIND.Refusal,
         message: { key: MESSAGE_KEY.ToastGestureFailed },
       });
-      return results.map((r) => (r.ok ? ROLLED_BACK : r));
+      return inputs.map((_, n) => {
+        const result = results[n];
+        return result === undefined || result.ok ? ROLLED_BACK : result;
+      });
     }
     if (inverses.length > 0) showToast(toasts, { kind: TOAST_KIND.Undo, message, inverses });
     return results;

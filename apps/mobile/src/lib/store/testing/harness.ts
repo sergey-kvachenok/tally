@@ -7,6 +7,7 @@ import { openMigratedNodeDb } from '../../db/testing/node-local-db';
 import { createSqliteReadModel } from '../../db/sqlite-read-model';
 import { seedChanges } from '../../db/testing/seed';
 import { writeRowChanges } from '../../db/write-row-changes';
+import type { ReportError } from '../../errors/error-sink';
 import { type AppStore, createAppStore } from '../app-store';
 import { createDispatcher } from '../dispatch';
 import type { Dispatch, DispatchInput } from '../dispatch-types';
@@ -25,7 +26,7 @@ export type Harness = {
   readonly dispatch: Dispatch;
   /** One gesture: one transaction, one store notification. */
   readonly gesture: GestureRunner;
-  /** Every report of the dispatcher's error sink. */
+  /** Every report of the dispatcher and the gestures. */
   readonly reported: string[];
   /** How many commands were applied. */
   readonly applied: () => number;
@@ -49,6 +50,7 @@ export const createHarness = (
   let ids = FIRST_ID;
   let ticks = 0;
   const reported: string[] = [];
+  const report: ReportError = (kind) => reported.push(kind);
   let applied = 0;
   const plain = createDispatcher({
     db,
@@ -56,7 +58,7 @@ export const createHarness = (
     toasts,
     clock: () => new Date(Date.parse(TEST_NOW) + (ticks += 1) * MS_PER_TICK),
     newId: () => testUuid((ids += 1)),
-    report: (kind) => reported.push(kind),
+    report,
   });
   const dispatch: Dispatch = (input, options) => {
     const result = plain(input, options);
@@ -64,7 +66,7 @@ export const createHarness = (
     return result;
   };
   projectInto(store, createSqliteReadModel(db));
-  const gesture = createGestureRunner({ db, store, toasts });
+  const gesture = createGestureRunner({ db, store, toasts, report });
   return { db, store, toasts, dispatch, gesture, reported, applied: () => applied };
 };
 

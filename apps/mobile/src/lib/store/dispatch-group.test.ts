@@ -77,6 +77,18 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
     });
   });
 
+  it.each([
+    ['cannot begin', 'SAVEPOINT tx_0', settingsInput({ theme: 'night' })],
+    ['is refused at its first command', 'nothing', REFUSED],
+  ])('that %s answers for every command, none of them applied', (_name, failing, first) => {
+    const { h, db, group } = setup();
+    const before = snapshotLocalDb(h.db);
+    db.failOnce(failing);
+    const results = group([first, settingsInput({ restTimerEnabled: false })], message);
+    expect(results.map(({ ok }) => ok)).toEqual([false, false]);
+    expect(snapshotLocalDb(h.db)).toEqual(before);
+  });
+
   it('a refused inverse rolls the whole undo back (nothing half undone)', () => {
     const { h } = setup();
     h.dispatch(settingsInput({ theme: 'night' }));

@@ -80,16 +80,14 @@ describe('RuntimeGate', () => {
       DATABASE_REFUSAL.Newer,
       'Нужна новая версия Tally',
       'Данные на телефоне записаны более новой версией. Обновите приложение, данные на месте.',
-      'the database is newer than the app',
     ],
     [
       DATABASE_REFUSAL.Damaged,
       'Данные повреждены',
       'Tally не может их прочитать. Ничего не удалено и не изменено.',
-      'the database is damaged',
     ],
   ])('says what is wrong with a database that is %s, and reports it', async (...c) => {
-    const [reason, title, detail, operation] = c;
+    const [reason, title, detail] = c;
     db.open.mockImplementation(() => {
       throw new DatabaseRefused(reason, 'why');
     });
@@ -101,7 +99,7 @@ describe('RuntimeGate', () => {
     expect(byTestId(RUNTIME_FAILED_TEST_ID)?.textContent).toContain(title);
     expect(byTestId(`${RUNTIME_FAILED_TEST_ID}-detail`)?.textContent).toBe(detail);
     expect(logged).toHaveBeenLastCalledWith(
-      `[tally] runtime: ${operation}: the database is ${reason}: why`,
+      `[tally] runtime: the database is ${reason}: why: the database is ${reason}: why`,
     );
   });
 
@@ -167,7 +165,7 @@ describe('RuntimeGate', () => {
       });
       expect(byTestId('app')).toBeNull();
     } finally {
-      registerDispatcher(null, (fn) => fn());
+      registerDispatcher(null);
     }
   });
 
@@ -185,7 +183,7 @@ describe('RuntimeGate', () => {
       expect(dispatchCommand(settingsInput({ theme: 'night' })).ok).toBe(true);
       expect(network).not.toHaveBeenCalled();
     } finally {
-      registerDispatcher(null, (fn) => fn());
+      registerDispatcher(null);
       vi.unstubAllGlobals();
     }
   });

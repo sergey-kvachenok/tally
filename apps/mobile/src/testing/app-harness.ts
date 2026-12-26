@@ -32,7 +32,7 @@ export const startAppHarness = (catalog?: CatalogSeed, db: LocalDb = openSetting
     },
     rows: <T extends TableName>(table: T) => model().rows(table),
     stop: () => {
-      registerDispatcher(null, (fn) => fn());
+      registerDispatcher(null);
       appStore.setState(INITIAL_APP_STATE);
       shownCatalogStore.setState({ catalog: null });
       toastStore.setState({ current: null });

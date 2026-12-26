@@ -36,7 +36,7 @@ beforeEach(() => {
 
 afterEach(() => {
   m.unmount();
-  registerDispatcher(null, (fn) => fn());
+  registerDispatcher(null);
   toastStore.setState({ current: null });
   vi.useRealTimers();
 });
