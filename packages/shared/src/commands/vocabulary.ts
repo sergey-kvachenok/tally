@@ -21,6 +21,10 @@ export const COMMAND_KIND = {
   OrderGroups: 'OrderGroups',
   StartWorkout: 'StartWorkout',
   AddWorkoutExercise: 'AddWorkoutExercise',
+  ChangeWorkoutWeightStep: 'ChangeWorkoutWeightStep',
+  AddWorkoutSet: 'AddWorkoutSet',
   EditWorkoutSet: 'EditWorkoutSet',
   CompleteWorkoutSet: 'CompleteWorkoutSet',
+  DeleteWorkoutSet: 'DeleteWorkoutSet',
+  RestoreWorkoutSet: 'RestoreWorkoutSet',
 } as const;

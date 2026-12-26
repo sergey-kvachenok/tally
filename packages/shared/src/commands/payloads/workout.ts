@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { stepChangeSchema } from '../../exercise/step-change';
 import { PLANNED_SET_RULES, setNumbersShape, setValuesShape } from '../../model/exercise';
 import { EXERCISE_SETS_MAX } from '../../model/exercise-constants';
 import { keepsRowRules } from '../../model/table-shape/row-rules';
@@ -42,6 +43,17 @@ export const addWorkoutExercisePayloadSchema = z
   })
   .superRefine(keepsRowRules(CARD_EXERCISE_RULES));
 
+/** ChangeWorkoutWeightStep: which card, and the choice in its unit. */
+export const changeWorkoutWeightStepPayloadSchema = z.strictObject({
+  ...workoutExerciseSchema.pick({ id: true }).shape,
+  change: stepChangeSchema,
+});
+
+/** AddWorkoutSet: the id of the new set, and of which card it is. */
+export const addWorkoutSetPayloadSchema = z.strictObject(
+  workoutSetSchema.pick({ id: true, workoutExerciseId: true }).shape,
+);
+
 const whichSet = workoutSetSchema.pick({ id: true }).shape;
 
 /** EditWorkoutSet: the numbers of a set that change, in the units of its card. */
@@ -52,6 +64,12 @@ export const completeWorkoutSetPayloadSchema = z.strictObject({
   ...whichSet,
   doneAt: workoutSetSchema.shape.doneAt.unwrap(),
 });
+
+/** DeleteWorkoutSet: which set. */
+export const deleteWorkoutSetPayloadSchema = z.strictObject(whichSet);
+
+/** RestoreWorkoutSet: a set as it was stored. */
+export const restoreWorkoutSetPayloadSchema = z.strictObject(workoutSetSchema.shape);
 
 const storedCardSetSchema = workoutSetSchema.omit({ workoutExerciseId: true });
 

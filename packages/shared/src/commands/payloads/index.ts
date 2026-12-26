@@ -21,8 +21,12 @@ import {
 import { updateSettingsPayloadSchema } from './update-settings';
 import {
   addWorkoutExercisePayloadSchema,
+  addWorkoutSetPayloadSchema,
+  changeWorkoutWeightStepPayloadSchema,
   completeWorkoutSetPayloadSchema,
+  deleteWorkoutSetPayloadSchema,
   editWorkoutSetPayloadSchema,
+  restoreWorkoutSetPayloadSchema,
   startWorkoutPayloadSchema,
 } from './workout';
 
@@ -49,8 +53,12 @@ export const COMMAND_PAYLOADS = {
   [COMMAND_KIND.OrderGroups]: orderGroupsPayloadSchema,
   [COMMAND_KIND.StartWorkout]: startWorkoutPayloadSchema,
   [COMMAND_KIND.AddWorkoutExercise]: addWorkoutExercisePayloadSchema,
+  [COMMAND_KIND.ChangeWorkoutWeightStep]: changeWorkoutWeightStepPayloadSchema,
+  [COMMAND_KIND.AddWorkoutSet]: addWorkoutSetPayloadSchema,
   [COMMAND_KIND.EditWorkoutSet]: editWorkoutSetPayloadSchema,
   [COMMAND_KIND.CompleteWorkoutSet]: completeWorkoutSetPayloadSchema,
+  [COMMAND_KIND.DeleteWorkoutSet]: deleteWorkoutSetPayloadSchema,
+  [COMMAND_KIND.RestoreWorkoutSet]: restoreWorkoutSetPayloadSchema,
 } as const;
 
 export type ImplementedKind = keyof typeof COMMAND_PAYLOADS;

@@ -2,6 +2,7 @@ import type { DistanceUnit, WeightUnit } from '../model/constants';
 import type { ExerciseSettings } from '../model/exercise';
 import { type Equipment, SET_TIMER_MODE, type SetTimerMode } from '../model/exercise-constants';
 import type { UserSettings } from '../model/user';
+import type { StepChange } from './step-change';
 import { defaultWeightStep } from './weight-step';
 
 // What the settings of an exercise come to, its own values or what applies without them, and how a
@@ -21,6 +22,9 @@ type Steps = {
   readonly ownWeightStep: number | null;
   readonly usesOwnWeightStep: boolean;
 };
+
+/** The steps an exercise comes to and the unit they are in: those of the form, and those a card keeps. */
+export type StepsInUnit = Steps & { readonly weightUnit: WeightUnit };
 
 /** The step a weight changes by. */
 export const stepInUse = ({ weightStep, ownWeightStep, usesOwnWeightStep }: Steps): number =>
@@ -55,7 +59,7 @@ const stepsIn = (
 export const resolveSteps = (
   settings: ExerciseSettings,
   { weightUnit: appUnit }: Pick<SettingDefaults, 'weightUnit'>,
-): Steps & { readonly weightUnit: WeightUnit } => {
+): StepsInUnit => {
   const weightUnit = settings.weightUnit ?? appUnit;
   const { weightStep, ownWeightStep, usesOwnWeightStep } = stepsIn(settings, weightUnit);
   return {
@@ -81,37 +85,17 @@ export const resolveSettings = (
   };
 };
 
-/** One of the offered steps is chosen; an own step in the same unit stays. */
-export const withWeightStep = <S extends ExerciseSettings>(
+/** A choice of a step in `unit`; the equipment's applies when none of the offered ones is chosen. */
+export const withStepChange = <S extends ExerciseSettings>(
   settings: S,
-  step: number,
+  change: StepChange,
   unit: WeightUnit,
 ): S => ({
   ...settings,
-  weightStep: step,
-  ownWeightStep: stepsIn(settings, unit).ownWeightStep,
-  usesOwnWeightStep: false,
+  ...stepsIn(settings, unit),
+  ...(change.usesOwnWeightStep && { weightStep: null }),
+  ...change,
   weightStepUnit: unit,
-});
-
-/** The own step is chosen: a new one, or the one that is there. */
-export const withOwnWeightStep = <S extends ExerciseSettings>(
-  settings: S,
-  step: number,
-  unit: WeightUnit,
-): S => ({
-  ...settings,
-  weightStep: null,
-  ownWeightStep: step,
-  usesOwnWeightStep: true,
-  weightStepUnit: unit,
-});
-
-/** The own step is emptied: there is none to offer, and the equipment's applies if it was chosen. */
-export const withoutOwnWeightStep = <S extends ExerciseSettings>(settings: S): S => ({
-  ...settings,
-  ownWeightStep: null,
-  usesOwnWeightStep: false,
 });
 
 /** No equipment is chosen; the own one's name stays. */

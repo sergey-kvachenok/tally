@@ -21,11 +21,17 @@ export const REFUSAL_REASON = {
   WorkoutFinished: 'workout_finished',
   WorkoutExists: 'workout_exists',
   WorkoutCardExists: 'workout_card_exists',
+  WorkoutCardNotFound: 'workout_card_not_found',
   WorkoutSetNotFound: 'workout_set_not_found',
+  WorkoutSetExists: 'workout_set_exists',
   WorkoutSetDone: 'workout_set_done',
   /** A number of the set the exercise records is empty. */
   WorkoutSetIncomplete: 'workout_set_incomplete',
-  /** The exercise records no such number, or not in these bounds. */
+  /** The card has as many sets as it may. */
+  WorkoutSetsFull: 'workout_sets_full',
+  /** The only set of a card stays. */
+  WorkoutSetOnly: 'workout_set_only',
+  /** The exercise records no such number, or not in these bounds; the same of a weight step. */
   ValueNotRecorded: 'value_not_recorded',
   /** An exercise with a time does not enter a workout yet (workout/entry.ts). */
   ExerciseTimed: 'exercise_timed',

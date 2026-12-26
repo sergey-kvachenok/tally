@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { mayRecord, SET_FIELDS, setFieldsOf } from '../../exercise/exercise-type';
 import { foreignFields } from '../../exercise/recorded-form';
-import { WEIGHT_STEPS } from '../../exercise/weight-step';
+import { isOfferedStep, isOwnStepWithin } from '../../exercise/weight-step';
 import {
   exerciseSchema,
   EXERCISE_RULES,
@@ -11,7 +11,6 @@ import {
   plannedSetShape,
 } from '../../model/exercise';
 import { EXERCISE_SETS_MAX } from '../../model/exercise-constants';
-import { WEIGHT_STEP_MAX } from '../../model/measure-bounds';
 import { keepsRowRules } from '../../model/table-shape/row-rules';
 
 const WRONG_FORM_MESSAGE = {
@@ -68,10 +67,10 @@ export const keepsSteps = (
   const issue = (field: keyof ExerciseSettings, message: string): void => {
     context.addIssue({ code: 'custom', path: [field], message });
   };
-  if (weightStep !== null && !WEIGHT_STEPS[weightStepUnit].includes(weightStep)) {
+  if (weightStep !== null && !isOfferedStep(weightStep, weightStepUnit)) {
     issue('weightStep', WRONG_FORM_MESSAGE.StepNotOffered);
   }
-  if (ownWeightStep !== null && ownWeightStep > WEIGHT_STEP_MAX[weightStepUnit]) {
+  if (ownWeightStep !== null && !isOwnStepWithin(ownWeightStep, weightStepUnit)) {
     issue('ownWeightStep', WRONG_FORM_MESSAGE.StepTooLarge);
   }
 };

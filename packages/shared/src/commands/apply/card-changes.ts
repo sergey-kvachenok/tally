@@ -1,20 +1,15 @@
 import { TABLE_NAME } from '../../model/row-change-tables';
 import type { WorkoutExercise, WorkoutSet } from '../../model/workout';
 import { type StoredCard, storedCardOf } from '../payloads/workout';
+import { movedToPlace, withRowsBack } from './place-changes';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
 import { deleteRow, insertRow, upsertRow } from './row-change-builders';
 
-// A card that enters a workout or leaves it, with its sets. The cards stay at the places 0..n-1
-// (decisions/commands.md): the ones after it move by one, so the two are exact inverses.
+// A card that enters a workout or leaves it, with its sets.
 
-/** The cards whose place in the list is not the one they have, at the place of the list. */
 const moved = (cards: readonly WorkoutExercise[]): readonly RowChange[] =>
-  cards.flatMap((card, position) =>
-    card.position === position
-      ? []
-      : [upsertRow(TABLE_NAME.WorkoutExercises, { ...card, position })],
-  );
+  movedToPlace(cards).map((card) => upsertRow(TABLE_NAME.WorkoutExercises, card));
 
 /** A new card with its sets, each a whole row. */
 export const newCard = (
@@ -62,10 +57,10 @@ export const cardsRestored = (
   removed: readonly StoredCard[],
 ): readonly RowChange[] => {
   if (removed.length === 0) return [];
-  const cards = [...model.getWorkoutExercises(workoutId)];
   const back = removed.map(({ sets, ...card }) => ({ card, sets }));
-  for (const { card } of [...back].sort((a, b) => a.card.position - b.card.position)) {
-    cards.splice(card.position, 0, card);
-  }
+  const cards = withRowsBack(
+    model.getWorkoutExercises(workoutId),
+    back.map(({ card }) => card),
+  );
   return [...back.flatMap(({ card, sets }) => newCard(card, sets)), ...moved(cards)];
 };

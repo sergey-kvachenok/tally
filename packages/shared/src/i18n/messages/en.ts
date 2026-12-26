@@ -240,4 +240,6 @@ export const en: Messages = {
   [MESSAGE_KEY.ToastExerciseReturned]: 'Is back: {name} → {group}',
   [MESSAGE_KEY.ToastGroupsOrdered]: 'Order saved',
   [MESSAGE_KEY.ToastWorkoutAdded]: 'Added: {name}',
+  [MESSAGE_KEY.ToastSetSaved]: 'Set {number} saved',
+  [MESSAGE_KEY.ToastSetDeleted]: 'Set deleted',
 };

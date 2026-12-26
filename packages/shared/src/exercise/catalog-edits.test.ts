@@ -12,7 +12,8 @@ import {
   openedAsEdited,
   resetEdits,
 } from './catalog-edits';
-import { withTimerMode, withWeightStep } from './exercise-settings';
+import { withStepChange, withTimerMode } from './exercise-settings';
+import { chosenStep } from './step-change';
 import { switchType } from './exercise-form';
 import { recordedForm } from './recorded-form';
 import { newSet } from './set-editor';
@@ -149,7 +150,7 @@ describe('an edit of a catalog exercise', () => {
 
   it('is not left by a step chosen and taken back with another equipment and the first again', () => {
     const edits = editsOf(DEADLIFT, (form) => ({
-      ...withWeightStep(form, 5, 'kg'),
+      ...withStepChange(form, chosenStep(5), 'kg'),
       weightStep: null,
     }));
     expect(edits).toEqual(NO_CATALOG_EDITS);

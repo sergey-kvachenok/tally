@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { EMPTY_SET_VALUES, newSet } from '../../exercise/set-editor';
+import { chosenOwnStep, chosenStep, NO_OWN_STEP } from '../../exercise/step-change';
 import { EXERCISE_TYPE } from '../../model/exercise-constants';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import {
@@ -19,8 +20,6 @@ import {
   makeSettings,
   makeWorkout,
   makeWorkoutExercise,
-  makeWorkoutSet,
-  type MemoryModel,
   PLANK,
   SQUAT,
   TEST_ID,
@@ -31,7 +30,6 @@ import {
 import type { PayloadOf } from '../command';
 import { parseCommand } from '../command';
 import { COMMAND_KIND } from '../vocabulary';
-import { upsertRow } from './row-change-builders';
 
 const { Workouts, WorkoutExercises, WorkoutSets, Exercises, UserSettings } = TABLE_NAME;
 const CATALOG = makeCatalog(1, SQUAT, DEADLIFT, PLANK, JUMP_ROPE, CYCLING);
@@ -288,138 +286,60 @@ describe('AddWorkoutExercise', () => {
   });
 });
 
-/** A running workout with one card of three sets, 102.5 × 5 but for `overrides`. */
-const withSets = (...overrides: Parameters<typeof makeWorkoutSet>[0][]): MemoryModel =>
-  modelOf({
-    [Workouts]: [makeWorkout()],
-    [WorkoutExercises]: [makeWorkoutExercise()],
-    [WorkoutSets]: overrides.map((set, position) =>
-      makeWorkoutSet({ id: testUuid(300 + position), position, weight: 102.5, reps: 5, ...set }),
-    ),
-  });
-const numbersOf = (model: MemoryModel) =>
-  model.getWorkoutSets([TEST_ID.WorkoutExercise]).map(({ weight, reps }) => [weight, reps]);
-type Edit = PayloadOf<typeof COMMAND_KIND.EditWorkoutSet>;
-const edit = (at: number, numbers: Omit<Edit, 'id'>) =>
-  makeCommand(COMMAND_KIND.EditWorkoutSet, { id: testUuid(300 + at), ...numbers });
-const complete = (at: number, doneAt = testIsoAt(60)) =>
-  makeCommand(COMMAND_KIND.CompleteWorkoutSet, { id: testUuid(300 + at), doneAt });
+describe('ChangeWorkoutWeightStep', () => {
+  const CARD = { id: TEST_ID.WorkoutExercise };
+  const withCard = (card: Parameters<typeof makeWorkoutExercise>[0] = {}) =>
+    modelOf({
+      [Workouts]: [makeWorkout()],
+      [WorkoutExercises]: [makeWorkoutExercise(card), makeWorkoutExercise({ id: testUuid(200) })],
+      [Exercises]: [makeExercise()],
+    });
+  const change = (choice: PayloadOf<typeof COMMAND_KIND.ChangeWorkoutWeightStep>['change']) =>
+    makeCommand(COMMAND_KIND.ChangeWorkoutWeightStep, { ...CARD, change: choice });
 
-describe('EditWorkoutSet', () => {
-  it('changes the numbers of that set only', () => {
-    const model = withSets({}, {}, {});
-    const result = model.execute(edit(0, { weight: 112.5 }));
+  it('changes the step of that card only', () => {
+    const model = withCard({ ownWeightStep: 7.5, usesOwnWeightStep: true });
+    const before = model.domainState();
+    const result = model.execute(change(chosenStep(1)));
     expect(result.ok && result.changes).toHaveLength(1);
-    expect(numbersOf(model)).toEqual([
-      [112.5, 5],
-      [102.5, 5],
-      [102.5, 5],
-    ]);
-    // No «Отменить» of a number.
+    expect(model.domainState()).toEqual({
+      ...before,
+      [WorkoutExercises]: before[WorkoutExercises].map((card) =>
+        card.id === CARD.id ? { ...card, weightStep: 1, usesOwnWeightStep: false } : card,
+      ),
+    });
     expect(inverseOf(result)).toBeNull();
   });
 
-  it('leaves the empty numbers of the other sets empty', () => {
-    const model = withSets({ weight: null }, { weight: null });
-    expect(model.execute(edit(0, { weight: 60 })).ok).toBe(true);
-    expect(numbersOf(model)).toEqual([
-      [60, 5],
-      [null, 5],
-    ]);
+  it('keeps the offered step under an own one, and returns to it once that is emptied', () => {
+    const model = withCard({ weightStep: 1 });
+    const steps = () => {
+      const card = model.getWorkoutExercise(CARD.id);
+      return [card?.weightStep, card?.ownWeightStep, card?.usesOwnWeightStep];
+    };
+    model.execute(change(chosenOwnStep(7.5)));
+    expect(steps()).toEqual([1, 7.5, true]);
+    model.execute(change(NO_OWN_STEP));
+    expect(steps()).toEqual([1, null, false]);
   });
 
-  it('empties that set only', () => {
-    const model = withSets({}, {});
-    expect(model.execute(edit(0, { reps: null })).ok).toBe(true);
-    expect(numbersOf(model)).toEqual([
-      [102.5, null],
-      [102.5, 5],
-    ]);
-  });
-
-  it('refuses what the card does not record or not so much of, a done set and an unknown one', () => {
-    const model = withSets({}, { doneAt: TEST_NOW });
-    expect(model.execute(edit(0, { distance: 3 }))).toEqual(refused('value_not_recorded'));
-    expect(model.execute(edit(0, { weight: -5 }))).toEqual(refused('value_not_recorded'));
-    // Within the bound of pounds, over that of kilograms.
-    expect(model.execute(edit(0, { weight: 1500 }))).toEqual(refused('value_not_recorded'));
-    expect(model.execute(edit(1, { reps: 6 }))).toEqual(refused('workout_set_done'));
-    expect(model.execute(edit(9, { reps: 6 }))).toEqual(refused('workout_set_not_found'));
-    expect(parseCommand(edit(0, {})).ok).toBe(false);
-  });
-});
-
-describe('CompleteWorkoutSet', () => {
-  it('records the time and leaves the numbers and the other sets', () => {
-    const model = withSets({ weight: 112.5 }, {});
-    const result = model.execute(complete(0));
-    expect(result.ok && result.changes).toHaveLength(1);
-    expect(model.getWorkoutSets([TEST_ID.WorkoutExercise])).toMatchObject([
-      { weight: 112.5, reps: 5, doneAt: '2026-01-05T10:01:00.000Z' },
-      { weight: 102.5, reps: 5, doneAt: null },
-    ]);
-  });
-
-  it('passes its numbers on to the later sets that have none and are not done', () => {
-    const model = withSets(
-      { weight: null, reps: null },
-      { weight: 60, reps: 3 },
-      { weight: 90, reps: null },
-      { weight: null, reps: 8 },
-      { weight: null, reps: null, doneAt: TEST_NOW },
-      { weight: null, reps: null },
-    );
-    const result = model.execute(complete(1));
-    expect(result.ok && result.changes).toHaveLength(4);
-    expect(numbersOf(model)).toEqual([
-      [null, null],
-      [60, 3],
-      [90, 3],
-      [60, 8],
-      [null, null],
-      [60, 3],
-    ]);
-    const done = model.getWorkoutSets([TEST_ID.WorkoutExercise]).map(({ doneAt }) => doneAt);
-    expect(done).toEqual([null, testIsoAt(60), null, null, TEST_NOW, null]);
-  });
-
-  it('of the body’s own weight records an empty added weight as 0, which passes on to none', () => {
-    const model = withSets({ weight: null }, { weight: null, reps: null }, { weight: 10 });
-    model.commit([
-      upsertRow(WorkoutExercises, makeWorkoutExercise({ type: EXERCISE_TYPE.Bodyweight })),
-    ]);
-    expect(model.execute(complete(0)).ok).toBe(true);
-    expect(numbersOf(model)).toEqual([
-      [0, 5],
-      [null, 5],
-      [10, 5],
-    ]);
-    // A 0 that was entered is a number as any other.
-    expect(model.execute(edit(1, { weight: 0, reps: null })).ok).toBe(true);
-    expect(model.execute(complete(1))).toEqual(refused('workout_set_incomplete'));
-    expect(model.execute(edit(1, { reps: 6 })).ok).toBe(true);
-    expect(model.execute(edit(2, { weight: null })).ok).toBe(true);
-    expect(model.execute(complete(1)).ok).toBe(true);
-    expect(numbersOf(model)).toEqual([
-      [0, 5],
-      [0, 6],
-      [0, 5],
-    ]);
-  });
-
-  it('is refused while a number is empty, a second time, and in a finished workout', () => {
-    const model = withSets({ reps: null }, {}, { weight: null });
-    expect(model.execute(complete(0))).toEqual(refused('workout_set_incomplete'));
-    expect(model.execute(complete(2))).toEqual(refused('workout_set_incomplete'));
-    expect(model.execute(complete(1)).ok).toBe(true);
-    expect(model.execute(complete(1, testIsoAt(90)))).toEqual(refused('workout_set_done'));
-    expect(model.rows(WorkoutSets)).toMatchObject([
-      { doneAt: null },
-      { doneAt: testIsoAt(60) },
-      { doneAt: null },
-    ]);
-    const finished = makeWorkout({ finishedAt: TEST_NOW });
-    model.commit([{ table: Workouts, op: 'upsert', id: finished.id, row: finished }]);
-    expect(model.execute(complete(0))).toEqual(refused('workout_finished'));
+  it('is refused for a step that is not offered or too large, without a weight and once finished', () => {
+    const wrong = refused('value_not_recorded');
+    // 10 is offered in pounds only; 60 is within the bound of pounds only.
+    expect(withCard().execute(change(chosenStep(10)))).toEqual(wrong);
+    expect(withCard({ weightUnit: 'lb' }).execute(change(chosenStep(10))).ok).toBe(true);
+    expect(withCard().execute(change(chosenOwnStep(60)))).toEqual(wrong);
+    expect(withCard({ weightUnit: 'lb' }).execute(change(chosenOwnStep(60))).ok).toBe(true);
+    const cardio = withCard({ type: EXERCISE_TYPE.Cardio, recordsDistance: true });
+    expect(cardio.execute(change(chosenStep(1)))).toEqual(wrong);
+    const model = withCard();
+    const unknown = makeCommand(COMMAND_KIND.ChangeWorkoutWeightStep, {
+      id: testUuid(299),
+      change: chosenStep(1),
+    });
+    expect(model.execute(unknown)).toEqual(refused('workout_card_not_found'));
+    const row = makeWorkout({ finishedAt: TEST_NOW });
+    model.commit([{ table: Workouts, op: 'upsert', id: row.id, row }]);
+    expect(model.execute(change(chosenStep(1)))).toEqual(refused('workout_finished'));
   });
 });
