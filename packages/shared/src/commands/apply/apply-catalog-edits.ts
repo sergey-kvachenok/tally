@@ -89,12 +89,19 @@ export const applyResetCatalogExercise: Applier<typeof COMMAND_KIND.ResetCatalog
 /**
  * The «Отменить» of a reset: the rows as they were, whether a form could save them or not. They are not
  * checked against the catalog, which may have changed since they were saved, nor against the archive,
- * which holds no edits.
+ * which holds no edits. Refused once the exercise is edited anew: what is left of a reset, or of a return
+ * from the archive after it, is at most that it has no group.
  */
 export const applyRestoreCatalogExercise: Applier<typeof COMMAND_KIND.RestoreCatalogExercise> = (
   model,
   command,
-) =>
-  model.getCatalogEntry(command.payload.exerciseSlug) === null
-    ? refuse(REFUSAL_REASON.CatalogExerciseNotFound)
-    : writeEdits(model, command.payload);
+) => {
+  const { exerciseSlug } = command.payload;
+  if (model.getCatalogEntry(exerciseSlug) === null) {
+    return refuse(REFUSAL_REASON.CatalogExerciseNotFound);
+  }
+  const row = model.getExerciseEdits(exerciseSlug);
+  const isEditedAnew =
+    row !== null && hasCatalogEdits(row, model.getExerciseEditSets(row.id), true);
+  return isEditedAnew ? refuse(REFUSAL_REASON.EditsChanged) : writeEdits(model, command.payload);
+};

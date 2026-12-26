@@ -69,6 +69,23 @@ describe('a gesture', () => {
     expect(createSqliteReadModel(h.db).getSettings()?.theme).toBe('night');
   });
 
+  it('answers what it did, whatever the toast throws', () => {
+    const h = createHarness();
+    const unsubscribe = h.toasts.subscribe(() => {
+      throw new Error('a toast');
+    });
+    const result = h.gesture(() => [
+      h.dispatch(settingsInput({ theme: 'night' })),
+      h.dispatch(settingsInput({ restTimerEnabled: false })),
+    ]);
+    unsubscribe();
+    expect(result.map(({ ok }) => ok)).toEqual([true, true]);
+    expect(createSqliteReadModel(h.db).getSettings()).toMatchObject({
+      theme: 'night',
+      restTimerEnabled: false,
+    });
+  });
+
   it("shows one toast whose Undo runs every command's inverse, newest first", () => {
     const h = createHarness();
     h.gesture(() => {

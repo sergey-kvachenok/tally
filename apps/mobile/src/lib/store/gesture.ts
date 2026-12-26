@@ -62,6 +62,7 @@ export const createGestureRunner = ({ db, store, toasts, report }: GestureDeps):
       store.batch(() => {
         written.push(level(fn));
       });
+      if (shown.length > 1) toasts.setState({ current: mergeToasts(shown) });
     } catch (error) {
       // Once it is written, a listener that throws does not make it a failed one.
       if (written.length === 0) throw error;
@@ -69,7 +70,6 @@ export const createGestureRunner = ({ db, store, toasts, report }: GestureDeps):
     } finally {
       unsubscribe();
     }
-    if (shown.length > 1) toasts.setState({ current: mergeToasts(shown) });
     return written[0] as T;
   };
   return (fn) => (depth > 0 ? level(fn) : outermost(fn));

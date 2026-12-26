@@ -89,6 +89,18 @@ describe('dispatchGroup: one gesture, several commands, one "Undo"', () => {
     expect(snapshotLocalDb(h.db)).toEqual(before);
   });
 
+  it('never throws, whatever the toast does', () => {
+    const { h, group, reported } = setup();
+    h.toasts.subscribe(() => {
+      throw new Error('a toast');
+    });
+    const night = settingsInput({ theme: 'night' });
+    expect(group([night], message).map(({ ok }) => ok)).toEqual([true]);
+    expect(reported).toEqual(['local_apply: the toast of a group not shown']);
+    expect(settingsOf(h).theme).toBe('night');
+    expect(group([REFUSED], message).map(({ ok }) => ok)).toEqual([false]);
+  });
+
   it('a refused inverse rolls the whole undo back (nothing half undone)', () => {
     const { h } = setup();
     h.dispatch(settingsInput({ theme: 'night' }));

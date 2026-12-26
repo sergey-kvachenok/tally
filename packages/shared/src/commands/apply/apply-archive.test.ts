@@ -239,6 +239,22 @@ describe('an exercise that comes back while its group is in the archive', () => 
     expect(model.rows(SETS)).toHaveLength(1);
   });
 
+  it.each<[string, MemorySeed]>([
+    ['its group in the archive', { [GROUPS]: [QUADS] }],
+    ['its group there', {}],
+  ])('an «Отменить» of a reset never takes the place of edits made since: %s', (_name, seed) => {
+    const model = modelOf({ ...EDITED, ...seed });
+    model.commit([upsertRow(EDITS, makeExerciseEdits({ note: 'Пояс', changesGroup: true }))]);
+    const reset = model.execute(
+      makeCommand(COMMAND_KIND.ResetCatalogExercise, { exerciseSlug: 'squat' }),
+    );
+    if (!reset.ok || reset.inverse === undefined) throw new Error('expected an inverse');
+    const anew = makeExerciseEdits({ note: 'Лямки', changesGroup: true });
+    model.commit([upsertRow(EDITS, anew)]);
+    expect(model.execute(reset.inverse)).toEqual({ ok: false, refusal: 'edits_changed' });
+    expect(model.rows(EDITS)).toEqual([anew]);
+  });
+
   it('is said to be without a group; one whose group is not there, to be in its group', () => {
     const said = (seed: MemorySeed) => {
       const settings = { [TABLE_NAME.UserSettings]: [makeSettings({ locale: LOCALE.Ru })] };

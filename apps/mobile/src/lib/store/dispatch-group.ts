@@ -11,7 +11,7 @@ import {
   type DispatchResult,
 } from './dispatch-types';
 import type { GestureRunner } from './gesture';
-import { showToast, TOAST_KIND, type ToastStore } from './toast-store';
+import { showToast, TOAST_KIND, type ToastRequest, type ToastStore } from './toast-store';
 
 // One gesture that is several commands, and the toast's "Undo" of such a gesture. All or
 // nothing on the phone: they run inside one savepoint; a refusal, or a command without an
@@ -105,16 +105,20 @@ export const createDispatchGroup =
         return false;
       }
     };
+    const say = (toast: ToastRequest): void => {
+      try {
+        showToast(toasts, toast);
+      } catch (error) {
+        report(ERROR_KIND.LocalApply, 'the toast of a group not shown', error);
+      }
+    };
     if (!isDone()) {
-      showToast(toasts, {
-        kind: TOAST_KIND.Refusal,
-        message: { key: MESSAGE_KEY.ToastGestureFailed },
-      });
+      say({ kind: TOAST_KIND.Refusal, message: { key: MESSAGE_KEY.ToastGestureFailed } });
       return inputs.map((_, n) => {
         const result = results[n];
         return result === undefined || result.ok ? ROLLED_BACK : result;
       });
     }
-    if (inverses.length > 0) showToast(toasts, { kind: TOAST_KIND.Undo, message, inverses });
+    if (inverses.length > 0) say({ kind: TOAST_KIND.Undo, message, inverses });
     return results;
   };
