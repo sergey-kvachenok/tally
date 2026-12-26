@@ -2,7 +2,7 @@ import { LOCAL_SCHEMA_V1 } from './schema/local-schema-v1.generated';
 
 // Local SQLite migrations, applied in order on app start by migrateLocalDb; `PRAGMA
 // user_version` records the last applied. Until the first install they may be rewritten
-// (.claude/rules/supabase.md, "Migrations"); from it on they are forward-only. Version 1 is
+// (decisions/local-data.md, "Migrations"); from it on they are forward-only. Version 1 is
 // generated from the row schemas (schema/local-schema-module.ts), never written by hand.
 
 type LocalMigration = {

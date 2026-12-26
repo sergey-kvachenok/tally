@@ -45,8 +45,8 @@ import { batchesOf, commandsOf } from '../sync/testing/recorded-batches';
 import { createRuntime } from './create-runtime';
 
 // The runtime's start, before an account and with one, and the moment it gets one
-// (create-runtime.ts). The binding itself: account-binding.test.ts; against the server's SQL:
-// supabase/tests/phone-first-binding.test.ts.
+// (create-runtime.ts). The binding itself: account-binding.test.ts; the user's rows over a restart:
+// restart.test.ts.
 
 /** The first id the runtime asks for: the provisional owner of a phone without an account. */
 const PROVISIONAL = testUuid(501);

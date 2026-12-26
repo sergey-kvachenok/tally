@@ -9,7 +9,7 @@ import { createServerClient, type ServerClient } from '../create-supabase-client
 // own processing included, is the production code.
 
 const TEST_SERVER_URL = 'http://localhost:54321';
-export const TEST_ANON_KEY = 'test-anon-key';
+const TEST_ANON_KEY = 'test-anon-key';
 
 const urlOf = (input: string | URL | Request): string =>
   input instanceof Request ? input.url : String(input);
@@ -18,7 +18,7 @@ const urlOf = (input: string | URL | Request): string =>
 const DATA_API_RPC_PATH = '/rest/v1/rpc/';
 
 /** The name a Data API RPC request calls: all of the path after the prefix; null for another path. */
-export const rpcNameOf = (input: string | URL | Request): string | null => {
+const rpcNameOf = (input: string | URL | Request): string | null => {
   const { pathname } = new URL(urlOf(input));
   return pathname.startsWith(DATA_API_RPC_PATH) ? pathname.slice(DATA_API_RPC_PATH.length) : null;
 };
@@ -27,7 +27,7 @@ export const rpcNameOf = (input: string | URL | Request): string | null => {
 const DATA_API_PATH = '/rest/v1/';
 
 /** The table a Data API request reads rows of; null for a function or another path. */
-export const tableOf = (input: string | URL | Request): string | null => {
+const tableOf = (input: string | URL | Request): string | null => {
   const { pathname } = new URL(urlOf(input));
   const isTable = pathname.startsWith(DATA_API_PATH) && !pathname.startsWith(DATA_API_RPC_PATH);
   return isTable ? pathname.slice(DATA_API_PATH.length) : null;
@@ -36,7 +36,7 @@ export const tableOf = (input: string | URL | Request): string | null => {
 /** The path of the auth server an anonymous sign-up is a POST to. */
 const SIGN_UP_PATH = '/auth/v1/signup';
 
-export const isSignUp = (input: string | URL | Request): boolean =>
+const isSignUp = (input: string | URL | Request): boolean =>
   new URL(urlOf(input)).pathname === SIGN_UP_PATH;
 
 /** The suffix of the key the SDK keeps its session under. */

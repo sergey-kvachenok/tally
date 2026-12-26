@@ -2,16 +2,13 @@
 // write path answers (decisions/offline.md, "Refusal mapping", "Devices"; commands.md,
 // "Idempotency"). Which of them the phone acts on: offline.md, "One place classes a server answer".
 
-/**
- * The codes apply_commands answers, by the key its SQL names them with: the server's answer
- * helpers are generated from this registry (supabase/schema/command-answer.ts).
- */
+/** The codes apply_commands answers. */
 export const SERVER_REFUSAL = {
   InvalidPayload: 'invalid_payload',
   CommandIdReused: 'command_id_reused',
   DeviceNotRegistered: 'device_not_registered',
   ApplyFailed: 'apply_failed',
-  /** A second running workout: the server's workouts_active_idx, and the phone's own appliers. */
+  /** A second running workout: the phone's own appliers refuse it too. */
   ActiveWorkoutExists: 'active_workout_exists',
 } as const;
 

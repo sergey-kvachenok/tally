@@ -15,8 +15,7 @@ const writeShape = { table: z.string(), id: z.string(), clientTs: timestampSchem
 
 /**
  * A row write as it travels in an envelope's `changes`: the one owner of its keys and their JSON
- * types. The server's map of the wire keys is generated from it (supabase/schema/wire-fields.ts);
- * the typed writes below are mapped over its keys.
+ * types. The typed writes below are mapped over its keys.
  */
 export const rowChangeWireSchema = z.discriminatedUnion('op', [
   z.strictObject({ ...writeShape, op: z.literal(ROW_CHANGE_OP.Upsert), row: ROW_FIELDS }),

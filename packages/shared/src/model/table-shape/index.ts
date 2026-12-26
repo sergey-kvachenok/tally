@@ -1,5 +1,5 @@
-// The entry point of the table-shape owner (@tally/shared/table-shape): what the DDL generators
-// read.
+// The entry point of the table shapes: what the phone's tables are generated from, and the names of
+// their columns.
 
 export * from './column-case';
 export * from './column-spec';
@@ -9,11 +9,3 @@ export * from './row-rules';
 export * from './row-schemas';
 export * from './table-facts';
 export * from './catalog-tables';
-export * from './wire-field';
-export { BLANK_CHARACTERS } from '../storable-text';
-export {
-  ROW_CLOCK_FIELDS,
-  ROW_CREATED_FIELD,
-  rowCreatedShape,
-  TIMESTAMP_FRACTION_DIGITS,
-} from '../row-fields';

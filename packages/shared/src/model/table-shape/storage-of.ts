@@ -4,8 +4,8 @@ import { timestampSchema } from '../row-fields';
 import { DOMAIN_KIND, type ScalarDomain, scalarDomainOf } from './scalar-domain';
 
 // How a row field is stored, read from its Zod schema: the one reader of Zod's internals. The
-// kinds and checks name no database, so every DDL renderer (SQLite on the phone, Postgres on the
-// server) and the row mapper read the same answer.
+// generator of the phone's tables (apps/mobile/src/lib/db/schema) and the row mapper read the same
+// answer.
 
 export const STORAGE_KIND = {
   Text: 'text',
@@ -19,12 +19,12 @@ export const STORAGE_KIND = {
 export type StorageKind = (typeof STORAGE_KIND)[keyof typeof STORAGE_KIND];
 
 /** The row-local domains a renderer can enforce as a check (deliberate-twins.md, Allowed). */
-export const COLUMN_CHECK = {
+const COLUMN_CHECK = {
   OneOf: 'one_of',
   StoredInstant: 'stored_instant',
   ...DOMAIN_KIND,
 } as const;
-export type ColumnCheck =
+type ColumnCheck =
   | { readonly kind: typeof COLUMN_CHECK.OneOf; readonly values: readonly string[] }
   | { readonly kind: typeof COLUMN_CHECK.StoredInstant }
   | ScalarDomain;
@@ -37,7 +37,7 @@ export type Storage = {
 
 /** The string formats a column holds; each only in the one form the row schemas use. */
 const UUID_FORMAT = 'uuid';
-/** The integer format whose range is a Postgres integer's. */
+/** The integer format of a column: 32 bits. */
 const INT32_FORMAT = 'int32';
 
 type StringDef = { readonly format?: string; readonly version?: string };

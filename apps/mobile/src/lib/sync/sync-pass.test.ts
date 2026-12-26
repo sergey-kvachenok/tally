@@ -46,7 +46,7 @@ import { commandsOf, sentIds } from './testing/recorded-batches';
 
 // One sync pass (sync-pass.ts) through the real supabase-js client, over a phone database the
 // production dispatch fills. The server is a controlled fetch answering in the server's wire
-// forms (the shared outcome fixtures; malformed ones spelled here); the SQL itself answers in supabase/tests/phone-*.test.ts.
+// forms (the shared outcome fixtures; malformed ones spelled here).
 
 const APPLY = CLIENT_RPC.ApplyCommands.name;
 const REGISTER = CLIENT_RPC.RegisterDevice.name;

@@ -39,7 +39,7 @@ export const CARD_EXERCISE_RULES: readonly RowRule<keyof CardExercise>[] = [
  * How the sets of a card are read and stepped. It is what the library said when the exercise entered the
  * workout, and does not follow it afterwards; nothing is left to resolve.
  */
-export const cardSettingsShape = {
+const cardSettingsShape = {
   type: z.enum(EXERCISE_TYPE),
   ...cardioFlagsShape,
   /** The units of every number of the sets. */

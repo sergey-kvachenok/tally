@@ -33,7 +33,6 @@ export const refusedOutcome = (
 /** The whole answer to a batch the server applied in the order sent. */
 export const appliedAnswer = (
   batch: readonly { readonly commandId: string }[],
-  duplicate = false,
 ): ApplyCommandsAnswer => ({
-  results: batch.map(({ commandId }, index) => appliedOutcome(index, commandId, duplicate)),
+  results: batch.map(({ commandId }, index) => appliedOutcome(index, commandId)),
 });
