@@ -51,7 +51,7 @@ export const NumberField = ({
   // On Android a centred field of one line can scroll sideways, whatever it holds, and so it keeps every
   // swipe that begins on it from the screen (ReactEditText, `onTouchEvent`). So the number is centred by the
   // room before it, and by `textAlign` only while it is typed: each digit would move a frame late otherwise.
-  const indent = useIndent(of, line, place);
+  const { indent, onLineLayout } = useIndent(of, line, place);
   // The input is taller than its number, for the finger; the margins give that height back, so
   // the number, its underline and the row stay where they are.
   const extra = Math.max(0, (theme.touch.minDp - full * scale) / 2);
@@ -97,7 +97,7 @@ export const NumberField = ({
       />
       {/* A field cannot tell how wide its text is: the same text beside it, not seen, does. */}
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.unseen}>
-        <OneLine ref={line}>
+        <OneLine ref={line} onLayout={onLineLayout}>
           <Text style={{ ...font, fontSize: size }}>{shown}</Text>
         </OneLine>
       </View>

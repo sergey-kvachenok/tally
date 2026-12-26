@@ -1,21 +1,27 @@
-import { type ComponentRef, type RefObject, useLayoutEffect, useState } from 'react';
+import { type ComponentRef, type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 import type { View } from 'react-native';
 
-type Measured = RefObject<ComponentRef<typeof View> | null>;
+type Element = ComponentRef<typeof View>;
+type Measured = RefObject<Element | null>;
+
+const roomBefore = (line: Element, place: Element): number =>
+  Math.max(0, (place.getBoundingClientRect().width - line.getBoundingClientRect().width) / 2);
 
 /**
  * The room before a text that puts it in the middle of its place. `lineRef` is as wide as the text; `of` says
- * what is measured and changes with it. It is measured before anything is drawn.
+ * what is measured and changes with it. It is measured before anything is drawn, and once more by
+ * `onLineLayout` when the text comes out of another width (its font was not there yet).
  */
-export const useIndent = (of: string, lineRef: Measured, placeRef: Measured): number => {
+export const useIndent = (of: string, lineRef: Measured, placeRef: Measured) => {
   const [indent, setIndent] = useState(0);
   useLayoutEffect(() => {
-    if (placeRef.current === null || lineRef.current === null) return;
-    const room =
-      placeRef.current.getBoundingClientRect().width -
-      lineRef.current.getBoundingClientRect().width;
-    const next = Math.max(0, room / 2);
+    if (lineRef.current === null || placeRef.current === null) return;
+    const next = roomBefore(lineRef.current, placeRef.current);
     if (next !== indent) setIndent(next);
   }, [of, indent, lineRef, placeRef]);
-  return indent;
+  const onLineLayout = useCallback(() => {
+    if (lineRef.current === null || placeRef.current === null) return;
+    setIndent(roomBefore(lineRef.current, placeRef.current));
+  }, [lineRef, placeRef]);
+  return { indent, onLineLayout };
 };
