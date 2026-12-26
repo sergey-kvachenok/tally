@@ -1,7 +1,6 @@
 packages:
   - packages/*
   - apps/*
-  - supabase
 
 # React Native / Metro expect a flat node_modules (Expo monorepo guide for pnpm).
 nodeLinker: hoisted

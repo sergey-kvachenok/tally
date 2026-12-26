@@ -4,7 +4,7 @@ import type { z } from 'zod';
 
 import type { LocalDb } from '../db/local-db';
 import { deleteSyncMeta, readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
-import { CLIENT_RPC } from './client-rpc.generated';
+import { CLIENT_RPC } from './client-rpc';
 import { classifyCall, type StopClass, SYNC_CLASS, SYNC_PHASE } from './outcome-class';
 import { callServer, type ServerCallDeps } from './server-call';
 

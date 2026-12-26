@@ -27,7 +27,7 @@ import {
   REQUEST_TIMEOUT_MS,
   STUCK_HEAD_REPORT_AFTER,
 } from './constants';
-import { CLIENT_RPC } from './client-rpc.generated';
+import { CLIENT_RPC } from './client-rpc';
 import { SYNC_CLASS, SYNC_STOP } from './outcome-class';
 import { writeRegistrationSeed } from './registration';
 import { SYNC_ERROR_KIND } from './report-sync-error';

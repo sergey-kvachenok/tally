@@ -8,7 +8,7 @@ import type { LocalDb } from '../db/local-db';
 import { countOutbox, decodeEntries, markOutboxRefused, removeFromOutbox } from '../db/outbox';
 import { errorDetail } from '../errors/error-detail';
 import type { EnsureBound } from './account-binding';
-import { CLIENT_RPC } from './client-rpc.generated';
+import { CLIENT_RPC } from './client-rpc';
 import { OUTBOX_BATCH_SIZE } from './constants';
 import { createIncidentReporter } from './incident-reporter';
 import { limitAfterDelivery, limitAfterFailure, nextBatch } from './outbox-batch';

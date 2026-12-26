@@ -8,12 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOC = join(ROOT, 'docs', 'dependencies.md');
-const PACKAGES = [
-  'package.json',
-  'packages/shared/package.json',
-  'apps/mobile/package.json',
-  'supabase/package.json',
-];
+const PACKAGES = ['package.json', 'packages/shared/package.json', 'apps/mobile/package.json'];
 const MAX_AGE_DAYS = 183;
 const EXCEPTION_MARK = '**exception:**';
 const online = process.argv.includes('--online');

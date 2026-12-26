@@ -26,7 +26,7 @@ import { selectUnsent } from '../store/selectors';
 import { createShownCatalogStore } from '../store/shown-catalog-store';
 import { settingsInput } from '../store/testing/harness';
 import { createToastStore } from '../store/toast-store';
-import { CLIENT_RPC } from '../sync/client-rpc.generated';
+import { CLIENT_RPC } from '../sync/client-rpc';
 import { SYNC_RETRY_BASE_MS } from '../sync/constants';
 import { SYNC_CLASS, SYNC_STOP } from '../sync/outcome-class';
 import { SYNC_ERROR_KIND } from '../sync/report-sync-error';

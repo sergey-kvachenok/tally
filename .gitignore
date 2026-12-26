@@ -21,11 +21,6 @@ apps/mobile/web-build/
 *.orig.*
 expo-env.d.ts
 
-# supabase
-supabase/.branches/
-supabase/.temp/
-supabase/.env
-
 # build / tooling
 dist/
 coverage/

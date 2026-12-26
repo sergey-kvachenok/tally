@@ -12,8 +12,6 @@ import { runnerImport } from 'vite';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHARED = join(ROOT, 'packages/shared/src');
 const SOURCE = 'packages/shared/src/catalog/catalog.json';
-/** Where `develop` holds the source until part 2a is merged. Part 2b deletes it. */
-const SOURCE_BEFORE_2A = 'supabase/seed/catalog.json';
 
 const load = async (file) =>
   (await runnerImport(join(SHARED, file), { configFile: false, logLevel: 'error' })).module;
@@ -27,9 +25,7 @@ const git = (...args) =>
 /** The source on `develop` as it is now: FETCH_HEAD, since a shallow clone may track no origin/develop. */
 const releasedText = () => {
   git('fetch', '--quiet', 'origin', 'develop');
-  const held = git('ls-tree', '--name-only', 'FETCH_HEAD', '--', SOURCE, SOURCE_BEFORE_2A);
-  const path = held.split('\n').includes(SOURCE) ? SOURCE : SOURCE_BEFORE_2A;
-  return git('show', `FETCH_HEAD:${path}`);
+  return git('show', `FETCH_HEAD:${SOURCE}`);
 };
 
 try {

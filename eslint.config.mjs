@@ -67,7 +67,6 @@ export default tseslint.config(
       'apps/mobile/android/**',
       'apps/mobile/ios/**',
       'apps/mobile/expo-env.d.ts',
-      'supabase/.temp/**',
       'report/**',
       // git worktrees of parallel branches: each is linted in its own checkout
       '.worktrees/**',
