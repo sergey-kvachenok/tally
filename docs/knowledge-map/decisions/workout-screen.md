@@ -16,8 +16,9 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
 - **The running time is counted, never stored.** It is the phone's clock minus the start of the
   workout and, from step 8, minus the pauses. One timer moves it, only while «Сегодня» or the
   workout is in front and the app is in the foreground; coming back shows the time that passed.
-- **«Готово» takes the number that is still being typed**, and is inactive until every number of the
-  set is there. A second fast tap is not for the next set, which comes under the same finger.
+- **«Готово» takes the number that is still being typed**, and is inactive until the set can be
+  done with its numbers (`canBeDone`, `packages/shared/src/workout/card-sets.ts`). A second fast tap
+  is not for the next set, which comes under the same finger.
 - **The screen scrolls only when the turn moves to a set that is not wholly visible**, and at once
   when the phone asks for less motion; a changed number, or the screen being opened, moves nothing.
 - **Start values are written when the exercise enters the workout** (requirements 3.2; which source

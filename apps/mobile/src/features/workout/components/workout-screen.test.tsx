@@ -1,5 +1,11 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
-import { catalogRowsOf, DISTANCE_UNIT, TABLE_NAME, WORKOUT_TEST_ID } from '@tally/shared/model';
+import {
+  catalogRowsOf,
+  DISTANCE_UNIT,
+  EXERCISE_TYPE,
+  TABLE_NAME,
+  WORKOUT_TEST_ID,
+} from '@tally/shared/model';
 import {
   DEADLIFT,
   makeCatalog,
@@ -195,10 +201,24 @@ describe('«Готово»', () => {
     typeIn(`${WEIGHT}-field`, '');
     expect(isInactive()).toBe(true);
     typeIn(`${WEIGHT}-field`, '82,5');
+    // Until «Готово» the sets after it are empty.
+    expect(byTestId(Line).textContent).toBe('—×8 · —×8');
     complete();
     expect(doneSets()).toEqual([testUuid(701)]);
-    // The number passed on to the empty set after it.
     expect(byTestId(Line).textContent).toBe('82,5×8 · 82,5×8');
+  });
+
+  it('fills the sets after it with the number it was done with, however many taps made it', () => {
+    seedCard(0, SQUAT.slug, [
+      [80, null],
+      [80, null],
+    ]);
+    open();
+    for (let taps = 0; taps < 3; taps += 1) tap(PART_TEST_ID.more(REPS));
+    const reps = () => app.rows(TABLE_NAME.WorkoutSets).map((set) => set.reps);
+    expect(reps()).toEqual([3, null]);
+    complete();
+    expect(reps()).toEqual([3, 3]);
   });
 
   it('goes on in its exercise with a set that was passed by, after a start of the app too', () => {
@@ -224,6 +244,45 @@ describe('«Готово»', () => {
     openCard('');
     open();
     expect(isAtSet(3)).toBe(true);
+  });
+
+  describe('of an exercise with the body’s own weight', () => {
+    const seedPullUps = (...sets: readonly SetRow[]) => {
+      seedCard(0, SQUAT.slug, sets);
+      const [row] = app.rows(TABLE_NAME.WorkoutExercises);
+      if (row === undefined) throw new Error('no card');
+      app.seed({
+        [TABLE_NAME.WorkoutExercises]: [{ ...row, type: EXERCISE_TYPE.Bodyweight }],
+      });
+    };
+    const stored = () => app.rows(TABLE_NAME.WorkoutSets).map(({ weight, reps }) => [weight, reps]);
+
+    it('needs no added weight: it is recorded as 0, and the next set stays empty', () => {
+      seedPullUps([null, null], [null, 8]);
+      open();
+      expect(isInactive()).toBe(true);
+      typeIn(`${REPS}-field`, '10');
+      expect(isInactive()).toBe(false);
+      complete();
+      expect(stored()).toEqual([
+        [0, 10],
+        [null, 8],
+      ]);
+      expect(byTestId(Line).textContent).toBe('0×10 · —×8');
+    });
+
+    it('is done without the weight that was cleared, and not with a text that is no number', () => {
+      seedPullUps([10, 8]);
+      open();
+      typeIn(`${WEIGHT}-field`, 'x');
+      complete();
+      expect(doneSets()).toEqual([]);
+      expect(byTestId(TOAST_TEST_ID).textContent).not.toBe('');
+      typeIn(`${WEIGHT}-field`, '');
+      complete();
+      expect(stored()).toEqual([[0, 8]]);
+      expect(doneSets()).toEqual([testUuid(701)]);
+    });
   });
 
   it('does nothing when the number typed before it could not be written', () => {

@@ -140,7 +140,7 @@ describe('the workout in the store', () => {
     [1, 1],
     [20, 20],
   ])(
-    'the statements of an edit, a delete and its «Отменить» are under a ceiling (%i cards, %i sets)',
+    'the statements of a «Готово» that fills the others, a delete and its «Отменить» are under a ceiling (%i cards, %i sets)',
     (cards, sets) => {
       const db = countingDb(openSettingsDb());
       const h = running(db);
@@ -151,11 +151,14 @@ describe('the workout in the store', () => {
         h.run(COMMAND_KIND.EditWorkoutSet, { id: testUuid(5_001 + at), weight: null });
       }
 
-      db.reset();
       h.run(COMMAND_KIND.EditWorkoutSet, { id: testUuid(5_001), weight: 70 });
+
+      db.reset();
+      h.run(COMMAND_KIND.CompleteWorkoutSet, { id: testUuid(5_001), doneAt: TEST_NOW });
       expect(db.statements()).toBeLessThanOrEqual(15);
       const filled = Object.values(h.store.getState().workoutSets).filter((s) => s.weight === 70);
       expect(filled).toHaveLength(sets);
+      expectProjected(h);
 
       db.reset();
       const { inverse } = h.run(COMMAND_KIND.DeleteExercise, { id: EXERCISES[0] });

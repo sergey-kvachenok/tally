@@ -46,12 +46,13 @@ adds its rules here.
   start with in the units they were entered in, chosen in one place (`startSets`,
   `packages/shared/src/workout/entry.ts`); the applier takes the rest of the card from the library,
   and converts the numbers. `EditWorkoutSet` is one command per completed gesture and names the
-  numbers that changed. An empty number that is filled fills the later sets that are not done where
-  it is empty, and nothing else passes on (`changedSets`,
-  `packages/shared/src/workout/card-sets.ts`). A set that is done is neither done again nor changed
-  by these commands (changing it: step 5a). Which set is next is said by `nextTurn`
-  (`packages/shared/src/workout/turns.ts`), and no command stores it. None of these four has an
-  inverse: the requirements give them no «Отменить».
+  numbers that changed, of that set only. `CompleteWorkoutSet` writes the set and the later ones that
+  its numbers fill in one command (`setsOnDone`, `packages/shared/src/workout/card-sets.ts`): what
+  passes on is the plan the set holds, never what a timer measured (step 6b). Whether a set can be
+  done the screen and the applier ask one predicate (`canBeDone`, the same file). A set that is done
+  is neither done again nor changed by these commands (changing it: step 5a). Which set is next is
+  said by `nextTurn` (`packages/shared/src/workout/turns.ts`), and no command stores it. None of these
+  four has an inverse: the requirements give them no «Отменить».
 - **An exercise with a time enters a workout from step 6b**, with the timer of a set. Until then the
   list does not offer it and the command refuses it, by one predicate (`entersWorkout`,
   `packages/shared/src/workout/entry.ts`), which goes with that step.
@@ -106,8 +107,8 @@ adds its rules here.
   (`plannedSetShape`). The list itself is `SetEditor` (`apps/mobile/src/features/exercise`): it takes
   the sets and says what the user did, and knows neither a command nor whose sets they are. The form
   of an exercise uses both. The open set of a workout takes its numbers and their buttons from there; what
-  a gesture does to the sets of a card is the workout's (above), since nothing passes on to a set that has
-  a number.
+  a gesture does to the sets of a card is the workout's (above), since there an edit changes its own set
+  only.
 - **A form keeps its changes to itself until it is saved.** Nothing of it is a command before
   «Создать» or «Сохранить», so leaving it needs no undo, and it is not among the actions that ask
   first (requirements 1 «Общее»). A save takes the field that is still being typed in first, and a

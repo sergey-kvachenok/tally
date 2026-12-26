@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { newSet } from '../exercise/set-editor';
 import { makeWorkoutExercise, TEST_NOW, testIsoAt, testUuid } from '../testing';
-import { isCardDone, isFilled, withUnits } from './card-sets';
+import { canBeDone, isCardDone, withUnits } from './card-sets';
 import { startSets } from './entry';
 import { begunCard, nextTurn, openingCard, openingSet, type TurnCard, turnNow } from './turns';
 
@@ -79,10 +79,16 @@ describe('the sets of a card', () => {
   const card = makeWorkoutExercise({ weightUnit: 'lb' });
   const numbers = { weight: 0, distance: null, reps: 5, timeSec: null };
 
-  it('have what the exercise records, a 0 too', () => {
-    expect(isFilled(card, numbers)).toBe(true);
-    expect(isFilled(card, { ...numbers, weight: null })).toBe(false);
-    expect(isFilled({ ...card, type: 'cardio', recordsDistance: true }, numbers)).toBe(false);
+  it('can be done with every number the exercise records, a 0 too', () => {
+    expect(canBeDone(card, numbers)).toBe(true);
+    expect(canBeDone(card, { ...numbers, weight: null })).toBe(false);
+    expect(canBeDone({ ...card, type: 'cardio', recordsDistance: true }, numbers)).toBe(false);
+  });
+
+  it('can be done without an added weight, and not without repetitions', () => {
+    const pullUps = { ...card, type: 'bodyweight' } as const;
+    expect(canBeDone(pullUps, { ...numbers, weight: null })).toBe(true);
+    expect(canBeDone(pullUps, { ...numbers, reps: null })).toBe(false);
   });
 
   it('are in the units of the card', () => {

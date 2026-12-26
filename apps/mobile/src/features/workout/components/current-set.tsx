@@ -1,6 +1,6 @@
 import type { SetField } from '@tally/shared/exercise';
 import { WORKOUT_TEST_ID, type WorkoutExercise, type WorkoutSet } from '@tally/shared/model';
-import { isFilled } from '@tally/shared/workout';
+import { canBeDone } from '@tally/shared/workout';
 import { type ComponentRef, type RefObject, useState } from 'react';
 import { View } from 'react-native';
 
@@ -24,7 +24,7 @@ type Props = {
 
 type Typing = { readonly field: SetField; readonly value: number | null };
 
-/** The set whose turn it is: its numbers, and «Готово» once all of them are there. */
+/** The set whose turn it is: its numbers, and «Готово» once it can be done with them. */
 export const CurrentSet = ({ card, set, index, looks, onOpenCard, frame }: Props) => {
   const { change, complete } = useSetGestures(card, set.id);
   const begunId = useAppStore((state) => selectBegunId(state, card.workoutId, card.id));
@@ -44,7 +44,7 @@ export const CurrentSet = ({ card, set, index, looks, onOpenCard, frame }: Props
         }}
       >
         {begunId === null ? null : <BegunReminder id={begunId} onOpen={onOpenCard} />}
-        <DoneButton isInactive={!isFilled(card, numbers)} onPress={complete} />
+        <DoneButton isInactive={!canBeDone(card, numbers)} onPress={complete} />
       </OpenSet>
     </View>
   );

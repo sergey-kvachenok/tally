@@ -12,7 +12,7 @@ import {
   type WorkoutExercise,
   type WorkoutSet,
 } from '../../model/workout';
-import { changedSets, isDone, isFilled, mayHold, setNumbersOf } from '../../workout/card-sets';
+import { canBeDone, isDone, mayHold, setNumbersOf, setsOnDone } from '../../workout/card-sets';
 import { cardSettingsOf, entersWorkout } from '../../workout/entry';
 import { REFUSAL_REASON } from '../refusal';
 import type { COMMAND_KIND } from '../vocabulary';
@@ -113,7 +113,7 @@ const openSetOf = (model: ReadModel, id: string): Found<OpenSet> => {
   return isDone(set) ? refuse(REFUSAL_REASON.WorkoutSetDone) : { ok: true, set, card };
 };
 
-/** The numbers of one set; an empty one passes on (changedSets). */
+/** The numbers of one set, and of no other. */
 export const applyEditWorkoutSet: Applier<typeof COMMAND_KIND.EditWorkoutSet> = (
   model,
   command,
@@ -123,14 +123,10 @@ export const applyEditWorkoutSet: Applier<typeof COMMAND_KIND.EditWorkoutSet> = 
   if (!found.ok) return found;
   const { card, set } = found;
   if (!mayHold(card, { ...set, ...numbers })) return refuse(REFUSAL_REASON.ValueNotRecorded);
-  return applied(
-    changedSets(model.getWorkoutSets([card.id]), id, numbers).map((row) =>
-      upsertRow(TABLE_NAME.WorkoutSets, row),
-    ),
-  );
+  return applied([upsertRow(TABLE_NAME.WorkoutSets, { ...set, ...numbers })]);
 };
 
-/** «Готово»: the set is done with the numbers it has; the plan of the others stays. */
+/** «Готово»: the set is done with the numbers it has; the later ones get those they have none of (setsOnDone). */
 export const applyCompleteWorkoutSet: Applier<typeof COMMAND_KIND.CompleteWorkoutSet> = (
   model,
   command,
@@ -139,7 +135,10 @@ export const applyCompleteWorkoutSet: Applier<typeof COMMAND_KIND.CompleteWorkou
   const found = openSetOf(model, id);
   if (!found.ok) return found;
   const { card, set } = found;
-  return isFilled(card, set)
-    ? applied([upsertRow(TABLE_NAME.WorkoutSets, { ...set, doneAt })])
-    : refuse(REFUSAL_REASON.WorkoutSetIncomplete);
+  if (!canBeDone(card, set)) return refuse(REFUSAL_REASON.WorkoutSetIncomplete);
+  return applied(
+    setsOnDone(card, model.getWorkoutSets([card.id]), set, doneAt).map((row) =>
+      upsertRow(TABLE_NAME.WorkoutSets, row),
+    ),
+  );
 };
