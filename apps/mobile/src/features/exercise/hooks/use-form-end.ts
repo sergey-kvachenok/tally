@@ -3,7 +3,8 @@ import { listOf } from '@tally/shared/exercise';
 import { MESSAGE_KEY } from '@tally/shared/i18n';
 import { APP_ROUTES, isBlank } from '@tally/shared/model';
 import { router } from 'expo-router';
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
+import { Keyboard } from 'react-native';
 
 import { dropFocusedField, takeFocusedField } from '@/components/ui';
 import {
@@ -27,6 +28,7 @@ import {
   isEditedCatalog,
   listedId,
   type OpenedForm,
+  placeOf,
   savedDraft,
   saveOf,
 } from '../lib/exercise-draft';
@@ -56,19 +58,27 @@ export const useFormEnd = (
   const id = listedId(opened);
   // One end for one form: a second fast tap comes before the form is gone.
   const isDone = useRef(false);
+  const place = placeOf(opened);
+  const endAt = useCallback((path: string) => {
+    isDone.current = true;
+    router.dismissTo(path);
+  }, []);
   /** The form is gone: the list the exercise is in now is open; of a deleted one, the list it was in. */
   const leave = (isMarked: boolean) => {
-    isDone.current = true;
     if (isMarked) markExercise(id);
     const listed = readAppState(
       (rows) =>
         listKeyIn(readShownCatalog() ?? [], rows, id) ?? listOf(groupsOf(rows), opened.draft).key,
     );
-    router.dismissTo(APP_ROUTES.libraryGroup(listed));
+    endAt(APP_ROUTES.libraryGroup(listed));
   };
   const save = () => {
     if (isDone.current || !takeFocusedField() || isBlank(draft().name)) return;
     const saved = savedDraft(opened, draft());
+    if (place !== null) {
+      if (place.create(saved)) endAt(place.path);
+      return;
+    }
     // Each save is one kind's own shape; the union of them joins Dispatch's generic.
     const input = { ...saveOf(opened, saved) } as DispatchInput;
     if (!gesture(input, { undoable: false })) return;
@@ -79,6 +89,21 @@ export const useFormEnd = (
       params: { name: saved.name },
     });
   };
+  /** «Возможно, это: …»: the exercise found instead of a new one. */
+  const pickFound = useCallback(
+    (foundId: string, name: string) => {
+      if (isDone.current) return;
+      if (place === null) {
+        Keyboard.dismiss();
+        // Its form takes the place of this one, so «back» does not return to the draft.
+        router.replace(APP_ROUTES.exercise(foundId));
+      } else if (place.put(foundId, name)) {
+        dropFocusedField();
+        endAt(place.path);
+      }
+    },
+    [endAt, place],
+  );
 
   const markAfterUndo = () => {
     markAgain(id);
@@ -110,7 +135,7 @@ export const useFormEnd = (
   const remove = (): boolean =>
     run({ kind: COMMAND_KIND.DeleteExercise, payload: { id } }, { isMarked: false });
   // Null: the form has no such button.
-  const none = { save, bringBack, reset: null, archive: null, remove: null };
+  const none = { save, pickFound, bringBack, reset: null, archive: null, remove: null };
   if (inArchive !== null || origin.kind === 'new') return none;
   if (origin.kind === 'own') return { ...none, remove };
 

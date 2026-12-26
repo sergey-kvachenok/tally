@@ -24,7 +24,13 @@ import { newUuid } from '@/lib/store/new-uuid';
 import { showRefused } from '@/lib/store/show-message';
 import { readAppState } from '@/lib/store/use-app-store';
 
-import { type ExerciseDraft, type OpenedForm, withOfferedGroup } from '../lib/exercise-draft';
+import {
+  type ExerciseDraft,
+  type OpenedForm,
+  placeOf,
+  withOfferedGroup,
+} from '../lib/exercise-draft';
+import { offeredBy } from '../lib/offered-choices';
 import { useFormEnd } from './use-form-end';
 
 type FormState = {
@@ -46,6 +52,7 @@ const withDraft =
 export const useExerciseForm = (given: OpenedForm, inArchive: InArchive | null) => {
   // What it was opened with: a change behind it changes nothing here.
   const [opened] = useState(given);
+  const [offered] = useState(() => offeredBy(placeOf(opened)));
   const [state, setState] = useState<FormState>({
     draft: opened.draft,
     openSet: 0,
@@ -69,7 +76,11 @@ export const useExerciseForm = (given: OpenedForm, inArchive: InArchive | null) 
     change((now) =>
       now.draft.type === type
         ? now
-        : { ...now, openSet: 0, draft: switchType(now.draft, type, now.keepsSetCount) },
+        : {
+            ...now,
+            openSet: 0,
+            draft: switchType(now.draft, type, now.keepsSetCount, offered.firstCardioFields),
+          },
     );
   };
   const chooseWeightUnit = (unit: WeightUnit) => {
@@ -136,6 +147,7 @@ export const useExerciseForm = (given: OpenedForm, inArchive: InArchive | null) 
   return {
     state: { ...state, draft },
     defaults: opened.defaults,
+    offered,
     isNew: opened.origin.kind === 'new',
     edit,
     chooseType,
