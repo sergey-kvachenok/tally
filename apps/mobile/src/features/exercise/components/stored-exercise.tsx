@@ -38,7 +38,7 @@ const openOwn = (state: AppState, id: string): Opening => {
   const stored = readOwnSets(state, id);
   // Every stored exercise has a set. A form without them would save a list of its own over them.
   if (stored.length === 0) return { form: null, isBroken: true };
-  const form = openStored(exercise, stored, settings, readWorkoutCount(id) !== 0);
+  const form = openStored(exercise, stored, settings, readWorkoutCount(id));
   return { form, isBroken: false };
 };
 
@@ -51,6 +51,7 @@ const openFromCatalog = (catalog: Catalog, state: AppState, slug: string): Openi
     catalog: catalogFields(entry, settings.locale),
     row: selectCatalogEdit(state, slug),
     setRows: readCatalogEditSets(state, slug),
+    workouts: readWorkoutCount(slug),
     defaults: settings,
     newId: newUuid,
   });

@@ -127,6 +127,8 @@ export const EXERCISE_TEST_ID = {
   Equipment: 'exercise-equipment',
   Note: 'exercise-note',
   Save: 'exercise-save',
+  /** «История и прогресс». */
+  History: 'exercise-history',
   Reset: 'exercise-reset',
   /** «Удалить упражнение» with its sheet, or «Убрать в архив». */
   Delete: 'exercise-delete',

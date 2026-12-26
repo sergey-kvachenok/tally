@@ -30,6 +30,7 @@ import {
   makeExerciseEditSet,
   makeExerciseSet,
   makeFinishedWorkout,
+  makeHistory,
   makeGroupPlace,
   makeOwnGroup,
   makeSettings,
@@ -1743,6 +1744,46 @@ describe('an exercise of the catalog', () => {
           expect.any(String),
           expect.any(Error),
         );
+      });
+    });
+
+    describe('«История и прогресс»', () => {
+      const { History } = EXERCISE_TEST_ID;
+      /** What TalkBack says of it, the reason too; it takes no tap until its screen is there (step 13a). */
+      const said = () => {
+        expect(byTestId(History).getAttribute('aria-disabled')).toBe('true');
+        return labelOf(byTestId(History));
+      };
+      const inWorkouts = (count: number, key: string, isOwn: boolean) =>
+        makeHistory(Array.from({ length: count }, () => ({ cards: [{ key, isOwn, sets: [{}] }] })));
+
+      it('says how many finished workouts a catalog exercise has, and in the archive too', () => {
+        seed(inWorkouts(3, 'deadlift', false));
+        openCatalog('deadlift');
+        expect(said()).toBe('История и прогресс · 3 тренировки. Экран появится позже');
+        m.unmount();
+        seed({
+          [TABLE_NAME.ArchivedExercises]: [makeArchivedExercise({ exerciseSlug: 'deadlift' })],
+        });
+        m = mount(<StoredExercise id="deadlift" />);
+        expect(find(EXERCISE_TEST_ID.Archived)).not.toBeNull();
+        expect(said()).toContain('3 тренировки');
+      });
+
+      it('says the same of an own one, whatever type it has now', () => {
+        const ROW = makeExercise({ type: 'bodyweight' });
+        seed({ [TABLE_NAME.Exercises]: [ROW] });
+        seed(inWorkouts(1, ROW.id, true));
+        openOwn(ROW, makeExerciseSet());
+        expect(said()).toContain('История и прогресс · 1 тренировка.');
+      });
+
+      it('has no number and the reason without a finished workout; a new exercise has no such line', () => {
+        openCatalog('squat');
+        expect(said()).toBe('История и прогресс. Ещё не было тренировок с этим упражнением');
+        m.unmount();
+        openNew();
+        expect(find(History)).toBeNull();
       });
     });
 

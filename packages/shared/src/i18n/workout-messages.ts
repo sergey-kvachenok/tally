@@ -1,7 +1,7 @@
 import { dayMessage } from './day-messages';
 import type { MessageRef } from './format';
 import { MESSAGE_KEY } from './keys';
-import { DID, NOT_DONE, OF_SETS, WITH_DONE_SETS } from './plural';
+import { DID, NOT_DONE, OF_SETS, WITH_DONE_SETS, WORKOUTS } from './plural';
 
 /** How many of its sets an exercise of a workout has done. */
 export type SetsProgress = { readonly done: number; readonly count: number };
@@ -48,3 +48,13 @@ export const lastTimeMessage = (localDay: string, today: string, sets: string): 
   key: MESSAGE_KEY.WorkoutLastTime,
   params: { day: dayMessage(localDay, today), sets },
 });
+
+/** «История и прогресс · 3 тренировки» (requirements 4.7); without a number when there is none, or it is not known. */
+export const exerciseHistoryMessage = (workouts: number | null): MessageRef => {
+  const history = { key: MESSAGE_KEY.ExerciseHistory };
+  if (workouts === null || workouts === 0) return history;
+  return {
+    key: MESSAGE_KEY.ExerciseHistoryCount,
+    params: { history, count: workouts, workouts: { count: workouts, word: WORKOUTS } },
+  };
+};

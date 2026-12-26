@@ -142,6 +142,24 @@ describe('the end of a workout in the store', () => {
     expectProjected(h);
   });
 
+  it('a finish makes the number of workouts of each exercise that was done one more, and of no other', () => {
+    const h = runningApp();
+    writeRowChanges(h.db, historyOf(2));
+    const model = createSqliteReadModel(h.db);
+    const counts = () => [SQUAT.slug, ...EXERCISES].map((key) => model.countFinishedWorkouts(key));
+    h.add(FIRST_CARD, SQUAT.slug, 1);
+    // The same one twice is one workout more.
+    h.add(FIRST_CARD + 10, SQUAT.slug, 1);
+    h.add(FIRST_CARD + 20, EXERCISES[0], 2);
+    h.add(FIRST_CARD + 30, EXERCISES[1], 1);
+    for (const set of [1, 11, 21]) {
+      h.run(COMMAND_KIND.CompleteWorkoutSet, { id: testUuid(FIRST_CARD + set), doneAt: TEST_NOW });
+    }
+    expect(counts()).toEqual([2, 0, 0]);
+    h.run(COMMAND_KIND.FinishWorkout, { id: TEST_ID.Workout, finishedAt: testIsoAt(9) });
+    expect(counts()).toEqual([3, 1, 0]);
+  });
+
   it('a failure in the middle of a finish, a cancel or its «Отменить» leaves all as it was', () => {
     const db = failingDb(openSettingsDb());
     const h = runningApp(db);
