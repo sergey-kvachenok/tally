@@ -23,8 +23,17 @@ What the workout, its timers, the lock screen and a forgotten workout do: requir
   «Сохранить» takes the number still being typed and says so. The set to go on with (`readSetToDo`,
   `apps/mobile/src/features/workout/lib/read-workout.ts`) stays the one whose turn it is: «Свернуть» and
   «+ Подход» open that one. With every set done «Свернуть» leaves the done one on top, and «+ Подход»
-  opens the new one among the spread sets. A set that is deleted leaves its place to the next one, and
-  the last one to the one before it, done or not; its «Отменить» opens it again.
+  opens the new one among the spread sets.
+- **A set that is deleted leaves its place to the next one,** and the last one to the one before it, done
+  or not (`placeAfterRemoved`, `packages/shared/src/exercise/set-editor.ts`, for the form of an exercise
+  too). When it was the last one to do, the exercise is done and shown spread, as after «Готово». Its
+  «Отменить» opens it again in its exercise, and leaves the exercise that is open by then.
+- **What is done in an exercise keeps it open** (`useCardGesture`,
+  `apps/mobile/src/features/workout/hooks/use-card-gesture.ts`), though the turn goes to another one: only
+  «Готово» and the user open another.
+- **An «Отменить» takes the number that is being typed first**, as every control does, since it may take
+  its page away (`apps/mobile/src/components/toast-host.tsx`). A refused text returns to the number before
+  it, and the «Отменить» stays to be tapped again.
 - **The running time is counted, never stored.** It is the phone's clock minus the start of the
   workout and, from step 8, minus the pause. One timer moves it, only while «Сегодня» or the
   workout is in front and the app is in the foreground; coming back shows the time that passed.

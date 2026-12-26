@@ -4,7 +4,7 @@ import { create } from 'zustand';
 // What the user looks at in the workout. Not stored: after a start the turn decides it (requirements 5.2).
 
 type WorkoutUi = {
-  /** The card the user opened, or the one the last «Готово» led to; null: none yet. */
+  /** The card the user opened or did something in, or the one the last «Готово» led to; null: none yet. */
   readonly openedId: string | null;
   /** The set each card was opened at, or left at, by the id of the card; null: none any more. */
   readonly setIds: Readonly<Record<string, string | null>>;
@@ -39,8 +39,19 @@ export const openCard = (id: string, left: Turn | null = null): void => {
   }));
 };
 
-/** A card opens at the set from now on; how its stack is stays. */
-export const openSet = ({ cardId, setId }: Turn): void => {
+/** The open card stays open wherever the turn goes. */
+export const keepOpen = (cardId: string): void => {
+  useWorkoutUi.setState({ openedId: cardId });
+};
+
+/**
+ * A card opens at the set from now on; how its stack is stays. Null: at the one its turn is at, and at none
+ * with every set done.
+ */
+export const openSet = ({
+  cardId,
+  setId,
+}: Pick<Turn, 'cardId'> & { setId: string | null }): void => {
   useWorkoutUi.setState(({ setIds }) => ({ setIds: { ...setIds, [cardId]: setId } }));
 };
 

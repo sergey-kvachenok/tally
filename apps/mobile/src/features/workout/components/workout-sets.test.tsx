@@ -270,6 +270,80 @@ describe('«Удалить»', () => {
     expect(reps()).toEqual([2]);
     expect(find(DELETE)).toBeNull();
   });
+
+  it('of the last one to do leaves the exercise done and spread; «Отменить» opens it again', () => {
+    seedCard(app, 0, SQUAT.slug, counted(3), [0, 1]);
+    open();
+    tapSlowly(DELETE);
+    expect(page()).toEqual([null, 'spread']);
+    tapSlowly(UNDO);
+    expect([page(), button()]).toEqual([['3', 'stacked'], 'Готово']);
+  });
+
+  it('of a done one among others that are all done opens the next', () => {
+    seedCard(app, 0, SQUAT.slug, counted(3), [0, 1, 2]);
+    open();
+    tapSlowly(row(0));
+    tapSlowly(DELETE);
+    expect([page(), reps()]).toEqual([
+      ['1', 'stacked'],
+      [2, 3],
+    ]);
+  });
+
+  describe('with another exercise', () => {
+    const isOpen = (place: number) => byTestId(card(place)).contains(find(SET) ?? find(Rows));
+
+    it('keeps its exercise open when the turn goes to the other, and so does «Отменить»', () => {
+      seedCard(app, 0, SQUAT.slug, counted(3), [0, 1]);
+      seedCard(app, 1, DEADLIFT.slug, counted(2));
+      open();
+      tapSlowly(DELETE);
+      expect([isOpen(0), page()]).toEqual([true, [null, 'spread']]);
+      tapSlowly(UNDO);
+      expect([isOpen(0), page()]).toEqual([true, ['3', 'stacked']]);
+    });
+
+    it('keeps it open without the only done set of the workout', () => {
+      seedCard(app, 0, SQUAT.slug, counted(2));
+      seedCard(app, 1, DEADLIFT.slug, counted(2), [0]);
+      open();
+      tapSlowly(LINE);
+      tapSlowly(row(0));
+      tapSlowly(DELETE);
+      expect([isOpen(1), page()]).toEqual([true, ['1', 'stacked']]);
+    });
+
+    it('is undone later without leaving the exercise that is open by then', () => {
+      seedCard(app, 0, SQUAT.slug, counted(3), [0, 1]);
+      seedCard(app, 1, DEADLIFT.slug, counted(2));
+      open();
+      tapSlowly(DELETE);
+      tapSlowly(card(1));
+      tapSlowly(UNDO);
+      expect([isOpen(1), page()]).toEqual([true, ['1', 'stacked']]);
+      tapSlowly(card(0));
+      expect([isOpen(0), page()]).toEqual([true, ['3', 'stacked']]);
+    });
+  });
+
+  it('is undone after the number typed in another set is taken; a refused one keeps «Отменить»', () => {
+    seedCard(app, 0, SQUAT.slug, counted(3));
+    open();
+    tapSlowly(DELETE);
+    typeIn(`${WEIGHT}-field`, 'x');
+    tapSlowly(UNDO);
+    expect(reps()).toEqual([2, 3]);
+    expect(message()).toContain('Подход удалён');
+    typeIn(`${WEIGHT}-field`, '95');
+    tapSlowly(UNDO);
+    expect(storedSets()).toEqual([
+      [80, 1, null],
+      [95, 2, null],
+      [80, 3, null],
+    ]);
+    expect(find(UNDO)).toBeNull();
+  });
 });
 
 describe('«Шаг веса»', () => {

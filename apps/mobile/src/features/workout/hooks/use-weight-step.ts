@@ -3,13 +3,13 @@ import type { StepChange } from '@tally/shared/exercise';
 import { useCallback, useContext } from 'react';
 
 import { OneAtATimeContext, takeFocusedField } from '@/components/ui';
-import { useGesture } from '@/lib/store/use-gesture';
 
+import { useCardGesture } from './use-card-gesture';
 import { showStepChoices, useIsStepOpen } from './workout-ui-store';
 
 /** «Шаг веса» of a card: whether its choices are shown, and what a choice does. */
 export const useWeightStep = (cardId: string) => {
-  const gesture = useGesture();
+  const gesture = useCardGesture(cardId);
   const oneAtATime = useContext(OneAtATimeContext);
   const isOpen = useIsStepOpen(cardId);
   const toggle = useCallback(() => {

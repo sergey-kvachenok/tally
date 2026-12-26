@@ -4,9 +4,9 @@ import { useCallback, useContext } from 'react';
 
 import { OneAtATimeContext, takeFocusedField } from '@/components/ui';
 import { readAppState } from '@/lib/store/use-app-store';
-import { useGesture } from '@/lib/store/use-gesture';
 
 import { readSets, readSetToDo } from '../lib/read-workout';
+import { useCardGesture } from './use-card-gesture';
 import { openSet, readWorkoutUi, spreadCard } from './workout-ui-store';
 
 /**
@@ -17,7 +17,7 @@ export const useStackGestures = ({
   id: cardId,
   workoutId,
 }: Pick<WorkoutExercise, 'id' | 'workoutId'>) => {
-  const gesture = useGesture();
+  const gesture = useCardGesture(cardId);
   const oneAtATime = useContext(OneAtATimeContext);
   const turnPage = useCallback(
     (turn: () => void) => {
