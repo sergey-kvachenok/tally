@@ -19,6 +19,7 @@ import {
 } from '@/features/library';
 import type { DispatchInput } from '@/lib/store/dispatch-types';
 import { newUuid } from '@/lib/store/new-uuid';
+import { readNamedExercise } from '@/lib/store/selectors';
 import { showDone } from '@/lib/store/show-message';
 import { readAppState, readShownCatalog } from '@/lib/store/use-app-store';
 import { useGesture } from '@/lib/store/use-gesture';
@@ -120,6 +121,7 @@ export const useFormEnd = (
     return true;
   };
 
+  const named = () => readAppState((state) => readNamedExercise(state, id));
   /** «Вернуть в библиотеку», or «Вернуть группу» when it is there with its group (requirements 4.9). */
   const bringBack = () => {
     if (inArchive === null) return;
@@ -128,7 +130,7 @@ export const useFormEnd = (
     if (inArchive.kind === 'group') {
       run(returnGroup(inArchive.group.key), { isMarked: false, onUndone });
     } else {
-      run(returnExercise(id, newUuid()), { isMarked: true, onUndone });
+      run(returnExercise(named(), newUuid()), { isMarked: true, onUndone });
     }
   };
   /** «Удалить упражнение» (requirements 4.7), after its sheet. */
@@ -155,8 +157,8 @@ export const useFormEnd = (
   };
   /** «Убрать в архив» (requirements 4.7, 4.9). */
   const archive = () => {
-    const payload = { id: newUuid(), exerciseSlug, editsId: newUuid() };
-    run({ kind: COMMAND_KIND.ArchiveCatalogExercise, payload }, { isMarked: false });
+    const payload = { id: newUuid(), ...named(), editsId: newUuid() };
+    run({ kind: COMMAND_KIND.ArchiveExercise, payload }, { isMarked: false });
   };
   return { ...none, reset: isEditedCatalog(opened, groups) ? reset : null, archive };
 };

@@ -3,10 +3,9 @@ import { z } from 'zod';
 import { stepChangeSchema } from '../../exercise/step-change';
 import { PLANNED_SET_RULES, setNumbersShape, setValuesShape } from '../../model/exercise';
 import { EXERCISE_SETS_MAX } from '../../model/exercise-constants';
+import { NAMED_EXERCISE_RULES, namedExerciseShape } from '../../model/named-exercise';
 import { keepsRowRules } from '../../model/table-shape/row-rules';
 import {
-  CARD_EXERCISE_RULES,
-  cardExerciseShape,
   WORKOUT_EXERCISE_RULES,
   workoutExerciseSchema,
   workoutSchema,
@@ -38,10 +37,10 @@ const startSetsSchema = z
 export const addWorkoutExercisePayloadSchema = z
   .strictObject({
     ...workoutExerciseSchema.pick({ id: true, workoutId: true }).shape,
-    ...cardExerciseShape,
+    ...namedExerciseShape,
     sets: startSetsSchema,
   })
-  .superRefine(keepsRowRules(CARD_EXERCISE_RULES));
+  .superRefine(keepsRowRules(NAMED_EXERCISE_RULES));
 
 /** ChangeWorkoutWeightStep: which card, and the choice in its unit. */
 export const changeWorkoutWeightStepPayloadSchema = z.strictObject({

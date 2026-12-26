@@ -11,6 +11,7 @@ export * from './group';
 export * from './exercise';
 export * from './catalog-exercise-row';
 export * from './exercise-edits';
+export * from './named-exercise';
 export * from './archived-exercise';
 export * from './workout';
 export * from './catalog-seed';

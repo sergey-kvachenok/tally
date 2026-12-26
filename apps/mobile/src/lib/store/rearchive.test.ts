@@ -38,9 +38,9 @@ it('a return without a group and its «Отменить» leave the sets of anot
   );
   const h = createHarness(db);
   const [before, shown] = [snapshotLocalDb(db), h.store.getState()];
-  const { exerciseSlug } = inArchive;
-  const payload = { exerciseSlug, editsId: testUuid(85) };
-  const back = h.dispatch({ kind: COMMAND_KIND.UnarchiveCatalogExercise, payload });
+  const { exerciseSlug, exerciseId } = inArchive;
+  const payload = { exerciseSlug, exerciseId, editsId: testUuid(85) };
+  const back = h.dispatch({ kind: COMMAND_KIND.UnarchiveExercise, payload });
   if (!back.ok || back.inverse === null) throw new Error('expected an inverse');
   const { exercise_edits, exercise_edit_sets } = snapshotLocalDb(db);
   expect([exercise_edits?.length, exercise_edit_sets]).toEqual([2, before.exercise_edit_sets]);

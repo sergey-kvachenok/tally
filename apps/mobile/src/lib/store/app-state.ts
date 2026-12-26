@@ -38,7 +38,7 @@ export type AppState = {
   readonly exerciseEdits: RowsById<ExerciseEdits>;
   readonly exerciseEditSets: RowsById<ExerciseEditSet>;
   readonly exerciseEditSetIds: IdLists;
-  /** The catalog exercises in the archive, by the id of the row that says so. */
+  /** The exercises in the archive, of the catalog and own ones, by the id of the row that says so. */
   readonly archivedExercises: RowsById<ArchivedExercise>;
   /** The workouts by id, their cards by id and per workout in their order, the sets as well per card. */
   readonly workouts: RowsById<Workout>;

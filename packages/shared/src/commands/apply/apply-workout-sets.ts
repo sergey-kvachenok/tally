@@ -11,12 +11,12 @@ import {
 } from '../../workout/card-sets';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
-import type { Applier } from './apply-result';
+import type { Applier, Found } from './apply-result';
 import { movedToPlace, placeAtEnd, withRowsBack } from './place-changes';
 import type { ReadModel } from './read-model';
 import type { RowChange } from './row-change';
 import { applied, deleteRow, insertRow, refuse, upsertRow } from './row-change-builders';
-import { type Found, runningWorkoutOf } from './running-workout-of';
+import { runningWorkoutOf } from './running-workout-of';
 
 // The sets of the running workout (requirements 5.2). Which of the gestures have an inverse:
 // decisions/commands.md, "A workout is written by its gestures".

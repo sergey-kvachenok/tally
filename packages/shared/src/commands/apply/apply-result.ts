@@ -15,6 +15,8 @@ export type ApplySuccess = {
 };
 export type ApplyRefusal = { readonly ok: false; readonly refusal: RefusalReason };
 export type ApplyResult = ApplySuccess | ApplyRefusal;
+/** What a command is about, or why it is refused. */
+export type Found<T> = ({ readonly ok: true } & T) | ApplyRefusal;
 
 /** A pure applier of one kind: same model + command → same result. */
 export type Applier<K extends ImplementedKind> = (

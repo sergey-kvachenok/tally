@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import { GROUP_FIELDS } from '../group';
+import { NAMED_EXERCISE_FIELDS } from '../named-exercise';
 import { RUNNING } from '../workout';
 import { CATALOG_TABLE, type CatalogTableName } from './catalog-tables';
 import type { ROW_SCHEMAS } from './row-schemas';
@@ -59,6 +60,9 @@ type TableFacts<T extends TableName> = {
 /** What a table that says something of a group holds once for each group, of either kind. */
 const ONCE_PER_GROUP = GROUP_FIELDS.map((field) => [field] as const);
 
+/** What a table that says something of an exercise of either kind holds once for each. */
+const ONCE_PER_EXERCISE = NAMED_EXERCISE_FIELDS.map((field) => [field] as const);
+
 /** The own group of a row, and the catalog exercise a row is about. Neither is ever deleted. */
 const OWN_GROUP = { field: 'ownGroupId', to: 'own_groups', onDelete: ON_DELETE.Refuse } as const;
 const CATALOG_EXERCISE = {
@@ -67,8 +71,15 @@ const CATALOG_EXERCISE = {
   onDelete: ON_DELETE.Refuse,
 } as const;
 
+/** The own exercise a row outlives: its delete is refused while there is such a row. */
+const OWN_EXERCISE = {
+  field: 'exerciseId',
+  to: 'exercises',
+  onDelete: ON_DELETE.Refuse,
+} as const;
+
 const { Insert, Upsert, Update, Delete } = ROW_CHANGE_OP;
-const { Cascade, Refuse } = ON_DELETE;
+const { Cascade } = ON_DELETE;
 
 export const TABLE_FACTS = {
   user_settings: { key: 'id', ops: [Update] },
@@ -105,8 +116,8 @@ export const TABLE_FACTS = {
   archived_exercises: {
     key: 'id',
     ops: [Insert, Delete],
-    unique: [['exerciseSlug']],
-    references: [CATALOG_EXERCISE],
+    unique: ONCE_PER_EXERCISE,
+    references: [CATALOG_EXERCISE, OWN_EXERCISE],
   },
   workouts: {
     key: 'id',
@@ -119,7 +130,7 @@ export const TABLE_FACTS = {
     references: [
       { field: 'workoutId', to: 'workouts', onDelete: Cascade },
       CATALOG_EXERCISE,
-      { field: 'exerciseId', to: 'exercises', onDelete: Refuse },
+      OWN_EXERCISE,
     ],
   },
   workout_sets: {

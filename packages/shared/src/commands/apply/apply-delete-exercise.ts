@@ -1,4 +1,3 @@
-import { isGroupArchived } from '../../exercise/groups';
 import { TABLE_NAME } from '../../model/row-change-tables';
 import { isCardOfOwn } from '../../workout/entry';
 import { restoreExercisePayloadOf } from '../payloads/delete-exercise';
@@ -6,7 +5,7 @@ import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier } from './apply-result';
 import { cardsRemoved, cardsRestored } from './card-changes';
-import { knownGroups } from './known-groups';
+import { openOwnExerciseOf } from './library-exercise-of';
 import { applied, deleteRow, insertRow, refuse } from './row-change-builders';
 import { setChanges } from './set-changes';
 
@@ -19,9 +18,8 @@ export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = 
   command,
 ) => {
   const { id } = command.payload;
-  const exercise = model.getExercise(id);
-  if (exercise === null) return refuse(REFUSAL_REASON.ExerciseNotFound);
-  if (isGroupArchived(knownGroups(model), exercise)) return refuse(REFUSAL_REASON.GroupArchived);
+  const found = openOwnExerciseOf(model, id);
+  if (!found.ok) return found;
   const sets = model.getExerciseSets(id);
   const running = model.getRunningWorkout();
   const { changes, removed } =
@@ -36,7 +34,7 @@ export const applyDeleteExercise: Applier<typeof COMMAND_KIND.DeleteExercise> = 
     ],
     {
       kind: COMMAND_KIND.RestoreExercise,
-      payload: restoreExercisePayloadOf(exercise, sets, removed),
+      payload: restoreExercisePayloadOf(found.own, sets, removed),
     },
   );
 };

@@ -1,17 +1,17 @@
 import { COMMAND_KIND } from '@tally/shared/commands';
-import { groupFieldsOf, type GroupKey } from '@tally/shared/model';
+import { groupFieldsOf, type GroupKey, type NamedExercise } from '@tally/shared/model';
 
 import type { DispatchInput } from '@/lib/store/dispatch-types';
 
 // What brings something back from the archive (requirements 4.9), from its list, its own screen or form.
 
-/** An exercise that is there by itself; `editsId` is a new id (UnarchiveCatalogExercise). */
+/** An exercise that is there by itself; `editsId` is a new id (UnarchiveExercise). */
 export const returnExercise = (
-  id: string,
+  exercise: NamedExercise,
   editsId: string,
-): DispatchInput<typeof COMMAND_KIND.UnarchiveCatalogExercise> => ({
-  kind: COMMAND_KIND.UnarchiveCatalogExercise,
-  payload: { exerciseSlug: id, editsId },
+): DispatchInput<typeof COMMAND_KIND.UnarchiveExercise> => ({
+  kind: COMMAND_KIND.UnarchiveExercise,
+  payload: { ...exercise, editsId },
 });
 
 /** A group, with its exercises. */

@@ -2,7 +2,8 @@ import { newExerciseSets } from '../exercise/exercise-form';
 import { type SettingDefaults, resolveSettings, resolveSteps } from '../exercise/exercise-settings';
 import { hasTime, type Recording, recordingOf } from '../exercise/exercise-type';
 import { type ExerciseSettings, type SetValues, setValuesSchema } from '../model/exercise';
-import type { CardExercise, CardSettings } from '../model/workout';
+import type { NamedExercise } from '../model/named-exercise';
+import type { CardSettings } from '../model/workout';
 
 // How an exercise enters a workout (requirements 3.2 «С чего начинается тренировка»).
 
@@ -12,18 +13,10 @@ import type { CardExercise, CardSettings } from '../model/workout';
  */
 export const entersWorkout = (exercise: Recording): boolean => !hasTime(exercise);
 
-/** The id an exercise has in the library: the slug of a catalog one, the row's id of an own one. */
-export const exerciseKeyOf = ({ exerciseSlug, exerciseId }: CardExercise): string | null =>
-  exerciseSlug ?? exerciseId;
-
-/** The same the other way: how a card names the exercise of the library. */
-export const cardExerciseOf = (key: string, isOwn: boolean): CardExercise =>
-  isOwn ? { exerciseSlug: null, exerciseId: key } : { exerciseSlug: key, exerciseId: null };
-
 /** Whether a card is of the user's own exercise, and so goes when that one is deleted (requirements 4.7). */
 export const isCardOfOwn =
   (exerciseId: string) =>
-  (card: CardExercise): boolean =>
+  (card: NamedExercise): boolean =>
     card.exerciseId === exerciseId;
 
 /** What a card keeps of how the library has the exercise now. */

@@ -137,6 +137,12 @@ describe('columns that contradict each other are refused', () => {
     ['an edited group that is not said to be', "UPDATE exercise_edits SET muscle_group = 'chest'"],
     ['a card of two exercises', "UPDATE workout_exercises SET exercise_slug = 'squat'"],
     ['a card of none', 'UPDATE workout_exercises SET exercise_id = NULL'],
+    [
+      'a row of the archive of two exercises',
+      'UPDATE archived_exercises SET exercise_id = ?',
+      TEST_ID.Exercise,
+    ],
+    ['a row of the archive of none', 'UPDATE archived_exercises SET exercise_slug = NULL'],
     ['a place of two groups', "UPDATE group_places SET muscle_group = 'chest'"],
   ])('%s', (_name, { sql, values }) => {
     refuses(sql, values, /CHECK constraint failed/);
@@ -157,6 +163,11 @@ describe('a row that names one that is not there is refused', () => {
     ['the edits of a set', 'UPDATE exercise_edit_sets SET edits_id = ?', NONE],
     ['the exercise of the edits', 'UPDATE exercise_edits SET exercise_slug = ?', 'flying'],
     ['the exercise in the archive', 'UPDATE archived_exercises SET exercise_slug = ?', 'flying'],
+    [
+      'the own exercise in the archive',
+      'UPDATE archived_exercises SET exercise_slug = NULL, exercise_id = ?',
+      NONE,
+    ],
     ['the group of an exercise', `${EXERCISE} own_group_id = ?`, NONE],
     [
       'the group of the edits',
@@ -195,6 +206,24 @@ describe('a row that names one that is not there is refused', () => {
     db.transaction(() => {
       db.run(REST, [30]);
     });
+  });
+
+  it('and an own exercise in the archive is not deleted, nor is there twice', () => {
+    const db = phone();
+    db.run('DELETE FROM workouts');
+    db.run('UPDATE archived_exercises SET exercise_slug = NULL, exercise_id = ?', [
+      TEST_ID.Exercise,
+    ]);
+    const before = snapshotLocalDb(db);
+    expect(() => {
+      db.run('DELETE FROM exercises');
+    }).toThrow('FOREIGN KEY constraint failed');
+    expect(() => {
+      db.run(again('archived_exercises', 'exercise_id'), [NEW]);
+    }).toThrow('UNIQUE constraint failed: archived_exercises.exercise_id');
+    expect(snapshotLocalDb(db)).toEqual(before);
+    db.run('DELETE FROM archived_exercises');
+    db.run('DELETE FROM exercises');
   });
 
   it('and a deleted workout takes its cards and their sets with it', () => {

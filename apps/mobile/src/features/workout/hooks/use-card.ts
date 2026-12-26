@@ -1,6 +1,7 @@
 import type { SetsProgress } from '@tally/shared/i18n';
 import type { WorkoutExercise, WorkoutSet } from '@tally/shared/model';
-import { doneCount, exerciseKeyOf } from '@tally/shared/workout';
+import { exerciseKeyOf } from '@tally/shared/model';
+import { doneCount } from '@tally/shared/workout';
 
 import { NO_NUMBER } from '@/components/ui';
 import { useExerciseField } from '@/features/library';

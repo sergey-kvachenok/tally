@@ -1,4 +1,4 @@
-import { isRunning, type Workout } from '@tally/shared/model';
+import { isRunning, type NamedExercise, namedExerciseOf, type Workout } from '@tally/shared/model';
 import { doneCount, isCardOfOwn } from '@tally/shared/workout';
 
 import type { AppState } from './app-state';
@@ -9,6 +9,9 @@ import type { AppState } from './app-state';
 export const selectSettings = (state: AppState) => state.settings;
 /** The user's own exercises by id. */
 export const selectOwnExercises = (state: AppState) => state.exercises;
+/** How a row names the exercise of the library with this id. */
+export const readNamedExercise = (state: AppState, id: string): NamedExercise =>
+  namedExerciseOf(id, id in selectOwnExercises(state));
 export const selectLocale = (state: AppState) => state.settings?.locale;
 
 /** The user's edit of the exercise of the catalog. */

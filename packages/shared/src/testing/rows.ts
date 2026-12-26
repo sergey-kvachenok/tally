@@ -71,6 +71,7 @@ export const makeArchivedExercise = (
 ): ArchivedExercise => ({
   id: TEST_ID.ArchivedExercise,
   exerciseSlug: SQUAT.slug,
+  exerciseId: null,
   ...overrides,
 });
 

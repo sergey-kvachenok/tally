@@ -14,6 +14,7 @@ import { compareNames } from '@tally/shared/i18n';
 import {
   type Exercise,
   type ExerciseEdits,
+  exerciseKeyOf,
   FALLBACK_LOCALE,
   type GroupFields,
   type GroupKey,
@@ -101,8 +102,8 @@ export type InArchive =
   { readonly kind: 'alone' } | { readonly kind: 'group'; readonly group: Group };
 
 const archivedAlone = madeOnce(
-  (rows: LibraryRows['archivedExercises']): ReadonlySet<string> =>
-    new Set(Object.values(rows).map(({ exerciseSlug }) => exerciseSlug)),
+  (rows: LibraryRows['archivedExercises']): ReadonlySet<string | null> =>
+    new Set(Object.values(rows).map(exerciseKeyOf)),
 );
 
 const inArchiveOf = (

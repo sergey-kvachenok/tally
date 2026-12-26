@@ -5,6 +5,7 @@ import {
   EXERCISE_TYPE,
   TABLE_NAME,
   WORKOUT_TEST_ID,
+  namedExerciseOf,
 } from '@tally/shared/model';
 import {
   DEADLIFT,
@@ -364,8 +365,8 @@ it('an exercise that went to the archive stays in the workout, with its name', (
   open();
   act(() => {
     app.dispatch({
-      kind: COMMAND_KIND.ArchiveCatalogExercise,
-      payload: { id: testUuid(950), exerciseSlug: SQUAT.slug, editsId: testUuid(951) },
+      kind: COMMAND_KIND.ArchiveExercise,
+      payload: { id: testUuid(950), ...namedExerciseOf(SQUAT.slug, false), editsId: testUuid(951) },
     });
   });
   expect(byTestId(card(0)).textContent).toContain('Присед');

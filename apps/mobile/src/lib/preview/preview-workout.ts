@@ -1,5 +1,5 @@
-import { cardExerciseOf, cardSettingsOf, localDayOf } from '@tally/shared/workout';
-import { TABLE_NAME, WEIGHT_UNIT } from '@tally/shared/model';
+import { cardSettingsOf, localDayOf } from '@tally/shared/workout';
+import { namedExerciseOf, TABLE_NAME, WEIGHT_UNIT } from '@tally/shared/model';
 import {
   makeExercise,
   makeSettings,
@@ -22,7 +22,7 @@ import {
 const RUNS_FOR_MS = (12 * 60 + 34) * 1000;
 
 type Card = {
-  /** Its id in the library (cardExerciseOf). */
+  /** Its id in the library (namedExerciseOf). */
   readonly exercise: string;
   readonly isOwn?: boolean;
   /** The weight and the repetitions of each set. */
@@ -95,7 +95,7 @@ export const previewWorkoutSeed = (workout: PreviewWorkout, now: Date): MemorySe
       }),
     ],
     [TABLE_NAME.WorkoutExercises]: cards.map(({ id, position, exercise, isOwn = false }) =>
-      makeWorkoutExercise({ id, position, ...cardExerciseOf(exercise, isOwn), ...SETTINGS }),
+      makeWorkoutExercise({ id, position, ...namedExerciseOf(exercise, isOwn), ...SETTINGS }),
     ),
     [TABLE_NAME.WorkoutSets]: cards.flatMap(({ id, position: place, sets, done }) =>
       sets.map(([weight, reps], position) =>

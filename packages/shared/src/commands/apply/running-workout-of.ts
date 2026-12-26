@@ -1,10 +1,8 @@
 import { isRunning, type Workout } from '../../model/workout';
 import { REFUSAL_REASON } from '../refusal';
-import type { ApplyRefusal } from './apply-result';
+import type { Found } from './apply-result';
 import type { ReadModel } from './read-model';
 import { refuse } from './row-change-builders';
-
-export type Found<T> = ({ readonly ok: true } & T) | ApplyRefusal;
 
 /** The workout, refused unless it runs: a gesture of a workout changes no other. */
 export const runningWorkoutOf = (

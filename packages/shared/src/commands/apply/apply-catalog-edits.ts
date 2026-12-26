@@ -13,7 +13,7 @@ import { exerciseFormPayloadSchema } from '../payloads/exercise-form';
 import { REFUSAL_REASON } from '../refusal';
 import { COMMAND_KIND } from '../vocabulary';
 import type { Applier, ApplySuccess } from './apply-result';
-import { openCatalogExerciseOf } from './catalog-exercise-of';
+import { openCatalogExerciseOf } from './library-exercise-of';
 import { putRefusal } from './known-groups';
 import type { ReadModel } from './read-model';
 import { applied, deleteRow, insertRow, refuse, upsertRow } from './row-change-builders';

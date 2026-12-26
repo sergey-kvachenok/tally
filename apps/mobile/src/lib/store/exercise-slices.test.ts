@@ -7,7 +7,13 @@ import {
   isGroupArchived,
   newSet,
 } from '@tally/shared/exercise';
-import { groupFieldsOf, NO_CATALOG_EDITS, TABLE_NAME } from '@tally/shared/model';
+import {
+  groupFieldsOf,
+  groupKeyOf,
+  namedExerciseOf,
+  NO_CATALOG_EDITS,
+  TABLE_NAME,
+} from '@tally/shared/model';
 import { DEADLIFT, makeCatalog, makeExerciseForm, SQUAT, testUuid } from '@tally/shared/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -77,12 +83,16 @@ describe('the exercises in the store', () => {
         id,
         name: `Упражнение ${String(pick(5))}`,
         sets: sets.length > 0 ? sets : [newSet(setId(exercise, 0))],
+        muscleGroup: groups.find(({ key }) => key === SQUAT.muscleGroup)?.isArchived
+          ? null
+          : SQUAT.muscleGroup,
       });
       /** Edits of a catalog exercise with the same sets, or their reset. */
       const changeCatalog = () => {
         const entry = shown[pick(shown.length)];
         if (entry === undefined) throw new Error('no such exercise');
         const exerciseSlug = entry.slug;
+        const named = namedExerciseOf(exerciseSlug, false);
         const catalog = catalogFields(entry, 'ru');
         const archived = Object.values(before.archivedExercises).some(
           (inArchive) => inArchive.exerciseSlug === exerciseSlug,
@@ -99,14 +109,14 @@ describe('the exercises in the store', () => {
           return h.dispatch({ kind: COMMAND_KIND.ResetCatalogExercise, payload });
         }
         if (archived) {
-          const kind = COMMAND_KIND.UnarchiveCatalogExercise;
-          return h.dispatch({ kind, payload: { exerciseSlug, editsId: testUuid(2000 + step) } });
+          const kind = COMMAND_KIND.UnarchiveExercise;
+          return h.dispatch({ kind, payload: { ...named, editsId: testUuid(2000 + step) } });
         }
         if (pick(3) === 0) {
-          const kind = COMMAND_KIND.ArchiveCatalogExercise;
+          const kind = COMMAND_KIND.ArchiveExercise;
           return h.dispatch({
             kind,
-            payload: { id: testUuid(600 + step), exerciseSlug, editsId: testUuid(2000 + step) },
+            payload: { id: testUuid(600 + step), ...named, editsId: testUuid(2000 + step) },
           });
         }
         const payload = {
@@ -124,20 +134,45 @@ describe('the exercises in the store', () => {
         return h.dispatch({ kind: COMMAND_KIND.SaveCatalogExercise, payload });
       };
       const kind = id in before.exercises ? COMMAND_KIND.SaveExercise : COMMAND_KIND.CreateExercise;
+      const inArchive = Object.values(before.archivedExercises).find(
+        ({ exerciseId }) => exerciseId === id,
+      );
+      const inGroup = before.exercises[id];
+      /** What makes an own exercise that is in the archive, alone or with its group, one of the library. */
+      const outOfArchive = () => {
+        if (inArchive !== undefined) {
+          const payload = { ...namedExerciseOf(id, true), editsId: testUuid(2000 + step) };
+          return h.dispatch({ kind: COMMAND_KIND.UnarchiveExercise, payload });
+        }
+        return inGroup !== undefined && isGroupArchived(groups, inGroup)
+          ? bringBack(groupKeyOf(inGroup) ?? '')
+          : null;
+      };
       /** Deletes the exercise when it is there; else its form makes it. */
       const removeOrMake = () =>
         id in before.exercises
           ? h.dispatch({ kind: COMMAND_KIND.DeleteExercise, payload: { id } })
           : h.dispatch(input(kind, form));
+      const archiveOwn = () => {
+        if (inGroup === undefined) return h.dispatch(input(kind, form));
+        const editsId = testUuid(2000 + step);
+        const payload = { id: testUuid(650 + step), ...namedExerciseOf(id, true), editsId };
+        return h.dispatch({ kind: COMMAND_KIND.ArchiveExercise, payload });
+      };
+      const save = () => h.dispatch(input(kind, form));
+      const own =
+        (gesture: () => ReturnType<typeof h.dispatch>) => (): ReturnType<typeof h.dispatch> =>
+          outOfArchive() ?? gesture();
       const gestures = [
-        removeOrMake,
+        own(removeOrMake),
+        own(archiveOwn),
         () => h.dispatch(settingsInput({ defaultRestSec: 15 * (1 + pick(9)) })),
         changeCatalog,
         changeCatalog,
         changeGroup,
         changeGroup,
-        () => h.dispatch(input(kind, form)),
-        () => h.dispatch(input(kind, form)),
+        own(save),
+        own(save),
       ];
       const result = (gestures[pick(gestures.length)] ?? changeCatalog)();
       expect(result.ok).toBe(true);

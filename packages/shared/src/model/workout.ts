@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 import { cardioFlagsShape } from './cardio-fields';
-import { catalogExerciseRowShape } from './catalog-exercise-row';
 import { DISTANCE_UNIT, WEIGHT_UNIT } from './constants';
 import { OWN_STEP_RULE, setNumbersShape, setPlaceSchema, weightStepSchema } from './exercise';
 import { EXERCISE_TYPE } from './exercise-constants';
+import { NAMED_EXERCISE_RULES, namedExerciseShape } from './named-exercise';
 import { localDaySchema, placeSchemaOf, timestampSchema, uuidSchema } from './row-fields';
 import type { RowRule } from './table-shape/row-rules';
 
@@ -43,16 +43,6 @@ export const WORKOUT_RULES: readonly RowRule<keyof Workout>[] = [
 export const isRunning = (workout: Pick<Workout, typeof RUNNING.field>): boolean =>
   workout[RUNNING.field] === RUNNING.is;
 
-/** The exercise a card is about: one of the catalog, or one of the user's own. */
-export const cardExerciseShape = {
-  exerciseSlug: catalogExerciseRowShape.exerciseSlug.nullable(),
-  exerciseId: uuidSchema.nullable(),
-};
-export type CardExercise = z.infer<z.ZodObject<typeof cardExerciseShape>>;
-export const CARD_EXERCISE_RULES: readonly RowRule<keyof CardExercise>[] = [
-  { exactlyOne: ['exerciseSlug', 'exerciseId'] },
-];
-
 /**
  * How the sets of a card are read and stepped. It is what the library said when the exercise entered the
  * workout, and does not follow it afterwards; nothing is left to resolve.
@@ -75,13 +65,13 @@ export const workoutExerciseSchema = z.object({
   id: uuidSchema,
   workoutId: uuidSchema,
   position: placeSchemaOf(WRONG_CARD_PLACE_MESSAGE),
-  ...cardExerciseShape,
+  ...namedExerciseShape,
   ...cardSettingsShape,
 });
 export type WorkoutExercise = z.infer<typeof workoutExerciseSchema>;
 
 export const WORKOUT_EXERCISE_RULES: readonly RowRule<keyof WorkoutExercise>[] = [
-  ...CARD_EXERCISE_RULES,
+  ...NAMED_EXERCISE_RULES,
   OWN_STEP_RULE,
 ];
 

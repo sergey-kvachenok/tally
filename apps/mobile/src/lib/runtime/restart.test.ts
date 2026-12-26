@@ -1,7 +1,8 @@
 import catalogSource from '@tally/shared/catalog.json';
 import { COMMAND_KIND } from '@tally/shared/commands';
 import { chosenOwnStep, newSet, weightIn } from '@tally/shared/exercise';
-import { cardExerciseOf, startSets } from '@tally/shared/workout';
+import { namedExerciseOf } from '@tally/shared/model';
+import { startSets } from '@tally/shared/workout';
 import {
   DEADLIFT,
   makeExerciseForm,
@@ -42,7 +43,7 @@ const beginWorkout = (): StartedApp => {
     payload: {
       id: PRESS,
       workoutId,
-      ...cardExerciseOf(OWN, true),
+      ...namedExerciseOf(OWN, true),
       sets: [...startSets({ library: readOwnSets(state(), OWN) }, () => PRESS_SET)],
     },
   });
@@ -52,7 +53,7 @@ const beginWorkout = (): StartedApp => {
     payload: {
       id: PULL,
       workoutId,
-      ...cardExerciseOf(DEADLIFT.slug, false),
+      ...namedExerciseOf(DEADLIFT.slug, false),
       sets: [...startSets({ library }, () => PULL_SET)],
     },
   });

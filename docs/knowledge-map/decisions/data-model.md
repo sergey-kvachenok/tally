@@ -175,12 +175,13 @@ database is opened, checked and migrated: `local-data.md`.
   language; one they did not is the catalog's in the language of the app. So a change of the catalog
   reaches everything the user did not edit.
 - **The archive is rows of its own** (owner, 23 Dec 2026; requirements 4.9): `archived_exercises`
-  (`packages/shared/src/model/archived-exercise.ts`) has a row for each catalog exercise that is in
-  the archive, and to bring one back deletes its row. It is not a column of `exercise_edits`: their
+  (`packages/shared/src/model/archived-exercise.ts`) has a row for each exercise that is in the archive,
+  of the catalog or an own one, and to bring one back deletes its row. The row names the exercise as a
+  card does (`packages/shared/src/model/named-exercise.ts`). It is not a column of `exercise_edits`: their
   row is written whole by every save, and an archived exercise need not be edited. The row stores no
-  time of its own, since no requirement shows one. Own exercises with workouts join it with the
-  finished workouts (owner, 26 Dec 2026; step 5b): a row then names an exercise of the catalog or an
-  own one. The library leaves the archive out in one place, `libraryIn`
+  time of its own, since no requirement shows one. An own
+  exercise goes there instead of being deleted once it has a finished workout (owner, 26 Dec 2026), and
+  is not deleted while it is there: the reference to it is NO ACTION. The library leaves the archive out in one place, `libraryIn`
   (`apps/mobile/src/features/library/lib/library.ts`), of an exercise by itself and of a whole group:
   the tiles, the counts, the types, the groups, the search and «Возможно, это» read it. Why an exercise
   is in the archive is said by `archiveOf` beside it, and the form that is only looked at asks it.

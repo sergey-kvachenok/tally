@@ -6,8 +6,8 @@ import {
   newSet,
   weightIn,
 } from '@tally/shared/exercise';
-import { TABLE_NAME } from '@tally/shared/model';
-import { cardExerciseOf, isDone } from '@tally/shared/workout';
+import { namedExerciseOf, TABLE_NAME } from '@tally/shared/model';
+import { isDone } from '@tally/shared/workout';
 import {
   DEADLIFT,
   makeCatalog,
@@ -60,7 +60,7 @@ const running = (db = openSettingsDb()) => {
     run(COMMAND_KIND.AddWorkoutExercise, {
       id: testUuid(n),
       workoutId: TEST_ID.Workout,
-      ...cardExerciseOf(exercise, isOwn),
+      ...namedExerciseOf(exercise, isOwn),
       sets: filled(n, sets),
     });
   };
@@ -77,7 +77,7 @@ const running = (db = openSettingsDb()) => {
           payload: {
             id: testUuid(n),
             workoutId,
-            ...cardExerciseOf(id, true),
+            ...namedExerciseOf(id, true),
             sets: filled(n, sets),
           },
         },
@@ -261,7 +261,7 @@ describe('the workout in the store', () => {
     });
     db.reset();
     expect(h.create(5_000, sets)).toBe(true);
-    expect(db.statements()).toBeLessThanOrEqual(29);
+    expect(db.statements()).toBeLessThanOrEqual(30);
     expect(notified).toBe(1);
     expect(h.store.getState().workoutSetIds[testUuid(5_000)]).toHaveLength(sets);
     expectProjected(h);

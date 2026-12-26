@@ -1,9 +1,9 @@
 import type { ImplementedKind } from '../payloads';
 import { COMMAND_KIND } from '../vocabulary';
 import {
-  applyArchiveCatalogExercise,
-  applyRearchiveCatalogExercise,
-  applyUnarchiveCatalogExercise,
+  applyArchiveExercise,
+  applyRearchiveExercise,
+  applyUnarchiveExercise,
 } from './apply-archive';
 import {
   applyResetCatalogExercise,
@@ -44,9 +44,9 @@ export const APPLIERS: { readonly [K in ImplementedKind]: Applier<K> } = {
   [COMMAND_KIND.SaveCatalogExercise]: applySaveCatalogExercise,
   [COMMAND_KIND.ResetCatalogExercise]: applyResetCatalogExercise,
   [COMMAND_KIND.RestoreCatalogExercise]: applyRestoreCatalogExercise,
-  [COMMAND_KIND.ArchiveCatalogExercise]: applyArchiveCatalogExercise,
-  [COMMAND_KIND.UnarchiveCatalogExercise]: applyUnarchiveCatalogExercise,
-  [COMMAND_KIND.RearchiveCatalogExercise]: applyRearchiveCatalogExercise,
+  [COMMAND_KIND.ArchiveExercise]: applyArchiveExercise,
+  [COMMAND_KIND.UnarchiveExercise]: applyUnarchiveExercise,
+  [COMMAND_KIND.RearchiveExercise]: applyRearchiveExercise,
   [COMMAND_KIND.CreateGroup]: applyCreateGroup,
   [COMMAND_KIND.RenameGroup]: applyRenameGroup,
   [COMMAND_KIND.ArchiveGroup]: applyArchiveGroup,
