@@ -67,17 +67,23 @@ adds its rules here.
   keeps the offered step under an own one, so an own step that is emptied returns to it.
 - **An exercise with a time enters a workout from step 6b**, with the timer of a set. Until then the
   list does not offer it and the command refuses it, by one predicate (`entersWorkout`,
-  `packages/shared/src/workout/entry.ts`), which goes with that step. The form of a new exercise opened
-  from the workout asks the same one (`takes` of its place, below): it has no type and no field with a
-  time, and «Возможно, это» names no such exercise.
+  `packages/shared/src/workout/entry.ts`), which goes with that step, and with it all that only carries
+  its answer: `libraryWhere` (`apps/mobile/src/features/library/lib/library.ts`), `takes` of `ExercisePlace` (below) and of `Lookalike`
+  (`apps/mobile/src/features/library/components/lookalike.tsx`),
+  `apps/mobile/src/features/exercise/lib/offered-choices.ts` and the parameter `cardioFields` of
+  `switchType` (`packages/shared/src/exercise/exercise-form.ts`). By them the form of a new exercise
+  opened from the workout has no type and no field with a time, and «Возможно, это» names no such
+  exercise.
 - **An exercise created from a workout is created and added by one group** (`useEnterWorkout`,
   `apps/mobile/src/features/workout/hooks/use-enter-workout.ts`): `CreateExercise`, then the same
   `AddWorkoutExercise` as of one that was in the library, made from the sets just written. The requirements
   give it no «Отменить» (5.5), and when one of the two fails neither is left. The form knows no workout:
   what differs by where it was opened from is one value (`ExercisePlace`,
   `apps/mobile/src/features/exercise/lib/exercise-draft.ts`).
-- **A gesture of a workout that ended or went says so** (`failureMessageOf`,
-  `apps/mobile/src/lib/store/toast-message.ts`), and changes nothing: a form opened from it stays with
+- **A gesture that names a workout which ended or went says so** (`failureMessageOf`,
+  `apps/mobile/src/lib/store/toast-message.ts`), and so does one on a card or a set whose workout is
+  there but ended. One on a card or a set that is itself gone is refused before its workout is looked at,
+  and gets the general message. Either changes nothing, and a form opened from the workout stays with
   what was typed.
 - **The form of an own exercise is one command.** `CreateExercise` and `SaveExercise` carry the
   whole form with its sets in their order (`exerciseFormPayloadSchema`); a set's place is its place
