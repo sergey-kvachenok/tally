@@ -2,6 +2,7 @@ import { TABLE_KEY, type TableName, type TableOp } from '../../model/row-change-
 import type { Command, InverseCommand } from '../command';
 import type { RefusalReason } from '../refusal';
 import type { ApplyRefusal, ApplySuccess } from './apply-result';
+import type { StoredRow } from './merge-row-change';
 import type { TableRow } from './read-model';
 import { ROW_CHANGE_OP, type RowChange } from './row-change';
 
@@ -34,7 +35,7 @@ export const upsertRow = <T extends TableWith<typeof ROW_CHANGE_OP.Upsert>>(
   ({
     table,
     op: ROW_CHANGE_OP.Upsert,
-    id: row[TABLE_KEY[table]],
+    id: (row as StoredRow)[TABLE_KEY[table]],
     row,
     clientTs: command.clientTs,
   }) as RowChange;

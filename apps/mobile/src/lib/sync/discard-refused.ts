@@ -167,8 +167,7 @@ const isSame = (a: RowsByKey, b: RowsByKey): boolean =>
 const withoutCascaded = ({ rows, deleted }: Refusal, copies: RowsByKey): RowsByKey =>
   byRow(rows, (row) => {
     const copy = copies.get(rowKeyOf(row));
-    const parents: Readonly<Record<string, TableName>> = TABLE_CASCADE[row.table];
-    const isDeleted = Object.entries(parents).some(([field, table]) =>
+    const isDeleted = Object.entries(TABLE_CASCADE[row.table]).some(([field, table]) =>
       deleted.has(rowKeyOf({ table, id: String(copy?.[field]) })),
     );
     return isDeleted ? undefined : copy;

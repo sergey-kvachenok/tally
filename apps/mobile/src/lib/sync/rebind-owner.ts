@@ -1,9 +1,8 @@
 import type { SentCommand } from '@tally/shared/commands';
-import { TABLE_OWNER, type TableName } from '@tally/shared/model';
+import { TABLE_NAMES, TABLE_OWNER, type TableName } from '@tally/shared/model';
 
 import type { LocalDb } from '../db/local-db';
 import { decodeEntries, readOutboxEntries, rewriteEnvelopes } from '../db/outbox';
-import { PHONE_SYNCED_TABLES } from '../db/schema/local-tables';
 import { deleteSyncMeta, readSyncMeta, SYNC_META_KEY, writeSyncMeta } from '../db/sync-meta';
 import { isKeyedByOwner, ownerColumnOf } from '../db/table-schemas';
 import { isOfKnownTable, type KnownChange, type SentChange } from './known-change';
@@ -36,7 +35,7 @@ const reboundChange = (change: KnownChange, owners: Owners): SentChange => {
 
 /** The phone's tables that already hold a row of `owner`. */
 const tablesOwnedBy = (db: LocalDb, owner: string): readonly TableName[] =>
-  PHONE_SYNCED_TABLES.filter(
+  TABLE_NAMES.filter(
     (table) =>
       db.all(`SELECT 1 FROM ${table} WHERE ${ownerColumnOf(table)} = ? LIMIT 1`, [owner]).length >
       0,
@@ -62,7 +61,7 @@ export const rebindOwner = (db: LocalDb, accountId: string): RebindResult =>
       const changes = command.changes.map((change) => reboundChange(change, owners));
       rewritten.push({ ...command, changes });
     }
-    for (const table of PHONE_SYNCED_TABLES) {
+    for (const table of TABLE_NAMES) {
       const owner = ownerColumnOf(table);
       db.run(`UPDATE ${table} SET ${owner} = ? WHERE ${owner} = ?`, [accountId, provisional]);
     }

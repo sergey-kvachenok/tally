@@ -2,12 +2,13 @@ import { z } from 'zod';
 
 import type { TableName, TableOp } from '../../model/row-change-tables';
 import { timestampSchema } from '../../model/row-fields';
+import { ROW_CHANGE_OP } from '../../model/table-shape/table-facts';
 import type { TableRow } from './read-model';
 
 // What an applier produces: row writes in camelCase row-schema shape. The phone's SQLite
 // writer and the in-memory model consume this list; the envelope carries it as `changes`.
 
-export const ROW_CHANGE_OP = { Upsert: 'upsert', Update: 'update', Delete: 'delete' } as const;
+export { ROW_CHANGE_OP };
 
 const ROW_FIELDS = z.record(z.string(), z.unknown());
 const writeShape = { table: z.string(), id: z.string(), clientTs: timestampSchema };
@@ -47,8 +48,7 @@ type WriteOf<T extends TableName> = WireWrite extends infer W
 export type RowWrite = { [T in TableName]: WriteOf<T> }[TableName];
 
 /**
- * One row write a command may send: an operation the server's allowlist accepts for its table
- * (TABLE_OPS). `id` is the value of the table's key (TABLE_KEY).
+ * One row write a command may send: an operation its table takes (TABLE_OPS). `id` is the value of the table's key (TABLE_KEY).
  */
 export type RowChange = {
   [T in TableName]: Extract<WriteOf<T>, { readonly op: TableOp<T> }>;

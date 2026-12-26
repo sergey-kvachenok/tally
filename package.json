@@ -10,7 +10,7 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint . --max-warnings 0",
     "test": "pnpm -r test",
-    "db:generate": "node scripts/generate-server-schema.mjs && node scripts/generate-row-change-metadata.mjs && node scripts/generate-client-rpc.mjs && node scripts/generate-local-schema.mjs",
+    "db:generate": "node scripts/generate-server-schema.mjs && node scripts/generate-client-rpc.mjs && node scripts/generate-local-schema.mjs",
     "catalog:check": "node scripts/check-catalog.mjs",
     "db:races": "node scripts/check-races.mjs",
     "db:catalog": "node scripts/load-catalog.mjs",
