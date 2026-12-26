@@ -65,6 +65,8 @@ export const APP_ROUTES = {
 
 /** The testID of a tab's screen root (the screenshot script waits for it). */
 export const tabScreenTestId = (tab: Tab): string => `screen-${tab}`;
+/** The testID of a tab's button in the bar. */
+export const tabTestId = (tab: Tab): string => `tab-${tab}`;
 
 /** How the testIDs of the library's lists begin: all of a kind are found by it. */
 export const LIBRARY_TEST_ID_PREFIX = {

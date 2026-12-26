@@ -21,25 +21,28 @@ const startNow = (app: StartedApp, id: string = TEST_ID.Workout) =>
     payload: ({ now, today }) => ({ id, startedAt: now, localDay: today }),
   });
 
-/** An empty workout with an own exercise and one of the catalog, a set each. */
+type Card = readonly [id: string, exercise: ReturnType<typeof namedExerciseOf>, setId: string];
+
+/** Each exercise with one set. */
+const addTo = (app: StartedApp, workoutId: string, cards: readonly Card[]) => {
+  for (const [id, exercise, setId] of cards) {
+    const sets = [{ id: setId, ...EMPTY_SET_VALUES, ...weightIn(60, 'kg'), reps: 8 }];
+    app.run({
+      kind: COMMAND_KIND.AddWorkoutExercise,
+      payload: { id, workoutId, ...exercise, sets },
+    });
+  }
+};
+
+/** A workout with an own exercise and one of the catalog, a set each. */
 const begin = (app: StartedApp): StartedApp => {
   const sets = [newSet(testUuid(170))];
   app.run({ kind: COMMAND_KIND.CreateExercise, payload: makeExerciseForm({ sets }) });
   startNow(app);
-  for (const [id, exercise, set] of [
+  addTo(app, TEST_ID.Workout, [
     [FIRST, namedExerciseOf(OWN, true), FIRST_SET],
     [SECOND, namedExerciseOf(SQUAT.slug, false), SECOND_SET],
-  ] as const) {
-    app.run({
-      kind: COMMAND_KIND.AddWorkoutExercise,
-      payload: {
-        id,
-        workoutId: TEST_ID.Workout,
-        ...exercise,
-        sets: [{ id: set, ...EMPTY_SET_VALUES, ...weightIn(60, 'kg'), reps: 8 }],
-      },
-    });
-  }
+  ]);
   return app;
 };
 const complete = (app: StartedApp, id: string) =>
@@ -68,6 +71,33 @@ describe('after a restart', () => {
     startNow(again, testUuid(299));
     expectKept(again, { runningWorkout: { id: testUuid(299) }, workoutExercises: {} });
     expect(again.rows().workouts).toHaveLength(2);
+  });
+
+  // Requirements 3.2: the number of workouts of an exercise is counted from these rows.
+  it('each finished workout is one more of the exercises done in it, and of no other', () => {
+    const app = begin(startApp());
+    const workoutsOf = (exercise: { readonly exerciseId: string | null }) => {
+      const { workouts, workout_exercises: cards } = app.rows();
+      const over = workouts.filter(({ state }) => state === 'finished').map(({ id }) => id);
+      return cards.filter(
+        ({ workoutId, exerciseId }) =>
+          over.includes(workoutId) && exerciseId === exercise.exerciseId,
+      ).length;
+    };
+    const [own, squat] = [{ exerciseId: OWN }, { exerciseId: null }];
+    complete(app, FIRST_SET);
+    expect([workoutsOf(own), workoutsOf(squat)]).toEqual([0, 0]);
+    finish(app);
+    expect([workoutsOf(own), workoutsOf(squat)]).toEqual([1, 0]);
+    startNow(app, testUuid(299));
+    addTo(app, testUuid(299), [
+      [testUuid(212), namedExerciseOf(OWN, true), testUuid(222)],
+      [testUuid(213), namedExerciseOf(SQUAT.slug, false), testUuid(223)],
+    ]);
+    complete(app, testUuid(222));
+    complete(app, testUuid(223));
+    finish(app, testUuid(299));
+    expect([workoutsOf(own), workoutsOf(squat)]).toEqual([2, 1]);
   });
 
   it('a cancelled workout is not there, and its «Отменить» brings the same rows, for good', () => {

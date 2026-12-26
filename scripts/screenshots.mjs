@@ -33,6 +33,7 @@ import {
   TAB,
   TABS,
   tabScreenTestId,
+  tabTestId,
   WORKOUT_TEST_ID,
 } from '../packages/shared/src/model/app-routes.ts';
 // eslint-disable-next-line no-restricted-imports -- see above
@@ -577,7 +578,17 @@ const INACTIVE = '[aria-disabled="true"]';
 /** «Сегодня» while no workout runs. */
 const idleToday = { shows: [WORKOUT_TEST_ID.Start], hides: [WORKOUT_TEST_ID.Running] };
 
-/** The workout, and what only each of its states shows. */
+const finishWorkout = inOrder(
+  tap(WORKOUT_TEST_ID.Finish),
+  tap(PART_TEST_ID.action(WORKOUT_TEST_ID.FinishSheet)),
+);
+/** The form of the own exercise of the workout that was just finished, which began with it. */
+const openOwnAfterFinish = inOrder(finishWorkout, tap(tabTestId(TAB.Library)), openOwn);
+
+/**
+ * The workout, and what only each of its states shows; `left` is the workout that runs at the end, when it
+ * is not the one the preview began with.
+ */
 const workoutStates = (words) => [
   {
     state: 'workout-empty',
@@ -719,6 +730,88 @@ const workoutStates = (words) => [
     hides: [Line],
   },
   {
+    state: 'workout-cancel',
+    workout: PREVIEW_WORKOUT.First,
+    shows: [WORKOUT_TEST_ID.Cancel],
+    hides: [WORKOUT_TEST_ID.Finish],
+    scrollTo: WORKOUT_TEST_ID.Cancel,
+  },
+  {
+    // At once: «Сегодня», and a message with «Отменить».
+    state: 'workout-cancelled',
+    workout: PREVIEW_WORKOUT.First,
+    act: tap(WORKOUT_TEST_ID.Cancel),
+    left: PREVIEW_WORKOUT.None,
+    shows: [WORKOUT_TEST_ID.Start, PART_TEST_ID.action(TOAST_TEST_ID)],
+    hides: [WORKOUT_TEST_ID.Screen, WORKOUT_TEST_ID.Running],
+  },
+  {
+    state: 'workout-back',
+    workout: PREVIEW_WORKOUT.First,
+    act: inOrder(tap(WORKOUT_TEST_ID.Cancel), tap(PART_TEST_ID.action(TOAST_TEST_ID))),
+    shows: [WORKOUT_TEST_ID.card(0), WORKOUT_TEST_ID.Set],
+    hides: [TOAST_TEST_ID],
+  },
+  {
+    state: 'workout-finish',
+    workout: PREVIEW_WORKOUT.Middle,
+    shows: [WORKOUT_TEST_ID.Finish],
+    hides: [WORKOUT_TEST_ID.Cancel],
+    scrollTo: WORKOUT_TEST_ID.Finish,
+  },
+  {
+    // 4 of 8 are done, 4 are not.
+    state: 'workout-finish-sheet',
+    workout: PREVIEW_WORKOUT.Several,
+    act: tap(WORKOUT_TEST_ID.Finish),
+    shows: [WORKOUT_TEST_ID.FinishSheet],
+    text: /\b4\D+8\D+4\b/,
+    hides: [TOAST_TEST_ID],
+  },
+  {
+    // All 5 are done: the sheet has no other number.
+    state: 'workout-finish-sheet-done',
+    workout: PREVIEW_WORKOUT.Last,
+    act: inOrder(tap(Complete), apart, tap(WORKOUT_TEST_ID.Finish)),
+    shows: [WORKOUT_TEST_ID.FinishSheet],
+    text: /^\D+5\D+5\D+$/,
+    hides: [TOAST_TEST_ID],
+  },
+  {
+    // «Сегодня» again, and a message without «Отменить».
+    state: 'workout-finished',
+    workout: PREVIEW_WORKOUT.Several,
+    act: finishWorkout,
+    left: PREVIEW_WORKOUT.None,
+    shows: [WORKOUT_TEST_ID.Start, TOAST_TEST_ID],
+    hides: [WORKOUT_TEST_ID.Screen, PART_TEST_ID.action(TOAST_TEST_ID)],
+  },
+  {
+    // An own exercise with a finished workout.
+    state: 'form-own-archive',
+    workout: PREVIEW_WORKOUT.Own,
+    act: openOwnAfterFinish,
+    left: PREVIEW_WORKOUT.None,
+    shows: [EXERCISE_TEST_ID.Archive],
+    hides: [EXERCISE_TEST_ID.Delete, Reset],
+    scrollTo: EXERCISE_TEST_ID.Archive,
+  },
+  {
+    // It stands in the archive beside the one of the catalog.
+    state: 'archive-own',
+    workout: PREVIEW_WORKOUT.Own,
+    act: inOrder(
+      openOwnAfterFinish,
+      tap(EXERCISE_TEST_ID.Archive),
+      tap(PART_TEST_ID.back(LIBRARY_TEST_ID.GroupScreen)),
+      openArchive,
+    ),
+    left: PREVIEW_WORKOUT.None,
+    shows: [exerciseId(PREVIEW_EXERCISE.InGroup)],
+    text: PREVIEW_NAME.InGroup,
+    hides: [LIBRARY_TEST_ID.ArchiveEmpty],
+  },
+  {
     state: 'workout-add',
     workout: PREVIEW_WORKOUT.Empty,
     act: openSheet,
@@ -833,6 +926,7 @@ const scenesIn = (language) => [
     state: expected.state,
     workout: expected.workout,
     act: expected.act,
+    left: expected.left,
     expected,
   })),
 ];
@@ -967,7 +1061,8 @@ const capture = async (page, base, shot) => {
   // Checked last, right before the capture: what the screenshot shows is what is checked.
   if (shot.expected === undefined) await expectText(page, tabScreenTestId(shot.tab), what);
   else await expectState(page, shot.expected, what);
-  await expectSelection(page, selection, what);
+  const { left = selection[PREVIEW_QUERY.Workout] } = shot;
+  await expectSelection(page, { ...selection, [PREVIEW_QUERY.Workout]: left }, what);
   const state = shot.state === null ? '' : `-${shot.state}`;
   const file = join(out, `${shot.tab}-${shot.theme}-${shot.mode}${state}.png`);
   await page.screenshot({ path: file });
