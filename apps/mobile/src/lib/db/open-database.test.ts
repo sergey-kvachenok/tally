@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { testUuid } from '@tally/shared/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { checkOpenDatabase } from './check-database';
 import { connected } from './connect';
 import { DatabaseRefused } from './database-refused';
 import { countingDb } from './testing/counting-db';
@@ -176,6 +177,33 @@ describe('a database is refused', () => {
       expect(files().map(([name]) => name)).toEqual(['tally.db']);
       expect(rowsIn(path)).toBe(GROUPS + 1);
     });
+  });
+
+  // A new reader takes a journal broken in the middle for one whose last write was interrupted; the
+  // connection that is open would fold every page of it into the database when it closes.
+  it('whose open connection wrote what is broken now: that one may not be closed', () => {
+    makeDatabase();
+    const open = openNodeFileDb(path);
+    for (const first of [GROUPS, GROUPS * 2]) {
+      open.transaction(() => {
+        for (let n = first; n < first + 400; n += 1) {
+          open.run('INSERT INTO own_groups (id, name) VALUES (?, ?)', [testUuid(n), 'new']);
+        }
+      });
+    }
+    const source = nodeFileSource(path);
+    checkOpenDatabase(source);
+    const journal = readFileSync(`${path}-wal`);
+    const half = Math.floor(journal.length / 2);
+    writeFileSync(`${path}-wal`, journal.fill(0xff, half, half + 12_288));
+    const pair = () => [path, `${path}-wal`].map((name) => readFileSync(name).toString('base64'));
+    const before = pair();
+    const refusal = refusalOf(() => {
+      checkOpenDatabase(source);
+    });
+    expect(refusal.reason).toBe('damaged');
+    expect(pair()).toEqual(before);
+    open.close();
   });
 
   it.each([

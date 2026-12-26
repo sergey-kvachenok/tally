@@ -15,7 +15,7 @@ vi.mock('react-native', () => ({
   AppState: { currentState: 'background', addEventListener: () => ({ remove: () => undefined }) },
 }));
 vi.mock('../db/open-local-db', () => ({
-  checkLocalDb: () => undefined,
+  checkOpenLocalDb: () => undefined,
   openLocalDb: () => device.db,
 }));
 vi.mock('../store/new-uuid', () => ({ newUuid: () => crypto.randomUUID() }));

@@ -50,6 +50,24 @@ const readAndClose = (driver: LocalDbDriver): void => {
   }
 };
 
+/** SQLite would delete a journal without its database, and the last changes are in it. */
+const refuseLostDatabase = ({ main, journal }: ReturnType<DatabaseSource['sizes']>): void => {
+  if (main === 0 && journal > 0) {
+    throw new DatabaseRefused(DATABASE_REFUSAL.Damaged, 'its journal is there without it');
+  }
+};
+
+/**
+ * Throws a DatabaseRefused for a database whose connection may not be closed, while that one is open.
+ * It is read through a second connection, which sees the whole journal as the open one does, and which
+ * folds nothing when it closes, since it is not the last. A copy would not do: of a journal broken in the
+ * middle a new reader sees only the beginning, and the open connection would fold all of it.
+ */
+export const checkOpenDatabase = ({ sizes, connect }: DatabaseSource): void => {
+  refuseLostDatabase(sizes());
+  readAndClose(connect());
+};
+
 /**
  * Throws a DatabaseRefused for a database that may not be opened. SQLite folds a journal into its database
  * when it closes it, a broken one too, so one with a journal is read as a copy. Without the room for a copy
@@ -60,11 +78,8 @@ export const checkDatabase = (
   report: ReportError,
 ): void => {
   if (copy === null) return;
-  const { main, journal } = sizes();
-  // SQLite would delete a journal without its database, and the last changes are in it.
-  if (main === 0 && journal > 0) {
-    throw new DatabaseRefused(DATABASE_REFUSAL.Damaged, 'its journal is there without it');
-  }
+  const found = sizes();
+  refuseLostDatabase(found);
   const drop = (): void => {
     try {
       copy.drop();
@@ -74,7 +89,7 @@ export const checkDatabase = (
   };
   // What a start that was cut short left.
   drop();
-  if (journal === 0) {
+  if (found.journal === 0) {
     readAndClose(connect());
     return;
   }

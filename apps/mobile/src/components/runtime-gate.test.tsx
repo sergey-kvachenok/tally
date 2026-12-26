@@ -20,7 +20,7 @@ const MIGRATION_ERROR = 'migration 1 failed: no such table: exercises';
 const db = vi.hoisted(() => ({ open: vi.fn(), check: vi.fn() }));
 
 vi.mock('@/lib/db/open-local-db', () => ({
-  checkLocalDb: db.check,
+  checkOpenLocalDb: db.check,
   openLocalDb: db.open,
 }));
 // Native modules the bootstrap imports.

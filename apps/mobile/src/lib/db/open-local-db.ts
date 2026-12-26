@@ -1,8 +1,7 @@
 import { File } from 'expo-file-system';
 import { defaultDatabaseDirectory, openDatabaseSync } from 'expo-sqlite';
 
-import { reportError } from '../errors/error-sink';
-import { checkDatabase, type DatabaseSource } from './check-database';
+import { checkOpenDatabase, type DatabaseSource } from './check-database';
 import type { DatabaseRefused } from './database-refused';
 import type { LocalDb, LocalDbDriver, SqlValue } from './local-db';
 import { openDatabase } from './open-database';
@@ -77,9 +76,9 @@ const LOCAL_DB: DatabaseSource = {
   copy: { make: copyFiles, connect: () => connectTo(COPY_NAME), drop: deleteCopy },
 };
 
-/** Throws a DatabaseRefused while the app database may not be opened (checkDatabase). */
-export const checkLocalDb = (): void => {
-  checkDatabase(LOCAL_DB, reportError);
+/** Throws a DatabaseRefused while the open connection of the app may not be closed (checkOpenDatabase). */
+export const checkOpenLocalDb = (): void => {
+  checkOpenDatabase(LOCAL_DB);
 };
 
 /** Opens the app database (openDatabase); `onDamaged` is told when it is found broken while it is used. */
