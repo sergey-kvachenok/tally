@@ -9,8 +9,7 @@ import { useAppRows } from '@/lib/store/use-app-store';
 import { useTheme } from '@/lib/theme/use-theme';
 
 import { useCardName } from '../hooks/use-card';
-import { progressOf } from '../lib/read-workout';
-import { readSets } from '../lib/read-workout';
+import { progressOf, readSets } from '../lib/read-workout';
 
 type Props = { readonly id: string; readonly onOpen: (id: string) => void };
 

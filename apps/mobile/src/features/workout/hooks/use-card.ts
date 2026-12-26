@@ -1,5 +1,4 @@
-import type { WorkoutExercise, WorkoutSet } from '@tally/shared/model';
-import { exerciseKeyOf } from '@tally/shared/model';
+import { exerciseKeyOf, type WorkoutExercise, type WorkoutSet } from '@tally/shared/model';
 
 import { NO_NUMBER } from '@/components/ui';
 import { useExerciseField } from '@/features/library';
