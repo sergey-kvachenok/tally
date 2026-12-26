@@ -1,11 +1,9 @@
-import { catalogFields, exerciseAsEdited } from '../../exercise/catalog-edits';
-import { groupOf, listAfterReturn, listOf, WITHOUT_GROUP_LIST } from '../../exercise/groups';
+import { groupOf, listAfterReturn, WITHOUT_GROUP_LIST } from '../../exercise/groups';
 import { groupName } from '../../i18n/group-names';
 import { MESSAGE_KEY } from '../../i18n/keys';
 import { FALLBACK_LOCALE, type Locale } from '../../model/constants';
-import type { ExerciseFields } from '../../model/exercise';
-import type { NamedExercise } from '../../model/named-exercise';
 import { knownGroups } from '../apply/known-groups';
+import { libraryExerciseOf } from '../apply/library-exercise-of';
 import type { ReadModel } from '../apply/read-model';
 import type { ImplementedKind } from '../payloads';
 import { REFUSAL_REASON } from '../refusal';
@@ -13,18 +11,6 @@ import { COMMAND_KIND } from '../vocabulary';
 import { type Describer, say } from './description';
 
 const localeOf = (model: ReadModel): Locale => model.getSettings()?.locale ?? FALLBACK_LOCALE;
-
-/** An exercise as the user sees it, under their own name when they gave it one. */
-const shownExercise = (
-  model: ReadModel,
-  { exerciseSlug, exerciseId }: NamedExercise,
-): ExerciseFields | null => {
-  if (exerciseSlug === null) return exerciseId === null ? null : model.getExercise(exerciseId);
-  const entry = model.getCatalogEntry(exerciseSlug);
-  if (entry === null) return null;
-  const edits = model.getExerciseEdits(exerciseSlug) ?? undefined;
-  return exerciseAsEdited(catalogFields(entry, localeOf(model)), edits);
-};
 
 const M = MESSAGE_KEY;
 const K = COMMAND_KIND;
@@ -49,17 +35,15 @@ export const DESCRIBERS: { readonly [Kind in ImplementedKind]?: Describer<Kind> 
       : say(M.ToastExerciseDeleted, { name: exercise.name });
   },
   [K.ArchiveExercise]: ({ payload }, model) => {
-    const exercise = shownExercise(model, payload);
-    return exercise === null
-      ? { ok: false, refusal: REFUSAL_REASON.ExerciseNotFound }
-      : say(M.ToastExerciseArchived, { name: exercise.name });
+    const found = libraryExerciseOf(model, payload, localeOf(model));
+    return found.ok ? say(M.ToastExerciseArchived, { name: found.exercise.name }) : found;
   },
   [K.UnarchiveExercise]: ({ payload }, model) => {
-    const exercise = shownExercise(model, payload);
-    if (exercise === null) return { ok: false, refusal: REFUSAL_REASON.ExerciseNotFound };
-    const list = listAfterReturn(listOf(knownGroups(model), exercise));
+    const found = libraryExerciseOf(model, payload, localeOf(model));
+    if (!found.ok) return found;
+    const list = listAfterReturn(found.list);
     const group = list === WITHOUT_GROUP_LIST ? { key: M.GroupNotChosen } : groupName(list);
-    return say(M.ToastExerciseReturned, { name: exercise.name, group });
+    return say(M.ToastExerciseReturned, { name: found.exercise.name, group });
   },
   [K.CancelWorkout]: () => say(M.ToastWorkoutCancelled),
   [K.DeleteWorkoutSet]: () => say(M.ToastSetDeleted),

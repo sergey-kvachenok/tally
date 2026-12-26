@@ -1,6 +1,6 @@
 import { catalogFields, exerciseAsEdited } from '../../exercise/catalog-edits';
 import { type Group, isGroupArchived, listOf } from '../../exercise/groups';
-import { FALLBACK_LOCALE } from '../../model/constants';
+import { FALLBACK_LOCALE, type Locale } from '../../model/constants';
 import type { Exercise, ExerciseFields } from '../../model/exercise';
 import type { ExerciseEdits } from '../../model/exercise-edits';
 import { exerciseKeyOf, type NamedExercise } from '../../model/named-exercise';
@@ -25,18 +25,25 @@ export type KnownExercise = {
 /** A catalog exercise as the user has it. */
 export type KnownCatalogExercise = KnownExercise & {
   readonly entry: CatalogEntry;
-  /** What the catalog says of it, in one language: a command compares no name. */
+  /** What the catalog says of it. */
   readonly catalog: ExerciseFields;
   /** Its group in the catalog, whatever the edits say, is in the archive. */
   readonly isCatalogGroupArchived: boolean;
 };
 type KnownOwnExercise = KnownExercise & { readonly own: Exercise };
 
-/** A catalog exercise, in the archive or not; refused when the catalog has none. */
-const catalogExerciseOf = (model: ReadModel, exerciseSlug: string): Found<KnownCatalogExercise> => {
+/**
+ * A catalog exercise, in the archive or not; refused when the catalog has none. Its name is in `locale`,
+ * which only a text for the user gives: a command compares no name.
+ */
+const catalogExerciseOf = (
+  model: ReadModel,
+  exerciseSlug: string,
+  locale: Locale = FALLBACK_LOCALE,
+): Found<KnownCatalogExercise> => {
   const entry = model.getCatalogEntry(exerciseSlug);
   if (entry === null) return refuse(REFUSAL_REASON.CatalogExerciseNotFound);
-  const catalog = catalogFields(entry, FALLBACK_LOCALE);
+  const catalog = catalogFields(entry, locale);
   const edits = model.getExerciseEdits(exerciseSlug);
   const exercise = exerciseAsEdited(catalog, edits ?? undefined);
   const groups = knownGroups(model);
@@ -58,8 +65,9 @@ const ownExerciseOf = (model: ReadModel, id: string): Found<KnownOwnExercise> =>
 export const libraryExerciseOf = (
   model: ReadModel,
   { exerciseSlug, exerciseId }: NamedExercise,
+  locale?: Locale,
 ): Found<KnownExercise> => {
-  if (exerciseSlug !== null) return catalogExerciseOf(model, exerciseSlug);
+  if (exerciseSlug !== null) return catalogExerciseOf(model, exerciseSlug, locale);
   return exerciseId === null
     ? refuse(REFUSAL_REASON.ExerciseNotFound)
     : ownExerciseOf(model, exerciseId);

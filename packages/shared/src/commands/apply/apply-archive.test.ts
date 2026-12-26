@@ -457,3 +457,16 @@ describe('an own exercise', () => {
     }
   });
 });
+
+it.each([
+  ['a catalog exercise', namedExerciseOf('squatt', false), 'catalog_exercise_not_found'],
+  ['an own exercise', namedExerciseOf(testUuid(404), true), 'exercise_not_found'],
+])(
+  '%s that is not there: the toast is refused for the reason of the command',
+  (_name, exercise, refusal) => {
+    for (const command of [archiveOf(exercise), unarchiveOf(exercise)]) {
+      expect(modelOf().execute(command)).toEqual({ ok: false, refusal });
+      expect(describeCommand(command, modelOf())).toEqual({ ok: false, refusal });
+    }
+  },
+);
