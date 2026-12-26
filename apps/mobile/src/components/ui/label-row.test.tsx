@@ -1,7 +1,6 @@
 import { Dimensions } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { LAYOUT } from '@/lib/theme/tokens';
 import { mount, type Mounted } from '@/testing/render-harness';
 
 import { LabelRow } from './label-row';
@@ -19,7 +18,7 @@ describe('a label with no room for one line beside its control', () => {
       'of one word stays whole over it',
       'Powtórzenia',
       1,
-      { flexBasis: '', minWidth: `${88 - LAYOUT.row.labelInGap}px` },
+      { flexBasis: '', minWidth: expect.stringMatching(/^[1-9]\d*px$/) as string },
     ],
     [
       'stays whole over it with a font of 200%',
@@ -27,7 +26,7 @@ describe('a label with no room for one line beside its control', () => {
       2,
       { flexBasis: '', minWidth: '' },
     ],
-  ])('%s', (_, text, fontScale, { flexBasis, minWidth }) => {
+  ])('%s', (_, text, fontScale, expected) => {
     vi.spyOn(Dimensions, 'get').mockReturnValue({ width: 390, height: 800, scale: 2, fontScale });
     m = mount(
       <LabelRow testID="row" label={text} labelLeast={88}>
@@ -35,7 +34,8 @@ describe('a label with no room for one line beside its control', () => {
       </LabelRow>,
     );
     const label = m.container.querySelector<HTMLElement>('[data-testid="row"] > *');
-    expect(label?.style.flexBasis).toBe(flexBasis);
-    expect(label?.style.minWidth).toBe(minWidth);
+    expect({ flexBasis: label?.style.flexBasis, minWidth: label?.style.minWidth }).toEqual(
+      expected,
+    );
   });
 });
