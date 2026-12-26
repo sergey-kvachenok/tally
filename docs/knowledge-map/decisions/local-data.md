@@ -61,9 +61,11 @@ knows that the database is whole and not newer than the app it writes nothing to
   calls so, or a check that finds something; any other failure of a start keeps the general screen
   with its reason.
 - **Damage that is found while the app runs** stops every command and shows the same screen.
-  «Повторить» checks the database first, and only when it is sound closes the connection and opens
-  it anew. Each time the database is refused is one report, with SQLite's code, made where the
-  runtime fails and not by each command that meets it.
+  «Повторить» first reads the database through a second connection, beside the open one, and only
+  when it is sound closes that one, which folds the journal, and opens the database anew
+  (`checkOpenDatabase`). A copy would not show what is broken in the journal, and the open
+  connection would fold it. Each time the database is refused is one report, with SQLite's code,
+  made where the runtime fails and not by each command that meets it.
 - **SQLite's result code decides what damage is,** never its text, so every statement goes through
   the prepared path of expo-sqlite: `execSync` says a failure without its code.
 - **What the check does not see:** a reference to nothing, an index that does not match its table, a

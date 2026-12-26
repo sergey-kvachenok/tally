@@ -71,7 +71,7 @@ adds its rules here.
   them back as the rows were, the sets in the shape `RestoreExercise` has (`storedSetsSchema`: a set
   too many and two at one place too), and is not checked against the catalog, so that a change of
   the catalog never keeps an «Отменить» from bringing back what was there. It is refused once the exercise
-  is edited anew, so that no newer edit is lost.
+  is edited anew, but for a new choice of no group, which a reset may have left by itself.
 - **The archive is no edit.** `ArchiveCatalogExercise` and its inverse `UnarchiveCatalogExercise` write
   and delete one row of their own (`data-model.md`, "The archive is rows of its own"), never the edits,
   and no save, reset or «Отменить» of a reset writes that row. An exercise in the archive is neither
