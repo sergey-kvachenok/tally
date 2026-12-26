@@ -1,8 +1,8 @@
 // pnpm english:check — documentation and code comments are English (CLAUDE.md, "Invariants"). Fails on
-// Cyrillic in Markdown prose, in TS/JS comments, in SQL comments and `comment on ... is` texts,
-// and in YAML comments. Data paths (i18n catalogs, voice grammar, fixtures) are
-// skipped; string literals in code are data and never checked. A quoted example ("…", «…»,
-// „…“, `…`) inside prose or a comment is allowed: it quotes a UI string. Exit 1 on any problem.
+// Cyrillic in Markdown prose, in TS/JS comments and in YAML comments. Data paths (i18n catalogs,
+// voice grammar, fixtures) are skipped; string literals in code are data and never checked. A
+// quoted example ("…", «…», „…“, `…`) inside prose or a comment is allowed: it quotes a UI string.
+// Exit 1 on any problem.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -44,37 +44,6 @@ const tsComments = (file, text) => {
   visit(source.endOfFileToken);
 };
 
-// SQL: walks strings and comments; `$$` bodies are scanned as code, so their comments count.
-const sqlComments = (file, text) => {
-  let i = 0;
-  let statementStart = 0;
-  while (i < text.length) {
-    const c = text[i];
-    if (c === ';') statementStart = i + 1;
-    if (c === '-' && text[i + 1] === '-') {
-      const end = text.indexOf('\n', i);
-      const stop = end === -1 ? text.length : end;
-      report(file, text, i, text.slice(i, stop));
-      i = stop;
-    } else if (c === '/' && text[i + 1] === '*') {
-      const end = text.indexOf('*/', i + 2);
-      const stop = end === -1 ? text.length : end + 2;
-      report(file, text, i, text.slice(i, stop));
-      i = stop;
-    } else if (c === "'") {
-      let j = i + 1;
-      while (j < text.length && !(text[j] === "'" && text[j + 1] !== "'"))
-        j += text[j] === "'" ? 2 : 1;
-      if (/comment\s+on[\s\S]*\bis\s*$/i.test(text.slice(statementStart, i))) {
-        report(file, text, i, text.slice(i, j + 1));
-      }
-      i = j + 1;
-    } else {
-      i += 1;
-    }
-  }
-};
-
 const hashComments = (file, text) => {
   let pos = 0;
   for (const line of text.split('\n')) {
@@ -100,13 +69,11 @@ const files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
 for (const file of files) {
   const check = TS_EXT.test(file)
     ? tsComments
-    : file.endsWith('.sql')
-      ? sqlComments
-      : /\.ya?ml$/.test(file)
-        ? hashComments
-        : file.endsWith('.md')
-          ? markdown
-          : null;
+    : /\.ya?ml$/.test(file)
+      ? hashComments
+      : file.endsWith('.md')
+        ? markdown
+        : null;
   if (!check) continue;
   const text = readFileSync(join(ROOT, file), 'utf8');
   if (CYRILLIC.test(text)) check(file, text);

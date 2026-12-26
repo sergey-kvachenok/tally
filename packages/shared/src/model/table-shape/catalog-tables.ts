@@ -5,10 +5,10 @@ import { type Locale, LOCALES } from '../constants';
 import { EQUIPMENT, EXERCISE_TYPE, MUSCLE_GROUP } from '../exercise-constants';
 import { snakeOf } from './column-case';
 
-// The tables of the exercise catalog, the same on the server and on the phone: per table the schema
-// of its stored row and the fields of its key, and which tables belong to an exercise. Both databases' tables are generated from here. What a
-// text may hold (its form, its length) and which fields an exercise of each type has are the source's
-// rules (catalogSeedSchema): every row is made from a parsed source (catalogRowsOf).
+// The tables of the exercise catalog: per table the schema of its stored row and the fields of its
+// key, and which tables belong to an exercise. The phone's tables are generated from here. What a text
+// may hold (its form, its length) and which fields an exercise of each type has are the source's rules
+// (catalogSeedSchema): every row is made from a parsed source (catalogRowsOf).
 
 export const CATALOG_TABLE = {
   Exercises: 'catalog_exercises',

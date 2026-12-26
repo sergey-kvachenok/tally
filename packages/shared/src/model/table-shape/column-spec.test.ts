@@ -25,13 +25,4 @@ describe('column specs of a row schema', () => {
     expect(marked.map((column) => column.name)).toEqual(['row_id', 'count']);
     expect(() => columnSpecsOf(schema, 'count', 'rowId')).toThrow(TypeError);
   });
-
-  it('mark no key when none is given', () => {
-    expect(columnSpecsOf(schema).map((column) => column.primaryKey)).toEqual([
-      false,
-      false,
-      false,
-      false,
-    ]);
-  });
 });

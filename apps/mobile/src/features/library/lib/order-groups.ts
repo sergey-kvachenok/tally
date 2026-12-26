@@ -2,8 +2,7 @@ import { COMMAND_KIND, COMMAND_SOURCE } from '@tally/shared/commands';
 import type { Group } from '@tally/shared/exercise';
 import { groupFieldsOf, type GroupKey } from '@tally/shared/model';
 
-// Relative: the tests in supabase/tests dispatch this too, and know no alias.
-import type { DispatchInput } from '../../../lib/store/dispatch-types';
+import type { DispatchInput } from '@/lib/store/dispatch-types';
 
 /**
  * The groups outside the archive in the order `keys` (requirements «4.1а»). `groups` are all of the

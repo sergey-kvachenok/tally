@@ -5,8 +5,8 @@ import { EXERCISE_TYPE } from './exercise-constants';
 import { CATALOG_TABLE, type CatalogRows } from './table-shape/catalog-tables';
 
 /**
- * The rows of a parsed catalog source, each stamped with the version of the source: what the server's
- * loader compares its tables with, and what the phone stores of the copy it ships with.
+ * The rows of a parsed catalog source, each stamped with the version of the source: what the phone
+ * stores of the copy it ships with.
  */
 export const catalogRowsOf = ({ catalogVersion, exercises }: CatalogSeed): CatalogRows => ({
   [CATALOG_TABLE.Exercises]: exercises.map((entry) => ({

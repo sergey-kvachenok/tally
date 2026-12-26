@@ -21,7 +21,7 @@ type ClientDeps = {
 
 export const createServerClient = (deps: ClientDeps): ServerClient => {
   // supabase-js types an untyped database with `any` generics; no database types are generated
-  // here, since a call names its function from client-rpc.generated.ts and a schema checks every row
+  // here, since a call names its function from client-rpc.ts and a schema checks every row
   // that is read (server-rows.ts, catalog-fetch.ts).
   // eslint-disable-next-line @typescript-eslint/no-unsafe-return
   return createClient(deps.url, deps.anonKey, {

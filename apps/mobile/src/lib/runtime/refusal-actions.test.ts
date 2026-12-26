@@ -50,8 +50,7 @@ import { batchesOf, commandsOf, sentIds } from '../sync/testing/recorded-batches
 import { createRuntime } from './create-runtime';
 
 // «Повторить», «Убрать» and its «Отменить» (requirements 8 «Сервер не принял изменение») through the
-// production runtime and the real supabase-js client; the server is a controlled fetch. Against the
-// server's own SQL: supabase/tests/phone-refusal.test.ts.
+// production runtime and the real supabase-js client; the server is a controlled fetch.
 
 type Edit = Parameters<typeof settingsInput>[0];
 

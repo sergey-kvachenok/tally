@@ -1,13 +1,13 @@
 import type { z } from 'zod';
 
 // What the fields of one row say about each other, held as data: the payloads refuse a row that
-// breaks a rule and the server's table has the rule as a check rendered from here
-// (supabase/schema/postgres-ddl.ts), so each rule is written once.
+// breaks a rule, and from step 3b the phone's tables have it as a check generated from here, so each
+// rule is written once.
 
 /** Whether a field holds something: false, for a flag, is nothing. */
 const isSet = (value: unknown): boolean => value !== null && value !== undefined && value !== false;
 
-export const FIELD_STATE = { Set: 'set', Empty: 'empty' } as const;
+const FIELD_STATE = { Set: 'set', Empty: 'empty' } as const;
 
 /** While the field `when` is set, `field` must be set, or must be empty. */
 export type PairRule<F extends string = string> = {

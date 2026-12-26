@@ -3,7 +3,7 @@
   "minLines": 8,
   "minTokens": 60,
   "mode": "strict",
-  "format": ["typescript", "tsx", "javascript", "sql"],
+  "format": ["typescript", "tsx", "javascript"],
   "ignore": [
     "**/node_modules/**",
     "**/.worktrees/**",

@@ -3,7 +3,7 @@ import type { Timers } from '../../runtime/system-timers';
 // Timers a test fires by hand, and a wait for queued promise callbacks: the deadlines of the
 // sync code (request-timeout.ts) run on them.
 
-export type ManualTimers = Timers & {
+type ManualTimers = Timers & {
   readonly pending: () => readonly number[];
   readonly runNext: () => void;
   /** Lets `ms` pass: runs what is due by then, in the order it is due. */

@@ -25,12 +25,11 @@ import { createRefusalActions, type RefusalActions } from './refusal-actions';
 
 // The runtime of a phone, with an account or before it, assembled from what it is given (the app's
 // own database, client, clock, ids and timers in start-runtime.ts; test ones elsewhere), so the same
-// assembly runs on the device and against the server's SQL in tests. Its start asks nothing of the
-// network: while the phone has no account its rows belong to a provisional owner, an id made here
-// that never leaves the phone. It writes the first settings row and its registration seed when the
-// phone has none, and the shipped catalog when the phone's is older or missing; it projects the store,
-// reads the catalog for the screens,
-// reports a refused command still waiting from an earlier run (the plaque shows it), and makes the
+// assembly runs on the device and in the tests. Its start asks nothing of the network: while the phone
+// has no account its rows belong to a provisional owner, an id made here that never leaves the phone.
+// It writes the first settings row and its registration seed when the phone has none, and the shipped
+// catalog when the phone's is older or missing; it projects the store, reads the catalog for the
+// screens, reports a refused command still waiting from an earlier run (the plaque shows it), and makes the
 // dispatcher, the gesture runner, the sync, the fetch of the catalog and the user's actions on a
 // refused change. The binding to the account happens inside a sync pass; what works for
 // the owner (owner-parts.ts) is made anew in the same turn as the rewrite, before anything is sent.

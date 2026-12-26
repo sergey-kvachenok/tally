@@ -1,6 +1,6 @@
 import type { SentCommand } from '@tally/shared/commands';
 
-import { CLIENT_RPC } from '../client-rpc.generated';
+import { CLIENT_RPC } from '../client-rpc';
 
 // Tests only: what a recorded request to the server carried, read by the names the phone's sender
 // builds it with (the generated module of the client functions).

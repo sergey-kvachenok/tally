@@ -1,4 +1,4 @@
-import { ROW_CLOCK_FIELDS, ROW_CREATED_FIELD } from '../../model/row-fields';
+import { ROW_CLOCK_FIELDS } from '../../model/row-fields';
 import { ROW_CHANGE_OP, type RowWrite } from './row-change';
 
 // The last-write-wins rule every store applies to a RowWrite (decisions/offline.md):
@@ -38,10 +38,6 @@ export const mergeRowChange = (
   }
 };
 
-/** An upsert over an existing row keeps its createdAt and never moves its clocks back. */
+/** An upsert over an existing row never moves its clocks back. */
 const ownClocks = (row: StoredRow): StoredRow =>
-  Object.fromEntries(
-    Object.entries(row).filter(
-      ([key]) => key === ROW_CREATED_FIELD || (ROW_CLOCK_FIELDS as readonly string[]).includes(key),
-    ),
-  );
+  Object.fromEntries(ROW_CLOCK_FIELDS.map((field) => [field, row[field]]));

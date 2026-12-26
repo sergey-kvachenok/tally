@@ -1,5 +1,4 @@
-// camelCase row fields <-> snake_case columns: the one spelling rule of every table shape, on the
-// phone (SQLite) and on the server (Postgres) alike.
+// camelCase row fields <-> snake_case columns: the one spelling rule of every table shape.
 
 export const snakeOf = (key: string): string => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 export const camelOf = (column: string): string =>

@@ -26,7 +26,7 @@ export default defineConfig({
           include: ['src/**/*.test.tsx'],
           setupFiles: ['src/testing/render-setup.ts'],
           // The first test of a file loads a whole screen, and `pnpm check` runs these beside the
-          // server's tests: what takes 0.3 s alone took over 5 s there.
+          // tests of another package: what takes 0.3 s alone took over 5 s there.
           testTimeout: 20_000,
         },
       },

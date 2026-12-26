@@ -11,8 +11,11 @@ and the session in SQLite. Nothing of it is extended.
 ## The server
 
 - **It holds three things:** the account, the right to Pro and opaque copies. It never holds, reads
-  or computes workouts, statistics or a setting of the app. Which server it is, and what exactly it
-  answers about the right, is decided before step 19.
+  or computes workouts, statistics or a setting of the app. What exactly it answers about the right is
+  decided before step 19.
+- **It is built on Supabase,** in the dev project that exists (owner, 26 Dec 2026); what happens to
+  that project before step 19: `platform.md`, "The dev project of Supabase". Nothing of the old server
+  is its base.
 - **When the app contacts it** (CLAUDE.md, "Invariants"):
   - after a tap, in every state: the actions on the account, the purchase and a restore that
     requirements 8.2 and 8.3 give;

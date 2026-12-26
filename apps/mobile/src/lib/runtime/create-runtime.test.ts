@@ -26,7 +26,7 @@ import { selectUnsent } from '../store/selectors';
 import { createShownCatalogStore } from '../store/shown-catalog-store';
 import { settingsInput } from '../store/testing/harness';
 import { createToastStore } from '../store/toast-store';
-import { CLIENT_RPC } from '../sync/client-rpc.generated';
+import { CLIENT_RPC } from '../sync/client-rpc';
 import { SYNC_RETRY_BASE_MS } from '../sync/constants';
 import { SYNC_CLASS, SYNC_STOP } from '../sync/outcome-class';
 import { SYNC_ERROR_KIND } from '../sync/report-sync-error';
@@ -45,8 +45,8 @@ import { batchesOf, commandsOf } from '../sync/testing/recorded-batches';
 import { createRuntime } from './create-runtime';
 
 // The runtime's start, before an account and with one, and the moment it gets one
-// (create-runtime.ts). The binding itself: account-binding.test.ts; against the server's SQL:
-// supabase/tests/phone-first-binding.test.ts.
+// (create-runtime.ts). The binding itself: account-binding.test.ts; what the user made over a restart:
+// restart.test.ts.
 
 /** The first id the runtime asks for: the provisional owner of a phone without an account. */
 const PROVISIONAL = testUuid(501);

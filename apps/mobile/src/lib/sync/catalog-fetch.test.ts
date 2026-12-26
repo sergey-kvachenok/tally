@@ -22,7 +22,7 @@ import { manualTimers } from './testing/manual-timers';
 
 // The fetch of what the server changed in the catalog (catalog-fetch.ts), its answers controlled:
 // a complete one is stored with its version, any other changes nothing and the next one is asked for
-// the same. Against the server's SQL: supabase/tests/phone-catalog.test.ts.
+// the same.
 
 /** The renamed squat as PostgREST gives it, a column this app does not know included. */
 const SQUAT_ROW = {

@@ -9,9 +9,8 @@ import {
 } from './wire';
 
 // Which answers to a batch apply_commands can give (decisions/offline.md, "Server dispatcher"),
-// stated once: the phone settles only an answer these rules accept, and the server's tests run
-// the same rules over the SQL's real answers (supabase/tests/write-path.ts). They hold for a batch
-// that meets the preconditions below, which the phone checks before it sends.
+// stated once: the phone settles only an answer these rules accept. They hold for a batch that meets
+// the preconditions below, which the phone checks before it sends.
 //
 // - The commands the server applied come first, each at its own position and with its own id.
 // - At most one outcome that is not applied follows, and nothing after it: at the next position

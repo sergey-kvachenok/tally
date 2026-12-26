@@ -14,7 +14,7 @@ repository is public and only a secret's value is masked in the workflow logs.
 | Variable                    | What                                   | Lives in                                                        |
 | --------------------------- | -------------------------------------- | --------------------------------------------------------------- |
 | `SUPABASE_PROJECT_REF_DEV`  | ref of the dev Supabase project        | GitHub secret; your local env file                              |
-| `SUPABASE_PROJECT_REF_PROD` | ref of the prod Supabase project       | GitHub secret; your local env file                              |
+| `SUPABASE_PROJECT_REF_PROD` | ref of the prod Supabase project       | your local env file, once the project exists                    |
 | `SENTRY_ORG`                | slug of the Sentry organization        | GitHub secret; EAS `preview`, `production`; your local env file |
 | `EAS_PROJECT_ID`            | EAS project id (`eas init`, §2 step 3) | GitHub secret; EAS environment; `.env`                          |
 
@@ -53,7 +53,8 @@ work: the app uses native modules).
    ```
 
    `production` gets the prod project's values when that project exists (§3 step 2).
-   `EXPO_PUBLIC_ENV` is not set here: `eas.json` gives it to a build, `deploy-dev` to an update.
+   `EXPO_PUBLIC_ENV` is not set here: `eas.json` gives it to a build, the deploy workflows to an
+   update.
 
 5. Create a personal access token at expo.dev → `EXPO_TOKEN` (GitHub secret).
 6. The Android signing key of the dev app, once, before CI builds: in `apps/mobile`,
@@ -68,99 +69,13 @@ work: the app uses native modules).
 
 ## 3. Supabase
 
-1. `npm i -g supabase`, `supabase login` → an access token: `SUPABASE_ACCESS_TOKEN`.
-2. One project exists: dev, `$SUPABASE_PROJECT_REF_DEV`. Prod, `$SUPABASE_PROJECT_REF_PROD`, is
-   created at step 21, and every line about it here waits for that. In a project's settings →
-   Database copy the password: `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`.
-3. Enable anonymous sign-ins (Authentication → Providers) in each project.
-4. Who deploys a hosted project and how: `docs/knowledge-map/decisions/platform.md`,
-   "Branches". The migration and Edge Function steps: `.github/workflows/deploy-dev.yml`,
-   `deploy-prod.yml`.
-5. Once there is an Edge Function, keep "Verify JWT" on in each project. How the caller's
-   identity reaches SQL: `supabase/functions/README.md`.
+1. One project exists: dev, `$SUPABASE_PROJECT_REF_DEV`. The app talks to it until step 3a (its
+   address and key: §2 step 4), with anonymous sign-ins on (Authentication → Providers). What happens
+   to it then: `docs/knowledge-map/decisions/platform.md`, "The dev project of Supabase".
+2. Prod, `$SUPABASE_PROJECT_REF_PROD`, is created at step 21, and every line about it here waits for
+   that.
 
-### After the first deployment: security checks
-
-The schema test database has only test stand-ins for Supabase's roles and default grants
-(`supabase/tests/README.md`), so these are checked on Supabase itself. The numbers are the items other
-documents name.
-
-**Items 1, 2, 3, 4, 6 and 7: automated.** The queries are the files of `supabase/checks/`; which file
-checks what and the exact rows it must answer have one owner, `supabase/schema/security-checks.ts`,
-which the schema tests read too. `pnpm db:security` runs them all as `postgres` through `psql`, prints
-their rows and fails on any difference. `deploy-dev` runs it after the migrations of every deployment
-(job `security checks and catalog (dev)`), loads the exercise catalog right after it with the same
-connection settings (`pnpm db:catalog`, `supabase/seed/README.md`), and the app update waits for both. By hand,
-on a local stack after `supabase db reset` or on any project, give `psql` its connection in the
-environment, the same for both scripts; a hosted project is reached over IPv4 through the session
-pooler (Connect → Session pooler):
-
-```sh
-PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGDATABASE=postgres PGPASSWORD=postgres pnpm db:security
-```
-
-1. Default privileges: clients get nothing on the objects a later migration creates.
-2. Client privileges, those on later objects included: exactly the grants
-   `docs/knowledge-map/decisions/data-model.md` names ("One write path", "Function grants are
-   explicit"). The check covers schema `public` only, so the project's API settings must expose no
-   schema beyond those `supabase/config.toml` (`[api] schemas`) lists: look at them by hand.
-3. `postgres`, the role the default privileges belong to, owns every table and view.
-4. The server runs the major version of `supabase/config.toml` (the composite keys need 15 or
-   later), and every table has row-level security.
-5. A request's identity reaches SQL: below, with item 8.
-6. Every function pins its `search_path`, and only the entry points clients call run with their
-   owner's rights.
-7. The client roles cannot log in or bypass row-level security and are no superusers. Whether they
-   inherit is recorded as Supabase sets it: a change from the last run is looked into.
-
-**Items 5 and 8: `pnpm db:live`, by hand** after the first deployment and after a migration that
-changes the write path. It signs up two fresh anonymous accounts through the project's real API and
-removes them, with the failure it injects, on every way out. It goes by its own record on the server
-(`supabase/live/live-run.ts`), so it removes no other account, and a run that was killed outright is
-cleaned up by a later one: that one refuses to start until the killed run can no longer be at work
-(`ABANDONED_AFTER_MS`). Run it one at a time: two runs that clean up after the same killed one can
-break each other. An account stays for good, anonymous and without a phone or a row, only when it
-got on no record: its sign-up's answer was lost, the run was killed before recording it, or neither
-recording nor deleting it worked (the run then says how many stayed). It takes under a minute and
-prints no identifier. It accepts the dev project only (`supabase/live/live-target.ts`): in the shell
-it needs `EXPO_PUBLIC_ENV=dev`, `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` of
-the dev project, `SUPABASE_PROJECT_REF_DEV` and `SUPABASE_ACCESS_TOKEN`. `pnpm db:live --local` runs
-it on a local stack (its URL and anon key: `supabase status`).
-
-- **Item 5.** A read of `user_settings` signed in as each account returns exactly that account's
-  row, and a signed-out one is refused.
-- **Item 8.** The write path under the deployed roles: the registration creates each account's
-  settings row from the row sent; a batch applies; a resend answers duplicates; a change aimed at
-  the other account's row is refused (`invalid_payload`) and leaves all the server holds of that
-  account as it was; a failure in the middle of a batch answers a SQLSTATE and a fixed message, no
-  SQL detail, and leaves nothing applied. Recorded, not judged: the `statement_timeout` a batch of
-  `authenticated` runs under, and the size of the first request the REST route refuses for its size,
-  if any, the representative batch (`OUTBOX_BATCH_SIZE` commands of `cmd_max_envelope_bytes()` each)
-  being among those sent; any other failure of one fails the check. The server bounds neither the
-  number of commands of a call nor its total size by itself (decisions/offline.md, "Server
-  dispatcher").
-
-**Item 9: on a phone, by steps** (the rows of these steps in `docs/acceptance.md`):
-
-- step 3: a fresh install registers its device and the first settings change applies;
-- step 9: the first workout reaches the server;
-- step 20: a full pull reads every synced table.
-
-### Causing a refused change on dev
-
-The plaque of a refused change cannot be reached by using the app: the phone sends nothing the server
-refuses. On dev a refusal is caused by data alone; `supabase/tests/phone-refusal.test.ts` runs the
-same two scripts. Never on production.
-
-1. On the phone: airplane mode, then a change of a setting; one more for a change that waits behind it.
-2. From the app's SQLite (an emulator or a dev build): the account's `user_id` in `sync_meta` and
-   the `envelope` of the command to refuse in `outbox`. Note its `commandId`.
-3. Run `supabase/dev/refuse-waiting-command.sql` on the dev database as `postgres` (`$1`: the user
-   id, `$2`: the envelope). The phone must have sent something before: the script needs its device.
-4. The network back on: the plaque shows. «Повторить» sends the change under a new id, so it applies.
-5. Clean up: run `supabase/dev/remove-caused-refusals.sql` (`$1`: the user id, `$2`: the noted ids).
-   It returns the ids it took out; run again, it returns no row, which confirms the cleanup. Whoever
-   ran step 3 does this.
+Nothing in this repository deploys to a project.
 
 ## 4. Sentry: projects, DSN, token, where they go
 
@@ -285,26 +200,22 @@ names no target branch, so Dependabot's pull requests go to the default branch).
 
 - Settings → Secrets and variables → Actions — add:
 
-  | Secret                             | Used by                                                                                                                                          |
-  | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | `EXPO_TOKEN`                       | deploy-dev, deploy-prod (`eas update`, `eas build`, `eas submit`)                                                                                |
-  | `EAS_PROJECT_ID`                   | deploy-dev, deploy-prod (`app.config.ts`)                                                                                                        |
-  | `SUPABASE_ACCESS_TOKEN`            | deploy-dev, deploy-prod (`supabase link`, `db push`, `functions deploy`); deploy-dev (the pooler's host for the security checks and the catalog) |
-  | `SUPABASE_DB_PASSWORD_DEV`         | deploy-dev (`supabase link`, `db push`, the security checks, the catalog)                                                                        |
-  | `SUPABASE_DB_PASSWORD_PROD`        | deploy-prod                                                                                                                                      |
-  | `SUPABASE_PROJECT_REF_DEV`         | deploy-dev (see "Identifiers")                                                                                                                   |
-  | `SUPABASE_PROJECT_REF_PROD`        | deploy-prod (see "Identifiers")                                                                                                                  |
-  | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`)                                                                                                                       |
-  | `SEMGREP_APP_TOKEN`                | ci (optional; without it `semgrep ci` runs with the public rule packs)                                                                           |
-  | `SENTRY_AUTH_TOKEN`                | deploy-dev, deploy-prod (source maps after `eas update`; optional)                                                                               |
-  | `SENTRY_ORG`                       | deploy-dev, deploy-prod (organization slug)                                                                                                      |
-  | `SENTRY_PROJECT`                   | deploy-dev, deploy-prod (`tally-mobile`)                                                                                                         |
+  | Secret                             | Used by                                                                |
+  | ---------------------------------- | ---------------------------------------------------------------------- |
+  | `EXPO_TOKEN`                       | deploy-dev, deploy-prod (`eas update`, `eas build`, `eas submit`)      |
+  | `EAS_PROJECT_ID`                   | deploy-dev, deploy-prod (`app.config.ts`)                              |
+  | `SUPABASE_PROJECT_REF_DEV`         | deploy-dev (hides it in the public log; see "Identifiers")             |
+  | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | deploy-prod (`eas submit`)                                             |
+  | `SEMGREP_APP_TOKEN`                | ci (optional; without it `semgrep ci` runs with the public rule packs) |
+  | `SENTRY_AUTH_TOKEN`                | deploy-dev, deploy-prod (source maps after `eas update`; optional)     |
+  | `SENTRY_ORG`                       | deploy-dev, deploy-prod (organization slug)                            |
+  | `SENTRY_PROJECT`                   | deploy-dev, deploy-prod (`tally-mobile`)                               |
 
-  Without its project ref a deploy workflow stops with an error before touching anything:
+  The address of the dev project in the EAS environment holds its ref, so without the secret
+  `deploy-dev` stops before it publishes anything:
 
   ```bash
   gh secret set SUPABASE_PROJECT_REF_DEV --body "$SUPABASE_PROJECT_REF_DEV"
-  gh secret set SUPABASE_PROJECT_REF_PROD --body "$SUPABASE_PROJECT_REF_PROD"
   ```
 
   A repository variable of the same name left from an earlier setup is no longer read; delete

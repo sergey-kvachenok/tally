@@ -12,10 +12,8 @@ export type ColumnSpec = Storage & {
 };
 
 /**
- * The columns of a row schema in field order. `key` names the primary key's fields where the
- * renderer declares the key from them (every table of the phone, the catalog's on the server);
- * without it no column is marked. A key is declared in field order, so one given in another order is
- * refused.
+ * The columns of a row schema in field order. `key` names the fields of the primary key. A key is
+ * declared in field order, so one given in another order is refused.
  */
 export const columnSpecsOf = <S extends z.ZodRawShape>(
   schema: z.ZodObject<S>,

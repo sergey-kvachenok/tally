@@ -77,7 +77,7 @@ describe('the storage of a row field', () => {
     ['an enum of strings and numbers', z.enum({ A: 'a', B: 1 })],
     ['a number of no format', z.number()],
     ['a bounded number', z.number().min(1)],
-    ['a safe integer, wider than a Postgres integer', z.int()],
+    ['a safe integer, wider than 32 bits', z.int()],
     ['an unsigned 32-bit integer', z.uint32()],
     ['a 64-bit float', z.float64()],
     ['a literal', z.literal('x')],

@@ -43,7 +43,7 @@ const built = <S extends z.ZodType>(schema: S, domain: ScalarDomain): S => {
 };
 
 /**
- * A 32-bit integer (the range a Postgres integer holds) that is `none` or at least `min`; anything
+ * A 32-bit integer that is `none` or at least `min`; anything
  * else is refused with `error`.
  */
 export const noneOrAtLeastSchema = (

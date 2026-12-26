@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BLANK_CHARACTERS, isBlank, isStorableText, lengthOf, startOfText } from './storable-text';
 
-// Text Postgres refuses (NUL, a lone surrogate) is refused by validation, never cleaned.
+// Text no column stores (NUL, a lone surrogate) is refused by validation, never cleaned.
 
 describe('storable text', () => {
   it.each([

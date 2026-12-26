@@ -1,9 +1,12 @@
+import type { z } from 'zod';
+
 import type { ArchivedExercise } from '../../model/archived-exercise';
 import type { Exercise, ExerciseSet } from '../../model/exercise';
 import type { ExerciseEdits, ExerciseEditSet } from '../../model/exercise-edits';
-import type { TABLE_NAME, TableName } from '../../model/row-change-tables';
+import type { TableName } from '../../model/row-change-tables';
+import type { RowClockField } from '../../model/row-fields';
 import type { CatalogEntry } from '../../model/table-shape/catalog-tables';
-import type { ArchivedGroup, GroupPlace, OwnGroup } from '../../model/group';
+import type { ROW_SCHEMAS } from '../../model/table-shape/row-schemas';
 import type { UserSettings } from '../../model/user';
 import type { Workout, WorkoutExercise, WorkoutSet } from '../../model/workout';
 
@@ -12,7 +15,7 @@ import type { Workout, WorkoutExercise, WorkoutSet } from '../../model/workout';
  * over createMemoryModel. Rows are camelCase row-schema shapes.
  */
 export type ReadModel = {
-  /** The owner whose state this model holds (auth.uid() on the server). */
+  /** The owner whose state this model holds. */
   readonly userId: string;
   getSettings(userId: string): UserSettings | null;
   /** An own exercise. */
@@ -41,18 +44,7 @@ export type ReadModel = {
   rows<T extends TableName>(table: T, ids?: readonly string[]): readonly TableRow[T][];
 };
 
-/** Row type of every table a command writes; RowChange is typed through it. */
+/** Row type of every table a command writes, without its clocks; RowChange is typed through it. */
 export type TableRow = {
-  [TABLE_NAME.UserSettings]: UserSettings;
-  [TABLE_NAME.OwnGroups]: OwnGroup;
-  [TABLE_NAME.GroupPlaces]: GroupPlace;
-  [TABLE_NAME.ArchivedGroups]: ArchivedGroup;
-  [TABLE_NAME.Exercises]: Exercise;
-  [TABLE_NAME.ExerciseSets]: ExerciseSet;
-  [TABLE_NAME.ExerciseEdits]: ExerciseEdits;
-  [TABLE_NAME.ExerciseEditSets]: ExerciseEditSet;
-  [TABLE_NAME.ArchivedExercises]: ArchivedExercise;
-  [TABLE_NAME.Workouts]: Workout;
-  [TABLE_NAME.WorkoutExercises]: WorkoutExercise;
-  [TABLE_NAME.WorkoutSets]: WorkoutSet;
+  [T in TableName]: Omit<z.infer<(typeof ROW_SCHEMAS)[T]>, RowClockField>;
 };
